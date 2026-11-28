@@ -171,12 +171,12 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
       {error ? <p role="status">Connect to load the published library. <button type="button" onClick={() => {setError(false);setRefresh(refresh+1);}}>Retry</button></p>
         : !rows ? <p role="status">Loading resources...</p> : !results.length && <p>{bookmarked ? 'No bookmarked resources match these filters.' : rows.length ? 'No resources match these filters.' : 'Published papers and study material will appear here.'}</p>}
       {results.length > 0 && !error && <p role="status">{results.length} {results.length === 1 ? 'resource' : 'resources'}</p>}
-      {category === 'amendments' && results.length > 0 && <p>Check each notice's applicability before using it for your attempt.</p>}
+      {category === 'amendments' && results.length > 0 && <p>Check each notice’s applicability before using it for your attempt.</p>}
       {resourceGroups(results.slice(0,visible),category).map(([group,items]) => <div key={group}>
         {group && <h3 className={styles.resourceGroup}>{group}</h3>}
         {items.map(item => <article key={item.id} className={styles.result}>
         <strong>{item.title}</strong>
-        <p>{[item.subject,item.group_label,item.chapter,item.session,item.year,item.scheme].filter(Boolean).join(' � ')}</p>
+        <p>{[item.subject,item.group_label,item.chapter,item.session,item.year,item.scheme].filter(Boolean).join(' · ')}</p>
         {item.applicability && <p><strong>Applies to</strong> {item.applicability}</p>}
         <div className={styles.links}>
           <button type="button" data-curated-reader-trigger={`paper:${item.id}`} onClick={event => openReader({id:item.id,kind:'paper',page:1},event.currentTarget)}>Open PDF</button>
@@ -215,4 +215,3 @@ function resourceGroups(items: CuratedResource[], category: string) {
   }
   return [...groups];
 }
-

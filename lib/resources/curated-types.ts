@@ -35,4 +35,3 @@ export type ArchiveCoverage = Pick<CuratedResource, 'level' | 'subject' | 'year'
   kind: 'paper' | 'answer'; status: CoverageStatus;
 };
 export type CuratedRevision = {resource_id: string; version: string; state: string; title: string; has_answer: number};
-

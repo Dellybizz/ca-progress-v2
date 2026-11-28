@@ -136,4 +136,3 @@ export async function saveArchiveCoverage(input: ResourceMetadata, actor: string
     status=excluded.status,updated_by=excluded.updated_by,updated_at=excluded.updated_at`)
     .bind(level,subject,year,session,category,scheme,kind,status,actor,nextVersion()).run();
 }
-

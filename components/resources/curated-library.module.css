@@ -65,4 +65,3 @@
 .archiveTable :is(th, td) { border-bottom: 1px solid var(--color-border, #e3e3ec); padding: 8px 12px; text-align: start; }
 
 .resourceGroup { margin: 20px 0 8px; font-size: 1rem; }
-
