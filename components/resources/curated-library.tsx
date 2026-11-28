@@ -61,8 +61,7 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
   const [reader,setReader] = useState<Reading>();
   const resultsPanel = useRef<HTMLElement>(null);
   const readerDialog = useRef<HTMLDialogElement>(null);
-  const readerTrigger = useRef<HTMLElement | null>(null);
-  const readerScroll = useRef<{container: HTMLElement; top: number} | null>(null);
+  const readerAnchor = useRef<{id: string; top: number} | null>(null);
   const term = useDeferredValue(query.trim().toLowerCase());
   const showResults = () => resultsPanel.current?.scrollIntoView({block:'start'});
 
@@ -79,7 +78,20 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
   }, [apiBase,refresh]);
 
   useEffect(() => {
-    const restoreReader = (event: PopStateEvent) => setReader(event.state?.[readerHistoryKey]);
+    const restoreReader = (event: PopStateEvent) => {
+      const reading = event.state?.[readerHistoryKey];
+      setReader(reading);
+      const anchor = readerAnchor.current;
+      if (reading || !anchor) return;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const trigger = document.querySelector<HTMLElement>(`[data-curated-reader-trigger="${CSS.escape(anchor.id)}"]`);
+        const container = trigger?.closest<HTMLElement>('.resource-workspace-content');
+        if (!trigger || !container) return;
+        trigger.focus({preventScroll: true});
+        const shift = trigger.getBoundingClientRect().top - anchor.top;
+        container.scrollBy({top: shift, behavior: 'instant'});
+      }));
+    };
     window.addEventListener('popstate', restoreReader);
     return () => window.removeEventListener('popstate', restoreReader);
   }, []);
@@ -90,18 +102,12 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
     const dialog = readerDialog.current;
     if (!dialog) return;
     dialog.showModal();
-    return () => {
-      dialog.close();
-      readerTrigger.current?.focus({preventScroll: true});
-      const scroll = readerScroll.current;
-      if (scroll) scroll.container.scrollTop = scroll.top;
-    };
+    return () => dialog.close();
   }, [readerReady]);
 
-  function openReader(reading: Reading) {
-    readerTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const container = resultsPanel.current?.closest<HTMLElement>('.resource-workspace-content');
-    readerScroll.current = container ? {container, top: container.scrollTop} : null;
+  function openReader(reading: Reading, trigger: HTMLElement) {
+    const anchorId = trigger.dataset.curatedReaderTrigger;
+    readerAnchor.current = anchorId ? {id: anchorId, top: trigger.getBoundingClientRect().top} : null;
     // The reader shares the catalogue URL, so Back preserves its filters and scroll position.
     window.history.pushState({...window.history.state, [readerHistoryKey]: reading}, '');
     setReader(reading);
@@ -136,7 +142,7 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
     </div>
     {recent && saved.reading && <section className={styles.resume} aria-label="Continue studying">
       <h2>Continue studying</h2>
-      <button type="button" onClick={() => {if (saved.reading) openReader(saved.reading);}}>
+      <button type="button" data-curated-reader-trigger="resume" onClick={event => {if (saved.reading) openReader(saved.reading,event.currentTarget);}}>
         <span className={styles.sticker} aria-hidden="true"><Icon name="notes" size={18}/></span>
         <span><strong>{recent.title}</strong><span className={styles.tileDetail}>Page {saved.reading.page}</span></span>
       </button>
@@ -158,8 +164,8 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
         <strong>{item.title}</strong>
         <p>{[item.subject,item.group_label,item.chapter,item.year,item.session,item.scheme,item.applicability].filter(Boolean).join(' / ')}</p>
         <div className={styles.links}>
-          <button type="button" onClick={() => openReader({id:item.id,kind:'paper',page:1})}>Open PDF</button>
-          {Boolean(item.has_answer) && <button type="button" onClick={() => openReader({id:item.id,kind:'answer',page:1})}>Suggested answer</button>}
+          <button type="button" data-curated-reader-trigger={`paper:${item.id}`} onClick={event => openReader({id:item.id,kind:'paper',page:1},event.currentTarget)}>Open PDF</button>
+          {Boolean(item.has_answer) && <button type="button" data-curated-reader-trigger={`answer:${item.id}`} onClick={event => openReader({id:item.id,kind:'answer',page:1},event.currentTarget)}>Suggested answer</button>}
           <button type="button" aria-pressed={saved.bookmarks.includes(item.id)} onClick={() => persist({...saved,bookmarks:saved.bookmarks.includes(item.id) ? saved.bookmarks.filter(id => id !== item.id) : [...saved.bookmarks,item.id]})}>Bookmark</button>
         </div>
       </article>)}
