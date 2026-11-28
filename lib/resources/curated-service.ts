@@ -1,10 +1,10 @@
 import 'server-only';
 import { getD1RuntimeDatabase } from '@/lib/data/d1/client';
 import { getResourceR2Bucket } from '@/lib/resources/r2';
-import { resourceCategories, resourceLevels, type CuratedResource } from './curated-types';
+import { coverageStatuses, resourceCategories, resourceLevels, type ArchiveCoverage, type CuratedResource, type CuratedRevision } from './curated-types';
 
 const columns = 'id,level,title,subject,group_label,chapter,year,session,category,scheme,applicability,answer_key IS NOT NULL AS has_answer';
-type AdminResource = CuratedResource & {state: string; updated_at: string; paper_key: string; answer_key: string | null};
+type AdminResource = CuratedResource & {state: string; updated_at: string; paper_key: string; answer_key: string | null; source_url: string | null; correction_id: string | null};
 const db = getD1RuntimeDatabase;
 const nextVersion = (previous?: string) => new Date(Math.max(Date.now(), (Date.parse(previous ?? '') || 0) + 1)).toISOString();
 
@@ -13,11 +13,11 @@ export async function listCuratedResources() {
 }
 
 export async function listManagedResources() {
-  return (await db().prepare(`SELECT ${columns},state,updated_at,paper_key,answer_key FROM curated_resources ORDER BY year DESC,session,title`).all<AdminResource>()).results ?? [];
+  return (await db().prepare(`SELECT ${columns},state,updated_at,paper_key,answer_key,source_url,correction_id FROM curated_resources ORDER BY year DESC,session,title`).all<AdminResource>()).results ?? [];
 }
 
 export function getCuratedResource(id: string, includeUnpublished = false) {
-  return db().prepare(`SELECT ${columns},state,updated_at,paper_key,answer_key FROM curated_resources WHERE id=?1 AND (state='published' OR ?2=1)`)
+  return db().prepare(`SELECT ${columns},state,updated_at,paper_key,answer_key,source_url,correction_id FROM curated_resources WHERE id=?1 AND (state='published' OR ?2=1)`)
     .bind(id, Number(includeUnpublished)).first<AdminResource>();
 }
 
@@ -46,7 +46,9 @@ function metadata(input: ResourceMetadata) {
 async function readPdf(file: File) {
   if (file.size > 12 * 1024 * 1024) throw new Error('Each PDF must be 12 MiB or smaller.');
   const bytes = await file.arrayBuffer();
-  if (new TextDecoder().decode(bytes.slice(0, 5)) !== '%PDF-') throw new Error('Upload a valid PDF.');
+  const decoder = new TextDecoder();
+  const trailer = decoder.decode(bytes.slice(-2048));
+  if (decoder.decode(bytes.slice(0, 5)) !== '%PDF-' || !/%%EOF\s*$/.test(trailer)) throw new Error('Upload a valid PDF.');
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
   return {bytes, hash, key: `curated-library/${crypto.randomUUID()}.pdf`};
@@ -55,11 +57,21 @@ async function readPdf(file: File) {
 export async function saveCuratedResource(input: ResourceMetadata, files: {paper?: File; answer?: File}, actor: string, id?: string, expectedVersion?: string) {
   const values = metadata(input);
   const database = db();
+  const source = field(input.source_url, 'source URL', true);
+  if (source) {
+    const url = URL.parse(source);
+    if (url?.protocol !== 'https:' || url.username || url.password) throw new Error('Enter a valid HTTPS source URL.');
+  }
+  const correction = field(input.correction_id, 'correction document', true);
+  if (correction && (correction === id || !await getCuratedResource(correction, true))) {
+    throw new Error('Choose a different correction document from the catalogue.');
+  }
   const previous = id ? await getCuratedResource(id, true) : null;
   if (id && (!previous || previous.updated_at !== expectedVersion)) throw new Error('This resource changed. Refresh before editing.');
   if (!files.paper && !previous) throw new Error('Upload a question paper or primary PDF.');
   const paper = files.paper ? await readPdf(files.paper) : null;
   const answer = files.answer ? await readPdf(files.answer) : null;
+  if (paper && answer && paper.hash === answer.hash) throw new Error('Choose a different PDF for the suggested answer.');
   const objects = [paper, answer].filter(item => item !== null);
   const bucket = objects.length ? getResourceR2Bucket() : null;
   const now = nextVersion(previous?.updated_at);
@@ -70,24 +82,23 @@ export async function saveCuratedResource(input: ResourceMetadata, files: {paper
       uploaded.push(object.key);
     }
     if (previous) {
-      const edited = await database.prepare(`UPDATE curated_resources SET level=?,subject=?,group_label=?,chapter=?,year=?,session=?,category=?,scheme=?,applicability=?,title=?,
+      const edited = await database.prepare(`UPDATE curated_resources SET level=?,subject=?,group_label=?,chapter=?,year=?,session=?,category=?,scheme=?,applicability=?,title=?,source_url=?,correction_id=?,
         paper_key=COALESCE(?,paper_key),paper_hash=COALESCE(?,paper_hash),answer_key=COALESCE(?,answer_key),answer_hash=COALESCE(?,answer_hash),state='draft',
         updated_by=?,updated_at=? WHERE id=? AND updated_at=? RETURNING id`)
-        .bind(...values,paper?.key ?? null,paper?.hash ?? null,answer?.key ?? null,answer?.hash ?? null,actor,now,previous.id,previous.updated_at).first();
+        .bind(...values,source || null,correction || null,paper?.key ?? null,paper?.hash ?? null,answer?.key ?? null,answer?.hash ?? null,actor,now,previous.id,previous.updated_at).first();
       if (!edited) throw new Error('This resource changed. Refresh before editing.');
     } else {
       await database.prepare(`INSERT INTO curated_resources
-        (level,subject,group_label,chapter,year,session,category,scheme,applicability,title,id,state,paper_key,paper_hash,answer_key,answer_hash,updated_by,updated_at)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,'draft',?,?,?,?,?,?)`)
-        .bind(...values,crypto.randomUUID(),paper!.key,paper!.hash,answer?.key ?? null,answer?.hash ?? null,actor,now).run();
+        (level,subject,group_label,chapter,year,session,category,scheme,applicability,title,source_url,correction_id,id,state,paper_key,paper_hash,answer_key,answer_hash,updated_by,updated_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'draft',?,?,?,?,?,?)`)
+        .bind(...values,source || null,correction || null,crypto.randomUUID(),paper!.key,paper!.hash,answer?.key ?? null,answer?.hash ?? null,actor,now).run();
     }
   } catch (error) {
     await Promise.allSettled(uploaded.map(key => bucket!.delete(key)));
     if (error instanceof Error && /unique constraint/i.test(error.message)) throw new Error('A resource with this paper or catalog metadata already exists.');
     throw error;
   }
-  const replaced = [paper && previous?.paper_key, answer && previous?.answer_key].filter((key): key is string => Boolean(key));
-  await Promise.allSettled(replaced.map(key => bucket!.delete(key)));
+  // Historical snapshots retain their original PDF object keys.
 }
 
 export async function setCuratedState(id: string, version: string, state: string, actor: string) {
@@ -95,4 +106,33 @@ export async function setCuratedState(id: string, version: string, state: string
   const row = await db().prepare('UPDATE curated_resources SET state=?,updated_by=?,updated_at=? WHERE id=? AND updated_at=? RETURNING id')
     .bind(state,actor,nextVersion(version),id,version).first();
   if (!row) throw new Error('This resource changed. Refresh before publishing.');
+}
+
+export async function listCuratedRevisions() {
+  return (await db().prepare(`SELECT resource_id,version,json_extract(snapshot,'$.state') AS state,
+    json_extract(snapshot,'$.title') AS title,json_extract(snapshot,'$.answer_key') IS NOT NULL AS has_answer
+    FROM curated_resource_history ORDER BY version DESC LIMIT 500`).all<CuratedRevision>()).results ?? [];
+}
+
+export async function getCuratedRevisionFile(id: string, version: string, kind: 'paper' | 'answer') {
+  const row = await db().prepare("SELECT json_extract(snapshot,?1) AS key FROM curated_resource_history WHERE resource_id=?2 AND version=?3")
+    .bind(kind === 'answer' ? '$.answer_key' : '$.paper_key', id, version).first<{key: string | null}>();
+  return row?.key ?? null;
+}
+
+export async function listArchiveCoverage() {
+  return (await db().prepare('SELECT level,subject,year,session,category,scheme,kind,status FROM curated_archive_coverage ORDER BY year DESC,session,subject').all<ArchiveCoverage>()).results ?? [];
+}
+
+export async function saveArchiveCoverage(input: ResourceMetadata, actor: string) {
+  const [level,subject,,,year,session,category,scheme] = metadata({...input,title:'Archive coverage'});
+  const kind = input.kind;
+  const status = input.status;
+  if (kind !== 'paper' && kind !== 'answer') throw new Error('Choose a valid document type.');
+  if (typeof status !== 'string' || !Object.hasOwn(coverageStatuses,status)) throw new Error('Choose a valid coverage status.');
+  await db().prepare(`INSERT INTO curated_archive_coverage
+    (level,subject,year,session,category,scheme,kind,status,updated_by,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)
+    ON CONFLICT(level,subject,year,session,category,scheme,kind) DO UPDATE SET
+    status=excluded.status,updated_by=excluded.updated_by,updated_at=excluded.updated_at`)
+    .bind(level,subject,year,session,category,scheme,kind,status,actor,nextVersion()).run();
 }

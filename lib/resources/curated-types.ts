@@ -23,3 +23,13 @@ export type CuratedResource = {
   applicability: string;
   has_answer: number;
 };
+
+export const coverageStatuses = {
+  missing: 'Missing', awaiting_verification: 'Awaiting verification',
+  never_issued: 'Never issued', not_applicable: 'Not applicable',
+} as const;
+export type CoverageStatus = keyof typeof coverageStatuses;
+export type ArchiveCoverage = Pick<CuratedResource, 'level' | 'subject' | 'year' | 'session' | 'category' | 'scheme'> & {
+  kind: 'paper' | 'answer'; status: CoverageStatus;
+};
+export type CuratedRevision = {resource_id: string; version: string; state: string; title: string; has_answer: number};

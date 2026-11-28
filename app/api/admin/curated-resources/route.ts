@@ -1,5 +1,5 @@
 import {adminAuthorizationStatus, requireAdminCapability} from '@/lib/authorization/server';
-import {saveCuratedResource,setCuratedState} from '@/lib/resources/curated-service';
+import {saveArchiveCoverage,saveCuratedResource,setCuratedState} from '@/lib/resources/curated-service';
 
 export async function POST(request: Request) {
   if (request.headers.get('sec-fetch-site') === 'cross-site' || request.headers.get('x-ca-curated-editor') !== '1') {
@@ -17,7 +17,9 @@ export async function POST(request: Request) {
       const value = form.get(key);
       return value instanceof File && value.size ? value : undefined;
     };
-    if (form.has('state')) {
+    if (form.get('action') === 'coverage') {
+      await saveArchiveCoverage(Object.fromEntries(form), actor.user.id);
+    } else if (form.has('state')) {
       if (form.get('state') === 'published' && form.get('approved') !== 'yes') throw new Error('Confirm the files are approved for publication.');
       await setCuratedState(id, version, String(form.get('state')), actor.user.id);
     } else {

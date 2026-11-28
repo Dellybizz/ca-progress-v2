@@ -1,18 +1,21 @@
 import {getServerAppRole} from '@/lib/authorization/server';
 import {hasAdminCapability} from '@/lib/authorization/capabilities.mjs';
-import {getCuratedResource} from '@/lib/resources/curated-service';
+import {getCuratedResource,getCuratedRevisionFile} from '@/lib/resources/curated-service';
 import {mediaRange} from '@/lib/resources/media-kind';
 import {getResourceR2Bucket} from '@/lib/resources/r2';
 
 export const dynamic = 'force-dynamic';
 export async function GET(request: Request, {params}: {params: Promise<{id: string; kind: string}>}) {
   const {id, kind} = await params;
-  const preview = new URL(request.url).searchParams.get('draft') === '1';
+  const query = new URL(request.url).searchParams;
+  const revision = query.get('revision');
+  const preview = query.get('draft') === '1' || revision !== null;
   if (!['paper', 'answer'].includes(kind) || (preview && !hasAdminCapability(await getServerAppRole(), 'resources.configure'))) {
     return new Response(null, {status: 404});
   }
-  const row = await getCuratedResource(id, preview);
-  const key = kind === 'answer' ? row?.answer_key : row?.paper_key;
+  const row = revision === null ? await getCuratedResource(id, preview) : null;
+  const key = revision === null ? (kind === 'answer' ? row?.answer_key : row?.paper_key)
+    : await getCuratedRevisionFile(id, revision, kind === 'answer' ? 'answer' : 'paper');
   if (!key) return new Response(null, {status: 404});
   const bucket = getResourceR2Bucket();
   const info = await bucket.head?.(key);
