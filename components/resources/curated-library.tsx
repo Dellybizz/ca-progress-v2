@@ -88,8 +88,10 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
         const container = trigger?.closest<HTMLElement>('.resource-workspace-content');
         if (!trigger || !container) return;
         trigger.focus({preventScroll: true});
-        const shift = trigger.getBoundingClientRect().top - anchor.top;
-        container.scrollBy({top: shift, behavior: 'instant'});
+        const viewport = container.getBoundingClientRect();
+        const target = trigger.getBoundingClientRect();
+        const top = Math.min(Math.max(anchor.top, viewport.top), viewport.bottom - target.height);
+        container.scrollBy({top: target.top - top, behavior: 'instant'});
       }));
     };
     window.addEventListener('popstate', restoreReader);
