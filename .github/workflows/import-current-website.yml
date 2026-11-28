@@ -1,0 +1,49 @@
+name: Import verified CA Progress website snapshot
+on:
+  push:
+    branches: [release/current-project-state]
+    paths: [.github/workflows/import-current-website.yml]
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.repository == 'Dellybizz/ca-progress-v2' && github.ref == 'refs/heads/release/current-project-state'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: release/current-project-state
+      - uses: actions/checkout@v7
+        with:
+          repository: Dellybizz/ca-progress
+          ref: 4f6ef3d5d0249cf9d4b97ca147cdc9d6ada2b6aa
+          path: verified-source
+          persist-credentials: false
+      - name: Import and verify the tracked website files
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_commit=4f6ef3d5d0249cf9d4b97ca147cdc9d6ada2b6aa
+          test "$(git -C verified-source rev-parse HEAD)" = "$source_commit"
+          export_dir=$(mktemp -d)
+          git -C verified-source archive "$source_commit:media-pdf-find-release" | tar -x -C "$export_dir"
+          test -f "$export_dir/d1/migrations/0103_centre_expert_review.sql"
+          test -f "$export_dir/app/(admin)/admin/resources/tests/expert/page.tsx"
+          rsync -a --delete --exclude='/.git' --exclude='/.github' --exclude='/verified-source' "$export_dir/" ./
+          git add -A -- . ':!verified-source' ':!.github'
+          git diff --cached --quiet -- .github
+          python - <<'PY'
+          import subprocess
+          def entries(args):
+              return {p: h for h, p in (line.split(b'\t', 1) for line in subprocess.check_output(args).split(b'\0') if line) if not p.startswith(b'.github/')}
+          expected = entries(['git','-C','verified-source','ls-tree','-rz','--format=%(objectmode) %(objectname)%x09%(path)','HEAD:media-pdf-find-release'])
+          staged = entries(['git','ls-files','-sz'])
+          assert set(expected) == set(staged), "Website file list differs"
+          assert all(record == staged[path].rsplit(b' ', 1)[0] for path, record in expected.items()), "Website blob hashes differ"
+          print(f"Verified {len(expected)} website files against the build commit")
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Import the verified CA Progress website through Phase 5" -m "Website source: ${source_commit}. Build: https://github.com/Dellybizz/ca-progress/actions/runs/46043519959"
+          git push origin HEAD:refs/heads/release/current-project-state
