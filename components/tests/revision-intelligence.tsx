@@ -42,7 +42,7 @@ export async function RevisionIntelligence({userId,level}:{userId:string;level:s
    const attempt=`/tests/centre?attempt=${row.attempt_id}#question-${row.question_id}`;
    const selection={level,subject:row.subject,chapter:row.chapter,scheme:row.scheme,questionId:row.question_id,revision:row.revision};
    return <article key={row.question_id} className={styles.card}>
-    <h4>{row.title}</h4><p>{row.chapter} � {row.earned_half/2} / {row.max_half/2} � {row.due<=Date.now()?'Due now':date.format(row.due)}</p>
+    <h4>{row.title}</h4><p>{row.chapter} � {row.earned_half/2} / {row.max_half/2} � Review from {date.format(row.due)}</p>
     {row.gaps.length>0&&<><p>Rubric steps to practise</p><ul>{row.gaps.map((gap,index)=><li key={index}>{gap}</li>)}</ul></>}
     <div className={styles.row}><Link href={attempt}>Review past answer</Link>
      {row.paper_id&&<Link href={`/resources/library/${row.paper_id}?page=${row.source_page??1}`}>Open source paper</Link>}
