@@ -29,3 +29,10 @@ test('AI estimates enforce approved rubric bounds, choices and blank answers',()
  assert.equal(check({...raw,feedback:''}),null);
  assert.equal(check({...raw,uncertain:'true'}),null);
 });
+
+test('a flat single-part model response still must respect rubric bounds',()=>{
+ const parts=[{label:'a',choice:'',rubric:[{marks:1}]}];
+ const result={feedback:'Correct debit.',revision:'Practice the matching credit.',uncertain:false,awards:[2]};
+ assert.deepEqual(api.parseAiEvaluation(JSON.stringify(result),parts,2,['Debit Cash']).awards,[[2]]);
+ assert.equal(api.parseAiEvaluation(JSON.stringify({...result,awards:[3]}),parts,2,['Debit Cash']),null);
+});

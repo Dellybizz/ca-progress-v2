@@ -1,4 +1,4 @@
-name: Release CA Progress V2 Phase 6
+name: Release CA Progress V2 Phase 6 AI pilot
 on:
   push:
     branches: [release/current-project-state]
