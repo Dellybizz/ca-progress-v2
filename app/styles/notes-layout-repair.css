@@ -1,0 +1,287 @@
+/* Register layout repair: controls belong to the application, never to the paper. */
+.note-studio>.note-financial-dock{flex:none;min-width:0;max-height:32vh;overflow:auto;border-bottom:1px solid var(--color-border);background:var(--color-surface);font:12px/1.4 Arial}
+.note-financial-dock .note-table-live-tools{border:0;border-radius:0}.note-financial-dock .note-table-live-bar{flex-wrap:nowrap;overflow-x:auto;min-height:36px}.note-financial-dock .note-table-live-bar>*{flex:none}.note-financial-dock .note-table-live-tools>p{margin:0;padding:2px 8px;font-size:11px}.note-financial-dock-footer{display:flex;align-items:center;gap:10px;overflow-x:auto;padding:2px 6px;white-space:nowrap}.note-financial-dock-footer>*{flex:none}.note-financial-boundaries{display:flex;align-items:center;gap:4px}.note-financial-boundaries button{min-height:32px;border:1px solid var(--color-border);border-radius:5px;background:var(--color-surface);color:var(--color-brand);padding:4px 7px;white-space:nowrap}.note-financial-boundaries span{font-size:11px}.note-financial-dock .note-table-edge-tools{border:0;padding:0}.note-financial-dock input[type=number]{width:64px}.note-financial-dock :is(button,input,select){font-size:12px}
+.note-document .tableWrapper,.note-document .note-account-sides>.tableWrapper{padding:0!important;min-width:0;box-sizing:border-box}.note-document .tableWrapper table{width:100%!important;min-width:0!important;table-layout:fixed}.note-document .tableWrapper :is(th,td){min-width:0!important;overflow-wrap:anywhere;white-space:normal}.note-document :is(.note-table-controls-host,.note-table-edge-host,.note-account-controls-host){display:none!important}
+.note-studio>.note-graph-toolbar{flex:none;flex-wrap:nowrap;overflow-x:auto;margin:0;padding:3px 8px;min-height:36px;border-bottom:1px solid var(--color-border);font:12px/1.4 Arial}.note-studio>.note-graph-toolbar>*{flex:none}.note-graph-toolbar[hidden]{display:none!important}.note-studio>.note-graph-toolbar button{min-height:30px}.note-document .note-diagram-graphic.is-direct-graph{min-width:0;min-height:0}.note-document .note-object{min-width:0;min-height:0}
+@media(pointer:coarse){.note-financial-boundaries button,.note-financial-dock button{min-width:44px;min-height:44px}.note-financial-dock .note-table-control-group button[aria-label^="Drag selected"]{min-height:44px;min-width:44px}}
+.note-object-selection .note-column-grip{width:12px;min-height:0;border:0!important;border-radius:0;background:transparent!important;cursor:col-resize}.note-object-selection .note-column-grip:after{left:5px;top:0;bottom:0;width:2px;background:#397bd299}.note-object-selection .note-column-grip:hover:after{background:#215a9f;width:3px}.note-object-selection .note-direct-resize:focus-visible{outline:2px solid #215a9f}
+@media(pointer:coarse){.note-object-selection .note-column-grip{width:24px}.note-object-selection .note-column-grip:after{left:11px}}
+.note-register-sheets>.note-register-sheet{pointer-events:auto}.note-register .note-document>[data-note-position]{max-width:none}.note-register .note-document>p[data-note-position]{margin:0;padding:3px 5px;min-height:28px;border:1px dashed transparent}.note-register .note-document>p[data-note-position]:focus-within{border-color:#93b4df}.note-register-print-flow>p[data-note-position]{margin:0;padding:3px 5px}
+@media print{.note-register-print-crop{left:0;top:0;width:var(--register-width);height:var(--register-height)}.note-register-print-crop>.note-register-print-flow{left:var(--register-margin);top:var(--register-margin)}.note-financial-dock{display:none!important}}
+.note-register .note-document [data-note-position]{position:absolute!important;max-width:none}.note-register .note-document [data-note-companion]{position:absolute!important;max-width:none}
+.note-studio>.note-editing-dock{display:flex;flex:none;align-items:center;min-width:0;max-width:100%;overflow-x:auto;overflow-y:visible;border-bottom:1px solid var(--color-border);background:var(--color-surface);font:12px/1.4 Arial;isolation:auto}.note-editing-dock:not(:has(>:not([hidden]))){display:none}.note-editing-dock>*,.note-editing-dock .note-financial-dock>*{flex:none}.note-editing-dock>.note-context-tools{display:none}.note-editing-dock>.note-manipulation-bar{position:static!important;flex-wrap:nowrap;overflow:visible;min-height:40px;border:0;border-radius:0;box-shadow:none;padding:3px 6px;max-width:none}.note-editing-dock>.note-graph-toolbar{flex-wrap:nowrap;overflow:visible;min-height:36px;padding:3px 6px;margin:0}.note-editing-dock>.note-graph-toolbar>*{flex:none}.note-editing-dock>.note-financial-dock{display:flex;align-items:center;max-height:none;overflow:visible;min-width:max-content;border:0}.note-editing-dock .note-financial-dock-footer{overflow:visible}.note-editing-dock .note-table-live-tools>p:not(.note-error){display:none}.note-editing-dock .note-table-live-bar{overflow:visible}.note-editing-dock .note-table-live-panel,.note-editing-dock .note-object-live-panel{position:fixed;z-index:130;top:var(--note-controls-bottom,220px);left:12px;width:min(760px,calc(100vw - 24px));max-height:min(40vh,300px);overflow:auto;border:1px solid var(--color-border);border-radius:8px;background:var(--color-surface);box-shadow:0 8px 24px #0f172a22}.note-editing-dock>.note-object-live{flex:none;border:0;margin:0;max-width:none}.note-editing-dock .note-object-live-bar{flex-wrap:nowrap;min-height:40px;white-space:nowrap}.note-editing-dock .note-object-live-bar>*{flex:none}.note-editing-dock :is(button,input,select){font-size:12px}.note-editing-dock .note-manipulation-measure{margin:0}
+@media print{.note-editing-dock{display:none!important}}
+.note-editing-dock .note-table-live-tools,.note-editing-dock .note-table-live-bar,.note-editing-dock .note-financial-dock-footer,.note-editing-dock .note-financial-boundaries,.note-editing-dock .note-table-edge-tools{width:max-content;max-width:none;min-width:max-content;flex-shrink:0}.note-editing-dock>.note-financial-dock{width:max-content;max-width:none}
+.note-editing-dock .note-table-live-bar .note-table-location{width:auto;min-width:0;flex:none}
+.note-document .note-graph-stage>.note-graph-node-overlays{overflow:clip}.note-document .note-diagram-graphic.is-direct-graph:not(.is-panning){scrollbar-width:none}
+.note-format-grab{position:absolute;left:-28px;top:0;width:24px;height:28px;border:1px solid #b6c8df;border-radius:5px;background:white;color:#397bd2;pointer-events:auto;touch-action:none;cursor:grab;font:18px Arial;padding:0}@media(pointer:coarse){.note-format-grab{width:44px;height:44px;left:-46px}}
+.note-studio>.note-editing-dock{position:relative;z-index:110}
+/* Expanded controls have reserved workspace space; they never cover editable cells. */
+.note-studio:has(.note-table-live-panel,.note-object-live-panel) .note-workspace{padding-right:310px}.note-editing-dock .note-table-live-panel,.note-editing-dock .note-object-live-panel{left:auto;right:12px;top:var(--note-controls-bottom,200px);bottom:var(--note-panel-bottom,34px);width:296px;max-height:none;height:auto;margin:0}
+@media(max-width:719px) and (min-height:501px){.note-studio:has(.note-table-live-panel,.note-object-live-panel) .note-workspace{padding-right:0;padding-bottom:min(28vh,230px)}.note-editing-dock .note-table-live-panel,.note-editing-dock .note-object-live-panel{left:0;right:0;top:auto;bottom:var(--note-panel-bottom,98px);width:100%;height:min(28vh,230px);max-height:min(28vh,230px)}}
+@media(max-height:500px){.note-studio:has(.note-table-live-panel,.note-object-live-panel) .note-workspace{padding-right:264px}.note-editing-dock .note-table-live-panel,.note-editing-dock .note-object-live-panel{width:250px;right:8px}}
+.note-studio .ui-overlay{z-index:500}body:has(.note-studio .ui-overlay)>.note-object-selection,body:has(.note-studio .ui-overlay)>.note-graph-menu{display:none!important}
+.note-document .tableWrapper td:is([data-ca-kind=amount],[data-ca-kind=number],[data-ca-kind=percent]),.note-document .tableWrapper td:is([data-ca-kind=amount],[data-ca-kind=number],[data-ca-kind=percent]) p{white-space:nowrap;overflow-wrap:normal}.note-document .tableWrapper td:is([data-ca-kind=amount],[data-ca-kind=number],[data-ca-kind=percent]) p{overflow:hidden;text-overflow:ellipsis}
+.note-register-print-flow td:is([data-ca-kind=amount],[data-ca-kind=number],[data-ca-kind=percent]),.note-register-print-flow td:is([data-ca-kind=amount],[data-ca-kind=number],[data-ca-kind=percent]) p{white-space:nowrap;overflow-wrap:normal}.note-register-print-flow td:is([data-ca-kind=amount],[data-ca-kind=number],[data-ca-kind=percent]) p{overflow:hidden;text-overflow:ellipsis}
+.note-register .note-document .note-account-sides{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.note-document .note-diagram-graphic:not(.is-direct-graph)>svg,.note-register-print-flow .note-diagram-graphic[style]>svg{width:100%;height:100%;max-width:100%;max-height:100%!important;display:block;object-fit:contain}
+
+/* Context tools remain inside their scrollable popover at every viewport size. */
+.note-studio .note-editing-dock :is(.note-object-live-panel,.note-table-live-panel){position:static;width:100%;max-width:100%;height:auto;max-height:none;margin:8px 0}
+.note-studio .note-editing-dock :is(.note-object-live-tools,.note-table-live-tools,.note-financial-dock,.note-table-live-bar,.note-financial-dock-footer,.note-financial-boundaries,.note-table-edge-tools){width:100%;min-width:0;max-width:100%;flex-wrap:wrap}
+.note-studio:has(.note-table-live-panel,.note-object-live-panel) .note-workspace{padding-right:0;padding-bottom:0}
+.note-studio .note-editing-dock[hidden]{display:none!important}
+.note-register .note-graph-node-tools :is(.note-graph-add,.note-graph-options){display:none!important}
+.note-object-selection[data-selection-scope=cell]{border-color:transparent;box-shadow:none}
+.note-object-selection[data-selection-scope=cell] .note-direct-resize{visibility:hidden}
+.note-object-selection[data-selection-scope=format]{border:2px solid #397bd2;box-shadow:0 0 0 2px #397bd226}
+.note-format-cell-focus{position:absolute;pointer-events:none;box-sizing:border-box;outline:2px solid #397bd2;outline-offset:-2px}
+.note-format-grab[aria-pressed=true]{color:white;background:#397bd2}
+.note-format-grab:focus-visible{outline:2px solid #397bd2;outline-offset:2px}
+@media(max-width:719px){.note-object-selection .note-format-grab{left:0;top:-44px}}
+@media print{.note-object-selection{display:none!important}}
+.note-editing-dock .note-context-tools{display:flex;flex-wrap:wrap;gap:6px;padding:0;background:none}.note-editing-dock .note-context-tools>button:first-child{display:none}.note-editing-dock .note-graph-toolbar{display:flex;flex-wrap:wrap;overflow:visible;width:100%;min-width:0}.note-editing-dock .note-manipulation-bar{width:100%;min-width:0;max-width:100%;overflow:visible;flex-wrap:wrap}.note-editing-dock .note-manipulation-measure{flex-basis:100%;white-space:normal}.note-editing-dock button{border:1px solid var(--color-border);border-radius:8px;padding:7px 10px;background:var(--color-surface);color:var(--color-text)}.note-editing-dock>.note-context-actions>button:first-child{color:var(--color-brand);background:var(--color-brand-soft)}
+.note-editing-dock [hidden]{display:none!important}
+
+/* Accounting paper treatment shared by editing, reading and print. */
+.note-financial-table:is([data-ca-format-kind="balance"],[data-ca-format-kind="ledger"]) {
+ font-size:.92em; line-height:1.45; font-variant-numeric:tabular-nums;
+}
+.note-financial-table:is([data-ca-format-kind="balance"],[data-ca-format-kind="ledger"]) :is(th,td) { padding:.42em .62em; }
+.note-financial-table:is([data-ca-format-kind="balance"],[data-ca-format-kind="ledger"])[data-ca-borders="grid"] :is(th,td):not([data-ca-border]) {
+ border-inline-color:transparent; border-block-color:var(--color-border,#d5dae2);
+}
+.note-financial-table:is([data-ca-format-kind="balance"],[data-ca-format-kind="ledger"]) th:not([data-ca-fill]) {
+ background:var(--color-bg-subtle,#f5f6f8); font-weight:600;
+}
+.note-financial-table:is([data-ca-format-kind="balance"],[data-ca-format-kind="ledger"]) [data-ca-role="section"]>td {
+ font-weight:650; padding-block-start:.72em;
+}
+.note-financial-table[data-ca-format-kind="balance"] tr:not(:is([data-ca-role="section"],[data-ca-role="subtotal"],[data-ca-role="total"]))>td[data-ca-col-id="particulars"] {
+ padding-inline-start:1.15em;
+}
+.note-financial-table:is([data-ca-format-kind="balance"],[data-ca-format-kind="ledger"]) :is([data-ca-role="subtotal"],[data-ca-role="total"],[data-ca-total])>td {
+ font-weight:650; border-block-start-color:var(--color-text-muted,#64748b);
+}
+.note-financial-table:is([data-ca-format-kind="balance"],[data-ca-format-kind="ledger"]) :is([data-ca-role="subtotal"],[data-ca-role="total"],[data-ca-total])>td[data-ca-kind="amount"]:not([data-ca-border]) {
+ border-block-end:3px double var(--color-text-muted,#64748b);
+}
+.note-rich-content [data-ca-caption="title"]:has(+ [data-ca-caption="subtitle"] + :is([data-ca-format-kind="balance"],[data-ca-format-kind="ledger"],.note-account)) { text-align:center; font-size:1.12em; font-weight:650; margin-block-end:.25em; }
+.note-rich-content [data-ca-caption="subtitle"]:has(+ :is([data-ca-format-kind="balance"],[data-ca-format-kind="ledger"],.note-account)) { text-align:center; color:var(--color-text-muted,#64748b); font-size:.87em; margin-block-start:0; }
+.note-account:has(table[data-ca-format-kind="ledger"]){ position:relative; gap:0; }
+.note-account:has(table[data-ca-format-kind="ledger"])>.note-account-sides { gap:0; }
+.note-account:has(table[data-ca-format-kind="ledger"])::after {
+ content:""; position:absolute; inset-block:0; inset-inline-start:50%;
+ border-inline-start:1px solid var(--color-border-strong,#cbd5e1); pointer-events:none;
+}
+
+@media(min-width:900px){
+ .note-scroll-canvas:has(table:is([data-ca-format-kind="balance"],[data-ca-format-kind="ledger"])){
+  background:var(--color-bg-subtle,#f5f6f8);
+ }
+}
+.note-financial-table:is([data-ca-format-kind="balance"],[data-ca-format-kind="ledger"]) :is(th,td)[data-ca-kind="amount"] {
+ text-align:right;
+}
+@media(min-width:900px){
+ .note-studio:has(table:is([data-ca-format-kind="balance"],[data-ca-format-kind="ledger"])) .note-toolbar {
+  background:var(--color-surface,#fff);
+  padding-block:2px;
+ }
+}
+
+/* Keep the document visible beside the format controls on wide screens. */
+.ui-dialog--drawer:has(.note-financial-inspector) {
+ width:min(100%, 460px);
+ max-width:460px;
+}
+.ui-dialog--drawer .note-financial-inspector {
+ display:flex;
+ flex-direction:column;
+ gap:12px;
+ max-height:none;
+ overflow:auto;
+}
+.ui-dialog--drawer .note-financial-preview { flex:none; }
+.ui-dialog--drawer .note-financial-preview:not(.is-expanded)>.note-rich-content { display:none; }
+.ui-dialog--drawer .note-financial-preview-toggle { display:inline-flex; }
+.ui-dialog--drawer .note-financial-controls { overflow:visible; }
+
+.note-paper-toolbar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--color-surface);border-bottom:1px solid var(--color-border)}
+.note-paper-toolbar button{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:6px 12px;border:0;border-radius:8px;background:transparent;color:var(--color-text);font:inherit;font-size:13px}
+.note-paper-toolbar button:hover,.note-paper-toolbar .note-paper-insert{background:var(--color-bg-subtle)}
+.note-paper-toolbar button:disabled{opacity:.4}
+.note-paper-utility{display:flex;align-items:center;gap:2px;margin-inline-start:auto}
+.note-paper-utility button{padding-inline:8px}
+.note-studio:has(.note-paper-toolbar) .note-register-nav{box-shadow:none;border-color:transparent;background:transparent}
+.note-studio:has(.note-paper-toolbar) .note-register-sheet{border-radius:8px;box-shadow:inset 0 0 0 1px var(--color-border)}
+.note-studio:has(.note-paper-toolbar) .note-register-sheet[data-active=true]{box-shadow:inset 0 0 0 1px var(--color-border)}
+@media(min-width:720px){
+ .note-studio:has(.note-paper-toolbar) .note-topbar {min-height:64px;height:auto;padding:8px 14px}
+ .note-studio:has(.note-paper-toolbar) .note-title-field {flex-direction:column;align-items:flex-start;gap:2px}
+ .note-studio:has(.note-paper-toolbar) .note-title-field>input {width:100%;min-height:22px;font-size:15px}
+ .note-studio:has(.note-paper-toolbar) .note-save-state {padding-inline-start:3px;color:var(--color-text-muted)}
+ .note-studio:has(.note-paper-toolbar) .note-scroll-canvas {background:var(--color-bg-subtle);padding-inline:16px}
+}
+
+/* The caption and accounting body share a continuous outline. */
+:is(.note-rich-content,.note-reader){
+ --note-format-border:var(--color-border,#dce1e8);
+ --note-format-radius:12px;
+}
+:is(.note-rich-content,.note-reader) :is(.tableWrapper[data-ca-format-kind],.note-account,.note-working){
+ border:1px solid var(--note-format-border);
+ border-radius:var(--note-format-radius);
+ box-sizing:border-box;
+}
+:is(.note-rich-content,.note-reader) .note-account .tableWrapper[data-ca-format-kind]{
+ border:0;
+ border-radius:0;
+}
+:is(.note-rich-content,.note-reader) [data-ca-caption="title"]:has(+ [data-ca-caption="subtitle"] + :is([data-ca-format-kind],.note-account)){
+ margin-block-end:0!important;
+ padding:12px 14px 0;
+ border:1px solid var(--note-format-border);
+ border-block-end:0;
+ border-radius:var(--note-format-radius) var(--note-format-radius) 0 0;
+}
+:is(.note-rich-content,.note-reader) [data-ca-caption="title"]+[data-ca-caption="subtitle"]:has(+ :is([data-ca-format-kind],.note-account)){
+ margin-block:0!important;
+ padding:2px 14px 10px;
+ border-inline:1px solid var(--note-format-border);
+}
+:is(.note-rich-content,.note-reader) [data-ca-caption="subtitle"]+:is(.tableWrapper[data-ca-format-kind],.note-account){
+ margin-block-start:0!important;
+ border-block-start:0;
+ border-start-start-radius:0;
+ border-start-end-radius:0;
+}
+
+.note-register-print-flow table[data-ca-format-kind],
+.note-reader table[data-ca-format-kind]{
+ outline:1px solid var(--note-format-border);
+ outline-offset:-1px;
+ border-radius:var(--note-format-radius);
+}
+.note-register-print-flow [data-ca-caption="subtitle"]+table[data-ca-format-kind],
+.note-reader [data-ca-caption="subtitle"]+table[data-ca-format-kind]{
+ border-start-start-radius:0;
+ border-start-end-radius:0;
+}
+
+/* Accounting cards use the same outline and spacing as the working-note reference. */
+:is(.note-rich-content,.note-reader){
+ --note-format-border:color-mix(in srgb,var(--color-text,#171b22) 9%,transparent);
+ --note-format-radius:14px;
+}
+:is(.note-rich-content,.note-reader) [data-ca-caption="title"]:has(+ [data-ca-caption="subtitle"] + :is([data-ca-format-kind],.note-account)){
+ text-align:start;
+ padding:18px 20px 2px;
+ font-size:1.08em;
+ font-weight:650;
+}
+:is(.note-rich-content,.note-reader) [data-ca-caption="title"]+[data-ca-caption="subtitle"]:has(+ :is([data-ca-format-kind],.note-account)){
+ text-align:start;
+ padding:2px 20px 14px;
+ color:var(--color-text-muted,#687078);
+}
+:is(.note-rich-content,.note-reader) [data-ca-caption="subtitle"]+.tableWrapper[data-ca-format-kind]{
+ padding-inline:20px;
+ padding-block-end:14px;
+}
+:is(.note-rich-content,.note-reader) table.note-financial-table[data-ca-format-kind][data-ca-borders="grid"] :is(th,td):not([data-ca-border]){
+ border-color:transparent;
+ padding-block:.48em;
+}
+:is(.note-rich-content,.note-reader) table.note-financial-table[data-ca-format-kind] th:not([data-ca-fill]){
+ background:transparent;
+}
+:is(.note-rich-content,.note-reader) table.note-financial-table[data-ca-format-kind][data-ca-borders="grid"] :is([data-ca-role="subtotal"],[data-ca-role="total"],[data-ca-total])>td:not([data-ca-border]){
+ border-block-start:1px solid var(--note-format-border);
+ border-block-end-color:transparent;
+ font-weight:650;
+}
+:is(.note-rich-content,.note-reader) .note-working{
+ padding:18px 20px;
+ background:var(--color-surface,#fff);
+}
+:is(.note-rich-content,.note-reader) .note-working>header{
+ font-size:1.08em;
+ font-weight:650;
+ color:inherit;
+}
+
+@media(max-width:719px){
+ .note-studio:has(.note-touch-actions) .note-touch-actions{
+  order:8;display:flex;flex:none;justify-content:space-around;
+  padding:4px 8px;background:var(--color-surface);border-top:1px solid var(--color-border);
+ }
+ .note-touch-actions button{
+  display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;min-height:44px;border:0;border-radius:8px;background:none;color:var(--color-text);font-size:11px;
+ }
+ .note-touch-actions button[aria-pressed="true"]{background:var(--color-brand-soft);color:var(--color-brand)}
+}
+@media(max-width:719px){
+ .ui-overlay--drawer:has(.note-financial-inspector){align-items:flex-end;justify-content:center}
+ .ui-dialog--drawer:has(.note-financial-inspector){
+  width:100%;max-width:none;height:min(78dvh,680px);max-height:78dvh;
+  border-radius:16px 16px 0 0;
+ }
+ .note-studio[data-keyboard-open="true"] .note-touch-actions{display:none}
+}
+
+/* Notes workspace */
+.note-studio:has(.note-navigator){position:fixed;inset:0;z-index:60;height:var(--note-visible-height,100dvh);min-height:0;border:0;border-radius:0}
+.note-studio:has(.note-navigator) .note-topbar{height:48px;min-height:48px;padding-block:0}
+.note-studio:has(.note-navigator) .note-footer{min-height:28px}
+.note-navigator{display:flex;flex-direction:column;flex:none;resize:horizontal;overflow:hidden;width:256px;min-width:200px;max-width:min(420px,45vw);margin:6px;padding:10px 12px;gap:8px;border:1px solid var(--color-border);border-radius:18px;background:var(--color-surface);font-size:13px}
+.note-navigator[data-expanded=false]{width:48px;min-width:48px;resize:none;padding:8px}
+.note-navigator header{display:flex;align-items:center;justify-content:space-between;min-height:24px}
+.note-navigator button{font:inherit;color:inherit;background:none;border:0;border-radius:8px;cursor:pointer}
+.note-navigator-search{display:flex;align-items:center;gap:7px;border-radius:9px;padding:0 9px;background:var(--color-bg-subtle);min-height:38px}
+.note-navigator-search input{min-width:0;width:100%;border:0;background:transparent;color:inherit;font:inherit}
+.note-navigator-tabs{display:flex;gap:4px}
+.note-navigator-tabs button{padding:5px 10px;font-size:12px}
+.note-navigator button:hover,.note-navigator button[aria-pressed=true]{background:var(--color-bg-subtle)}
+.note-navigator-items{border-top:1px solid var(--color-border);padding-block:9px;overflow:auto;flex:1;min-height:0}
+.note-navigator-items button{display:flex;align-items:center;gap:7px;width:100%;min-height:30px;text-align:start}
+.note-navigator-items button[aria-current] svg{color:var(--color-brand)}
+.note-navigator-items p{padding-inline:8px;color:var(--color-text-muted)}
+.note-navigator .note-navigator-add{border:1px solid var(--color-border);min-height:38px}
+.note-focus-exit{position:absolute;z-index:20;right:12px;top:12px}
+.note-studio.is-focus>.note-topbar,.note-studio.is-focus>.note-toolbar,.note-studio.is-focus>.note-footer,.note-studio.is-focus .note-navigator{display:none}
+@media(max-width:719px){
+ .note-navigator{position:absolute;inset:0 auto 0 0;z-index:16;width:min(300px,82vw);max-width:none;resize:none;box-shadow:0 8px 22px #0002}
+ .note-navigator[data-expanded=false]{position:relative;box-shadow:none;margin:0;border:0}
+}
+@media print{.note-studio:has(.note-navigator){position:static}.note-navigator,.note-focus-exit{display:none!important}}
+body:has(.note-studio .note-navigator) :is(.mobile-bottom-nav,[data-route-root-navigation]){display:none!important}
+.note-studio:has(.note-navigator) .note-topbar{position:relative;z-index:125}
+body:has(.note-studio .note-more[open]) .note-object-selection{visibility:hidden}
+
+.note-navigator-row{display:flex;align-items:center;gap:2px}
+.note-navigator-items .note-navigator-chevron{width:22px;flex:none;justify-content:center}
+.note-navigator-items [aria-current]{background:var(--color-bg-subtle);font-weight:600}
+.note-navigator-highlight{outline:2px solid var(--color-brand);outline-offset:2px}
+
+.note-navigator-actions{flex:none;margin-inline-start:auto}.note-navigator-actions summary{cursor:pointer;list-style:none;padding:4px 8px}.note-navigator-actions[open]{background:var(--color-bg-subtle);border-radius:8px}.note-navigator-actions button{padding-inline:8px}.note-navigator-actions button:disabled{opacity:.45;cursor:default}
+
+.note-navigator-focus-hidden{display:none!important}.note-navigator-grip{cursor:grab;padding:3px}.note-navigator-actions{display:flex;align-items:center;position:relative}.note-navigator-actions[open]>div{position:absolute;right:0;top:100%;z-index:20;min-width:150px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:8px;padding:4px}
+
+/* Accounting rules follow the rows through editing, reading and print fragmentation. */
+table.note-financial-table[data-ca-borders="ruled"] :is(th,td):not([data-ca-border]){
+ border:0;border-bottom:1px solid #d9dee6;
+}
+table.note-financial-table[data-ca-borders="ruled"] :is(th,td){
+ min-width:0;vertical-align:top;overflow-wrap:anywhere;white-space:normal;padding-block:5px;
+}
+table.note-financial-table[data-ca-borders="ruled"] :is(th,td)>p{margin:0;min-height:1.4em}
+table.note-financial-table[data-ca-borders="ruled"] tr[data-ca-role="section"]>td{font-weight:650}
+table.note-financial-table[data-ca-borders="ruled"] tr[data-ca-role="subtotal"]>td:not([data-ca-border]){border-bottom-color:#697587;font-weight:650}
+table.note-financial-table[data-ca-borders="ruled"] tr[data-ca-role="subtotal"]:not(:has(~ tr[data-ca-role="subtotal"]))>td[data-ca-kind="amount"]:not([data-ca-border]),
+table.note-financial-table[data-ca-borders="ruled"][data-ca-format-kind="balance"] tr[data-ca-role="subtotal"]>td[data-ca-kind="amount"]:not([data-ca-border]){border-bottom:3px double #526174}
+
+.note-ruled-row-tools{position:fixed;z-index:66;pointer-events:none}.note-ruled-row-tools button{display:grid;place-items:center;position:absolute;width:24px;height:24px;padding:0;border:1px solid var(--color-border);border-radius:6px;background:var(--color-surface);color:var(--color-text);pointer-events:auto;cursor:grab;touch-action:none}.note-ruled-row-tools button+button{top:calc(var(--note-row-height) - 10px);cursor:pointer}.note-ruled-row-tools button:disabled{opacity:.4;pointer-events:none}body:has(.note-more[open],.ui-overlay) .note-ruled-row-tools{visibility:hidden}@media print{.note-ruled-row-tools{display:none}}
+
+.note-format-grab::before{content:"";display:block;width:10px;height:14px;margin:auto;background:radial-gradient(circle,currentColor 1.2px,transparent 1.5px) 0 0/5px 4.66px}

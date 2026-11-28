@@ -23,4 +23,3 @@ test("R0 records reproducible performance and blocks open critical defects", () 
   assert.ok(performanceBaseline.samples.every((sample) => sample.status === 200));
   assert.equal(defectRegister.filter((item) => item.severity === "critical" && item.state !== "closed").length, 0);
 });
-

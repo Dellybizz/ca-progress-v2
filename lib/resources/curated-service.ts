@@ -1,0 +1,98 @@
+import 'server-only';
+import { getD1RuntimeDatabase } from '@/lib/data/d1/client';
+import { getResourceR2Bucket } from '@/lib/resources/r2';
+import { resourceCategories, resourceLevels, type CuratedResource } from './curated-types';
+
+const columns = 'id,level,title,subject,group_label,chapter,year,session,category,scheme,applicability,answer_key IS NOT NULL AS has_answer';
+type AdminResource = CuratedResource & {state: string; updated_at: string; paper_key: string; answer_key: string | null};
+const db = getD1RuntimeDatabase;
+const nextVersion = (previous?: string) => new Date(Math.max(Date.now(), (Date.parse(previous ?? '') || 0) + 1)).toISOString();
+
+export async function listCuratedResources() {
+  return (await db().prepare(`SELECT ${columns} FROM curated_resources WHERE state='published' ORDER BY year DESC, session, title`).all<CuratedResource>()).results ?? [];
+}
+
+export async function listManagedResources() {
+  return (await db().prepare(`SELECT ${columns},state,updated_at,paper_key,answer_key FROM curated_resources ORDER BY year DESC,session,title`).all<AdminResource>()).results ?? [];
+}
+
+export function getCuratedResource(id: string, includeUnpublished = false) {
+  return db().prepare(`SELECT ${columns},state,updated_at,paper_key,answer_key FROM curated_resources WHERE id=?1 AND (state='published' OR ?2=1)`)
+    .bind(id, Number(includeUnpublished)).first<AdminResource>();
+}
+
+function field(value: unknown, name: string, optional = false) {
+  const result = typeof value === 'string' ? value.trim() : '';
+  if ((!optional && !result) || result.length > 240) throw new Error(`Check the ${name} field.`);
+  return result;
+}
+
+export type ResourceMetadata = Record<string, unknown>;
+
+function metadata(input: ResourceMetadata) {
+  const level = field(input.level, 'level');
+  const category = field(input.category, 'category');
+  const year = Number(input.year);
+  if (!resourceLevels.some(item => item === level)) throw new Error('Choose a valid level.');
+  if (!Object.hasOwn(resourceCategories, category)) throw new Error('Choose a valid category.');
+  if (!Number.isInteger(year) || year < 1900 || year > 2200) throw new Error('Enter a valid year.');
+  return [
+    level, field(input.subject, 'subject'), field(input.group_label, 'group', true),
+    field(input.chapter, 'chapter', true), year, field(input.session, 'session'), category,
+    field(input.scheme, 'syllabus scheme'), field(input.applicability, 'applicability', true), field(input.title, 'title'),
+  ];
+}
+
+async function readPdf(file: File) {
+  if (file.size > 12 * 1024 * 1024) throw new Error('Each PDF must be 12 MiB or smaller.');
+  const bytes = await file.arrayBuffer();
+  if (new TextDecoder().decode(bytes.slice(0, 5)) !== '%PDF-') throw new Error('Upload a valid PDF.');
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  return {bytes, hash, key: `curated-library/${crypto.randomUUID()}.pdf`};
+}
+
+export async function saveCuratedResource(input: ResourceMetadata, files: {paper?: File; answer?: File}, actor: string, id?: string, expectedVersion?: string) {
+  const values = metadata(input);
+  const database = db();
+  const previous = id ? await getCuratedResource(id, true) : null;
+  if (id && (!previous || previous.updated_at !== expectedVersion)) throw new Error('This resource changed. Refresh before editing.');
+  if (!files.paper && !previous) throw new Error('Upload a question paper or primary PDF.');
+  const paper = files.paper ? await readPdf(files.paper) : null;
+  const answer = files.answer ? await readPdf(files.answer) : null;
+  const objects = [paper, answer].filter(item => item !== null);
+  const bucket = objects.length ? getResourceR2Bucket() : null;
+  const now = nextVersion(previous?.updated_at);
+  const uploaded: string[] = [];
+  try {
+    for (const object of objects) {
+      await bucket!.put(object.key, object.bytes, {httpMetadata: {contentType: 'application/pdf'}});
+      uploaded.push(object.key);
+    }
+    if (previous) {
+      const edited = await database.prepare(`UPDATE curated_resources SET level=?,subject=?,group_label=?,chapter=?,year=?,session=?,category=?,scheme=?,applicability=?,title=?,
+        paper_key=COALESCE(?,paper_key),paper_hash=COALESCE(?,paper_hash),answer_key=COALESCE(?,answer_key),answer_hash=COALESCE(?,answer_hash),state='draft',
+        updated_by=?,updated_at=? WHERE id=? AND updated_at=? RETURNING id`)
+        .bind(...values,paper?.key ?? null,paper?.hash ?? null,answer?.key ?? null,answer?.hash ?? null,actor,now,previous.id,previous.updated_at).first();
+      if (!edited) throw new Error('This resource changed. Refresh before editing.');
+    } else {
+      await database.prepare(`INSERT INTO curated_resources
+        (level,subject,group_label,chapter,year,session,category,scheme,applicability,title,id,state,paper_key,paper_hash,answer_key,answer_hash,updated_by,updated_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,'draft',?,?,?,?,?,?)`)
+        .bind(...values,crypto.randomUUID(),paper!.key,paper!.hash,answer?.key ?? null,answer?.hash ?? null,actor,now).run();
+    }
+  } catch (error) {
+    await Promise.allSettled(uploaded.map(key => bucket!.delete(key)));
+    if (error instanceof Error && /unique constraint/i.test(error.message)) throw new Error('A resource with this paper or catalog metadata already exists.');
+    throw error;
+  }
+  const replaced = [paper && previous?.paper_key, answer && previous?.answer_key].filter((key): key is string => Boolean(key));
+  await Promise.allSettled(replaced.map(key => bucket!.delete(key)));
+}
+
+export async function setCuratedState(id: string, version: string, state: string, actor: string) {
+  if (!['draft','published','archived'].includes(state)) throw new Error('Invalid publication status.');
+  const row = await db().prepare('UPDATE curated_resources SET state=?,updated_by=?,updated_at=? WHERE id=? AND updated_at=? RETURNING id')
+    .bind(state,actor,nextVersion(version),id,version).first();
+  if (!row) throw new Error('This resource changed. Refresh before publishing.');
+}

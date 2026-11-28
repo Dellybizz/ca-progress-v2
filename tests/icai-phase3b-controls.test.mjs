@@ -1,8 +1,9 @@
+import {fileURLToPath} from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-const root = new URL("../", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(join(root, path), "utf8");
 
 test("Phase 3B persists pause and temporary source exclusion without touching canonical data",()=>{

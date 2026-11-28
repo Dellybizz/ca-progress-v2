@@ -20,4 +20,3 @@ check(!defectRegister.some((item) => item.severity === "critical" && item.state 
 
 console.log(JSON.stringify({ phase: "R0", passed: failures.length === 0, routes: routeContracts.length, journeys: journeyInventory.length, migrations: refinementR0.production.migrationCount, defects: defectRegister.length, failures }, null, 2));
 if (failures.length) process.exit(1);
-

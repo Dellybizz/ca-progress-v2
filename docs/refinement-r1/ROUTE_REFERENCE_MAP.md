@@ -19,4 +19,3 @@
 | `/login`, `/onboarding` | Enter the product or establish canonical study context | Quizlet | Amie for restraint | One decision per step; no feature-tour clutter |
 
 The existing desktop primary destinations and mobile `Home / Today / Study / Progress / More` contract remain canonical. Later phases may change composition, not route ownership or authorization boundaries.
-

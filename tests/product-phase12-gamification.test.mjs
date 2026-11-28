@@ -1,3 +1,4 @@
+import {fileURLToPath} from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -19,7 +20,7 @@ import {
   xpForEvent,
 } from "../lib/gamification/policy.mjs";
 
-const root = new URL("../", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(join(root, path), "utf8");
 
 test("Product Phase 12 XP is bounded per meaningful event and never timer-minute based", () => {
@@ -124,7 +125,7 @@ test("Product Phase 12 private API and Activity UI expose motivation metrics wit
   assert.match(activity, /ActivityGamificationClient/);
   assert.match(activity, /never change syllabus progress, revision readiness or test readiness/);
   assert.doesNotMatch(activity, /getGamificationSummary|getPhase13UserModel/);
-  assert.match(client, /\/api\/gamification/);
+  assert.match(client, /\/api\/v1\/gamification/);
   assert.match(client, /Professional level/);
   assert.match(client, /Current streak/);
   assert.match(client, /Achievements/);

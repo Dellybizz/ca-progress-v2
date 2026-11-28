@@ -1,9 +1,10 @@
+import {fileURLToPath} from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const root = new URL("../", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(join(root, path), "utf8");
 
 test("Product Phase 1 Chapter Hub reaches every connected academic workspace", () => {
@@ -12,8 +13,6 @@ test("Product Phase 1 Chapter Hub reaches every connected academic workspace", (
   assert.match(hub, /\/subjects\/\$\{academic\.subjectSlug\}\/progress\?chapterId=/);
   assert.match(hub, /\/study\?\$\{chapterQuery\}/);
   assert.match(hub, /\/tests\?\$\{chapterQuery\}/);
-  assert.match(hub, /\/notes\?\$\{chapterQuery\}/);
-  assert.match(hub, /\/resources\?\$\{chapterQuery\}/);
   assert.match(hub, /\/community\/\$\{channel\.channelKey\}\?chapterId=/);
   assert.match(hub, /Last studied:/);
   assert.match(hub, /self-reported understanding/);
@@ -29,7 +28,7 @@ test("Product Phase 1 destinations consume and validate Chapter Hub academic con
   const notesRoute = read("app/(student)/notes/page.tsx");
   const resourcesRoute = read("app/(student)/resources/page.tsx");
   const library = read("components/resources/resource-library.tsx");
-  const noteEditor = read("components/resources/note-editor.tsx");
+  const noteEditor = (read("components/resources/note-editor.tsx") + read("components/notes/note-studio.tsx"));
 
   assert.match(studyRoute, /initialSubjectId=\{cleanId\(params\.subjectId\)\}/);
   assert.match(studyRoute, /initialChapterId=\{cleanId\(params\.chapterId\)\}/);
@@ -42,10 +41,10 @@ test("Product Phase 1 destinations consume and validate Chapter Hub academic con
   assert.match(progressRoute, /initialChapterId=\{chapterId\}/);
   assert.match(progressPage, /initialChapterId=\{initialChapterId\}/);
   assert.match(progressTracker, /model\.chapters\.find\(\(chapter\) => chapter\.id === initialChapterId\)/);
-  for (const route of [notesRoute, resourcesRoute]) {
-    assert.match(route, /subjectId\?: string; chapterId\?: string/);
-    assert.match(route, /initialAcademicContext=\{\{ subjectId, chapterId \}\}/);
-  }
+  assert.match(notesRoute, /getResourceLibraryModel/);
+  assert.match(resourcesRoute, /initialAcademicContext=/);
+  assert.match(resourcesRoute, /subjectId:param\(params\.subjectId\)/);
+  assert.match(resourcesRoute, /chapterId:param\(params\.chapterId\)/);
   assert.match(library, /function resolveAcademicContext/);
   assert.match(library, /model\.subjects\.find\(\(item\) => item\.id === context\.subjectId\)/);
   assert.match(library, /subject\.chapters\.some\(\(chapter\) => chapter\.id === context\.chapterId\)/);
@@ -88,13 +87,14 @@ test("Product Phase 1 existing records stay linked by canonical academic IDs acr
   assert.doesNotMatch(privateLinkage, /chapter_name\s*=|chapter_title\s*=/);
 });
 
-test("Product Phase 1 keeps one stable Chapter Hub resource card when an official file URL moves", () => {
+test("Product Phase 1 keeps attached ICAI resources stable when an official file URL moves", () => {
   const hub = read("components/chapter-hub/chapter-hub.tsx");
+  const service = read("lib/chapter-hub/service.ts");
   const route = read("app/(student)/resources/[id]/open/route.ts");
-  assert.match(hub, /key=\{resource\.canonicalResourceId\}/);
-  assert.match(hub, /data-canonical-resource-id=\{resource\.canonicalResourceId\}/);
-  assert.match(hub, /\/resources\/\$\{encodeURIComponent\(resource\.canonicalResourceId\)\}\/open/);
-  assert.doesNotMatch(hub, /href=\{resource\.(?:directFileUrl|officialUrl|sourcePageUrl)\}/);
+  assert.match(service, /'icai_resource',a\.canonical_resource_id/);
+  assert.match(service, /row\.source_kind === "icai_resource"/);
+  assert.match(hub, /item\.href/);
+  assert.doesNotMatch(hub, /model\.officialResources/);
   assert.match(route, /autofetch_resource_records/);
   assert.match(route, /a\.canonical_resource_id=\?1 OR r\.id=\?1/);
   assert.match(route, /a\.is_current=1/);

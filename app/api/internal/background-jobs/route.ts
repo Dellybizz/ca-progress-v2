@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { executeBackgroundJob } from "@/lib/jobs/execute";
 import type { BackgroundJob } from "@/lib/jobs/queue";
 
-export const runtime = "edge";
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const INTERNAL_MARKER = "ca-progress-v2-background-job";

@@ -1,3 +1,11 @@
+import {fileDisposition} from '@/lib/resources/file-disposition';
+import {getResourceR2Bucket} from '@/lib/resources/r2';
+import {mediaKind,mediaRange} from '@/lib/resources/media-kind';
+import {getHotD1Database} from '@/lib/data/d1/runtime';
+import {versionStorage} from '@/lib/resources/lifecycle';
+import {isWorkspaceTrashed} from '@/lib/resources/workspace';
+import {touchStorageFile} from "@/lib/billing/storage-cleanup.mjs";
+import {getD1RuntimeDatabase} from "@/lib/data/d1/client";
 import { NextResponse } from "next/server";
 import { optionalUser } from "@/lib/auth/server";
 import { createR2PresignedUrl } from "@/lib/resources/r2-presign";
@@ -7,21 +15,56 @@ import { createD1ServerClient } from "@/lib/data/d1/client";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const identity = await optionalUser();
   if (!identity) return NextResponse.json({ error: "Authentication required." }, { status: 401, headers: { "Cache-Control": "private, no-store" } });
   const { id } = await params;
+  if(await isWorkspaceTrashed("upload",id))return NextResponse.json({error:"Resource not found."},{status:404});
   const client = await createD1ServerClient();
   const response = await client.from("uploaded_resources")
-    .select("id,owner_user_id,visibility,moderation_status,storage_bucket,storage_path")
+    .select("id,owner_user_id,visibility,moderation_status,storage_bucket,storage_path,original_filename,mime_type,size_bytes")
     .eq("id", id).maybeSingle();
   if (response.error || !response.data) return NextResponse.json({ error: "Resource not found or access denied." }, { status: 404 });
   const row = response.data;
   const allowed = row.owner_user_id === identity.id || (row.visibility === "shared" && row.moderation_status === "approved");
   if (!allowed) return NextResponse.json({ error: "Resource not found or access denied." }, { status: 404 });
+  if(row.owner_user_id===identity.id){const version=await versionStorage(id,identity.id);if(version)Object.assign(row,version);}
+  const inspected=await getHotD1Database().prepare('SELECT state,source_etag,content_sha256 FROM resource_inspections WHERE source_key=?1 AND owner_user_id=?2 LIMIT 1').bind(row.storage_path,row.owner_user_id).first<{state:string;source_etag?:string;content_sha256?:string}>();
+  if(inspected&&['quarantined','failed'].includes(inspected.state))return NextResponse.json({error:'This file did not pass inspection.'},{status:423,headers:{'Cache-Control':'private, no-store'}});
+  if((!inspected&&(String(row.storage_path).startsWith('files/')||String(row.storage_path).includes('/copies/')))||inspected&&['queued','processing'].includes(inspected.state))return NextResponse.json({error:'This file is still being checked. Retry shortly.'},{status:425,headers:{'Cache-Control':'private, no-store','Retry-After':'5'}});
   if (row.storage_bucket !== RESOURCE_R2_STORAGE_BUCKET) return NextResponse.json({ error: "This legacy resource is not stored in Cloudflare R2." }, { status: 409 });
   try {
-    const signed = await createR2PresignedUrl({ key: row.storage_path, method: "GET", expiresInSeconds: 120 });
+    const query=new URL(request.url).searchParams;
+    const revision=query.get('revision');
+    if(revision&&revision!==inspected?.content_sha256)return NextResponse.json({error:'This file changed. Reopen it to view the current revision.'},{status:409,headers:{'Cache-Control':'private, no-store'}});
+    if(revision&&query.get('preview')!=='1'){
+      const head=await getResourceR2Bucket().head?.(row.storage_path);
+      if(!head||head.httpEtag!==inspected?.source_etag)return NextResponse.json({error:'This file changed. Reopen it to view the current revision.'},{status:409,headers:{'Cache-Control':'private, no-store'}});
+    }
+    if(query.get('preview')==='1'){
+      const kind=mediaKind(String(row.mime_type)),size=Number(row.size_bytes);
+      if(kind==='other'||kind==='pdf'&&size>50*1024*1024||kind==='image'&&size>10*1024*1024)return NextResponse.json({error:'Download this original to open it.'},{status:413});
+      const range=mediaRange(request.headers.get('Range'),size);
+      const headers={'Content-Type':String(row.mime_type),'Content-Disposition':fileDisposition('inline', row.original_filename),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Accept-Ranges':'bytes','Cross-Origin-Resource-Policy':'same-origin'};
+      if(range===false)return new Response(null,{status:416,headers:{...headers,'Content-Range':`bytes */${size}`}});
+      if(!await touchStorageFile(getD1RuntimeDatabase(),"resource",id,identity.id))return NextResponse.json({error:'File unavailable.'},{status:404});
+      const object=await getResourceR2Bucket().get(row.storage_path,range?{range}:undefined);
+      if(!object)return NextResponse.json({error:'File unavailable.'},{status:404});
+      if(inspected?.source_etag&&object.httpEtag!==inspected.source_etag){await object.body.cancel();return NextResponse.json({error:'This file version changed. Reload its details.'},{status:409});}
+      return new Response(object.body,{status:range?206:200,headers:{...headers,'Content-Length':String(range?range.length:size),...(range?{'Content-Range':`bytes ${range.offset}-${range.offset+range.length-1}/${size}`}:{})}});
+    }
+    const external = query.get("external") === "1";
+    const download = query.get("download") === "1" || (external
+      ? mediaKind(String(row.mime_type)) === 'other'
+      : Number(row.size_bytes)>10*1024*1024);
+    const signed = await createR2PresignedUrl({
+      key: row.storage_path,
+      method: "GET",
+      expiresInSeconds: 120,
+      responseContentDisposition: fileDisposition(download ? 'attachment' : 'inline', row.original_filename),
+      responseContentType: String(row.mime_type || "application/octet-stream"),
+    });
+    if(!await touchStorageFile(getD1RuntimeDatabase(),"resource",id,identity.id))return NextResponse.json({error:"File cleanup is being confirmed."},{status:404});
     return NextResponse.redirect(signed.url, { status: 307, headers: { "Cache-Control": "private, no-store" } });
   } catch {
     return NextResponse.json({ error: "Signed R2 download is temporarily unavailable." }, { status: 503, headers: { "Cache-Control": "private, no-store" } });

@@ -15,8 +15,9 @@
 @media(min-width:981px){.progress-page{width:111.111%;max-width:1355.56px;zoom:.9}}
 @media(max-width:640px){.progress-chapter-card{align-items:stretch;padding:7px 6px;gap:6px}.progress-chapter-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:0 1px}.progress-chapter-heading h3{min-width:0;align-items:center}.progress-chapter-heading>a{min-height:30px;padding:0 7px;border:1px solid #dedff0;border-radius:7px;white-space:nowrap;text-decoration:none}.progress-hub-label--desktop{display:none}.progress-hub-label--mobile{display:inline}.progress-stage-controls{width:100%;padding:0;scrollbar-width:none}.progress-stage-controls::-webkit-scrollbar{display:none}.progress-stage-controls button:first-child{margin-left:0}.progress-stage-controls button:last-child{margin-right:0}}
 
-/* These legacy page styles predate the semantic theme tokens. Keep their light
-   appearance intact, but ensure every interactive surface remains legible in dark mode. */
+.progress-action-bar{display:grid;grid-template-columns:minmax(220px,1fr) auto auto;align-items:center;gap:10px}.progress-export-actions,.progress-draft-actions{display:flex;gap:7px}.progress-export-actions button{min-height:40px;padding:0 12px;border:1px solid #dfe3ec;border-radius:10px;background:#fff;color:#42485a;font-weight:750;cursor:pointer}.progress-draft-actions .ui-button{min-height:40px}.progress-action-bar button:disabled{opacity:.48;cursor:default}@media(max-width:640px){.progress-action-bar{position:sticky;top:6px;z-index:5;grid-template-columns:1fr auto;padding:8px;border:1px solid #e2e5ed;border-radius:12px;background:#fff;box-shadow:0 6px 20px rgba(22,25,39,.08)}.progress-action-bar .progress-search{grid-column:1/-1}.progress-export-actions button{min-height:36px;padding-inline:10px}.progress-draft-actions{justify-content:flex-end}.progress-draft-actions .ui-button{min-height:36px;padding-inline:10px;font-size:11px}}
+
+/* Dark-mode bridge for the legacy Progress palette at ae0cb36d. */
 :root[data-theme="dark"] .progress-summary-grid>div,
 :root[data-theme="dark"] .analytics-hero-grid .ui-card__body,
 :root[data-theme="dark"] .progress-toolbar,
@@ -27,7 +28,9 @@
 :root[data-theme="dark"] .progress-subject-tabs button,
 :root[data-theme="dark"] .progress-search--standalone,
 :root[data-theme="dark"] .progress-mobile-filters input,
-:root[data-theme="dark"] .progress-mobile-filters select {
+:root[data-theme="dark"] .progress-mobile-filters select,
+:root[data-theme="dark"] .progress-export-actions button,
+:root[data-theme="dark"] .progress-action-bar {
   background: var(--color-surface);
   border-color: var(--color-border);
   color: var(--color-text);
@@ -51,9 +54,7 @@
 :root[data-theme="dark"] .analytics-consistency span,
 :root[data-theme="dark"] .analytics-list small,
 :root[data-theme="dark"] .analytics-subject-table small,
-:root[data-theme="dark"] .analytics-subject-table em {
-  color: var(--color-text-soft);
-}
+:root[data-theme="dark"] .analytics-subject-table em { color: var(--color-text-soft); }
 :root[data-theme="dark"] .progress-stage-controls button,
 :root[data-theme="dark"] .analytics-consistency>div {
   background: var(--color-surface-muted);

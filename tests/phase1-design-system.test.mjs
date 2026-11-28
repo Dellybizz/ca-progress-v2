@@ -1,9 +1,10 @@
+import {fileURLToPath} from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const root = new URL("../", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (p) => readFileSync(join(root, p), "utf8");
 const styles = ["app/globals.css", "app/styles/tokens.css", "app/styles/shell.css", "app/styles/components.css", "app/styles/dashboard.css", "app/styles/surfaces.css"].map(read).join("\n");
 const primitives = ["button", "input", "select", "tabs", "card", "overlay", "toast", "badge", "skeleton", "empty-state", "progress"];

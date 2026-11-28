@@ -46,4 +46,3 @@ FROM exam_attempts WHERE start_date IS NOT NULL AND end_date IS NOT NULL AND end
 SELECT 'approved_exam_without_start_date' AS finding, 'high' AS severity, id AS entity_id, label AS detail
 FROM exam_attempts
 WHERE verification_status = 'verified' AND status IN ('scheduled', 'open') AND start_date IS NULL;
-

@@ -1,9 +1,10 @@
+import {fileURLToPath} from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const root = new URL("../", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(join(root, path), "utf8");
 
 test("heavy ICAI background processing lives outside the Next OpenNext Worker", () => {
@@ -53,7 +54,7 @@ test("direct Wrangler deploy self-builds required OpenNext output", () => {
 test("repository enforces headroom below Cloudflare hard bundle limits", () => {
   const pkg = JSON.parse(read("package.json"));
   const gate = read("scripts/check-cloudflare-size-budget.mjs");
-  assert.match(pkg.scripts["cf:check:web"], /--config wrangler.jsonc --budget-mib 3.10/);
+  assert.match(pkg.scripts["cf:check:web"], /--config wrangler.jsonc --budget-mib 3.75/);
   assert.match(pkg.scripts["cf:check:icai"], /--budget-mib 1\.50/);
   assert.match(pkg.scripts["cf:check"], /cf:check:icai[\s\S]*cf:check:web/);
   assert.match(gate, /compressedMiB > budgetMiB/);

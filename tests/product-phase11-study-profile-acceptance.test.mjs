@@ -1,10 +1,11 @@
+import {fileURLToPath} from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const root = new URL("../", import.meta.url).pathname;
-const read = (path) => readFileSync(join(root, path), "utf8");
+const root = fileURLToPath(new URL("../", import.meta.url));
+const read = (path) => readFileSync(join(root, path), "utf8").replaceAll("\r\n", "\n");
 
 test("buddy-visible Study Profile access resolves only from accepted Phase 11 relationships", () => {
   const service = read("lib/profile/study-profile.ts");

@@ -1,8 +1,9 @@
+import {fileURLToPath} from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-const root = new URL("../", import.meta.url).pathname; const read = (path) => readFileSync(join(root, path), "utf8");
+const root = fileURLToPath(new URL("../", import.meta.url)); const read = (path) => readFileSync(join(root, path), "utf8");
 test("Phase 4 dashboard route uses one server-side aggregation service instead of the Phase 1 mock", () => { const page=read("app/(student)/dashboard/page.tsx"); assert.match(page,/getDashboardPageModel/); assert.match(page,/StudentDashboard/); assert.match(page,/force-dynamic/); assert.doesNotMatch(page,/DashboardPreview|fetch\(/); });
 test("dashboard aggregator uses canonical student context then composes cached reference data", () => { const service=read("lib/dashboard/service.ts"); const reference=read("lib/dashboard/reference.ts"); assert.match(service,/getStudentContext/); assert.match(service,/context\.selection\.level/); assert.match(service,/context\.selection\.group/); assert.match(service,/context\.selection\.attemptKey/); assert.match(service,/getDashboardAcademicReference/); assert.match(service,/getDashboardLiveReference/); assert.match(reference,/unstable_cache/); assert.match(reference,/revalidate: 3600/); assert.match(reference,/revalidate: 300/); });
 test("verified applicable exam events drive countdown and live ICAI resources can refresh without deploy", () => { const reference=read("lib/dashboard/reference.ts"); const service=read("lib/dashboard/service.ts"); assert.match(reference,/dashboardExamQuery\(attempt.id, subjectIds, today\)/); assert.match(reference,/verification_status/); assert.match(reference,/event\.subject_id \? selectedSubjectIds\.has\(event\.subject_id\) : event\.event_type === "exam_start"/); assert.match(reference,/from\("icai_resources"\)/); assert.match(reference,/status.*active/); assert.match(service,/firstExam\?\.eventDate/); assert.match(service,/sourceKind/); });

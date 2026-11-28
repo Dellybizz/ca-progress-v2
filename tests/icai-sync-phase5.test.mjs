@@ -1,9 +1,10 @@
+import {fileURLToPath} from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const root = new URL("../", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(join(root, path), "utf8");
 
 test("Phase 5 review proof uses the real audited decision path and isolated non-public resources", () => {
@@ -104,7 +105,8 @@ test("Phase 5 is a permanent focused gate in CI, retirement closure and deployme
   assert.match(deployment, /ICAI Phase 5 live pipeline proof/);
   assert.match(deployment, /verify-icai-phase5-live\.mjs/);
   assert.match(deployment, /rollback --name ca-progress-v2-icai-sync/);
-  assert.match(deployment, /rollback --name ca-progress-v2/);
+  assert.match(deployment, /independently verified web runtime remains deployed/);
+  assert.doesNotMatch(deployment, /rollback --name ca-progress-v2 --message "Automated rollback after failed ICAI Phase [25]/);
 });
 
 test("Phase 5 queue sync is bounded into sequential per-source continuation jobs", () => {

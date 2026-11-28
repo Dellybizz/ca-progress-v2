@@ -23,11 +23,14 @@ test("subject deep links fail closed outside the current subject set",()=>{
   assert.match(page,/getSubjectBySlugForContext\(subjectSlug, context\)/);
 });
 
-test("ICAI resource filters cannot broaden a signed-in student's scope",()=>{
-  const page=read("app/(student)/resources/icai/page.tsx");
-  assert.match(page,/selection\?\.level/);
-  assert.match(page,/selection\?\.attemptKey/);
-  assert.match(page,/!context\.subjectIds\.includes\(requestedSubject\)/);
+test("Published resource browsing stays separate from the private study workspace",()=>{
+  const page=read("app/(student)/resources/page.tsx");
+  const library=read("components/resources/curated-library.tsx");
+  assert.match(page,/initialLevel=\{selection\?\.level/);
+  assert.match(page,/getResourceLibraryModel\(\{includeOfficial:false,metadataOnly:true\}\)/);
+  assert.doesNotMatch(page,/getIcaiPublicCatalog/);
+  assert.match(library,/item\.level === level/);
+  assert.doesNotMatch(library,/study-context|setStudyContext/);
 });
 
 test("activity and resource aggregation remove cross-context rows server-side",()=>{

@@ -9,12 +9,12 @@ type ServiceBinding = { fetch(request: Request): Promise<Response> };
 type QueueBinding = { send(body: BackgroundJob, options?: { delaySeconds?: number }): Promise<void> };
 type D1Statement = { bind(...values: unknown[]): D1Statement; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results?: T[] }>; run<T = Record<string, unknown>>(): Promise<{ success?: boolean; results?: T[] }> };
 type D1Database = { prepare(query: string): D1Statement };
-type WorkerEnv = { ICAI_SYNC_SERVICE?: ServiceBinding; BACKGROUND_JOBS?: QueueBinding; DB?: D1Database; ICAI_SYNC_ENABLED?: string; ICAI_SYNC_USER_AGENT?: string };
+type WorkerEnv = { COMMUNITY_COORDINATORS?: { idFromName(name: string): unknown; get(id: unknown): ServiceBinding }; ICAI_SYNC_SERVICE?: ServiceBinding; BACKGROUND_JOBS?: QueueBinding; DB?: D1Database; ICAI_SYNC_ENABLED?: string; ICAI_SYNC_USER_AGENT?: string };
 type WorkerContext = { waitUntil(promise: Promise<unknown>): void };
 type ScheduledController = { scheduledTime: number; cron: string };
 type QueueMessage<T> = { id: string; attempts: number; body: T; ack(): void; retry(options?: { delaySeconds?: number }): void };
 type QueueBatch<T> = { messages: QueueMessage<T>[] };
-type JobType = "icai-sync" | "icai-phase5-review-probe" | "notification-fanout" | "analytics-aggregate" | "attachment-process" | "cleanup" | "ai-plan-generation";
+type JobType = "icai-sync" | "icai-phase5-review-probe" | "notification-fanout" | "analytics-aggregate" | "attachment-process" | "account-deletion-scan" | "account-deletion-process" | "cleanup" | "ai-plan-generation";
 type BackgroundJob = { id: string; type: JobType; idempotencyKey: string; payload: Record<string, unknown>; createdBy?: string | null };
 type LegacyIcaiJob = { type: "icai-sync"; idempotencyKey: string; scheduledTime: number };
 
@@ -189,7 +189,7 @@ function scheduledJob(controller: ScheduledController): BackgroundJob {
 function normalizeJob(value: unknown): BackgroundJob | null {
   if (!value || typeof value !== "object") return null;
   const input = value as Partial<BackgroundJob> & Partial<LegacyIcaiJob>;
-  if (input.type !== "icai-sync" && input.type !== "icai-phase5-review-probe" && input.type !== "notification-fanout" && input.type !== "analytics-aggregate" && input.type !== "attachment-process" && input.type !== "cleanup" && input.type !== "ai-plan-generation") return null;
+  if (input.type !== "icai-sync" && input.type !== "icai-phase5-review-probe" && input.type !== "notification-fanout" && input.type !== "analytics-aggregate" && input.type !== "attachment-process" && input.type !== "account-deletion-scan" && input.type !== "account-deletion-process" && input.type !== "cleanup" && input.type !== "ai-plan-generation") return null;
   if (typeof input.idempotencyKey !== "string" || !input.idempotencyKey) return null;
   return {
     id: typeof input.id === "string" ? input.id : crypto.randomUUID(),
@@ -308,7 +308,20 @@ async function handleRequest(request: Request, env: WorkerEnv, ctx: WorkerContex
   }
   const forwarded = new Request(request, { headers: new Headers(request.headers) });
   forwarded.headers.set("x-request-id", id);
+  forwarded.headers.delete("x-ca-internal-realtime");
   try {
+    const room = pathname.match(/^\/api\/community\/channels\/([^/]+)\/realtime$/);
+    if (room && request.method === "GET" && request.headers.get("Upgrade")?.toLowerCase() === "websocket") {
+      forwarded.headers.delete("Upgrade");
+      forwarded.headers.delete("Connection");
+      forwarded.headers.set("x-ca-internal-realtime", "1");
+      const permission = await openNextWorker.fetch(forwarded, env, ctx);
+      if (permission.status !== 204) return permission;
+      const channel = decodeURIComponent(room[1]);
+      const coordinators = env.COMMUNITY_COORDINATORS;
+      if (!coordinators) return new Response("Community realtime is unavailable.", { status: 503 });
+      return coordinators.get(coordinators.idFromName(channel)).fetch(request);
+    }
     const response = await openNextWorker.fetch(forwarded, env, ctx);
     const headers = new Headers(response.headers);
     headers.set("x-request-id", id);
@@ -316,7 +329,11 @@ async function handleRequest(request: Request, env: WorkerEnv, ctx: WorkerContex
       headers.set("x-ratelimit-limit", String(limit));
       headers.set("x-ratelimit-remaining", String(rate.remaining));
     }
-    headers.set("server-timing", `worker;dur=${Math.round((performance.now() - startedAt) * 100) / 100}`);
+    const durationMs = Math.round((performance.now() - startedAt) * 100) / 100;
+    headers.set("server-timing", `worker;dur=${durationMs}`);
+    if (pathname.startsWith("/api/v1/") && (!isRead || response.status >= 400 || durationMs >= 1_000)) {
+      console.info(JSON.stringify({ event: "api.v1.request", requestId: id, method: request.method, path: pathname, status: response.status, durationMs }));
+    }
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   } catch (error) {
     const fingerprint = errorFingerprint(error);
@@ -336,6 +353,7 @@ const worker = {
       ? [
           { id: crypto.randomUUID(), type: "analytics-aggregate", idempotencyKey: `analytics-aggregate:${new Date(controller.scheduledTime).toISOString().slice(0, 13)}`, payload: { date: new Date(controller.scheduledTime).toISOString().slice(0, 10) } },
           { id: crypto.randomUUID(), type: "cleanup", idempotencyKey: `cleanup:${new Date(controller.scheduledTime).toISOString().slice(0, 13)}`, payload: { retentionDays: 30 } },
+          { id: crypto.randomUUID(), type: "account-deletion-scan", idempotencyKey: `account-deletion-scan:${new Date(controller.scheduledTime).toISOString().slice(0, 13)}`, payload: {} },
         ]
       : [scheduledJob(controller)];
     ctx.waitUntil(Promise.all(jobs.map((job) => env.BACKGROUND_JOBS!.send(job))).then(() => undefined));

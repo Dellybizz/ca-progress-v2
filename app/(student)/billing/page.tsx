@@ -1,193 +1,35 @@
+import {billingOverviewSubscription} from "@/lib/billing/pricing-state.mjs";
+import {StorageCleanupWarning} from "@/components/billing/storage-cleanup-warning";
+import {getPendingPriceChange} from "@/lib/billing/commercial-policy";
+import {getUpgradeStatus} from '@/lib/billing/upgrade-status';
+import {retryGuidance} from '@/lib/billing/failure-policy.mjs';
+import {headers} from 'next/headers';
+import {commercePolicyFromUserAgent} from '@/lib/mobile/commerce-policy';
+import {CheckoutRecovery} from '@/components/billing/checkout-recovery';
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LoginRequired } from "@/components/auth/login-required";
+import { SubscriptionControls } from "@/components/billing/subscription-controls";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
+import { getRecurringBillingState } from "@/lib/billing/recurring-service";
 import { getBillingModel } from "@/lib/billing/service";
 
-export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Billing | CA Progress" };
+export const dynamic="force-dynamic";
+export const metadata:Metadata={title:"Billing | CA Progress"};
+const money=(amount:number,currency:string)=>new Intl.NumberFormat("en-IN",{style:"currency",currency,minimumFractionDigits:0,maximumFractionDigits:2}).format(amount/100);
+const date=(value:string|null|undefined)=>value?new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeZone:"Asia/Kolkata"}).format(new Date(value)):"—";
 
-function money(amount: number, currency: string) {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 2,
-  }).format(amount / 100);
-}
+const paymentLabel=(value:string)=>({captured:"Paid",paid:"Paid",authorized:"Confirming payment",created:"Awaiting payment",pending:"Processing",failed:"Failed",refunded:"Refunded",partially_refunded:"Partially refunded",cancelled:"Cancelled"} as Record<string,string>)[value]??"Being checked";
+const activityLabel=(value:string)=>({granted:"Plan activated",extended:"Plan renewed",cancelled:"Renewal cancelled",paused:"Payments paused",resumed:"Payments resumed",expired:"Plan ended",revoked:"Plan access ended",plan_changed:"Plan changed"} as Record<string,string>)[value]??"Plan updated";
 
-function date(value: string | null | undefined) {
-  return value
-    ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(
-        new Date(value),
-      )
-    : "—";
-}
-
-function PaymentState({ state }: { state?: string }) {
-  if (state === "success") {
-    return (
-      <div className="phase11-notice phase11-notice--success" role="status">
-        Payment verified with Razorpay. The plan and history below are read from server-reconciled billing state.
-      </div>
-    );
-  }
-  if (state === "pending") {
-    return (
-      <div className="phase11-notice phase11-notice--info" role="status">
-        Payment is awaiting capture or reconciliation. Your plan changes only after Razorpay confirms the payment; signed webhooks can complete reconciliation independently.
-      </div>
-    );
-  }
-  if (state === "failed") {
-    return (
-      <div className="phase11-notice phase11-notice--error" role="alert">
-        <span>Payment failed or was not captured. Your current plan was not changed.</span>{" "}
-        <Link href="/pricing">Retry payment</Link>
-      </div>
-    );
-  }
-  return null;
-}
-
-export default async function BillingPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ payment?: string }>;
-}) {
-  const model = await getBillingModel();
-  const query = await searchParams;
-  if (model.mode === "guest") {
-    return (
-      <div className="phase11-page">
-        <LoginRequired next="/billing" title="Sign in to view billing" />
-      </div>
-    );
-  }
-
-  const plan = model.currentPlan!;
-  return (
-    <div className="phase11-page">
-      <PageHeader
-        preview={false}
-        eyebrow="Billing"
-        title="Subscription and payment history"
-        description="Your active plan is derived on the server from unexpired subscription periods. Payment and subscription audit records remain separate and traceable."
-        actions={
-          <div className="phase11-header-links">
-            <Link href="/pricing">Compare plans</Link>
-            <Link href="/settings">Settings</Link>
-          </div>
-        }
-      />
-
-      <PaymentState state={query.payment} />
-
-      <section className="phase11-billing-grid">
-        <Card className="phase11-current-plan">
-          <CardHeader title="Current plan" description="Server-enforced access" />
-          <CardBody>
-            <div className="phase11-current-plan__hero">
-              <span><Icon name="shield" /></span>
-              <div>
-                <small>{plan.tier_key.toUpperCase()}</small>
-                <strong>{plan.name}</strong>
-                <p>{plan.tagline}</p>
-              </div>
-            </div>
-            <dl className="phase11-current-plan__details">
-              <div><dt>Billing cycle</dt><dd>{plan.billing_cycle}</dd></div>
-              <div><dt>Status</dt><dd>{model.currentSubscription?.status ?? "Free fallback"}</dd></div>
-              <div><dt>Valid from</dt><dd>{date(model.currentSubscription?.starts_at)}</dd></div>
-              <div><dt>Active until</dt><dd>{model.currentSubscription?.ends_at ? date(model.currentSubscription.ends_at) : "No expiry"}</dd></div>
-            </dl>
-            <Link className="ui-button ui-button--primary" href="/pricing">Manage plan</Link>
-          </CardBody>
-        </Card>
-
-        <Card>
-          <CardHeader
-            title="Renewal state"
-            description="Phase 11 uses explicit purchased durations, not a hardcoded month."
-          />
-          <CardBody>
-            <div className="phase11-renewal">
-              <Icon name="clock" />
-              <div>
-                <strong>{plan.tier_key === "free" ? "No renewal required" : "Manual renewal"}</strong>
-                <p>
-                  {plan.tier_key === "free"
-                    ? "Free access continues unless the server plan matrix changes."
-                    : "Each successful purchase grants the exact duration configured on the server plan row. Buying the same tier again extends from the existing expiry instead of shortening it."}
-                </p>
-              </div>
-            </div>
-          </CardBody>
-        </Card>
-      </section>
-
-      <Card>
-        <CardHeader title="Payment history" description="Razorpay orders and verified settlement state." />
-        <CardBody>
-          {model.payments?.length ? (
-            <div className="data-view">
-              <table className="data-table">
-                <thead>
-                  <tr><th>Date</th><th>Plan</th><th>Amount</th><th>Status</th><th>Provider reference</th><th>Recovery</th></tr>
-                </thead>
-                <tbody>
-                  {model.payments.map((payment) => {
-                    const paymentPlan = model.plans?.find((item) => item.id === payment.plan_id);
-                    return (
-                      <tr key={payment.id}>
-                        <td data-label="Date">{date(payment.created_at)}</td>
-                        <td data-label="Plan">{paymentPlan?.name ?? "Plan"} {paymentPlan?.billing_cycle !== "free" ? `· ${paymentPlan?.billing_cycle ?? ""}` : ""}</td>
-                        <td data-label="Amount">{money(payment.amount_subunits, payment.currency)}</td>
-                        <td data-label="Status"><span className={`phase11-payment-status phase11-payment-status--${payment.status}`}>{payment.status}</span></td>
-                        <td data-label="Provider reference"><code>{payment.provider_payment_id ?? payment.provider_order_id}</code></td>
-                        <td data-label="Recovery">{payment.status === "failed" ? <Link href="/pricing">Retry</Link> : "—"}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="phase11-empty">
-              <Icon name="shield" />
-              <strong>No paid transactions yet</strong>
-              <p>Secure Razorpay purchases and their reconciliation history will appear here.</p>
-              <Link href="/pricing">View plans</Link>
-            </div>
-          )}
-        </CardBody>
-      </Card>
-
-      <Card>
-        <CardHeader title="Subscription audit" description="Idempotent grant and extension events." />
-        <CardBody>
-          {model.events?.length ? (
-            <div className="phase11-event-list">
-              {model.events.map((event) => {
-                const eventPlan = model.plans?.find((item) => item.id === event.plan_id);
-                return (
-                  <div key={event.id}>
-                    <span className="phase11-event-icon"><Icon name="check" size={15} /></span>
-                    <div>
-                      <strong>{event.event_type} · {eventPlan?.name ?? "Plan"}</strong>
-                      <p>{date(event.starts_at)} → {event.ends_at ? date(event.ends_at) : "No expiry"}</p>
-                    </div>
-                    <time>{date(event.created_at)}</time>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="phase11-mini-empty">No subscription grant or extension events yet.</p>
-          )}
-        </CardBody>
-      </Card>
-    </div>
-  );
+export default async function BillingPage(){
+  const [model,recurring,priceChange]=await Promise.all([getBillingModel(),getRecurringBillingState(),getPendingPriceChange()]),commercePolicy=commercePolicyFromUserAgent((await headers()).get('user-agent'));if(model.mode==="guest")return <div className="phase11-page"><LoginRequired next="/billing" title="Sign in to view billing"/></div>;const plan=model.currentPlan!,overviewSubscription=billingOverviewSubscription(recurring.subscription,plan.id),upgrade=await getUpgradeStatus(model.viewerId);
+  return <div className="phase11-page billing-page">{priceChange?<section className="phase11-notice phase11-notice--info" aria-label="Lower-price renewal"><strong>{priceChange.approved?"Lower-price mandate approved":"Approve your lower renewal price"}</strong><p>New price: {money(priceChange.priceSubunits,'INR')} per {priceChange.billingCycle==='annual'?'year':'month'}. Your old renewal is stopped.</p>{!priceChange.approved?<><p>Approve by {date(priceChange.graceUntil)} to retain access during the ten-day approval grace.</p><Link href="/pricing" className="ui-button ui-button--primary">Approve lower-price AutoPay</Link></>:<p>Your new renewal is being confirmed. We update access after verified payment.</p>}</section>:null}<PageHeader preview={false} eyebrow="" title="Your subscription" actions={<div className="phase11-header-links"><Link href="/pricing">Compare plans</Link></div>}/><CheckoutRecovery viewerId={model.viewerId} webCheckoutAllowed={commercePolicy.webCheckoutAllowed}/>{upgrade&&commercePolicy.webCheckoutAllowed?<section className="phase11-notice phase11-notice--info"><strong>{upgrade.state==="review"?"Your upgrade payment needs review":upgrade.paid?`Your ${upgrade.planLabel} access is ready`:"Your subscription payment is saved"}</strong><p>{upgrade.state==="review"?"Your payment and refund status appears below.":upgrade.paid?`Your ${upgrade.planLabel} plan is paid until ${date(upgrade.endsAt)}. Finish bank approval to keep automatic renewal on.`:"Your current paid plan stays available while payment is verified."}</p><Link href="/pricing" className="ui-button ui-button--secondary">{upgrade.paid?"Finish renewal setup":"Continue payment"}</Link></section>:null}
+    <Card className="billing-overview"><CardBody><section className="billing-overview-main"><div className="billing-plan-summary" role="group" aria-label="Current plan"><div className="phase11-current-plan__hero"><span><Icon name="shield"/></span><div><strong>{plan.name}</strong></div></div><dl className="phase11-current-plan__details"><div><dt>Active until</dt><dd>{model.currentSubscription?.ends_at?date(model.currentSubscription.ends_at):"No expiry"}</dd></div></dl></div><div className="billing-renewal-summary" role="group" aria-label="Payments and renewal">{recurring.mode==="ready"&&overviewSubscription?<dl className="phase11-current-plan__details"><div><dt>Automatic payments</dt><dd>{overviewSubscription.cancelAtPeriodEnd?"Renewal stopped":overviewSubscription.status==="authenticated"&&overviewSubscription.upgradeRenewalApproved?"On":({active:"On",created:"Finish payment setup",authenticated:"Confirming first payment",pending:"Payment needs attention",halted:"Payment needs attention",paused:"Payments paused",cancelled:"Renewal ended",completed:"Payment setup ended",expired:"Payment setup expired"} as Record<string,string>)[overviewSubscription.status]??"Checking status"}</dd></div><div><dt>{overviewSubscription.billingCycle==="annual"?"Yearly payment":"Monthly payment"}</dt><dd>{money(overviewSubscription.recurringPriceSubunits,"INR")} / {overviewSubscription.billingCycle==="annual"?"year":"month"}</dd></div><div><dt>Next payment</dt><dd>{overviewSubscription.cancelAtPeriodEnd||["cancelled","completed","expired","paused"].includes(overviewSubscription.status)?"No automatic payment scheduled":date(overviewSubscription.chargeAt)}</dd></div></dl>:<div className="phase11-renewal"><Icon name="clock"/><div><strong>{plan.tier_key==="free"?"No renewal required":"No automatic renewal"}</strong><p>{plan.tier_key==="free"?"Free access has no recurring charge.":"Your current access ends on the date shown."}</p></div></div>}</div></section>{recurring.mode==="ready"&&overviewSubscription?<><section className="billing-approval" aria-label="Automatic payment approval"><div className="billing-approval-heading"><Icon name="shield" size={18}/><strong>Automatic payment approval</strong></div><dl className="phase11-current-plan__details">{overviewSubscription.graceUntil?<div><dt>Extra time to pay until</dt><dd>{date(overviewSubscription.graceUntil)}</dd></div>:null}<div><dt>Payments completed</dt><dd>{overviewSubscription.paidCount} of {overviewSubscription.totalCount} approved payments</dd></div>{overviewSubscription.providerEndAt?<div><dt>Payment approval ends</dt><dd>{date(overviewSubscription.providerEndAt)}</dd></div>:null}</dl><p>We’ll ask you to approve automatic payments again when this period ends.</p></section>{overviewSubscription.renewalEvidenceError?<p role="status">Confirming renewal. Your last paid period stays available.</p>:null}{overviewSubscription.mandateScheduleVersion==="legacy"?<p>Your existing payment authorization keeps its original end date.</p>:null}{(overviewSubscription.failurePaidThroughAt||['pending','halted'].includes(overviewSubscription.status))?<section className="phase11-notice phase11-notice--info" aria-label="Payment recovery"><strong>Complete your renewal</strong><details><summary>Payment help</summary><p>{retryGuidance(overviewSubscription.checkoutMethod,overviewSubscription.status)}</p></details><p>{overviewSubscription.paidThroughAt?`Your plan is paid until ${date(overviewSubscription.paidThroughAt)}. ${overviewSubscription.graceUntil?`Temporary access ends ${date(overviewSubscription.graceUntil)}.`:'Please complete renewal to keep your paid features.'}`:'Your plan activates after your first payment is confirmed.'}</p><p>Follow the payment notification sent by Razorpay or your bank to complete this renewal. We will update your plan when the payment is confirmed.</p></section>:null}<div className="billing-overview-actions"><SubscriptionControls subscription={overviewSubscription}/></div></>:null}</CardBody></Card>
+    <Link className="ui-button ui-button--secondary" href="/gifts">Gift a membership or review gifts</Link><StorageCleanupWarning/><section className={`billing-history-grid ${model.events?.length?"":"billing-history-grid--single"}`}><div className="billing-payments">{recurring.mode==="ready"&&recurring.charges.length?<Card><CardHeader title="Payment history"/><CardBody><div className="data-view"><table className="data-table"><thead><tr><th>Date</th><th>Amount</th><th>Status</th><th>Details</th></tr></thead><tbody>{recurring.charges.map(charge=><tr key={charge.paymentId}><td data-label="Date">{date(charge.createdAt)}</td><td data-label="Amount">{money(charge.amountSubunits,charge.currency)}</td><td data-label="Status">{paymentLabel(charge.status)}</td><td data-label="Details">{!["none","not_refunded","null",""].includes(charge.refundState)?<p>Refund: {["refunded","processed","full"].includes(charge.refundState)?"Completed":charge.refundState==="failed"?"Needs attention":charge.refundState==="partial"?"Partial refund":"Being checked"}</p>:null}{!["none","null",""].includes(charge.disputeState)?<p>Payment under review</p>:null}<p>Payment reference</p><code>{charge.paymentId}</code></td></tr>)}</tbody></table></div></CardBody></Card>:null}
+    {(!recurring.charges.length||Boolean(model.payments?.length))?<Card><CardHeader title={recurring.charges.length?"Earlier payments":"Payment history"}/><CardBody>{model.payments?.length?<div className="data-view"><table className="data-table"><thead><tr><th>Date</th><th>Plan</th><th>Amount</th><th>Status</th><th>Details</th></tr></thead><tbody>{model.payments.map(payment=>{const paymentPlan=model.plans?.find(item=>item.id===payment.plan_id);return <tr key={payment.id}><td data-label="Date">{date(payment.created_at)}</td><td data-label="Plan">{paymentPlan?.name??"Plan"}</td><td data-label="Amount">{money(payment.amount_subunits,payment.currency)}</td><td data-label="Status">{paymentLabel(payment.status)}</td><td data-label="Details"><p>Payment reference</p><code>{payment.provider_payment_id??payment.provider_order_id}</code></td></tr>;})}</tbody></table></div>:<div className="phase11-empty"><Icon name="shield"/><strong>No paid transactions yet</strong><p>Your completed payments will appear here.</p></div>}</CardBody></Card>:null}
+    </div>{model.events?.length?<Card className="billing-plan-history"><CardHeader title="Plan changes"/><CardBody>{model.events?.length?<div className="phase11-event-list">{model.events.map(event=>{const eventPlan=model.plans?.find(item=>item.id===event.plan_id);return <div key={event.id}><span className="phase11-event-icon"><Icon name="check" size={15}/></span><div><strong>{activityLabel(event.event_type)} · {eventPlan?.name??"Plan"}</strong><p>{date(event.starts_at)} → {event.ends_at?date(event.ends_at):"No expiry"}</p></div><time>{date(event.created_at)}</time></div>;})}</div>:<p className="phase11-mini-empty">No plan changes yet.</p>}</CardBody></Card>:null}
+  </section></div>;
 }

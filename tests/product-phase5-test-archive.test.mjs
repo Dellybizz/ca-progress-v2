@@ -1,10 +1,11 @@
+import {fileURLToPath} from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const root = new URL("../", import.meta.url).pathname;
-const read = (path) => readFileSync(join(root, path), "utf8");
+const root = fileURLToPath(new URL("../", import.meta.url));
+const read = (path) => readFileSync(join(root, path), "utf8").replaceAll("\r\n", "\n");
 
 test("Product Phase 5 stores immutable numbered attempts instead of overwriting retakes", () => {
   const migration = read("d1/migrations/0016_product_phase5_test_archive.sql");

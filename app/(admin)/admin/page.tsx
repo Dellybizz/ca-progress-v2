@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import {hasAdminCapability} from "@/lib/authorization/capabilities.mjs";
 import { requireAdminPageCapability } from "@/lib/authorization/server";
 import { getAdminCommandCenterMetrics } from "@/lib/admin/phase1";
 
@@ -52,6 +53,7 @@ export default async function AdminPage() {
         <Link href="/admin/consistency" style={card}><strong>Consistency scanner</strong><div style={{ marginTop: 6, color: "var(--muted-foreground, #6f6a78)" }}>Review cross-system findings, evidence and safe repairs.</div></Link>
         <Link href="/admin/health" style={card}><strong>System health</strong><div style={{ marginTop: 6, color: "var(--muted-foreground, #6f6a78)" }}>See plain-language health and recovery queues.</div></Link>
         <Link href="/admin/control" style={card}><strong>Control centre</strong><div style={{ marginTop: 6, color: "var(--muted-foreground, #6f6a78)" }}>Draft, publish and restore operational configuration.</div></Link>
+        {hasAdminCapability(actor.role, 'resources.configure') && <Link href="/admin/resources/library" style={card}><strong>Resource manager</strong><div>Publish papers and review library coverage.</div></Link>}
         <Link href="/admin/plans" style={card}><strong>Plans & entitlements</strong><div style={{ marginTop: 6, color: "var(--muted-foreground, #6f6a78)" }}>Review student plan availability.</div></Link>
         <Link href="/admin/notifications" style={card}><strong>Notifications</strong><div style={{ marginTop: 6, color: "var(--muted-foreground, #6f6a78)" }}>Review templates and delivery health.</div></Link>
       </div>

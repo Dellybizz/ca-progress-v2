@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
+import {DatabaseSync} from 'node:sqlite';
+import typescript from 'typescript';
+
+const source=readFileSync(new URL('../lib/tests/centre-service.ts',import.meta.url),'utf8');
+const migration=readFileSync(new URL('../d1/migrations/0101_test_centre.sql',import.meta.url),'utf8');
+import * as selfEvaluation from '../lib/tests/centre-self-evaluation.ts';
+const reviewMigration=readFileSync(new URL('../d1/migrations/0102_centre_self_evaluation.sql',import.meta.url),'utf8');
+const {outputText}=typescript.transpileModule(source,{compilerOptions:{module:typescript.ModuleKind.CommonJS,target:typescript.ScriptTarget.ES2022}});
+const questionId='12345678-1234-1234-1234-123456789012';
+const question={level:'intermediate',subject:'Accounts',chapter:'AS 16',title:'Example',marks_half:3,
+ body:{caseStudy:[],parts:[{label:'a',choice:'',prompt:[],solution:[{text:'Hidden key'}],rubric:[{criterion:'Method',marks:1.5}]}]}};
+
+test('test centre resumes saved attempts, enforces ownership and deadlines, and scores MCQs',async()=>{
+ const sqlite=new DatabaseSync(':memory:');
+ try{
+  sqlite.exec("CREATE TABLE app_users(user_id TEXT PRIMARY KEY); INSERT INTO app_users VALUES('student'),('another'); CREATE TABLE _ca_schema_migrations(version TEXT,description TEXT,source_freeze_commit TEXT);");
+  sqlite.exec(migration);
+  sqlite.exec(reviewMigration);
+  const db={prepare(sql){
+   const stmt=sqlite.prepare(sql);
+   return {bind:(...values)=>({first:async()=>stmt.get(...values)??null,all:async()=>({results:stmt.all(...values)}),run:async()=>stmt.run(...values)})};
+  }};
+  const modules={
+   './centre-self-evaluation':selfEvaluation,
+   '@/lib/billing/service':{getEntitlementForUser:async user=>({tier:user==='student'?'basic':'free',planId:'active'})},
+   'server-only':{},'@/lib/data/d1/client':{getD1RuntimeDatabase:()=>db},
+   '@/lib/questions/service':{publishedQuestion:async(id,revision)=>id===questionId&&revision===1?question:null},
+   '@/lib/questions/content':{field:input=>String(input??'')},'@/lib/resources/curated-types':{resourceLevels:['intermediate']},
+  };
+  const centre={};new Function('require','exports',outputText)(name=>modules[name],centre);
+  const form=new FormData();
+  for(const [key,value] of Object.entries({
+   title:'Practice',level:'intermediate',kind:'chapter',duration:'1',question:questionId+':1',
+   ['options:'+questionId]:'Wrong\nRight',['correct:'+questionId]:'2'
+  }))form.set(key,value);
+  await centre.publishTest(form,'publisher');
+  const {id}=sqlite.prepare('SELECT id FROM centre_tests').get();
+  const attempt=await centre.beginTest('student',id);
+  assert.equal(await centre.beginTest('student',id),attempt);
+  assert.equal(await centre.attemptView('another',attempt),null);
+  const started=await centre.attemptView('student',attempt);
+  assert.doesNotMatch(JSON.stringify(started),/Hidden key|"correct"/);
+  assert.equal(await centre.writeAttempt('student',attempt,{revision:0,answers:{[questionId]:'1'}},false),1);
+  await assert.rejects(centre.writeAttempt('student',attempt,{revision:0,answers:{}},false),/another tab/);
+  await centre.writeAttempt('student',attempt,{revision:1,answers:{[questionId]:'1'}},true);
+  assert.equal((await centre.attemptView('student',attempt)).score,1.5);
+  const expired=await centre.beginTest('student',id);
+  sqlite.prepare('UPDATE centre_attempts SET deadline=1 WHERE id=?').run(expired);
+  await assert.rejects(centre.writeAttempt('student',expired,{revision:0,answers:{[questionId]:'1'}},false),/expired/);
+  assert.equal((await centre.attemptView('student',expired)).score,0);
+  assert.ok((await centre.attemptView('student',attempt)).questions[0].review);
+  await assert.rejects(centre.beginTest('another',id,'practice'),/practice access/);
+  const free=await centre.beginTest('another',id);
+  await centre.writeAttempt('another',free,undefined,true);
+  assert.equal((await centre.attemptView('another',free)).questions[0].review,undefined);
+
+  form.delete('options:'+questionId);
+  await centre.publishTest(form,'publisher');
+  const written=sqlite.prepare('SELECT id FROM centre_tests WHERE id<>?').get(id).id;
+  const practice=await centre.beginTest('student',written,'practice');
+  const answers={[questionId+':a']:'original'};
+  const pending={revision:0,answers};
+  await assert.rejects(centre.saveCentreSelfMarks('student',practice,questionId,[[2]]),/access/);
+  assert.equal((await centre.attemptView('student',practice)).questions[0].review,undefined);
+  await centre.writeAttempt('student',practice,pending,false,questionId);
+  await centre.writeAttempt('student',practice,{revision:1,answers:{}},false);
+  const revealed=await centre.attemptView('student',practice);
+  assert.equal(revealed.answers[questionId+':a'],'original');
+  assert.ok(revealed.questions[0].review);
+  await assert.rejects(centre.saveCentreSelfMarks('another',practice,questionId,[[2]]),/access/);
+  await assert.rejects(centre.saveCentreSelfMarks('student',practice,questionId,[[4]]),/rubric/);
+  assert.deepEqual(await centre.saveCentreSelfMarks('student',practice,questionId,[[2]]),{earned:2,maximum:3});
+  assert.deepEqual((await centre.attemptView('student',practice)).questions[0].review.awards,[[2]]);
+  assert.equal((await centre.centreMistakes('student'))[0].question_id,questionId);
+  await centre.saveCentreSelfMarks('student',practice,questionId,[[3]]);
+  assert.deepEqual(await centre.centreMistakes('student'),[]);
+  assert.deepEqual(sqlite.prepare('PRAGMA foreign_key_check').all(),[]);
+ }finally{sqlite.close();}
+});

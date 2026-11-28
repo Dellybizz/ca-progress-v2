@@ -1,9 +1,10 @@
+import {fileURLToPath} from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const root = new URL("../", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(join(root, path), "utf8");
 
 test("test archive ships a scoped responsive form layout", () => {
@@ -43,8 +44,8 @@ test("Activity filters invalid evidence timestamps and isolates optional gamific
   assert.match(page, /Promise\.allSettled\(\[getActivityPageModel\(\), optionalUser\(\)\]\)/);
   assert.match(page, /ActivityGamificationClient/);
   assert.doesNotMatch(page, /getGamificationSummary|getPhase13UserModel/);
-  assert.match(client, /fetch\("\/api\/gamification"/);
-  assert.match(client, /fetch\("\/api\/gamification\/phase13"/);
+  assert.match(client, /fetch\("\/api\/v1\/gamification"/);
+  assert.match(client, /fetch\("\/api\/v1\/gamification\/phase13"/);
   assert.match(client, /XP summary is temporarily unavailable/);
   assert.match(client, /Leaderboard and referrals are temporarily unavailable/);
 });

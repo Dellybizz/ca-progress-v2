@@ -1,9 +1,10 @@
+import {fileURLToPath} from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const root = new URL("../", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (p) => readFileSync(join(root, p), "utf8");
 
 test("Cloudflare auth has one cached request-scoped session context", () => {
@@ -39,7 +40,7 @@ test("personalized academic loaders obtain identity and scope from the canonical
 });
 
 test("public entry points do not perform personalized auth work", () => {
-  for (const file of ["app/page.tsx", "app/(public)/login/page.tsx"]) {
+  for (const file of ["app/page.tsx", "app/login/page.tsx"]) {
     const source = read(file);
     assert.doesNotMatch(source, /optionalUser|getRequestAuthContext|getCloudflareApplicationSession|createD1ServerCompatClient/);
   }

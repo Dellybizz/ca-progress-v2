@@ -1,24 +1,26 @@
+import {inspectVideoHeader} from './video-inspection';
 import "server-only";
+import { assertNoteContentSize, LEGACY_NOTE_TAGS } from '@/lib/notes/content-limits';
 
-export const RESOURCE_MAX_BYTES = 10 * 1024 * 1024;
+// Resources have no application per-file upload cap.
 export const RESOURCE_BUCKET = "user-resources";
 export const SIGNED_URL_SECONDS = 120;
 
-const MIME_BY_EXTENSION: Record<string, string[]> = {
+export const MIME_BY_EXTENSION: Record<string, string[]> = {
   pdf: ["application/pdf"],
+  mp4: ["video/mp4"],
+  webm: ["video/webm"],
   jpg: ["image/jpeg"],
   jpeg: ["image/jpeg"],
   png: ["image/png"],
   webp: ["image/webp"],
   doc: ["application/msword"],
+  xlsx: ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
+  pptx: ["application/vnd.openxmlformats-officedocument.presentationml.presentation"],
   docx: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
 };
 
-const ALLOWED_TAGS = new Set([
-  "p", "br", "strong", "b", "em", "i", "u", "ul", "ol", "li", "blockquote", "a",
-  "h1", "h2", "h3", "h4", "code", "pre", "mark", "hr",
-  "table", "thead", "tbody", "tfoot", "tr", "th", "td",
-]);
+const ALLOWED_TAGS = new Set<string>(LEGACY_NOTE_TAGS);
 
 export type ValidatedUpload = {
   bytes: Uint8Array;
@@ -49,12 +51,14 @@ function startsWith(bytes: Uint8Array, signature: number[], offset = 0) {
 }
 
 function magicMatches(extension: string, bytes: Uint8Array) {
+  if (extension === "mp4") return bytes.length>=16 && startsWith(bytes,[102,116,121,112],4);
+  if (extension === "webm") return startsWith(bytes,[26,69,223,163]);
   if (extension === "pdf") return startsWith(bytes, [0x25, 0x50, 0x44, 0x46, 0x2d]);
   if (extension === "png") return startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   if (extension === "jpg" || extension === "jpeg") return startsWith(bytes, [0xff, 0xd8, 0xff]);
   if (extension === "webp") return startsWith(bytes, [0x52, 0x49, 0x46, 0x46]) && startsWith(bytes, [0x57, 0x45, 0x42, 0x50], 8);
   if (extension === "doc") return startsWith(bytes, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
-  if (extension === "docx") return startsWith(bytes, [0x50, 0x4b, 0x03, 0x04]) || startsWith(bytes, [0x50, 0x4b, 0x05, 0x06]) || startsWith(bytes, [0x50, 0x4b, 0x07, 0x08]);
+  if (["docx","xlsx","pptx"].includes(extension)) return startsWith(bytes, [0x50, 0x4b, 0x03, 0x04]) || startsWith(bytes, [0x50, 0x4b, 0x05, 0x06]) || startsWith(bytes, [0x50, 0x4b, 0x07, 0x08]);
   return false;
 }
 
@@ -62,14 +66,14 @@ export async function validateUploadFile(file: File): Promise<ValidatedUpload> {
   if (!(file instanceof File)) throw new Error("A file is required.");
   if (!file.name || file.name.length > 180) throw new Error("File name is invalid.");
   if (file.size <= 0) throw new Error("Empty files are not allowed.");
-  if (file.size > RESOURCE_MAX_BYTES) throw new Error("File exceeds the 10 MB upload limit.");
 
   const extension = extensionOf(file.name);
   const acceptedMimes = MIME_BY_EXTENSION[extension];
-  if (!acceptedMimes) throw new Error("File type is not allowed. Use PDF, JPG, PNG, WebP, DOC or DOCX.");
+  if (!acceptedMimes) throw new Error("File type is not allowed. Use PDF, JPG, PNG, WebP, MP4, WebM, DOC, DOCX, XLSX or PPTX.");
   if (!acceptedMimes.includes(file.type)) throw new Error("File MIME type does not match the allowed extension.");
 
   const bytes = new Uint8Array(await file.arrayBuffer());
+  if(['mp4','webm'].includes(extension))inspectVideoHeader(bytes,extension);
   if (!magicMatches(extension, bytes)) throw new Error("File signature does not match its declared type.");
 
   return { bytes, extension, mimeType: file.type, safeFilename: normalizeFilename(file.name), sizeBytes: file.size };
@@ -87,7 +91,8 @@ function safeTableSpan(rawAttrs: string, name: "colspan" | "rowspan") {
 }
 
 export function sanitizeRichTextHtml(input: string) {
-  const bounded = input.slice(0, 200000);
+  assertNoteContentSize(input);
+  const bounded = input;
   const withoutDangerousBlocks = bounded.replace(/<(script|style|iframe|object|embed|form|input|button|svg|math)[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
   return withoutDangerousBlocks.replace(/<\/?([a-z0-9]+)([^>]*)>/gi, (full, rawTag: string, rawAttrs: string) => {
     const closing = /^<\//.test(full);
@@ -118,8 +123,7 @@ export function richTextToPlainText(html: string) {
     .replace(/&quot;/gi, "\"")
     .replace(/&#39;/gi, "'")
     .replace(/\n{3,}/g, "\n\n")
-    .trim()
-    .slice(0, 120000);
+    .trim();
 }
 
 export function normalizeTags(value: unknown) {

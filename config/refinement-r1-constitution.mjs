@@ -35,4 +35,3 @@ export const refinementR1 = freeze({
     "desktop dialogs shrunk for mobile",
   ]),
 });
-

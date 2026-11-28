@@ -1,9 +1,10 @@
+import {fileURLToPath} from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const root = new URL("../", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(join(root, path), "utf8");
 
 function sourceFiles(directory) {
@@ -29,7 +30,8 @@ test("Cloudflare builds strip the unused Vercel OG runtime without creating reje
   const wrangler = read("wrangler.jsonc");
   const ensureBuild = read("scripts/ensure-opennext-build.mjs");
   const patch = read("scripts/patch-opennext-vercel-og.mjs");
-  assert.match(pkg.scripts["cf:build"], /patch-opennext-vercel-og\.mjs/);
+  assert.match(pkg.scripts["cf:build"], /scripts\/build-cloudflare\.mjs/);
+  assert.match(read("scripts/build-cloudflare.mjs"), /patch-opennext-vercel-og\.mjs/);
   assert.match(pkg.scripts["cf:deploy"], /npm run cf:build/);
   assert.match(pkg.scripts["cf:check"], /cf:check:web/);
   assert.doesNotMatch(pkg.scripts["cf:check"], /^npm run cf:build/);
@@ -46,7 +48,7 @@ test("shared shell receives a server-resolved viewer and never flashes guest ide
   const shell = read("components/shell/app-shell.tsx");
   assert.doesNotMatch(shell, /await loadViewer\(\)/);
   assert.match(shell, /<ViewerProvider viewer=\{viewer\}>/);
-  assert.match(shell, /<TopbarControls area=\{area\}\/>/);
+  assert.match(shell, /<TopbarControls area=\{area\} navigation=/);
   assert.match(read("components/shell/viewer-client.ts"), /createContext/);
   assert.doesNotMatch(read("components/shell/viewer-client.ts"), /Guest|fetch\("\/api\/auth\/viewer"/);
 });

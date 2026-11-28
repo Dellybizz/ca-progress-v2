@@ -1,3 +1,4 @@
+import {fileURLToPath} from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -12,7 +13,7 @@ import {
   studySessionContributionMinutes,
 } from "../lib/study-buddy/policy.mjs";
 
-const root = new URL("../", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(join(root, path), "utf8");
 
 test("Product Phase 11 relationships are opt-in and acceptance alone shares no accountability fields", () => {
@@ -120,7 +121,7 @@ test("Product Phase 11 API requires auth and same-origin checks for every mutati
 test("Product Phase 11 UI stays an accountability workspace rather than a generic social or media system", () => {
   const component = read("components/study-buddy/study-buddy-workspace.tsx");
   const navigation = read("components/shell/navigation.tsx");
-  assert.match(component, /Connect by user ID/);
+  assert.match(component, /Add study buddy/);
   assert.match(component, /What I share with this buddy/);
   assert.match(component, /Shared weekly goals/);
   assert.match(component, /Study Together/);

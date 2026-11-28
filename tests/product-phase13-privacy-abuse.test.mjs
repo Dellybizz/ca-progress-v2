@@ -1,10 +1,11 @@
+import {fileURLToPath} from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { hasAdminCapability } from "../lib/authorization/capabilities.mjs";
 
-const root = new URL("../", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(join(root, path), "utf8");
 
 test("Product Phase 13 leaderboard API is authenticated, no-store and emits only service-sanitized entries", () => {

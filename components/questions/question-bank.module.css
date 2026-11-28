@@ -1,0 +1,22 @@
+.bank { max-width: 960px; margin: auto; padding: clamp(16px, 4vw, 36px); }
+.bank h1 { font-size: clamp(26px, 5vw, 36px); margin: 10px 0; }
+.bank h2 { font-size: 19px; margin: 0 0 10px; }
+.bank p { margin: 8px 0; }
+.card { border: 1px solid var(--border, #dedee9); background: var(--surface, #fff); border-radius: 18px; margin: 14px 0; padding: clamp(14px,3vw,24px); }
+.sticker { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; color: #4b40a9; background: #eeebff; border-radius: 10px; font-size: .875rem; }
+.bank a { text-underline-offset: 3px; }
+.bank button,.bank select,.bank input,.bank textarea { border: 1px solid var(--border,#ccc9dd); background: var(--surface,#fff); color: inherit; border-radius: 10px; font: inherit; padding: 8px 12px; }
+.bank button { cursor: pointer; }
+.bank button:disabled { opacity: .6; cursor: default; }
+.form { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,200px),1fr)); gap: 12px; align-items: end; }
+.form label { display: grid; gap: 4px; min-width: 0; }
+.full { grid-column: 1 / -1; }
+.bank textarea { min-height: 260px; font-family: ui-monospace,monospace; font-size: .875rem; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.scroll { overflow: auto; }
+.scroll table { width: 100%; border-collapse: collapse; }
+.scroll td,.scroll th { border: 1px solid var(--border,#dedee9); padding: 8px; text-align: start; }
+.image { max-width: 100%; height: auto; }
+
+.bank textarea.simpleText { min-height: 108px; font: inherit; }

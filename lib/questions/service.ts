@@ -1,0 +1,63 @@
+import 'server-only';
+import {getD1RuntimeDatabase as db} from '@/lib/data/d1/client';
+import {getCuratedResource} from '@/lib/resources/curated-service';
+import {resourceLevels} from '@/lib/resources/curated-types';
+import {field,validateContent,type Content} from './content';
+
+export type QuestionVersion={
+ question_id:string;revision:number;state:'draft'|'published';resource_id:string|null;
+ source_page:number|null;source_number:string|null;source_paper_key:string|null;
+ level:string;subject:string;chapter:string;scheme:string;applicability:string;
+ difficulty:string;title:string;marks_half:number;content:string;
+};
+export async function latestQuestions() {
+ return (await db().prepare(`SELECT v.* FROM question_versions v WHERE v.revision=
+ (SELECT MAX(r.revision) FROM question_versions r WHERE r.question_id=v.question_id)
+ ORDER BY v.created_at DESC`).all<QuestionVersion>()).results??[];
+}
+export async function practiceQuestions(level:string,subject:string,chapter:string) {
+ return (await db().prepare(`SELECT v.question_id,v.revision,v.title,v.subject,v.chapter,v.scheme,v.applicability,v.difficulty,v.marks_half
+ FROM question_versions v WHERE v.state='published' AND v.level=?1 AND (?2='' OR v.subject=?2 COLLATE NOCASE)
+ AND (?3='' OR v.chapter=?3 COLLATE NOCASE) AND v.revision=(SELECT MAX(r.revision)
+ FROM question_versions r WHERE r.question_id=v.question_id AND r.state='published')
+ ORDER BY v.subject,v.chapter,v.title LIMIT 100`).bind(level,subject,chapter).all<Pick<QuestionVersion,'question_id'|'revision'|'title'|'subject'|'chapter'|'scheme'|'applicability'|'difficulty'|'marks_half'>>()).results??[];
+}
+export async function questionFacets(level:string) {
+ return (await db().prepare(`SELECT DISTINCT subject,chapter FROM question_versions v WHERE state='published' AND level=?
+ AND revision=(SELECT MAX(r.revision) FROM question_versions r WHERE r.question_id=v.question_id AND r.state='published')
+ ORDER BY subject,chapter`).bind(level).all<{subject:string;chapter:string}>()).results??[];
+}
+// Test builders and graders can pin this exact immutable question and rubric.
+export async function publishedQuestion(id:string,revision:number) {
+ const row=await db().prepare("SELECT * FROM question_versions WHERE question_id=? AND revision=? AND state='published'").bind(id,revision).first<QuestionVersion>();
+ return row?{...row,body:JSON.parse(row.content) as Content}:null;
+}
+export async function saveQuestion(form:FormData,actor:string) {
+ const id=field(form.get('id'),'question ID',36,true), revision=Number(form.get('revision'));
+ if(id&&(!Number.isSafeInteger(revision)||revision<1)) throw Error('Refresh before editing this question.');
+ const level=field(form.get('level'),'level'),difficulty=field(form.get('difficulty'),'difficulty');
+ if(!resourceLevels.some(v=>v===level)||!['introductory','standard','advanced'].includes(difficulty)) throw Error('Choose a valid level and difficulty.');
+ const {content,marksHalf}=validateContent(String(form.get('content')??''));
+ const resourceId=field(form.get('resource_id'),'source resource',36,true);
+ const resource=resourceId?await getCuratedResource(resourceId,true):null;
+ const page=resourceId?Number(form.get('source_page')):null;
+ if(resourceId&&(!resource||resource.level!==level||page===null||!Number.isInteger(page)||page<1||page>10000)) throw Error('Choose a source PDF for this level and enter its page number.');
+ const sourceNumber=resourceId?field(form.get('source_number'),'source question number',80):null;
+ const row=await db().prepare(`INSERT INTO question_versions
+ (question_id,revision,state,resource_id,source_page,source_number,source_paper_key,level,subject,chapter,scheme,applicability,difficulty,title,marks_half,content,actor_id,created_at)
+ SELECT ?,?,'draft',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?
+ ${id?'WHERE ?=(SELECT MAX(revision) FROM question_versions WHERE question_id=?)':''} RETURNING question_id`)
+ .bind(id||crypto.randomUUID(),id?revision+1:1,resourceId||null,page,sourceNumber,resource?.paper_key??null,level,
+ field(form.get('subject'),'subject'),field(form.get('chapter'),'chapter'),field(form.get('scheme'),'scheme'),
+ field(form.get('applicability'),'applicability',240,true),difficulty,field(form.get('title'),'title'),marksHalf,JSON.stringify(content),
+ actor,new Date().toISOString(),...(id?[revision,id]:[])).first();
+ if(!row) throw Error('This question changed. Refresh before saving.');
+}
+export async function publishQuestion(id:string,revision:number,actor:string) {
+ const row=await db().prepare(`UPDATE question_versions SET state='published',published_at=?,actor_id=?
+ WHERE question_id=? AND revision=? AND state='draft' AND revision=(SELECT MAX(r.revision)
+ FROM question_versions r WHERE r.question_id=question_versions.question_id)
+ AND (resource_id IS NULL OR EXISTS(SELECT 1 FROM curated_resources r WHERE r.id=resource_id AND r.state='published' AND r.paper_key=source_paper_key))
+ RETURNING question_id`).bind(new Date().toISOString(),actor,id,revision).first();
+ if(!row) throw Error('The draft changed or its source PDF still needs review and publication.');
+}

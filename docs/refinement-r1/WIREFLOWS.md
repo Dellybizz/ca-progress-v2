@@ -54,4 +54,3 @@ Mobile defers leaderboard detail, extended analytics and older ICAI items. They 
 | Mobile | Admin priority list → filter sheet → labelled record summary → full-screen detail → sticky authorized action → result and audit evidence |
 
 Across all flows: Escape/outside click applies to desktop overlays; mobile uses sheets/full screens with explicit close/back; loading, empty, stale, offline, permission and error states preserve the user’s context and next safe action.
-

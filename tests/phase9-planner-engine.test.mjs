@@ -1,8 +1,9 @@
+import {fileURLToPath} from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-const root=new URL("../",import.meta.url).pathname; const read=(path)=>readFileSync(join(root,path),"utf8");
+const root=fileURLToPath(new URL("../", import.meta.url)); const read=(path)=>readFileSync(join(root,path),"utf8");
 
 test("Today Plan recommendations store explanations and show human-readable reason labels",()=>{const service=read("lib/smart-planner/service.ts");const ui=read("components/planner/today-plan-client.tsx");assert.match(service,/reasonCode:/);assert.match(service,/reasonText:/);assert.match(ui,/reasonLabel\(item\.reasonCode\)/);assert.match(ui,/phase9-reason-chip/);});
 test("manual changes override generated suggestions and survive recomputation",()=>{const service=read("lib/smart-planner/service.ts");assert.match(service,/manual_override \|\| item\.status !== "planned"/);assert.match(service,/blockedKeys = new Set\(preserved\.map/);assert.match(service,/manual_override: true/);assert.match(service,/event_type: "manual_plan_change"/);});

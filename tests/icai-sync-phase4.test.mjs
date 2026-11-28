@@ -1,3 +1,4 @@
+import {fileURLToPath} from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -7,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import ts from "typescript";
 
-const root = new URL("../", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(join(root, path), "utf8");
 
 async function loadExecutableParser() {
@@ -30,7 +31,7 @@ async function loadExecutableParser() {
 }
 
 function executableRedirectHandler(fetchImpl) {
-  const engine = read("workers/icai-sync/sync-engine.ts");
+  const engine = read("workers/icai-sync/sync-engine.ts").replaceAll("\r\n", "\n");
   const start = engine.indexOf("async function fetchFollowingApprovedRedirects");
   const end = engine.indexOf("\n\nasync function fetchOfficialPage", start);
   assert.ok(start >= 0 && end > start, "redirect handler must remain discoverable for executable verification");
@@ -140,7 +141,7 @@ test("Phase 4 executes the exact redirect handler and rejects an unsafe later ho
 });
 
 test("Phase 4 executes the production run-acquisition SQL and proves overlapping runs are rejected atomically", () => {
-  const engine = read("workers/icai-sync/sync-engine.ts");
+  const engine = read("workers/icai-sync/sync-engine.ts").replaceAll("\r\n", "\n");
   const acquireStart = engine.indexOf("async function acquireRun");
   const prepareMarker = "runtime.db.prepare(`";
   const sqlStartMarker = engine.indexOf(prepareMarker, acquireStart);
@@ -162,14 +163,23 @@ test("Phase 4 executes the production run-acquisition SQL and proves overlapping
   );`);
   const statement = db.prepare(sql);
   const startedAt = "2026-09-08T00:00:00.000Z";
-  const first = statement.get("run-1", "manual", "admin-1", "phase8.1", startedAt, 3, "{}");
-  const second = statement.get("run-2", "cron", null, "phase8.1", startedAt, 3, "{}");
+  const bindRun = (id, trigger, requestedBy) => statement.get({
+    "?1": id,
+    "?2": trigger,
+    "?3": requestedBy,
+    "?4": "phase8.1",
+    "?5": startedAt,
+    "?6": 3,
+    "?7": "{}",
+  });
+  const first = bindRun("run-1", "manual", "admin-1");
+  const second = bindRun("run-2", "cron", null);
   assert.equal(first.id, "run-1");
   assert.equal(second, undefined, "a second queued/running sync must not acquire the lock");
   assert.equal(db.prepare("SELECT started_at FROM icai_sync_runs WHERE id='run-1'").get().started_at, startedAt);
 
   db.prepare("UPDATE icai_sync_runs SET status='success' WHERE id='run-1'").run();
-  const third = statement.get("run-3", "cron", null, "phase8.1", startedAt, 3, "{}");
+  const third = bindRun("run-3", "cron", null);
   assert.equal(third.id, "run-3", "the lock must release after the previous run reaches a terminal state");
   db.close();
 });
@@ -233,7 +243,7 @@ test("Phase 4 proves ICAI source bootstrap and review-audit migrations are direc
 });
 
 test("Phase 4 keeps date preservation, strict review application, destructive-change review, and duplicate suppression under regression coverage", () => {
-  const engine = read("workers/icai-sync/sync-engine.ts");
+  const engine = read("workers/icai-sync/sync-engine.ts").replaceAll("\r\n", "\n");
   const review = read("lib/icai/review.ts");
   const client = read("workers/icai-sync/d1-client.ts");
   const audit = read("d1/migrations/0025_icai_review_audit.sql");

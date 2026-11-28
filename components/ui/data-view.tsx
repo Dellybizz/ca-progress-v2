@@ -9,4 +9,3 @@ export function DataTable<Row>({ caption, rows, columns, rowKey, empty }: { capt
     <div className="ui-data-cards" role="list" aria-label={caption}>{rows.map(row => <article className="ui-data-card" role="listitem" key={rowKey(row)}>{columns.map(column => <div className={column.priority === "primary" ? "is-primary" : ""} key={column.key}><span>{column.label}</span><div>{column.render(row)}</div></div>)}</article>)}</div>
   </div>;
 }
-

@@ -1,8 +1,9 @@
+import {fileURLToPath} from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const root = new URL("../", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(`${root}${path}`, "utf8");
 
 test("A1.3 joins subject structure to canonical progress without duplicating state", () => {
@@ -21,8 +22,9 @@ test("A1.3 uses direct group and subject selectors before chapter action", () =>
   assert.match(tracker, /Both groups/);
   assert.match(tracker, /All subjects/);
   assert.match(tracker, /Go to Chapter Hub/);
-  assert.match(tracker, /flushSync/);
-  assert.match(tracker, /saveChains/);
+  assert.match(tracker, /Save changes/);
+  assert.match(tracker, /Discard/);
+  assert.match(tracker, /beforeunload/);
   assert.match(tracker, /disabled=\{locked\}/);
   for (const label of ["Rev. 1", "Rev. 2", "Test 1", "Test 2"]) assert.match(tracker, new RegExp(label.replace(".", "\\.")));
   assert.match(tracker, /Income Tax \(DT\)/);

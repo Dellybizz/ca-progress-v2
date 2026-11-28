@@ -1,9 +1,10 @@
+import {fileURLToPath} from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const root = new URL("../", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../", import.meta.url));
 const d1 = readFileSync(join(root, "d1/migrations/0001_phase2_platform.sql"), "utf8");
 const types = readFileSync(join(root, "lib/data/database.types.ts"), "utf8");
 

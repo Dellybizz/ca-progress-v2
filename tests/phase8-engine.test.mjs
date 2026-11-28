@@ -1,8 +1,9 @@
+import {fileURLToPath} from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-const root=new URL("../",import.meta.url).pathname; const read=(path)=>readFileSync(join(root,path),"utf8");
+const root=fileURLToPath(new URL("../", import.meta.url)); const read=(path)=>readFileSync(join(root,path),"utf8");
 
 test("daily ICAI sync remains a Cloudflare scheduled job independent of user traffic",()=>{const wrangler=read("wrangler.jsonc");const worker=read("custom-worker.ts");const syncWorker=read("workers/icai-sync/wrangler.jsonc");assert.match(wrangler,/"crons"\s*:\s*\[[^\]]*"30 0 \* \* \*"/);assert.match(wrangler,/"binding"\s*:\s*"ICAI_SYNC_SERVICE"/);assert.match(worker,/scheduled\(/);assert.match(worker,/BACKGROUND_JOBS/);assert.match(worker,/trigger:\s*"cron"/);assert.match(syncWorker,/"workers_dev"\s*:\s*false/);});
 test("sync engine supports conditional fetch, backoff, pacing and failure isolation",()=>{const sync=read("workers/icai-sync/sync-engine.ts");assert.match(sync,/If-None-Match/);assert.match(sync,/If-Modified-Since/);assert.match(sync,/retryDelay/);assert.match(sync,/Retry-After|retry-after/);assert.match(sync,/requestIntervalSeconds/);assert.match(sync,/MAX_HTML_BYTES/);assert.match(sync,/icai_sync_record_unchanged/);assert.match(sync,/icai_sync_mark_source_failure/);});

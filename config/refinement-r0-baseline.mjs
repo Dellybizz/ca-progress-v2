@@ -85,4 +85,3 @@ export const defectRegister = Object.freeze([
   Object.freeze({ id: "R0-P2-02", severity: "medium", state: "open", surface: "settings", finding: "Settings retains preview-era composition.", impact: "Production hierarchy is unclear", owner: "R16" }),
   Object.freeze({ id: "R0-P3-01", severity: "low", state: "open", surface: "visual evidence", finding: "Authenticated screenshots require the controlled test account in CI.", impact: "Manual comparison dependency", owner: "R18" }),
 ]);
-

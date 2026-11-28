@@ -4,7 +4,7 @@ export const ADMIN_CAPABILITIES: readonly [
   "admin.dashboard.read", "admin.alerts.read", "users.read", "users.suspend", "users.sessions.revoke",
   "users.onboarding.reset", "users.profile.correct", "users.feature_override", "users.export", "users.delete",
   "staff.read", "staff.manage", "parent_owner.manage", "community.read", "community.moderate", "community.configure",
-  "community.verification.manage", "resources.read", "resources.moderate", "resources.configure", "storage.read",
+  "community.verification.manage", "resources.read", "resources.moderate", "resources.configure", "tests.expert_review", "storage.read",
   "storage.manage", "billing.read", "billing.manage", "billing.plan.configure", "entitlements.override", "academic.read",
   "academic.edit", "academic.publish", "icai.read", "icai.run", "icai.review", "icai.configure", "gamification.read",
   "gamification.review", "gamification.configure", "leaderboard.configure", "referrals.configure", "rewards.settle",

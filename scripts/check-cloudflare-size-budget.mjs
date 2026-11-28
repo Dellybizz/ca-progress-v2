@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import {fileURLToPath} from "node:url";
 
 const args = process.argv.slice(2);
 const configIndex = args.indexOf("--config");
@@ -7,10 +8,10 @@ const config = configIndex >= 0 ? args[configIndex + 1] : null;
 const budgetMiB = budgetIndex >= 0 ? Number(args[budgetIndex + 1]) : 2.7;
 if (!Number.isFinite(budgetMiB) || budgetMiB <= 0) throw new Error("--budget-mib must be a positive number.");
 
-const wranglerArgs = ["wrangler", "deploy", "--dry-run"];
+const wranglerArgs = ["deploy", "--dry-run"];
 if (config) wranglerArgs.push("--config", config);
 
-const child = spawn("npx", wranglerArgs, { stdio: ["ignore", "pipe", "pipe"], env: process.env });
+const child = spawn(process.execPath, [fileURLToPath(new URL("../node_modules/wrangler/bin/wrangler.js",import.meta.url)),...wranglerArgs], { stdio: ["ignore", "pipe", "pipe"], env: process.env });
 let output = "";
 for (const stream of [child.stdout, child.stderr]) {
   stream.on("data", (chunk) => {
@@ -20,7 +21,7 @@ for (const stream of [child.stdout, child.stderr]) {
   });
 }
 
-const exitCode = await new Promise((resolve) => child.on("close", resolve));
+const exitCode = await new Promise((resolve,reject) => {child.on("error",reject);child.on("close",resolve);});
 if (exitCode !== 0) process.exit(Number(exitCode) || 1);
 
 const matches = [...output.matchAll(/(?:gzip|compressed)(?:\s+size)?\s*[:=]?\s*([\d.]+)\s*(KiB|MiB|KB|MB)/gi)];

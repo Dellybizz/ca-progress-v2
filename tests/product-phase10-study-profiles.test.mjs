@@ -1,3 +1,4 @@
+import {fileURLToPath} from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -8,7 +9,7 @@ import {
   serializeStudyProfile,
 } from "../lib/profile/study-profile-policy.mjs";
 
-const root = new URL("../", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(join(root, path), "utf8");
 const source = {
   userId: "student-1",
@@ -128,9 +129,9 @@ test("Product Phase 10 owner UI exposes granular visibility and exact-ID buddy g
   const viewerPage = read("app/(student)/study-profile/[userId]/page.tsx");
   assert.match(component, /Profile visibility/);
   assert.match(component, /Progress visibility/);
-  assert.match(component, /Streak & consistency visibility/);
-  assert.match(component, /Show my CA level/);
-  assert.match(component, /Show my target attempt/);
+  assert.match(component, /Streak visibility/);
+  assert.match(component, /Show CA level/);
+  assert.match(component, /Show target attempt/);
   assert.match(component, /Buddy user ID/);
   assert.match(component, /Exact user ID/);
   assert.doesNotMatch(component, /search users|discover people|suggested buddies/i);

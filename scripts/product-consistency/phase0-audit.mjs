@@ -64,4 +64,3 @@ if (missingContracts.length || staleContracts.length || duplicateRoutes.length) 
   }
   if (!process.argv.includes("--quiet")) console.log(JSON.stringify(report, null, 2));
 }
-

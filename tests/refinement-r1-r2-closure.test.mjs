@@ -38,4 +38,3 @@ test("R2 exposes every promised common primitive family with mobile outcome pari
   assert.match(css, /\.ui-data-table-wrap \{ display: none; \}[\s\S]*\.ui-data-cards \{ display: grid/);
   assert.match(css, /safe-area-inset-bottom/);
 });
-
