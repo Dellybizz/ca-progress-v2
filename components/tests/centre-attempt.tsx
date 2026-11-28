@@ -80,9 +80,10 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
   <h1>{attempt.title}</h1><p>{attempt.mode==='exam'?'Exam mode':'Practice mode'}</p>
   {attempt.submitted?
    <section className={styles.card}><h2>Submitted</h2>
-    {!attempt.reviewAllowed&&<p>Self-evaluation is available on paid plans.</p>}
-    <StartTest id={attempt.testId} practice={attempt.reviewAllowed} retry/>
-    {attempt.possible>0&&<p>MCQ score {attempt.score} / {attempt.possible}</p>}
+    {!attempt.reviewAllowed&&!attempt.resultsPending&&<p>Self-evaluation is available on paid plans.</p>}
+    {!attempt.isLive&&<StartTest id={attempt.testId} practice={attempt.reviewAllowed} retry/>}
+    {attempt.resultsPending&&<p>Your result will appear after the live mock results are published.</p>}
+    {attempt.possible>0&&!attempt.resultsPending&&<p>MCQ score {attempt.score} / {attempt.possible}</p>}
     {attempt.questions.some(q=>!q.options)&&<p>Written responses and answer sheets are saved for review.</p>}
    </section>:
    <div className={styles.row}><strong role="timer">{seconds===undefined?'Checking time...':`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`}</strong>

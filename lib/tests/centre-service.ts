@@ -5,6 +5,7 @@ import {field} from '@/lib/questions/content';
 import {resourceLevels} from '@/lib/resources/curated-types';
 
 import {getEntitlementForUser} from '@/lib/billing/service';
+import {liveMock} from './centre-live-mocks';
 import {reviewUnlocked,scoreSelfMarks} from './centre-self-evaluation';
 
 export async function centreReviewAccess(user:string){
@@ -59,7 +60,7 @@ export async function publishTest(form:FormData,actor:string){
 
 export async function centreDashboard(user:string){
  const [tests,attempts]=await Promise.all([
-  db().prepare(`SELECT ${metadata} FROM centre_tests WHERE owner_id IS NULL ORDER BY published_at DESC LIMIT 100`).all<Omit<Test,'items'>>(),
+  db().prepare(`SELECT ${metadata} FROM centre_tests WHERE owner_id IS NULL AND NOT EXISTS(SELECT 1 FROM centre_live_mocks WHERE test_id=centre_tests.id) ORDER BY published_at DESC LIMIT 100`).all<Omit<Test,'items'>>(),
   db().prepare(`SELECT a.id,a.deadline,a.submitted_at,a.score_half,t.title FROM centre_attempts a JOIN centre_tests t ON t.id=a.test_id
    WHERE a.user_id=? ORDER BY a.deadline DESC LIMIT 100`).bind(user).all<{id:string;deadline:number;submitted_at:number|null;score_half:number|null;title:string}>()
  ]);
@@ -81,6 +82,26 @@ export async function beginTest(user:string,testId:string,mode:Mode='exam'){
  if(mode==='practice'&&!await centreReviewAccess(user))throw Error('Invalid practice access.');
  const test=await getTest(testId);
  if(!test||(test.owner_id&&test.owner_id!==user))throw Error('Test unavailable.');
+ const live=await liveMock(testId);
+ if(live){
+  if(mode!=='exam')throw Error('Invalid live mock mode.');
+  const prior=await db().prepare('SELECT id FROM centre_attempts WHERE user_id=? AND test_id=?').bind(user,testId).first<{id:string}>();
+  if(prior)return prior.id;
+  const now=Date.now();
+  if(now<live.starts_at||now>=live.ends_at)throw Error('The attempt window is closed.');
+  const registration=await db().prepare('SELECT alias FROM centre_live_registrations WHERE test_id=? AND user_id=?').bind(testId,user).first();
+  if(!registration)throw Error('Invalid live mock registration.');
+  const id=crypto.randomUUID();
+  try{
+   await db().prepare("INSERT INTO centre_attempts(id,user_id,test_id,deadline,mode) VALUES(?,?,?,?,'exam')")
+    .bind(id,user,testId,live.ends_at).run();
+   return id;
+  }catch{
+   const started=await db().prepare('SELECT id FROM centre_attempts WHERE user_id=? AND test_id=?').bind(user,testId).first<{id:string}>();
+   if(started)return started.id;
+   throw Error('The attempt window is closed.');
+  }
+ }
  const active=await db().prepare('SELECT id,deadline FROM centre_attempts WHERE user_id=? AND test_id=? AND mode=? AND submitted_at IS NULL').bind(user,testId,mode).first<{id:string;deadline:number}>();
  if(active){
   if(active.deadline>Date.now())return active.id;
@@ -105,13 +126,15 @@ export async function attemptView(user:string,id:string){
  if(!test)return null;
  const items=await testItems(test);
  const locked=JSON.parse(attempt.locked_questions) as string[];
- const allowed=(attempt.submitted_at!==null||attempt.mode==='practice') && await centreReviewAccess(user);
+ const live=await liveMock(test.id);
+ const resultsPending=!!live&&live.published_at===null;
+ const allowed=!resultsPending&&(attempt.submitted_at!==null||attempt.mode==='practice') && await centreReviewAccess(user);
  const marks=allowed?(await db().prepare('SELECT question_id,awards FROM centre_self_marks WHERE attempt_id=? AND user_id=?')
   .bind(id,user).all<{question_id:string;awards:string}>()).results??[]:[];
  const scripts=await db().prepare('SELECT id,mime FROM centre_scripts WHERE attempt_id=? AND user_id=?').bind(id,user).all<{id:string;mime:string}>();
  return {
   id,title:test.title,testId:test.id,mode:attempt.mode,reviewAllowed:allowed,deadline:attempt.deadline,revision:attempt.revision,submitted:attempt.submitted_at!==null,
-  score:attempt.score_half===null?null:attempt.score_half/2,
+  isLive:!!live,resultsPending,score:resultsPending||attempt.score_half===null?null:attempt.score_half/2,
   possible:items.reduce((n,{item,question})=>n+(item.options?question.marks_half:0),0)/2,
   answers:JSON.parse(attempt.answers) as Answers,scripts:scripts.results??[],
   questions:items.map(({item,question})=>({id:item.id,title:question.title,marks:question.marks_half/2,options:item.options,

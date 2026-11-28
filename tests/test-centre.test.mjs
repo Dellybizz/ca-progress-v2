@@ -20,12 +20,14 @@ test('test centre resumes saved attempts, enforces ownership and deadlines, and 
   sqlite.exec(migration);
   sqlite.exec(reviewMigration);
   sqlite.exec(readFileSync(new URL('../d1/migrations/0105_centre_revision.sql',import.meta.url),'utf8'));
+  sqlite.exec(readFileSync(new URL('../d1/migrations/0106_centre_live_mocks.sql',import.meta.url),'utf8'));
   const db={prepare(sql){
    const stmt=sqlite.prepare(sql);
    return {all:async()=>({results:stmt.all()}),bind:(...values)=>({first:async()=>stmt.get(...values)??null,all:async()=>({results:stmt.all(...values)}),run:async()=>stmt.run(...values)})};
   }};
   const modules={
    './centre-self-evaluation':selfEvaluation,
+   './centre-live-mocks':{liveMock:async()=>null},
    '@/lib/billing/service':{getEntitlementForUser:async user=>({tier:user==='student'?'basic':'free',planId:'active'})},
    'server-only':{},'@/lib/data/d1/client':{getD1RuntimeDatabase:()=>db},
    '@/lib/questions/service':{publishedQuestion:async(id,revision)=>id===questionId&&revision===1?question:null},

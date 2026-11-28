@@ -58,6 +58,7 @@ async function ActivityContent({ initialReferralCode }: { initialReferralCode: s
     <PageHeader preview={false} eyebrow="Activity" title="Preparation momentum and activity." description="XP, levels and achievements reward meaningful preparation only. They never change syllabus progress, revision readiness or test readiness." actions={<div className="phase6-header-links"><Link href="/study">Focus</Link><Link href="/progress">Progress</Link></div>}/>
 
     <ActivityGamificationClient initialReferralCode={initialReferralCode}/>
+    <Card><CardBody><Link href="/tests/centre?mode=live">All India mock leaderboards</Link></CardBody></Card>
 
     <Card><CardBody>{items.length ? <div className="phase6-activity-list">{items.map((item) => <Link key={item.id} href={item.href}><span className={`phase6-activity-icon phase6-activity-icon--${item.source}`}><Icon name={item.source === "study" ? "timer" : "chart"}/></span><span><strong>{item.title}</strong><small>{item.description}</small></span><time>{safeActivityTime(item.occurredAt)}</time><Icon name="chevron" size={16}/></Link>)}</div> : <div className="phase6-empty"><Icon name="sparkles"/><strong>{timelineUnavailable ? "Activity timeline is temporarily unavailable" : "No activity yet"}</strong><p>{timelineUnavailable ? "Your source study and progress records are safe. Retry this page to load the timeline." : "Finish a study timer or update chapter progress and it will appear here automatically."}</p></div>}</CardBody></Card>
   </div>;

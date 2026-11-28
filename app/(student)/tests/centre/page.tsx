@@ -10,10 +10,11 @@ import {StartTest} from '@/components/tests/centre-start';
 import {TestAttempt} from '@/components/tests/centre-attempt';
 import {ExpertReviewSummary} from '@/components/tests/expert-review-summary';
 import {RevisionIntelligence} from '@/components/tests/revision-intelligence';
+import {LiveMocks} from '@/components/tests/live-mocks';
 import styles from '@/components/questions/question-bank.module.css';
 
 export const dynamic='force-dynamic';
-export default async function TestCentrePage({searchParams}:{searchParams:Promise<{attempt?:string;level?:string;mode?:string}>}){
+export default async function TestCentrePage({searchParams}:{searchParams:Promise<{attempt?:string;level?:string;mode?:string;event?:string}>}){
  const user=await optionalUser();
  if(!user)return <main className={styles.bank}><h1>Test Centre</h1><LoginRequired next="/tests/centre" title="Sign in to take tests and resume attempts"/></main>;
  const params=await searchParams;
@@ -30,7 +31,7 @@ export default async function TestCentrePage({searchParams}:{searchParams:Promis
  const level=resourceLevels.find(item=>item===(params.level??context.selection?.level))??'intermediate';
  const mistakes=params.mode==='mistakes'?await centreMistakes(user.id):undefined;
  const practice=params.mode!=='attempts'&&params.mode!=='mistakes'&&params.mode!=='revision'&&await centreReviewAccess(user.id);
- const modes=[['chapter','Chapter tests'],['subject','Subject tests'],['mock','Full mocks'],['attempts','My Attempts'],['mistakes','Mistake Notebook'],['revision','Revision insights']] as const;
+ const modes=[['chapter','Chapter tests'],['subject','Subject tests'],['mock','Full mocks'],['attempts','My Attempts'],['mistakes','Mistake Notebook'],['revision','Revision insights'],['live','Live mocks']] as const;
  const mode=modes.find(([id])=>id===params.mode)?.[0]??'chapter';
  const tests=data.tests.filter(test=>test.level===level&&test.kind===mode);
  const complete=data.attempts.filter(a=>a.submitted_at!==null).length;
@@ -38,7 +39,10 @@ export default async function TestCentrePage({searchParams}:{searchParams:Promis
   <h1>Test Centre</h1>
   <div className={styles.row}><span className={styles.sticker}>{complete} submitted</span><span className={styles.sticker}>{data.attempts.length-complete} in history awaiting submission</span><Link href="/tests">Private test archive</Link></div>
   <nav aria-label="Test type" className={styles.row}>{modes.map(([id,label])=><Link key={id} className={styles.sticker} aria-current={mode===id?'page':undefined} href={`/tests/centre?level=${level}&mode=${id}`}>{label}</Link>)}</nav>
-  {mode==='revision'?(context.selection?.level?<RevisionIntelligence userId={user.id} level={context.selection.level}/>:
+  {mode==='live'?<>
+   <nav aria-label="CA level" className={styles.row}>{resourceLevels.map(item=><Link key={item} className={styles.sticker} href={`?mode=live&level=${item}`} aria-current={item===level?'page':undefined}>{item[0].toUpperCase()+item.slice(1)}</Link>)}</nav>
+   <LiveMocks userId={user.id} level={level} selected={params.event} now={data.now}/>
+  </>:mode==='revision'?(context.selection?.level?<RevisionIntelligence userId={user.id} level={context.selection.level}/>:
    <section className={styles.card}><h2>Revision insights</h2><p>Choose a personal study context to see your revision evidence.</p></section>):mode==='mistakes'?<section className={styles.card}><h2>Mistake Notebook</h2>
    {mistakes===null?<p>Upgrade to use the Mistake Notebook.</p>:!mistakes?.length?<p>Questions where you awarded fewer than full marks will appear here.</p>:
     mistakes.map(item=><p key={item.attempt_id+':'+item.question_id}><Link href={'/tests/centre?attempt='+item.attempt_id+'#question-'+item.question_id}>{item.title}</Link> � {item.earned_half/2} / {item.max_half/2}</p>)}
