@@ -62,6 +62,7 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
   const resultsPanel = useRef<HTMLElement>(null);
   const readerDialog = useRef<HTMLDialogElement>(null);
   const readerTrigger = useRef<HTMLElement | null>(null);
+  const readerScroll = useRef<{container: HTMLElement; top: number} | null>(null);
   const term = useDeferredValue(query.trim().toLowerCase());
   const showResults = () => resultsPanel.current?.scrollIntoView({block:'start'});
 
@@ -92,11 +93,15 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
     return () => {
       dialog.close();
       readerTrigger.current?.focus({preventScroll: true});
+      const scroll = readerScroll.current;
+      if (scroll) scroll.container.scrollTop = scroll.top;
     };
   }, [readerReady]);
 
   function openReader(reading: Reading) {
     readerTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const container = resultsPanel.current?.closest<HTMLElement>('.resource-workspace-content');
+    readerScroll.current = container ? {container, top: container.scrollTop} : null;
     // The reader shares the catalogue URL, so Back preserves its filters and scroll position.
     window.history.pushState({...window.history.state, [readerHistoryKey]: reading}, '');
     setReader(reading);
@@ -168,3 +173,4 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
     </dialog>}
   </section>;
 }
+
