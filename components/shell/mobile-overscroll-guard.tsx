@@ -8,15 +8,15 @@ function canScrollElement(element: HTMLElement, deltaY: number) {
   if (overflowY !== "auto" && overflowY !== "scroll") return false;
   if (element.scrollHeight <= element.clientHeight + 1) return false;
 
-  if (deltaY > 0) return element.scrollTop > 0;
-  if (deltaY < 0) return element.scrollTop + element.clientHeight < element.scrollHeight - 1;
+  if (deltaY > 0) return element.scrollTop + element.clientHeight < element.scrollHeight - 1;
+  if (deltaY < 0) return element.scrollTop > 0;
   return false;
 }
 
 function nestedScrollerCanConsume(target: EventTarget | null, deltaY: number) {
-  let node = target instanceof HTMLElement ? target : null;
+  let node = target instanceof Element ? target : null;
   while (node && node !== document.body && node !== document.documentElement) {
-    if (canScrollElement(node, deltaY)) return true;
+    if (node instanceof HTMLElement && canScrollElement(node, deltaY)) return true;
     node = node.parentElement;
   }
   return false;
@@ -71,3 +71,4 @@ export function MobileOverscrollGuard() {
 
   return null;
 }
+
