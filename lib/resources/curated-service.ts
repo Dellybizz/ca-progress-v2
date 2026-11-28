@@ -9,7 +9,7 @@ const db = getD1RuntimeDatabase;
 const nextVersion = (previous?: string) => new Date(Math.max(Date.now(), (Date.parse(previous ?? '') || 0) + 1)).toISOString();
 
 export async function listCuratedResources() {
-  return (await db().prepare(`SELECT ${columns} FROM curated_resources WHERE state='published' ORDER BY year DESC, session, title`).all<CuratedResource>()).results ?? [];
+  return (await db().prepare(`SELECT ${columns} ,source_url,CASE WHEN EXISTS (SELECT 1 FROM curated_resources AS correction WHERE correction.id=resource.correction_id AND correction.state='published') THEN correction_id END AS correction_id FROM curated_resources AS resource WHERE state='published' ORDER BY year DESC, session, title`).all<CuratedResource>()).results ?? [];
 }
 
 export async function listManagedResources() {
@@ -136,3 +136,4 @@ export async function saveArchiveCoverage(input: ResourceMetadata, actor: string
     status=excluded.status,updated_by=excluded.updated_by,updated_at=excluded.updated_at`)
     .bind(level,subject,year,session,category,scheme,kind,status,actor,nextVersion()).run();
 }
+

@@ -22,6 +22,8 @@ export type CuratedResource = {
   scheme: string;
   applicability: string;
   has_answer: number;
+  source_url?: string | null;
+  correction_id?: string | null;
 };
 
 export const coverageStatuses = {
@@ -33,3 +35,4 @@ export type ArchiveCoverage = Pick<CuratedResource, 'level' | 'subject' | 'year'
   kind: 'paper' | 'answer'; status: CoverageStatus;
 };
 export type CuratedRevision = {resource_id: string; version: string; state: string; title: string; has_answer: number};
+

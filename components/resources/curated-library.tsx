@@ -61,6 +61,7 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
   const [reader,setReader] = useState<Reading>();
   const resultsPanel = useRef<HTMLElement>(null);
   const readerDialog = useRef<HTMLDialogElement>(null);
+  const documentPages = useRef(new Map<string, number>());
   const readerAnchor = useRef<{id: string; top: number} | null>(null);
   const term = useDeferredValue(query.trim().toLowerCase());
   const showResults = () => resultsPanel.current?.scrollIntoView({block:'start'});
@@ -115,6 +116,12 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
     setReader(reading);
   }
 
+  function switchDocument(id: string, kind: Kind) {
+    const reading = {id,kind,page:documentPages.current.get(id + ':' + kind) ?? 1};
+    window.history.replaceState({...window.history.state,[readerHistoryKey]:reading}, '');
+    setReader(reading);
+  }
+
   function closeReader() {
     if (window.history.state?.[readerHistoryKey]) window.history.back();
     else setReader(undefined);
@@ -129,9 +136,10 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
 
   const scoped = useMemo(() => (rows ?? []).filter(item => item.level === level && (!category || item.category === category)),[rows,level,category]);
   const options = useMemo(() => filters.map(key => [...new Set(scoped.map(item => String(item[key])).filter(Boolean))].sort((a,b) => key === 'year' ? Number(b)-Number(a) : a.localeCompare(b))),[scoped]);
+  const terms = term.split(/\s+/).filter(Boolean);
   const results = scoped.filter(item => (!bookmarked || saved.bookmarks.includes(item.id))
     && filters.every(key => !selection[key] || String(item[key]) === selection[key])
-    && [item.title,item.subject,item.chapter,item.session,item.scheme,item.applicability,String(item.year),resourceCategories[item.category]].join(' ').toLowerCase().includes(term));
+    && terms.every(word => [item.title,item.subject,item.group_label,item.chapter,item.session,item.scheme,item.applicability,item.year,item.category,resourceCategories[item.category]].join(' ').toLowerCase().includes(word)));
   const recent = rows?.find(item => item.id === saved.reading?.id);
   const active = rows?.find(item => item.id === reader?.id);
   const source = active && reader ? `${apiBase}/api/curated-resources/${active.id}/${reader.kind}` : '';
@@ -149,12 +157,12 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
         <span><strong>{recent.title}</strong><span className={styles.tileDetail}>Page {saved.reading.page}</span></span>
       </button>
     </section>}
-    <h2>Browse resources</h2>
+    <h2>Browse official material</h2>
     <div className={styles.grid}>{categories.map(([key,label],index) => <button type="button" className={styles.tile} key={key} aria-pressed={category === key} onClick={() => {setCategory(category === key ? '' : key);setSelection({});setVisible(24);showResults();}}>
       <span className={styles.sticker}><Icon name={icons[index]} size={18}/></span><strong>{label}</strong><span className={styles.tileDetail}>{categoryDetails[index]}</span>
     </button>)}</div>
     <section ref={resultsPanel} className={styles.panel}>
-      <h2>{bookmarked ? 'Bookmarked resources' : 'Published resources'}</h2>
+      <h2>{bookmarked ? 'Bookmarked resources' : category ? resourceCategories[category as keyof typeof resourceCategories] : 'Published resources'}</h2>
       <div className={styles.form}>
         {filters.map((key,index) => <label key={key}>{filterLabels[index]}<select value={selection[key] ?? ''} onChange={event => {setSelection({...selection,[key]:event.target.value});setVisible(24);}}>
           <option value="">All</option>{options[index].map(value => <option key={value}>{value}</option>)}
@@ -162,23 +170,49 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
       </div>
       {error ? <p role="status">Connect to load the published library. <button type="button" onClick={() => {setError(false);setRefresh(refresh+1);}}>Retry</button></p>
         : !rows ? <p role="status">Loading resources...</p> : !results.length && <p>{bookmarked ? 'No bookmarked resources match these filters.' : rows.length ? 'No resources match these filters.' : 'Published papers and study material will appear here.'}</p>}
-      {results.slice(0,visible).map(item => <article key={item.id} className={styles.result}>
+      {results.length > 0 && !error && <p role="status">{results.length} {results.length === 1 ? 'resource' : 'resources'}</p>}
+      {category === 'amendments' && results.length > 0 && <p>Check each notice's applicability before using it for your attempt.</p>}
+      {resourceGroups(results.slice(0,visible),category).map(([group,items]) => <div key={group}>
+        {group && <h3 className={styles.resourceGroup}>{group}</h3>}
+        {items.map(item => <article key={item.id} className={styles.result}>
         <strong>{item.title}</strong>
-        <p>{[item.subject,item.group_label,item.chapter,item.year,item.session,item.scheme,item.applicability].filter(Boolean).join(' / ')}</p>
+        <p>{[item.subject,item.group_label,item.chapter,item.session,item.year,item.scheme].filter(Boolean).join(' � ')}</p>
+        {item.applicability && <p><strong>Applies to</strong> {item.applicability}</p>}
         <div className={styles.links}>
           <button type="button" data-curated-reader-trigger={`paper:${item.id}`} onClick={event => openReader({id:item.id,kind:'paper',page:1},event.currentTarget)}>Open PDF</button>
           {Boolean(item.has_answer) && <button type="button" data-curated-reader-trigger={`answer:${item.id}`} onClick={event => openReader({id:item.id,kind:'answer',page:1},event.currentTarget)}>Suggested answer</button>}
+          {item.source_url && <a href={item.source_url} rel="noreferrer">Official source</a>}
+          {item.correction_id && <button type="button" data-curated-reader-trigger={'correction:' + item.id} onClick={event => {if(item.correction_id)openReader({id:item.correction_id,kind:'paper',page:1},event.currentTarget);}}>Open correction</button>}
           <button type="button" aria-pressed={saved.bookmarks.includes(item.id)} onClick={() => persist({...saved,bookmarks:saved.bookmarks.includes(item.id) ? saved.bookmarks.filter(id => id !== item.id) : [...saved.bookmarks,item.id]})}>Bookmark</button>
         </div>
       </article>)}
+      </div>)}
       {results.length > visible && <button type="button" onClick={() => setVisible(visible+24)}>Show more resources</button>}
     </section>
     {active && reader && <dialog ref={readerDialog} aria-label={active.title} className={styles.reader} onCancel={event => {event.preventDefault();closeReader();}}>
       <PdfPreview source={source} title={active.title} initialPage={reader.page}
-        onReadingPage={page => persist({...saved,reading:{...reader,page}})}
+        onReadingPage={page => {
+          documentPages.current.set(reader.id + ':' + reader.kind,page);
+          persist({...saved,reading:{...reader,page}});
+        }}
         close={<button type="button" autoFocus onClick={closeReader}>Close reader</button>}
-        actions={<a href={source}>Open original PDF</a>}/>
+        actions={<>
+          {Boolean(active.has_answer) && <button type="button" onClick={() => switchDocument(active.id,reader.kind === 'paper' ? 'answer' : 'paper')}>{reader.kind === 'paper' ? 'Suggested answer' : 'Question paper'}</button>}
+          <a href={source}>Open original PDF</a></>}/>
     </dialog>}
   </section>;
+}
+
+
+function resourceGroups(items: CuratedResource[], category: string) {
+  const groups = new Map<string, CuratedResource[]>();
+  for (const item of items) {
+    const key = category === 'study' ? [item.subject,item.chapter].filter(Boolean).join(' / ')
+      : ['pyq','mtp','rtp','amendments'].includes(category) ? [item.session,item.year].filter(Boolean).join(' ') : '';
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key,[item]);
+  }
+  return [...groups];
 }
 

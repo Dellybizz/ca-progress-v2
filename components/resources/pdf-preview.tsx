@@ -111,8 +111,36 @@ function Reader({source,title,filename,close,actions,searchKey,initialPage=1,onR
    const factor=Math.exp(-Math.max(-100,Math.min(100,event.deltaY*units))*.01);
    setZoom(value=>Math.max(.5,Math.min(3,value*factor)));
   };
+  let distance = 0;
+  const span = (touches: TouchList) => Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+  const beginTouch = (event: TouchEvent) => { distance = event.touches.length === 2 ? span(event.touches) : 0; };
+  const moveTouch = (event: TouchEvent) => {
+   if (event.touches.length !== 2) return;
+   if (event.cancelable) event.preventDefault();
+   const next = span(event.touches);
+   if (next <= 0) return;
+   const factor = distance > 0 ? next / distance : 1;
+   distance = next;
+   if (factor === 1) return;
+   const x = (event.touches[0].clientX + event.touches[1].clientX) / 2;
+   const y = (event.touches[0].clientY + event.touches[1].clientY) / 2;
+   const page = document.elementFromPoint(x,y)?.closest<HTMLElement>('[data-pdf-page]')
+    ?? viewport.querySelector<HTMLElement>('[data-pdf-page="'+viewport.dataset.currentPage+'"]');
+   zoomAnchor.current = captureZoomAnchor(page,x,y);
+   setZoom(value => Math.max(.5,Math.min(3,value*factor)));
+  };
   viewport.addEventListener('wheel',pinch,{passive:false});
-  return()=>viewport.removeEventListener('wheel',pinch);
+  viewport.addEventListener('touchstart',beginTouch,{passive:true});
+  viewport.addEventListener('touchend',beginTouch,{passive:true});
+  viewport.addEventListener('touchcancel',beginTouch,{passive:true});
+  viewport.addEventListener('touchmove',moveTouch,{passive:false});
+  return()=>{
+   viewport.removeEventListener('wheel',pinch);
+   viewport.removeEventListener('touchstart',beginTouch);
+   viewport.removeEventListener('touchend',beginTouch);
+   viewport.removeEventListener('touchcancel',beginTouch);
+   viewport.removeEventListener('touchmove',moveTouch);
+  };
  },[]);
  useEffect(()=>{
   const node=scroll.current;if(!node)return;
@@ -319,13 +347,13 @@ function Reader({source,title,filename,close,actions,searchKey,initialPage=1,onR
     <strong title={filename||title}>{filename||title}</strong>
    </div>
    <div className="ca-pdf-toolbar-controls">
-    <button type="button" aria-label="Previous page" title="Previous page" disabled={page<=1} onClick={()=>jump(page-1)}><span aria-hidden="true">‹</span></button>
+    <button type="button" aria-label="Previous page" title="Previous page" disabled={page<=1} onClick={()=>jump(page-1)}><span aria-hidden="true"><</span></button>
     <form onSubmit={event=>{event.preventDefault();jump(Number(entry??page));}}>
      <input aria-label="PDF page" title="Type a page number and press Enter" inputMode="numeric" value={entry??page} onChange={event=>setEntry(event.target.value)}/>
-     <span> / {count||'…'}</span>{entry!==null?<button type="submit" disabled={!count}>Go</button>:null}
+     <span> / {count||'.'}</span>{entry!==null?<button type="submit" disabled={!count}>Go</button>:null}
     </form>
-    <button type="button" aria-label="Next page" title="Next page" disabled={!count||page>=count} onClick={()=>jump(page+1)}><span aria-hidden="true">›</span></button>
-    <button type="button" aria-label="Zoom out" title="Zoom out" disabled={zoom<=0.5} onClick={()=>setZoom(Math.max(.5,zoom-.25))}>−</button>
+    <button type="button" aria-label="Next page" title="Next page" disabled={!count||page>=count} onClick={()=>jump(page+1)}><span aria-hidden="true">></span></button>
+    <button type="button" aria-label="Zoom out" title="Zoom out" disabled={zoom<=0.5} onClick={()=>setZoom(Math.max(.5,zoom-.25))}>-</button>
     <span className="ca-pdf-zoom">{Math.round(zoom*100)}%</span>
     <button type="button" aria-label="Zoom in" title="Zoom in" disabled={zoom>=3} onClick={()=>setZoom(Math.min(3,zoom+.25))}><Icon name="plus" size={18}/></button>
    </div>
@@ -347,15 +375,15 @@ function Reader({source,title,filename,close,actions,searchKey,initialPage=1,onR
     onCompositionEnd={event=>{composing.current=false;changeSearch(event.currentTarget.value);}}
     onKeyDown={event=>{if(event.key==='Escape'&&!composing.current){event.preventDefault();closeFind();}}}/>
    <button type="submit" aria-label="Search" title="Search" disabled={!loaded}><Icon name="search" size={16}/></button>
-   <span role="status">{term?(matches.total?(activeIndex+1)+' of '+matches.total+(!searchComplete?' · Searching…':''):searchComplete?'0 matches':'Searching…')+(indexProgress.failed?' · Some pages unavailable':''):''}</span>
-   {matches.total?<><button type="button" aria-label="Previous match" title="Previous match" onClick={()=>navigateMatch(-1)}>↑</button><button type="button" aria-label="Next match" title="Next match" onClick={()=>navigateMatch(1)}>↓</button></>:null}
+   <span role="status">{term?(matches.total?(activeIndex+1)+' of '+matches.total+(!searchComplete?' � Searching.':''):searchComplete?'0 matches':'Searching.')+(indexProgress.failed?' � Some pages unavailable':''):''}</span>
+   {matches.total?<><button type="button" aria-label="Previous match" title="Previous match" onClick={()=>navigateMatch(-1)}></button><button type="button" aria-label="Next match" title="Next match" onClick={()=>navigateMatch(1)}></button></>:null}
    <button type="button" aria-label="Close Find" title="Close Find" onClick={closeFind}><Icon name="close" size={16}/></button>
   </form>:null}
   <div className="ca-pdf-body">
    {side&&loaded?<aside className="ca-pdf-sidebar" aria-label="PDF navigation"><div className="ca-pdf-sidebar-tabs"><button type="button" aria-pressed={side==='pages'} onClick={()=>setSide('pages')} aria-label="Thumbnails" title="Thumbnails"><Icon name="image" size={18}/></button><button type="button" aria-pressed={side==='outline'} onClick={()=>setSide('outline')} aria-label="Outline" title="Outline"><Icon name="outline" size={18}/></button></div>
    {side==='outline'?outline.length?<OutlineList entries={outline} onOpen={dest=>void follow(dest).catch(()=>setError('This outline entry could not open.'))}/>:<p>No document outline.</p>:Array.from({length:count},(_,index)=><button type="button" className="ca-pdf-thumbnail" aria-current={page===index+1?'page':undefined} key={index} onClick={()=>jump(index+1)}><Page pdf={loaded} number={index+1} width={148} ratio={loaded.ratio} rotation={0} thumbnail/><span>{index+1}</span></button>)}</aside>:null}
-   <div ref={scroll} data-current-page={page} className={'ca-pdf-scroll'+(spread?' ca-pdf-spread':'')} onScroll={track}>
-    {error?<p role="alert">{error}</p>:null}{!loaded&&!error?<p role="status">Opening PDF page…</p>:null}
+   <div ref={scroll} data-current-page={page} style={{touchAction:'pan-x pan-y'}} className={'ca-pdf-scroll'+(spread?' ca-pdf-spread':'')} onScroll={track}>
+    {error?<p role="alert">{error}</p>:null}{!loaded&&!error?<p role="status">Opening PDF page.</p>:null}
     {loaded?Array.from({length:count},(_,index)=>{
      const number=index+1, result=matches.byPage.get(number);
      return <Page pdf={loaded} number={number} key={number} width={pageWidth} ratio={ratio} rotation={rotation}
@@ -467,3 +495,4 @@ const Page=memo(function Page({pdf,number,width,ratio,rotation,thumbnail=false,t
   {error&&!thumbnail?<p role="alert">Page {number} could not finish rendering.</p>:null}
  </div>;
 });
+
