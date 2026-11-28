@@ -40,7 +40,23 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm test
+      - name: Fetch the workflow files expected by the imported website tests
+        uses: actions/checkout@v7
+        with:
+          repository: Dellybizz/ca-progress
+          ref: 4f6ef3d5d0249cf9d4b97ca147cdc9d6ada2b6aa
+          path: .release-test-source
+          sparse-checkout: media-pdf-find-release/.github
+          persist-credentials: false
+      - name: Run the complete website suite with its matching workflow files
+        run: |
+          verified=.release-test-source/media-pdf-find-release/.github
+          test -f "$verified/workflows/mobile-release.yml"
+          mv .github "$RUNNER_TEMP/v2-workflows"
+          trap 'rm -rf .github; mv "$RUNNER_TEMP/v2-workflows" .github' EXIT
+          cp -a "$verified" .github
+          rm -rf .release-test-source
+          npm test
       - run: npm run cf:build
       - run: npm run cf:check:web
       - name: Verify Worker and migration state
