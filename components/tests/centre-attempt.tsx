@@ -4,6 +4,7 @@ import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {useRouter} from 'next/navigation';
 import type {attemptView} from '@/lib/tests/centre-service';
 import {QuestionBlocks} from '@/components/questions/blocks';
+import {CentreAiFeedback} from './centre-ai-feedback';
 import {CentreReview} from './centre-review';
 import {StartTest} from './centre-start';
 import styles from '@/components/questions/question-bank.module.css';
@@ -102,6 +103,8 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
     }}>Submit question for review</button>}
    {q.review&&(q.options?<p>Correct answer: {q.options[q.review.correct??-1]}</p>:
     <CentreReview attemptId={attempt.id} questionId={q.id} review={q.review}/>)}
+   {q.review&&!q.options&&q.parts.some(part=>attempt.answers[q.id+':'+part.label]?.trim())&&
+    <CentreAiFeedback attemptId={attempt.id} questionId={q.id} parts={q.review.parts}/>}
   </section>)}
   <section className={styles.card}><h2>Handwritten answer sheets</h2>
    {files.length>0&&<ul>{files.map((file,i)=><li key={file.id}><a href={'/api/tests/centre?file='+encodeURIComponent(file.id)}>Download answer sheet {i+1}</a></li>)}</ul>}

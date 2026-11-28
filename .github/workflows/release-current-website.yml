@@ -1,4 +1,4 @@
-name: Release CA Progress V2 Phase 5
+name: Release CA Progress V2 Phase 6
 on:
   push:
     branches: [release/current-project-state]
@@ -81,8 +81,8 @@ jobs:
           done
           test "$actual" = "$expected"
           npm run cf:smoke
-      - name: Verify Phase 5 migration
+      - name: Verify Phase 6 migration
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          npx --no-install wrangler d1 execute ca-progress-v2-phase4-shadow --remote --config wrangler.jsonc --json --command "SELECT version FROM _ca_schema_migrations WHERE version='0103';" | node --input-type=module -e "import fs from 'node:fs';const [result]=JSON.parse(fs.readFileSync(0,'utf8'));if(result.results?.[0]?.version!=='0103')process.exit(1);"
+          npx --no-install wrangler d1 execute ca-progress-v2-phase4-shadow --remote --config wrangler.jsonc --json --command "SELECT version FROM _ca_schema_migrations WHERE version='0104';" | node --input-type=module -e "import fs from 'node:fs';const [result]=JSON.parse(fs.readFileSync(0,'utf8'));if(result.results?.[0]?.version!=='0104')process.exit(1);"
