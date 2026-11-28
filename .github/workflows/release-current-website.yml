@@ -1,0 +1,72 @@
+name: Release CA Progress V2 Phase 5
+on:
+  push:
+    branches: [release/current-project-state]
+    paths: [.github/workflows/release-current-website.yml]
+permissions:
+  contents: read
+concurrency:
+  group: ca-progress-v2-production
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'Dellybizz/ca-progress-v2' && github.ref == 'refs/heads/release/current-project-state'
+    runs-on: ubuntu-latest
+    environment: v2-staging
+    timeout-minutes: 35
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      WRANGLER_SEND_METRICS: 'false'
+      DEPLOY_SHA: ${{ github.sha }}
+      CLOUDFLARE_ACCOUNT_ID: '8a30021f53e06189e3e104b14d51c36a'
+      SMOKE_BASE_URL: https://caprogress.zanisheluxe.in
+    steps:
+      - name: Check that a Cloudflare credential is configured
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is unavailable in this repository and job environment"
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run cf:build
+      - run: npm run cf:check:web
+      - name: Verify Worker and migration state
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          npx --no-install wrangler deployments status --config wrangler.jsonc
+          npx --no-install wrangler d1 execute ca-progress-v2-phase4-shadow --remote --config wrangler.jsonc --command "SELECT MAX(version) AS latest_version FROM _ca_schema_migrations;"
+          npm run audit:product-consistency:phase10:gate
+      - name: Apply retained migrations and deploy the website
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npm run cf:deploy:web
+      - name: Verify the live build and run smoke checks
+        run: |
+          expected=$(tr -d '\r\n' < .open-next/assets/BUILD_ID)
+          test -n "$expected"
+          for attempt in {1..8}; do
+            actual=$(curl -fsS --max-time 10 "$SMOKE_BASE_URL/BUILD_ID" || true)
+            if [ "$actual" = "$expected" ]; then break; fi
+            sleep 5
+          done
+          test "$actual" = "$expected"
+          npm run cf:smoke
+      - name: Verify Phase 5 migration
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          npx --no-install wrangler d1 execute ca-progress-v2-phase4-shadow --remote --config wrangler.jsonc --json --command "SELECT version FROM _ca_schema_migrations WHERE version='0103';" | node --input-type=module -e "import fs from 'node:fs';const [result]=JSON.parse(fs.readFileSync(0,'utf8'));if(result.results?.[0]?.version!=='0103')process.exit(1);"
