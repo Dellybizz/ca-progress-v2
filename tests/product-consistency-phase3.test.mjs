@@ -26,7 +26,7 @@ test("subject deep links fail closed outside the current subject set",()=>{
 test("Published resource browsing stays separate from the private study workspace",()=>{
   const page=read("app/(student)/resources/page.tsx");
   const library=read("components/resources/curated-library.tsx");
-  assert.match(page,/initialLevel=\{selection\?\.level/);
+  assert.match(page,/initialLevel=\{param\(params\.level\) \?\? selection\?\.level\}/);
   assert.match(page,/getResourceLibraryModel\(\{includeOfficial:false,metadataOnly:true\}\)/);
   assert.doesNotMatch(page,/getIcaiPublicCatalog/);
   assert.match(library,/item\.level === level/);
@@ -54,3 +54,4 @@ test("scoped data has one shared loading empty error and stale contract",()=>{
   for(const status of ["loading","ready","empty","stale","error"]) assert.match(state,new RegExp(`"${status}"`));
   assert.match(state,/contextKey/);
 });
+
