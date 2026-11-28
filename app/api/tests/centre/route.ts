@@ -1,7 +1,8 @@
+import {getStudentContext} from '@/lib/academic/student-context';
 import {optionalUser} from '@/lib/auth/server';
 import {getD1RuntimeDatabase as db} from '@/lib/data/d1/client';
 import {getResourceR2Bucket} from '@/lib/resources/r2';
-import {beginTest,ownedAttempt,saveCentreSelfMarks,writeAttempt} from '@/lib/tests/centre-service';
+import {beginChapterRevision,beginTest,ownedAttempt,saveCentreSelfMarks,writeAttempt} from '@/lib/tests/centre-service';
 
 const headers={'Cache-Control':'private, no-store'};
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers});
@@ -52,6 +53,14 @@ export async function POST(request:Request){
   const raw=await request.text();
   if(raw.length>800000)return json({error:'Answers are too large.'},413);
   const body=JSON.parse(raw);
+  if(body?.action==='revision-test'){
+   const {level,subject,chapter,scheme,questionId,revision}=body;
+   if([level,subject,chapter,scheme].some(value=>typeof value!=='string'||!value.trim()||value.length>200)||
+     (questionId!==undefined&&(!uuid(questionId)||!Number.isSafeInteger(revision))))throw Error('Invalid revision selection.');
+   const context=await getStudentContext();
+   if(context.selection?.level!==level)throw Error('Invalid revision level for your study context.');
+   return json({id:await beginChapterRevision(user.id,level,subject,chapter,scheme,questionId,revision)});
+  }
   if(!uuid(body.id))throw Error('Invalid test or attempt.');
   if(body.action==='start')return json({id:await beginTest(user.id,body.id,body.mode==='practice'?'practice':'exam')});
   if(body.action==='self-mark'){
@@ -71,7 +80,7 @@ export async function POST(request:Request){
   return json({revision:await writeAttempt(user.id,body.id,input,body.action!=='save')});
  }catch(error){
   const message=error instanceof Error?error.message:'';
-  if(/^(Choose |This attempt |Time expired|The file |The attempt |Invalid |Test unavailable|Attempt unavailable)/.test(message))return json({error:message},409);
+  if(/^(Choose |This attempt |Time expired|The file |The attempt |Invalid |Test unavailable|Attempt unavailable|No published questions)/.test(message))return json({error:message},409);
   if(error instanceof SyntaxError)return json({error:'Invalid request.'},400);
   console.error('Test Centre write failed',error);
   return json({error:'Unable to save. Try again.'},500);

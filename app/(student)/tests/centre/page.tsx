@@ -9,6 +9,7 @@ import {LoginRequired} from '@/components/auth/login-required';
 import {StartTest} from '@/components/tests/centre-start';
 import {TestAttempt} from '@/components/tests/centre-attempt';
 import {ExpertReviewSummary} from '@/components/tests/expert-review-summary';
+import {RevisionIntelligence} from '@/components/tests/revision-intelligence';
 import styles from '@/components/questions/question-bank.module.css';
 
 export const dynamic='force-dynamic';
@@ -28,8 +29,8 @@ export default async function TestCentrePage({searchParams}:{searchParams:Promis
  const [data,context]=await Promise.all([centreDashboard(user.id),getStudentContext()]);
  const level=resourceLevels.find(item=>item===(params.level??context.selection?.level))??'intermediate';
  const mistakes=params.mode==='mistakes'?await centreMistakes(user.id):undefined;
- const practice=params.mode!=='attempts'&&params.mode!=='mistakes'&&await centreReviewAccess(user.id);
- const modes=[['chapter','Chapter tests'],['subject','Subject tests'],['mock','Full mocks'],['attempts','My Attempts'],['mistakes','Mistake Notebook']] as const;
+ const practice=params.mode!=='attempts'&&params.mode!=='mistakes'&&params.mode!=='revision'&&await centreReviewAccess(user.id);
+ const modes=[['chapter','Chapter tests'],['subject','Subject tests'],['mock','Full mocks'],['attempts','My Attempts'],['mistakes','Mistake Notebook'],['revision','Revision insights']] as const;
  const mode=modes.find(([id])=>id===params.mode)?.[0]??'chapter';
  const tests=data.tests.filter(test=>test.level===level&&test.kind===mode);
  const complete=data.attempts.filter(a=>a.submitted_at!==null).length;
@@ -37,9 +38,10 @@ export default async function TestCentrePage({searchParams}:{searchParams:Promis
   <h1>Test Centre</h1>
   <div className={styles.row}><span className={styles.sticker}>{complete} submitted</span><span className={styles.sticker}>{data.attempts.length-complete} in history awaiting submission</span><Link href="/tests">Private test archive</Link></div>
   <nav aria-label="Test type" className={styles.row}>{modes.map(([id,label])=><Link key={id} className={styles.sticker} aria-current={mode===id?'page':undefined} href={`/tests/centre?level=${level}&mode=${id}`}>{label}</Link>)}</nav>
-  {mode==='mistakes'?<section className={styles.card}><h2>Mistake Notebook</h2>
+  {mode==='revision'?(context.selection?.level?<RevisionIntelligence userId={user.id} level={context.selection.level}/>:
+   <section className={styles.card}><h2>Revision insights</h2><p>Choose a personal study context to see your revision evidence.</p></section>):mode==='mistakes'?<section className={styles.card}><h2>Mistake Notebook</h2>
    {mistakes===null?<p>Upgrade to use the Mistake Notebook.</p>:!mistakes?.length?<p>Questions where you awarded fewer than full marks will appear here.</p>:
-    mistakes.map(item=><p key={item.attempt_id+':'+item.question_id}><Link href={'/tests/centre?attempt='+item.attempt_id+'#question-'+item.question_id}>{item.title}</Link> · {item.earned_half/2} / {item.max_half/2}</p>)}
+    mistakes.map(item=><p key={item.attempt_id+':'+item.question_id}><Link href={'/tests/centre?attempt='+item.attempt_id+'#question-'+item.question_id}>{item.title}</Link> � {item.earned_half/2} / {item.max_half/2}</p>)}
   </section>:mode==='attempts'?<section className={styles.card}><h2>My Attempts</h2>
    {!data.attempts.length&&<p>Your started and submitted tests will appear here.</p>}
    {data.attempts.map(a=><p key={a.id}><Link href={'/tests/centre?attempt='+a.id}>{a.title}</Link> / {a.submitted_at!==null?'Submitted':a.deadline>data.now?'Resume':'Time expired'}</p>)}

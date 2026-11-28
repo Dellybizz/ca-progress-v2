@@ -6,6 +6,7 @@ import {resourceLevels} from '@/lib/resources/curated-types';
 import {getCuratedResource} from '@/lib/resources/curated-service';
 import {practiceQuestions,publishedQuestion,questionFacets} from '@/lib/questions/service';
 import {QuestionBlocks} from '@/components/questions/blocks';
+import {PyqIntelligence} from '@/components/tests/pyq-intelligence';
 import styles from '@/components/questions/question-bank.module.css';
 
 export const dynamic='force-dynamic';
@@ -42,10 +43,12 @@ export default async function ChapterPractice({searchParams}:{searchParams:Promi
  const context=await getStudentContext();
  const selected=context.selection?.level??'intermediate';
  const level=resourceLevels.find(item=>item===(value('level')||selected))??'intermediate';
+ if(value('view')==='pyq')return <PyqIntelligence level={level}/>;
  const subject=value('subject'),chapter=value('chapter');
  const [questions,facets]=await Promise.all([practiceQuestions(level,subject,chapter),questionFacets(level)]);
  return <main className={styles.bank}>
   <Link href="/resources">Resource Library</Link><h1>Chapter practice</h1>
+  <Link href={`/resources/practice?view=pyq&level=${level}`}>Previous-year paper trends</Link>
   <nav className={styles.row} aria-label="CA level">
    {resourceLevels.map(item=><Link key={item} className={styles.sticker} href={`/resources/practice?level=${item}`} aria-current={item===level?'page':undefined}>{item[0].toUpperCase()+item.slice(1)}</Link>)}
   </nav>

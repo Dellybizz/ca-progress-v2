@@ -19,9 +19,10 @@ test('test centre resumes saved attempts, enforces ownership and deadlines, and 
   sqlite.exec("CREATE TABLE app_users(user_id TEXT PRIMARY KEY); INSERT INTO app_users VALUES('student'),('another'); CREATE TABLE _ca_schema_migrations(version TEXT,description TEXT,source_freeze_commit TEXT);");
   sqlite.exec(migration);
   sqlite.exec(reviewMigration);
+  sqlite.exec(readFileSync(new URL('../d1/migrations/0105_centre_revision.sql',import.meta.url),'utf8'));
   const db={prepare(sql){
    const stmt=sqlite.prepare(sql);
-   return {bind:(...values)=>({first:async()=>stmt.get(...values)??null,all:async()=>({results:stmt.all(...values)}),run:async()=>stmt.run(...values)})};
+   return {all:async()=>({results:stmt.all()}),bind:(...values)=>({first:async()=>stmt.get(...values)??null,all:async()=>({results:stmt.all(...values)}),run:async()=>stmt.run(...values)})};
   }};
   const modules={
    './centre-self-evaluation':selfEvaluation,
@@ -37,7 +38,10 @@ test('test centre resumes saved attempts, enforces ownership and deadlines, and 
    ['options:'+questionId]:'Wrong\nRight',['correct:'+questionId]:'2'
   }))form.set(key,value);
   await centre.publishTest(form,'publisher');
-  const {id}=sqlite.prepare('SELECT id FROM centre_tests').get();
+  sqlite.prepare("INSERT INTO centre_tests(id,title,level,kind,duration,items,actor_id,published_at,owner_id) VALUES('private','Private','intermediate','chapter',1,'[]','student','0','student')").run();
+  assert.equal((await centre.centreDashboard('another')).tests.some(test=>test.id==='private'),false);
+  await assert.rejects(centre.beginTest('another','private'),/Test unavailable/);
+  const {id}=sqlite.prepare('SELECT id FROM centre_tests WHERE owner_id IS NULL').get();
   const attempt=await centre.beginTest('student',id);
   assert.equal(await centre.beginTest('student',id),attempt);
   assert.equal(await centre.attemptView('another',attempt),null);
@@ -59,7 +63,7 @@ test('test centre resumes saved attempts, enforces ownership and deadlines, and 
 
   form.delete('options:'+questionId);
   await centre.publishTest(form,'publisher');
-  const written=sqlite.prepare('SELECT id FROM centre_tests WHERE id<>?').get(id).id;
+  const written=sqlite.prepare('SELECT id FROM centre_tests WHERE owner_id IS NULL AND id<>?').get(id).id;
   const practice=await centre.beginTest('student',written,'practice');
   const answers={[questionId+':a']:'original'};
   const pending={revision:0,answers};

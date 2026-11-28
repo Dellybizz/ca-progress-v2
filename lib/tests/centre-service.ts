@@ -15,7 +15,7 @@ export async function centreReviewAccess(user:string){
 type Mode='exam'|'practice';
 type Item={id:string;revision:number; options?:string[]; correct?:number};
 export type Answers=Record<string,string>;
-type Test={id:string;title:string;level:string;kind:string;duration:number;items:string};
+type Test={id:string;title:string;level:string;kind:string;duration:number;items:string;owner_id:string|null};
 type Attempt={mode:Mode;locked_questions:string;id:string;test_id:string;deadline:number;answers:string;revision:number;submitted_at:number|null;score_half:number|null};
 const metadata='id,title,level,kind,duration';
 
@@ -59,7 +59,7 @@ export async function publishTest(form:FormData,actor:string){
 
 export async function centreDashboard(user:string){
  const [tests,attempts]=await Promise.all([
-  db().prepare(`SELECT ${metadata} FROM centre_tests ORDER BY published_at DESC LIMIT 100`).all<Omit<Test,'items'>>(),
+  db().prepare(`SELECT ${metadata} FROM centre_tests WHERE owner_id IS NULL ORDER BY published_at DESC LIMIT 100`).all<Omit<Test,'items'>>(),
   db().prepare(`SELECT a.id,a.deadline,a.submitted_at,a.score_half,t.title FROM centre_attempts a JOIN centre_tests t ON t.id=a.test_id
    WHERE a.user_id=? ORDER BY a.deadline DESC LIMIT 100`).bind(user).all<{id:string;deadline:number;submitted_at:number|null;score_half:number|null;title:string}>()
  ]);
@@ -80,7 +80,7 @@ async function testItems(test:Test){
 export async function beginTest(user:string,testId:string,mode:Mode='exam'){
  if(mode==='practice'&&!await centreReviewAccess(user))throw Error('Invalid practice access.');
  const test=await getTest(testId);
- if(!test)throw Error('Test unavailable.');
+ if(!test||(test.owner_id&&test.owner_id!==user))throw Error('Test unavailable.');
  const active=await db().prepare('SELECT id,deadline FROM centre_attempts WHERE user_id=? AND test_id=? AND mode=? AND submitted_at IS NULL').bind(user,testId,mode).first<{id:string;deadline:number}>();
  if(active){
   if(active.deadline>Date.now())return active.id;
@@ -203,4 +203,26 @@ export async function expertReviewQuestions(attemptId:string){
  return (await testItems(attempt)).map(({item,question})=>({
   id:item.id,title:question.title,marksHalf:question.marks_half,parts:question.body.parts
  }));
+}
+
+export async function beginChapterRevision(user:string,level:string,subject:string,chapter:string,scheme:string,questionId?:string,revision?:number){
+ if(!await centreReviewAccess(user))throw Error('Invalid revision access.');
+ if(!resourceLevels.some(item=>item===level)||!subject||!chapter||!scheme)throw Error('Invalid chapter selection.');
+ if(questionId&&(!/^[a-f0-9-]{36}$/i.test(questionId)||!Number.isSafeInteger(revision)||Number(revision)<1))throw Error('Invalid question selection.');
+ const rows=await db().prepare(`SELECT q.question_id AS id,q.revision FROM question_versions q
+  WHERE q.state='published' AND q.level=?1 AND q.subject=?2 COLLATE NOCASE AND q.chapter=?3 COLLATE NOCASE
+   AND q.scheme=?4 COLLATE NOCASE
+   AND ((?5 IS NOT NULL AND q.question_id=?5 AND q.revision=?6) OR (?5 IS NULL AND q.revision=(
+    SELECT MAX(p.revision) FROM question_versions p WHERE p.question_id=q.question_id AND p.state='published'
+   ))) ORDER BY RANDOM() LIMIT 5`).bind(level,subject,chapter,scheme,questionId??null,revision??null).all<Item>();
+ const items=rows.results??[];
+ if(!items.length)throw Error('No published questions for this chapter and syllabus scheme.');
+ const testId=crypto.randomUUID(),attemptId=crypto.randomUUID(),duration=items.length*10,now=Date.now();
+ await db().batch([
+  db().prepare(`INSERT INTO centre_tests(id,title,level,kind,duration,items,actor_id,published_at,owner_id)
+   VALUES(?,?,?,'chapter',?,?,?,?,?)`).bind(testId,`Revision: ${chapter}`,level,duration,JSON.stringify(items),user,new Date(now).toISOString(),user),
+  db().prepare(`INSERT INTO centre_attempts(id,user_id,test_id,deadline,mode) VALUES(?,?,?,?,'practice')`)
+   .bind(attemptId,user,testId,now+duration*60000),
+ ]);
+ return attemptId;
 }
