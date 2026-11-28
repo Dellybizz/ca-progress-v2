@@ -18,6 +18,7 @@ type Reading = {id: string; kind: Kind; page: number};
 type Saved = {bookmarks: string[]; reading?: Reading};
 const empty: Saved = {bookmarks: []};
 const savedEvent = 'ca-curated-library-change';
+const readerHistoryKey = 'caCuratedReader';
 function subscribeSaved(update: () => void) {
   window.addEventListener('storage',update);
   window.addEventListener(savedEvent,update);
@@ -59,6 +60,8 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
   const [visible,setVisible] = useState(24);
   const [reader,setReader] = useState<Reading>();
   const resultsPanel = useRef<HTMLElement>(null);
+  const readerDialog = useRef<HTMLDialogElement>(null);
+  const readerTrigger = useRef<HTMLElement | null>(null);
   const term = useDeferredValue(query.trim().toLowerCase());
   const showResults = () => resultsPanel.current?.scrollIntoView({block:'start'});
 
@@ -73,6 +76,36 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
       .catch(() => { if (!controller.signal.aborted) setError(true); });
     return () => controller.abort();
   }, [apiBase,refresh]);
+
+  useEffect(() => {
+    const restoreReader = (event: PopStateEvent) => setReader(event.state?.[readerHistoryKey]);
+    window.addEventListener('popstate', restoreReader);
+    return () => window.removeEventListener('popstate', restoreReader);
+  }, []);
+
+  const readerReady = Boolean(reader && rows?.some(item => item.id === reader.id));
+  useEffect(() => {
+    if (!readerReady) return;
+    const dialog = readerDialog.current;
+    if (!dialog) return;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      readerTrigger.current?.focus({preventScroll: true});
+    };
+  }, [readerReady]);
+
+  function openReader(reading: Reading) {
+    readerTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    // The reader shares the catalogue URL, so Back preserves its filters and scroll position.
+    window.history.pushState({...window.history.state, [readerHistoryKey]: reading}, '');
+    setReader(reading);
+  }
+
+  function closeReader() {
+    if (window.history.state?.[readerHistoryKey]) window.history.back();
+    else setReader(undefined);
+  }
 
   function persist(value: Saved) {
     try {
@@ -96,11 +129,17 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
     <div className={styles.pills} aria-label="CA level">
       {resourceLevels.map(item => <button type="button" className={styles.pill} key={item} aria-pressed={level === item} onClick={() => {setLevel(item);setSelection({});setVisible(24);}}>{item}</button>)}
     </div>
+    {recent && saved.reading && <section className={styles.resume} aria-label="Continue studying">
+      <h2>Continue studying</h2>
+      <button type="button" onClick={() => {if (saved.reading) openReader(saved.reading);}}>
+        <span className={styles.sticker} aria-hidden="true"><Icon name="notes" size={18}/></span>
+        <span><strong>{recent.title}</strong><span className={styles.tileDetail}>Page {saved.reading.page}</span></span>
+      </button>
+    </section>}
     <h2>Browse resources</h2>
     <div className={styles.grid}>{categories.map(([key,label],index) => <button type="button" className={styles.tile} key={key} aria-pressed={category === key} onClick={() => {setCategory(category === key ? '' : key);setSelection({});setVisible(24);showResults();}}>
       <span className={styles.sticker}><Icon name={icons[index]} size={18}/></span><strong>{label}</strong><span className={styles.tileDetail}>{categoryDetails[index]}</span>
     </button>)}</div>
-    {recent && saved.reading && <section className={styles.panel}><h2>Continue studying</h2><button type="button" onClick={() => setReader(saved.reading)}>{recent.title} / Page {saved.reading.page}</button></section>}
     <section ref={resultsPanel} className={styles.panel}>
       <h2>{bookmarked ? 'Bookmarked resources' : 'Published resources'}</h2>
       <div className={styles.form}>
@@ -114,18 +153,18 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
         <strong>{item.title}</strong>
         <p>{[item.subject,item.group_label,item.chapter,item.year,item.session,item.scheme,item.applicability].filter(Boolean).join(' / ')}</p>
         <div className={styles.links}>
-          <button type="button" onClick={() => setReader({id:item.id,kind:'paper',page:1})}>Open PDF</button>
-          {Boolean(item.has_answer) && <button type="button" onClick={() => setReader({id:item.id,kind:'answer',page:1})}>Suggested answer</button>}
+          <button type="button" onClick={() => openReader({id:item.id,kind:'paper',page:1})}>Open PDF</button>
+          {Boolean(item.has_answer) && <button type="button" onClick={() => openReader({id:item.id,kind:'answer',page:1})}>Suggested answer</button>}
           <button type="button" aria-pressed={saved.bookmarks.includes(item.id)} onClick={() => persist({...saved,bookmarks:saved.bookmarks.includes(item.id) ? saved.bookmarks.filter(id => id !== item.id) : [...saved.bookmarks,item.id]})}>Bookmark</button>
         </div>
       </article>)}
       {results.length > visible && <button type="button" onClick={() => setVisible(visible+24)}>Show more resources</button>}
     </section>
-    {active && reader && <div role="dialog" aria-modal="true" aria-label={active.title} className={styles.reader}>
+    {active && reader && <dialog ref={readerDialog} aria-label={active.title} className={styles.reader} onCancel={event => {event.preventDefault();closeReader();}}>
       <PdfPreview source={source} title={active.title} initialPage={reader.page}
         onReadingPage={page => persist({...saved,reading:{...reader,page}})}
-        close={<button type="button" autoFocus onClick={() => setReader(undefined)}>Close reader</button>}
+        close={<button type="button" autoFocus onClick={closeReader}>Close reader</button>}
         actions={<a href={source}>Open original PDF</a>}/>
-    </div>}
+    </dialog>}
   </section>;
 }

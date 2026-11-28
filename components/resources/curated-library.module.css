@@ -1,5 +1,5 @@
 .library {
-  width: min(100%, 1040px);
+  width: min(100%, 1160px);
   box-sizing: border-box;
   margin: 0 auto;
   padding: clamp(16px, 3vw, 32px);
@@ -42,12 +42,20 @@
 .library pre { overflow: auto; }
 .status { white-space: pre-wrap; }
 .library textarea { width: 100%; min-height: 76px; }
-.reader { position: fixed; inset: 0; z-index: 1200; background: var(--surface, #fff); }
+.reader {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; overflow: hidden;
+  background: var(--color-surface, #fff); color: inherit;
+}
+.resume { margin-block: 0 22px; }
+.resume button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; }
+.resume .tileDetail { display: block; margin-top: 2px; }
+.panel { scroll-margin-block-start: 12px; }
 
 .heading h1 { margin: 0; margin-inline-end: auto; }
 .heading { margin-bottom: 16px; }
 .practice { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 12px; border: 1px solid #afa5f3; background: #eeebff; color: #453aa1; border-radius: 10px; text-decoration: none; font-weight: 600; }
 :global(.fm-collection-canvas):has(> .library) { display: block; flex: none; height: auto; overflow: visible; }
-:global(.resource-workspace) :global(.resource-workspace-content):has(.library) { overflow: auto; scrollbar-gutter: stable; }
+:global(.resource-workspace) :global(.resource-workspace-content):has(.library) { min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; touch-action: pan-y pinch-zoom; }
 @media (min-width: 1200px) { .grid { grid-template-columns: repeat(4,minmax(0,1fr)); } }
 @media (max-width: 420px) { .library { padding: 12px; } .heading h1 { flex-basis: 100%; } }
