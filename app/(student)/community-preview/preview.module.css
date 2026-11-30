@@ -95,3 +95,8 @@
   .workspace:has(.conversation) .sidebar,
   .workspace > .emptyPane { display: none; }
 }
+
+.pendingChat {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
