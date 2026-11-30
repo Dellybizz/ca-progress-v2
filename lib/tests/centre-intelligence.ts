@@ -59,3 +59,30 @@ export async function pyqIntelligence(level:string,year:number) {
  ]);
  return {coverage:coverage.results??[],chapters:chapters.results??[]};
 }
+
+
+export async function examIntelligence(level:string,category:string,year:number) {
+ const database=db();
+ const [papers,evidence]=await Promise.all([
+  database.prepare(`SELECT id,subject,scheme,year,session,title FROM curated_resources
+   WHERE state='published' AND category=? AND level=? AND year BETWEEN ? AND ?
+   ORDER BY year DESC,session,subject,title`).bind(category,level,year-14,year).all<{
+    id:string;subject:string;scheme:string;year:number;session:string;title:string;
+   }>(),
+  database.prepare(`WITH linked AS (
+   SELECT q.question_id,q.revision,q.title,q.chapter,q.marks_half,q.resource_id,q.source_page,q.source_number,q.content,
+    ROW_NUMBER() OVER(PARTITION BY q.resource_id,q.source_page,LOWER(TRIM(q.source_number))
+     ORDER BY q.published_at DESC,q.revision DESC,q.question_id) AS source_rank
+   FROM question_versions q JOIN curated_resources r ON r.id=q.resource_id AND r.paper_key=q.source_paper_key
+   WHERE r.state='published' AND r.category=? AND r.level=? AND q.level=r.level
+     AND r.year BETWEEN ? AND ? AND q.state='published' AND TRIM(q.source_number)<>''
+  )
+  SELECT question_id,revision,title,chapter,marks_half,resource_id,source_page,source_number,
+    DENSE_RANK() OVER(ORDER BY chapter COLLATE NOCASE,content) AS exact_match
+  FROM linked WHERE source_rank=1 ORDER BY chapter,title`).bind(category,level,year-14,year).all<{
+   question_id:string;revision:number;title:string;chapter:string;marks_half:number;
+   resource_id:string;source_page:number;source_number:string;exact_match:number;
+  }>(),
+ ]);
+ return {papers:papers.results??[],evidence:evidence.results??[]};
+}

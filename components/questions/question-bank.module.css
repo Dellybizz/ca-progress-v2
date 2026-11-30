@@ -20,3 +20,12 @@
 .image { max-width: 100%; height: auto; }
 
 .bank textarea.simpleText { min-height: 108px; font: inherit; }
+
+.weightage { display: grid; gap: 10px; max-width: 680px; }
+.weightage > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+.weightage progress { grid-column: 1 / -1; width: 100%; accent-color: var(--color-brand); }
+.heatmap td[data-marks] { background: color-mix(in srgb, var(--color-success, #178041) 12%, var(--color-surface)); }
+.heatmap td[data-marks="medium"] { background: color-mix(in srgb, var(--color-success, #178041) 20%, var(--color-surface)); }
+.heatmap td[data-marks="high"] { background: color-mix(in srgb, var(--color-success, #178041) 30%, var(--color-surface)); }
+.heatmap summary { cursor: pointer; }
+.heatmap ul { min-width: 10rem; padding-inline-start: 1.1rem; }

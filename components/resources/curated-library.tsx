@@ -160,7 +160,7 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
   const source = active && reader ? `${apiBase}/api/curated-resources/${active.id}/${reader.kind}` : '';
 
   return <section className={styles.library}>
-    <div className={styles.heading}><h1 className="sr-only">Resource Library</h1><Link className={styles.practice} href="/resources/practice">Question Bank</Link><Link className={styles.practice} href="/resources/practice?view=revision">Revision Hub</Link><button type="button" aria-pressed={bookmarked} onClick={() => {setBookmarked(!bookmarked);setVisible(24);showResults();}}>Bookmarks</button></div>
+    <div className={styles.heading}><h1 className="sr-only">Resource Library</h1><Link className={styles.practice} href="/resources/practice">Question Bank</Link><Link className={styles.practice} href="/resources/practice?view=revision">Revision Hub</Link><Link className={styles.practice} href="/resources/practice?view=pyq">Exam Intelligence</Link><button type="button" aria-pressed={bookmarked} onClick={() => {setBookmarked(!bookmarked);setVisible(24);showResults();}}>Bookmarks</button></div>
     <button type="button" className="ui-button ui-button--secondary" aria-expanded={libraryOpen} aria-controls="personal-resource-library" onClick={() => setLibraryOpen(!libraryOpen)}>My Library</button>
     {libraryOpen && <section id="personal-resource-library" className={styles.panel} aria-label="My Library">
       <h2>My Library</h2>

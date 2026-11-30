@@ -44,7 +44,7 @@ export default async function ChapterPractice({searchParams}:{searchParams:Promi
  const context=await getStudentContext();
  const selected=context.selection?.level??'intermediate';
  const level=resourceLevels.find(item=>item===(value('level')||selected))??'intermediate';
- if(value('view')==='pyq')return <PyqIntelligence level={level}/>;
+ if(value('view')==='pyq')return <PyqIntelligence level={level} subject={value('subject')} scheme={value('scheme')} source={value('source')}/>;
  const subject=value('subject'),chapter=value('chapter'),topic=value('topic');
  const source=value('source'),kind=value('type');
  const revisionHub=value('view')==='revision';
@@ -71,7 +71,7 @@ export default async function ChapterPractice({searchParams}:{searchParams:Promi
  const [questions,facets]=await Promise.all([practiceQuestions(level,subject,chapter,source,kind,topic),questionFacets(level)]);
  return <main className={styles.bank}>
   <nav className={styles.row} aria-label="Resource tools"><Link href="/resources?tab=icai">Official Library</Link><Link href={`/resources/practice?view=revision&level=${level}`}>Revision Hub</Link></nav><h1>Question Bank</h1>
-  <Link href={`/resources/practice?view=pyq&level=${level}`}>Previous-year paper trends</Link>
+  <Link href={`/resources/practice?view=pyq&level=${level}`}>Exam Intelligence</Link>
   <nav className={styles.row} aria-label="CA level">
    {resourceLevels.map(item=><Link key={item} className={styles.sticker} href={`/resources/practice?level=${item}`} aria-current={item===level?'page':undefined}>{item[0].toUpperCase()+item.slice(1)}</Link>)}
   </nav>

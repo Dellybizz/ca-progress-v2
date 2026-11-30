@@ -37,5 +37,10 @@ test('PYQ trends count unique verified questions by syllabus and report publishe
   assert.equal(chapters[0].questions,1);
   assert.equal(coverage.find(row=>row.scheme==='new').papers,2);
   assert.equal(coverage.find(row=>row.scheme==='old').first_year,2015);
+  const exam=await api.examIntelligence('intermediate','pyq',2026);
+  assert.equal(exam.papers.length,3);
+  assert.deepEqual(exam.evidence.map(row=>[row.question_id,row.marks_half]),[['q',6],['other',2]]);
+  assert.equal(exam.evidence.some(row=>row.resource_id==='untagged'),false);
+  assert.deepEqual(await api.examIntelligence('intermediate','mtp',2026),{papers:[],evidence:[]});
  }finally{sqlite.close();}
 });

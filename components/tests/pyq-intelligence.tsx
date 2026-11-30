@@ -1,31 +1,100 @@
 import Link from 'next/link';
-import {pyqIntelligence} from '@/lib/tests/centre-intelligence';
+import {examIntelligence} from '@/lib/tests/centre-intelligence';
 import {resourceLevels} from '@/lib/resources/curated-types';
 import styles from '@/components/questions/question-bank.module.css';
 
-export async function PyqIntelligence({level}:{level:string}){
+const sources = {pyq:'Previous-year papers',mtp:'Mock test papers',rtp:'Revision test papers'};
+const attemptKey = (paper:{year:number;session:string}) => JSON.stringify([paper.year,paper.session.toLowerCase()]);
+const attemptLabel = (paper:{year:number;session:string}) => `${paper.session} ${paper.year}`;
+
+export async function PyqIntelligence({level,subject,scheme,source}:{level:string;subject:string;scheme:string;source:string}){
  const year=new Date().getUTCFullYear();
- const {coverage,chapters}=await pyqIntelligence(level,year);
+ const category=Object.hasOwn(sources,source)?source as keyof typeof sources:'pyq';
+ const {papers,evidence}=await examIntelligence(level,category,year);
+ const subjects=[...new Set(papers.map(paper=>paper.subject))].sort();
+ const schemes=[...new Set(papers.map(paper=>paper.scheme))].sort();
+ const selected=papers.filter(paper=>(!subject||paper.subject===subject)&&(!scheme||paper.scheme===scheme));
+ const groups=new Map<string,typeof selected>();
+ for(const paper of selected){
+  const key=JSON.stringify([paper.subject,paper.scheme]);
+  const group=groups.get(key)??[];
+  group.push(paper);
+  groups.set(key,group);
+ }
+
  return <main className={styles.bank}>
-  <Link href={`/resources/practice?level=${level}`}>Chapter practice</Link>
-  <h1 className="sr-only">Previous-year paper trends</h1>
-  <nav aria-label="CA level" className={styles.row}>{resourceLevels.map(item=>(
-   <Link key={item} aria-current={item===level?'page':undefined} className={styles.sticker} href={`?view=pyq&level=${item}`}>{item[0].toUpperCase()+item.slice(1)}</Link>
-  ))}</nav>
-  <p>Published coverage for {year-14}-{year}. Weightage uses marks from questions linked to verified papers. Partial tagging can change the percentages. Past appearances do not predict future exams.</p>
-  {!coverage.length&&<p>No published previous-year papers for this level in the selected window.</p>}
-  {coverage.map(entry=>{
-   const topics=chapters.filter(row=>row.scheme===entry.scheme&&row.subject.toLowerCase()===entry.subject.toLowerCase());
-   const tagged=topics.reduce((sum,row)=>sum+row.questions,0);
-   return <section className={styles.card} key={JSON.stringify([entry.scheme,entry.subject])}>
-    <h2>{entry.subject} � {entry.scheme}</h2>
-    <p>{entry.papers} published {entry.papers===1?'paper':'papers'} � {tagged} linked {tagged===1?'question':'questions'}</p>
-    <p>Years available {entry.years.split(',').map(Number).sort((a,b)=>a-b).join(', ')}</p>
-    {!topics.length&&<p>Chapter weightage will appear once questions are linked to these papers.</p>}
-    {!!topics.length&&<ul>{topics.map(topic=><li key={topic.chapter}>
-     <Link href={`/resources/practice?${new URLSearchParams({level,subject:topic.subject,chapter:topic.chapter})}`}>{topic.chapter}</Link>
-     {' � '}{Math.round(100*topic.marks_half/topic.total_half)}% of tagged marks � {topic.questions} {topic.questions===1?'question':'questions'} in {topic.papers} {topic.papers===1?'paper':'papers'} across {topic.years} {topic.years===1?'year':'years'} � last tagged {topic.last_year}
-    </li>)}</ul>}
+  <nav className={styles.row} aria-label="Resource tools">
+   <Link href={`/resources/practice?level=${level}`}>Question Bank</Link>
+   <Link href={`/resources/practice?view=revision&level=${level}`}>Revision Hub</Link>
+  </nav>
+  <h1>Exam Intelligence</h1>
+  <form className={styles.form}>
+   <input type="hidden" name="view" value="pyq"/>
+   <label>Level<select name="level" defaultValue={level}>{resourceLevels.map(item=><option key={item}>{item}</option>)}</select></label>
+   <label>Source<select name="source" defaultValue={category}>{Object.entries(sources).map(([key,label])=><option value={key} key={key}>{label}</option>)}</select></label>
+   <label>Subject<select name="subject" defaultValue={subject}><option value="">All subjects</option>{subjects.map(item=><option key={item}>{item}</option>)}</select></label>
+   <label>Syllabus scheme<select name="scheme" defaultValue={scheme}><option value="">All schemes</option>{schemes.map(item=><option key={item}>{item}</option>)}</select></label>
+   <button>Apply filters</button>
+  </form>
+  <p>{sources[category]} · {year-14}–{year}. Marks and weightage reflect linked, published questions.</p>
+  {!groups.size&&<p>No published papers match these filters.</p>}
+  {[...groups.entries()].map(([key,group])=>{
+   const byId=new Map(group.map(paper=>[paper.id,paper]));
+   const linked=evidence.filter(row=>byId.has(row.resource_id));
+   const attempts=[...new Map(group.map(paper=>[attemptKey(paper),paper])).entries()];
+   const attemptIds=new Map(group.map(paper=>[paper.id,attemptKey(paper)]));
+   const totals=new Map<string,number>();
+   const cells=new Map<string,typeof linked>();
+   const repeats=new Map<number,typeof linked>();
+   for(const row of linked){
+    totals.set(row.chapter,(totals.get(row.chapter)??0)+row.marks_half);
+    const cell=JSON.stringify([row.chapter,attemptIds.get(row.resource_id)]);
+    const items=cells.get(cell)??[];
+    items.push(row);
+    cells.set(cell,items);
+    const matches=repeats.get(row.exact_match)??[];
+    matches.push(row);
+    repeats.set(row.exact_match,matches);
+   }
+   const chapters=[...totals].sort((a,b)=>b[1]-a[1]);
+   const total=linked.reduce((sum,row)=>sum+row.marks_half,0);
+   const repeated=[...repeats.values()].filter(rows=>new Set(rows.map(row=>attemptIds.get(row.resource_id))).size>1);
+   return <section className={styles.card} key={key}>
+    <h2>{group[0].subject} · {group[0].scheme}</h2>
+    <p>{group.length} published papers · {linked.length} linked questions</p>
+    <details>
+     <summary>Papers included</summary>
+     <ul>{group.map(paper=><li key={paper.id}><Link href={`/resources/library/${paper.id}`}>{attemptLabel(paper)} · {paper.title}</Link></li>)}</ul>
+    </details>
+    {!chapters.length ? <p>No linked question marks yet.</p> : <>
+     <h3>Chapter weightage</h3>
+     <div className={styles.weightage}>{chapters.map(([chapter,marks])=><div key={chapter}>
+      <span>{chapter}</span><strong>{Math.round(100*marks/total)}%</strong>
+      <progress value={marks} max={total} aria-label={`${chapter} share of tagged marks`}/>
+     </div>)}</div>
+     <h3>Chapter appearances by attempt</h3>
+     <p>Cells without linked evidence are marked “Unknown”. A paper may be only partially tagged.</p>
+     <div className={styles.scroll}><table className={styles.heatmap}>
+      <thead><tr><th scope="col">Chapter</th>{attempts.map(([attempt,paper])=><th scope="col" key={attempt}>{attemptLabel(paper)}</th>)}</tr></thead>
+      <tbody>{chapters.map(([chapter])=><tr key={chapter}>
+       <th scope="row">{chapter}</th>{attempts.map(([attempt,paper])=>{
+        const rows=cells.get(JSON.stringify([chapter,attempt]));
+        if(!rows)return <td key={attempt}>Unknown</td>;
+        const marks=rows.reduce((sum,row)=>sum+row.marks_half,0)/2;
+        return <td key={attempt} data-marks={marks<5?'low':marks<10?'medium':'high'}>
+         <details><summary aria-label={`${chapter}, ${attemptLabel(paper)}, ${marks} linked marks`}>{marks}</summary>
+          <ul>{rows.map(row=><li key={row.question_id + ":" + row.revision + ":" + row.resource_id}><Link href={`/resources/practice?question=${row.question_id}&revision=${row.revision}`}>{row.title}</Link> · {row.marks_half/2} marks</li>)}</ul>
+         </details>
+        </td>;
+       })}
+      </tr>)}</tbody>
+     </table></div>
+     <h3>Exact question repeats</h3>
+     {repeated.length?<ul>{repeated.map(rows=><li key={rows[0].exact_match}>
+      <strong>{rows[0].title}</strong>
+      <ul>{rows.map(row=><li key={row.question_id + ":" + row.revision + ":" + row.resource_id}><Link href={`/resources/practice?question=${row.question_id}&revision=${row.revision}`}>{attemptLabel(byId.get(row.resource_id)!)} · Q{row.source_number}</Link></li>)}</ul>
+     </li>)}</ul>:<p>No exact repeats found in the linked questions.</p>}
+    </>}
    </section>;
   })}
  </main>;
