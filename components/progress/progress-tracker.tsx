@@ -195,6 +195,10 @@ export function ProgressTracker({
   const revised = savedChapters.filter((chapter) => chapter.state.revision_1_at).length;
   const tested = savedChapters.filter((chapter) => chapter.state.test_1_at).length;
 
+  const groupFilter = !subjectLocked && groups.length > 1 ? <nav className="progress-group-tabs" aria-label="Group"><button type="button" aria-pressed={group === "all"} className={group === "all" ? "is-active" : ""} onClick={() => setGroup("all")}>Both groups</button>{groups.map((item) => <button type="button" key={item.code} aria-pressed={group === item.code} className={group === item.code ? "is-active" : ""} onClick={() => { setGroup(item.code); setSubject("all"); }}>{item.name}</button>)}</nav> : null;
+  const subjectFilter = !subjectLocked ? <nav className="progress-subject-tabs" aria-label="Subject"><span>Subjects</span><button type="button" aria-pressed={subject === "all"} className={subject === "all" ? "is-active" : ""} onClick={() => setSubject("all")}>All subjects</button>{subjects.filter((item) => group === "all" || chapters.some((chapter) => chapter.subjectId === item.id && chapter.groupCode === group)).map((item) => <button type="button" key={item.id} aria-pressed={subject === item.id} className={subject === item.id ? "is-active" : ""} onClick={() => setSubject(item.id)}>{shortSubjectTitle(item.title)}</button>)}</nav> : null;
+  const searchFilter = <label className="progress-search progress-search--standalone"><Icon name="search" size={17}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search chapters" aria-label="Search chapters" /></label>;
+
   return (
     <div className={redesign ? `progress-workspace ${styles.workspace}` : "progress-workspace"}>
       {redesign && <section className={styles.overview} aria-label="Syllabus progress">
@@ -208,19 +212,22 @@ export function ProgressTracker({
           <div><dt>Test 1</dt><dd>{tested} <small>chapters</small></dd></div>
         </dl>
       </section>}
-      {redesign && <div className={styles.filterHeader}>
-        <div><h2>Chapter tracker</h2><span aria-live="polite">{filtered.length} {filtered.length === 1 ? "chapter" : "chapters"}</span></div>
-        <label>First completion
+      {redesign ? <aside className={styles.sidebar} aria-label="Chapter filters">
+        <h2>Filters</h2>
+        {searchFilter}
+        {groupFilter}
+        {subjectFilter}
+        <label className={styles.completion}>First completion
           <select value={completion} onChange={(event) => setCompletion(event.target.value)}>
             <option value="all">All chapters</option>
             <option value="pending">Still to complete</option>
             <option value="done">Completed</option>
           </select>
         </label>
-      </div>}
-      {!subjectLocked && groups.length > 1 ? <nav className="progress-group-tabs" aria-label="Group"><button type="button" className={group === "all" ? "is-active" : ""} onClick={() => setGroup("all")}>Both groups</button>{groups.map((item) => <button type="button" key={item.code} className={group === item.code ? "is-active" : ""} onClick={() => { setGroup(item.code); setSubject("all"); }}>{item.name}</button>)}</nav> : null}
-      {!subjectLocked ? <nav className="progress-subject-tabs" aria-label="Subject"><span>Subjects</span><button type="button" className={subject === "all" ? "is-active" : ""} onClick={() => setSubject("all")}>All subjects</button>{subjects.filter((item) => group === "all" || chapters.some((chapter) => chapter.subjectId === item.id && chapter.groupCode === group)).map((item) => <button type="button" key={item.id} className={subject === item.id ? "is-active" : ""} onClick={() => setSubject(item.id)}>{shortSubjectTitle(item.title)}</button>)}</nav> : null}
-      <div className="progress-action-bar"><label className="progress-search progress-search--standalone"><Icon name="search" size={17}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search chapters" aria-label="Search chapters" /></label><div className="progress-export-actions"><button type="button" onClick={downloadExcel}>Download Excel</button></div><div className="progress-draft-actions"><button type="button" className="ui-button ui-button--secondary" disabled={!dirty||saveState==="saving"} onClick={discardChanges}>Discard</button><button type="button" className="ui-button ui-button--primary" disabled={!dirty||saveState==="saving"} onClick={()=>void saveChanges()}>{saveState==="saving"?"Saving…":"Save changes"}</button></div></div>
+      </aside> : <>{groupFilter}{subjectFilter}</>}
+      <div className={redesign ? styles.content : undefined} style={redesign ? undefined : { display: "contents" }}>
+      {redesign && <div className={styles.filterHeader}><h2>Chapter tracker</h2><span aria-live="polite">{filtered.length} {filtered.length === 1 ? "chapter" : "chapters"}</span></div>}
+      <div className="progress-action-bar">{!redesign && searchFilter}<div className="progress-export-actions"><button type="button" onClick={downloadExcel}>Download Excel</button></div><div className="progress-draft-actions"><button type="button" className="ui-button ui-button--secondary" disabled={!dirty||saveState==="saving"} onClick={discardChanges}>Discard</button><button type="button" className="ui-button ui-button--primary" disabled={!dirty||saveState==="saving"} onClick={()=>void saveChanges()}>{saveState==="saving"?"Saving…":"Save changes"}</button></div></div>
 
       {message ? <div className={`progress-save-error${saveState==="saved"?" progress-save-state--saved":""}`} role="status"><span><Icon name="bell" size={15}/>{message}</span></div> : null}
 
@@ -260,6 +267,7 @@ export function ProgressTracker({
         </article>
       ))}</div></div>)}</section>)}</div> : <div className="progress-empty"><Icon name="search"/><h3>No chapters match these filters</h3><p>{redesign ? "Try a different search or filter." : "Clear the search or broaden the subject/group selection."}</p></div>}
 
+      </div>
     </div>
   );
 }

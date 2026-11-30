@@ -7,18 +7,47 @@
   padding: 12px clamp(12px, 3vw, 36px) 56px;
 }
 
-.header, .filterHeader, .filterHeader > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px 14px;
+.page .workspace {
+  display: grid;
+  grid-template-columns: minmax(190px, 230px) minmax(0, 1fr);
+  align-items: start;
 }
-.header, .filterHeader { justify-content: space-between; }
-.header { margin-bottom: 18px; align-items: end; }
-.header p, .filterHeader span { margin: 0; color: var(--tracker-muted); font-size: .9rem; }
-.header h1 { margin: 0; font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -.045em; }
+.content { display: grid; gap: 12px; min-width: 0; }
+.filterHeader { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 14px; }
+.filterHeader span { color: var(--tracker-muted); font-size: .9rem; }
+.sidebar {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--tracker-border);
+  border-radius: 14px;
+  background: var(--tracker-surface);
+}
+.sidebar h2 { margin: 0; font-size: 1rem; }
+.sidebar :global(.progress-group-tabs),
+.sidebar :global(.progress-subject-tabs) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+}
+.sidebar :global(.progress-group-tabs button),
+.sidebar :global(.progress-subject-tabs button) {
+  width: 100%;
+  min-height: 36px;
+  border-radius: 7px;
+  padding: 6px 9px;
+  text-align: left;
+  white-space: normal;
+}
+.sidebar :global(.progress-search) { width: 100%; }
+.sidebar :global(.progress-search input) { min-width: 0; }
 
 .overview {
+  grid-column: 1 / -1;
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   align-items: center;
@@ -47,8 +76,8 @@
 
 .filterHeader { align-items: center; border-bottom: 1px solid var(--tracker-border); padding: 4px 0 10px; }
 .filterHeader h2 { margin: 0; font-size: 1.3rem; }
-.filterHeader label { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: .88rem; }
-.filterHeader select { background: var(--tracker-surface); color: inherit; border: 1px solid var(--tracker-border); border-radius: 9px; padding: 8px; min-height: 38px; font: inherit; }
+.completion { display: grid; gap: 5px; font-size: .88rem; }
+.completion select { background: var(--tracker-surface); color: inherit; border: 1px solid var(--tracker-border); border-radius: 9px; padding: 8px; min-height: 38px; font: inherit; }
 
 .workspace :global(.progress-subject-section) {
   border: 1px solid var(--tracker-border);
@@ -70,7 +99,13 @@
 .workspace :global(.progress-chapter-heading h3) { overflow-wrap: anywhere; }
 .workspace :global(.progress-stage-controls button) { min-height: 36px; }
 .workspace :global(.progress-stage-controls button.is-active) { background: #d2f1e5; border-color: #80ae9f; color: #154437; }
-.workspace :global(.progress-action-bar) { padding-bottom: 10px; border-bottom: 1px solid var(--tracker-border); }
+.content :global(.progress-action-bar) { display: flex; flex-wrap: wrap; justify-content: flex-end; padding-bottom: 10px; border-bottom: 1px solid var(--tracker-border); }
+
+@media (max-width: 900px) {
+  .page .workspace { grid-template-columns: minmax(0, 1fr); }
+  .sidebar :global(.progress-group-tabs), .sidebar :global(.progress-subject-tabs) { display: flex; flex-wrap: wrap; }
+  .sidebar :global(.progress-group-tabs button), .sidebar :global(.progress-subject-tabs button) { width: auto; }
+}
 
 @media (max-width: 660px) {
   .overview { grid-template-columns: minmax(0, 1fr); }
