@@ -8,7 +8,7 @@ export async function PyqIntelligence({level}:{level:string}){
  const {coverage,chapters}=await pyqIntelligence(level,year);
  return <main className={styles.bank}>
   <Link href={`/resources/practice?level=${level}`}>Chapter practice</Link>
-  <h1>Previous-year paper trends</h1>
+  <h1 className="sr-only">Previous-year paper trends</h1>
   <nav aria-label="CA level" className={styles.row}>{resourceLevels.map(item=>(
    <Link key={item} aria-current={item===level?'page':undefined} className={styles.sticker} href={`?view=pyq&level=${item}`}>{item[0].toUpperCase()+item.slice(1)}</Link>
   ))}</nav>

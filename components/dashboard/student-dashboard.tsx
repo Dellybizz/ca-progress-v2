@@ -250,8 +250,7 @@ function ReadyDashboard({ model }: { model: DashboardReadyModel }) {
     <div className="student-dashboard dashboard-a1">
       <DashboardViewTracker/>
       <header className="dashboard-a1-header" aria-label="Welcome back dashboard">
-        <div><time dateTime={model.generatedAt}>{dashboardDate(model.generatedAt)}</time><h1>{dashboardGreeting(model.generatedAt)}, {model.viewer.displayName}</h1></div>
-        <p>{model.context.levelName}<span aria-hidden="true">/</span>{model.context.groupLabel}<span aria-hidden="true">/</span>{model.context.attemptLabel}</p>
+        <div><time dateTime={model.generatedAt}>{dashboardDate(model.generatedAt)}</time><h1 className="sr-only">{dashboardGreeting(model.generatedAt)}, {model.viewer.displayName}</h1></div>
       </header>
 
       <div className="dashboard-a1-grid">

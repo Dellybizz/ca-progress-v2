@@ -21,7 +21,7 @@ export default async function PlannerPreviewPage() {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <h1>Planner</h1>
+        <h1 className="sr-only">Planner</h1>
         <nav aria-label="Planner shortcuts">
           <Link className="ui-button ui-button--secondary" href="/planner/today-preview">Today</Link>
           <Link className="ui-button ui-button--secondary" href="/calendar">Calendar</Link>

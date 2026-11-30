@@ -16,7 +16,7 @@ import styles from '@/components/questions/question-bank.module.css';
 export const dynamic='force-dynamic';
 export default async function TestCentrePage({searchParams}:{searchParams:Promise<{attempt?:string;level?:string;mode?:string;event?:string}>}){
  const user=await optionalUser();
- if(!user)return <main className={styles.bank}><h1>Test Centre</h1><LoginRequired next="/tests/centre" title="Sign in to take tests and resume attempts"/></main>;
+ if(!user)return <main className={styles.bank}><h1 className="sr-only">Test Centre</h1><LoginRequired next="/tests/centre" title="Sign in to take tests and resume attempts"/></main>;
  const params=await searchParams;
  if(params.attempt){
   if(typeof params.attempt!=='string'||!/^[a-f0-9-]{36}$/i.test(params.attempt))notFound();

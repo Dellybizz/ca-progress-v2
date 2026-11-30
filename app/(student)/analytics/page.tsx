@@ -58,7 +58,6 @@ export default async function AnalyticsPage() {
       preview={false}
       eyebrow="Analytics"
       title="Actionable analytics from your recorded study data."
-      description={`${model.levelName} · ${model.groupLabel} · ${model.attemptKey}. Core analytics remain available on Free. Pro adds the deeper weakness, revision, consistency and test-insight analysis. No manually maintained totals are used, and XP is never treated as readiness.`}
       actions={<div className="phase6-header-links"><Link href="/study">Focus</Link><Link href="/progress">Progress</Link><Link href="/analytics/forecast">Forecast</Link></div>}
     />
 

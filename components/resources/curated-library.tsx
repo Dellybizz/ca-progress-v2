@@ -145,7 +145,7 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
   const source = active && reader ? `${apiBase}/api/curated-resources/${active.id}/${reader.kind}` : '';
 
   return <section className={styles.library}>
-    <div className={styles.heading}><h1>Resource Library</h1><Link className={styles.practice} href="/resources/practice">Chapter practice</Link><button type="button" aria-pressed={bookmarked} onClick={() => {setBookmarked(!bookmarked);setVisible(24);showResults();}}>Bookmarks</button></div>
+    <div className={styles.heading}><h1 className="sr-only">Resource Library</h1><Link className={styles.practice} href="/resources/practice">Chapter practice</Link><button type="button" aria-pressed={bookmarked} onClick={() => {setBookmarked(!bookmarked);setVisible(24);showResults();}}>Bookmarks</button></div>
     <input className={styles.search} type="search" aria-label="Search papers, subjects and chapters" placeholder="Search papers, subjects, chapters" value={query} onKeyDown={event => {if(event.key==='Enter')showResults();}} onChange={event => {setQuery(event.target.value);setVisible(24);}}/>
     <div className={styles.pills} aria-label="CA level">
       {resourceLevels.map(item => <button type="button" className={styles.pill} key={item} aria-pressed={level === item} onClick={() => {setLevel(item);setSelection({});setVisible(24);}}>{item}</button>)}

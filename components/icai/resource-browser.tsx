@@ -149,7 +149,7 @@ export function IcaiResourceBrowser({
       {!embedded ? <><section className="icai-hero">
         <div>
           <Badge tone="success">Official-source verified</Badge>
-          <h1>ICAI Resources</h1>
+          <h1 className="sr-only">ICAI Resources</h1>
           <p>
             Browse verified ICAI and Board of Studies metadata with direct
             official links. CA Progress does not mirror ICAI study-material

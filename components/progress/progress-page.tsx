@@ -25,7 +25,7 @@ export function ProgressPage({ model, subjectLocked = false, next = "/progress",
   return (
     <div className={redesign ? styles.page : "progress-page"}>
       {redesign && <header className={styles.header}>
-        <div><p>{model.levelName} · {model.groupLabel}</p><h1>Progress</h1></div>
+        <h1 className="sr-only">Progress</h1>
         <Link href="/analytics/preview" className="ui-button ui-button--secondary">Analytics</Link>
       </header>}
       {model.chapters.length ? <ProgressTracker model={model} redesign={redesign} subjectLocked={subjectLocked} initialChapterId={initialChapterId}/> : <Card><CardBody><div className="progress-empty"><Icon name="book"/><h2>No applicable chapters</h2><p>No chapter structure is currently mapped to this academic selection.</p><Link href="/settings/profile" className="ui-text-link">Review academic profile</Link></div></CardBody></Card>}

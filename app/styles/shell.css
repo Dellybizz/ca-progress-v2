@@ -361,3 +361,29 @@ kbd { padding: 2px 5px; border: 1px solid var(--color-border); border-radius: va
   .feature-tour > footer .ui-button, .feature-tour__actions .ui-button { flex: 1; }
   .feature-tour__actions { width: 100%; flex-direction: column; }
 }
+
+/* The student navigation names each page. Keep the document heading available to assistive technology. */
+.app-shell--floating .content-wrap .page-header h1,
+.app-shell--floating .content-wrap .page-header__eyebrow {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.app-shell--floating .content-wrap .page-header__copy:not(:has(> p)) {
+  display: contents;
+}
+
+.app-shell--floating .content-wrap .page-header:not(:has(.page-header__actions, .page-header__copy > p)) {
+  display: contents;
+}
+
+.app-shell--floating .content-wrap .academic-context-bar {
+  display: none;
+}

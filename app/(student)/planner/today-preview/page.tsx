@@ -39,7 +39,7 @@ export default async function TodayPreviewPage() {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <div><time dateTime={model.planDate}>{date}</time><h1>Today</h1></div>
+        <div><time dateTime={model.planDate}>{date}</time><h1 className="sr-only">Today</h1></div>
         <div className={styles.headerActions}>
           <Link href="/planner?intent=add-task" className="ui-button ui-button--secondary"><Icon name="plus" size={17} /> Add task</Link>
           <Link href="/planner" className="ui-button ui-button--secondary">Full planner</Link>

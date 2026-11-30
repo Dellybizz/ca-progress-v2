@@ -54,7 +54,7 @@ export function IcaiUpdatesFeed({
       <section className="icai-hero">
         <div>
           <Badge tone="brand">Daily verification feed</Badge>
-          <h1>ICAI Updates</h1>
+          <h1 className="sr-only">ICAI Updates</h1>
           <p>
             New and changed official ICAI resources are surfaced with provenance
             and verification timestamps.

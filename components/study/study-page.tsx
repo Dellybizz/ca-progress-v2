@@ -32,7 +32,7 @@ export function StudyPage({ model, initialSubjectId = null, initialChapterId = n
   return (
     <div className={redesign ? styles.page : "phase6-page study-page academic-index-study"}>
       {redesign && <header className={styles.header}>
-        <h1>Study</h1>
+        <h1 className="sr-only">Study</h1>
         <nav aria-label="Study shortcuts">
           <Link className="ui-button ui-button--secondary" href="/planner/today-preview">Today’s plan</Link>
           <Link className="ui-button ui-button--secondary" href="/activity">Study activity</Link>

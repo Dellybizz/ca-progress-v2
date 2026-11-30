@@ -92,8 +92,7 @@ export function SyllabusExplorer({ catalog }: { catalog: AcademicCatalog }) {
     <div className="academic-page academic-index-page">
       <header className="academic-index-header">
         <div>
-          <span className="eyebrow">Course structure</span>
-          <h1>Syllabus</h1>
+          <h1 className="sr-only">Syllabus</h1>
           <p>Level → Group → Subject → Chapter → Unit</p>
         </div>
         <div className="academic-source-chip">

@@ -43,7 +43,7 @@ export default async function AnalyticsPreviewPage() {
   return (
     <div className={styles.page}>
       <header className={styles.pageHeader}>
-        <div><p>{progress.levelName} · {progress.groupLabel} · {progress.attemptKey}</p><h1>Analytics</h1></div>
+        <h1 className="sr-only">Analytics</h1>
         <nav aria-label="Analytics shortcuts">
           <Link href="/progress" className="ui-button ui-button--secondary">Progress</Link>
           <Link href="/analytics/forecast" className="ui-button ui-button--secondary">Forecast</Link>

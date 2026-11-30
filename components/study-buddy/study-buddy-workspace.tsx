@@ -169,7 +169,7 @@ export function StudyBuddyWorkspace({ ownerUserId, initialDashboard, initialComp
 
   return <main className="study-buddy-page buddy-refined">
     {preview?<div className="buddy-preview-notice">Design preview · sample data. <a href="/study-buddy">Back to your buddies</a></div>:null}
-    <header className="buddy-page-heading"><h1>Study Buddy</h1><Button variant="secondary" disabled={!buddy||tab!=='buddies'} aria-expanded={sharingOpen} onClick={()=>setSharingOpen(value=>!value)}><Icon name="settings" size={17}/>Sharing settings</Button></header>
+    <header className="buddy-page-heading"><h1 className="sr-only">Study Buddy</h1><Button variant="secondary" disabled={!buddy||tab!=='buddies'} aria-expanded={sharingOpen} onClick={()=>setSharingOpen(value=>!value)}><Icon name="settings" size={17}/>Sharing settings</Button></header>
     <nav className="buddy-tabs" aria-label="Study buddy views">{([
       ['buddies','My buddies',dashboard.buddies.length],['incoming','Requests',dashboard.incomingRequests.length],['sent','Sent requests',dashboard.outgoingRequests.length],
     ] as const).map(([key,label,count])=><button key={key} type="button" aria-pressed={tab===key} onClick={()=>{setTab(key);setSharingOpen(false);}}>{label}<span>{count}</span></button>)}</nav>
