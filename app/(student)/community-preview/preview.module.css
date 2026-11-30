@@ -55,7 +55,7 @@
   display: grid;
   grid-template-columns: minmax(250px, 320px) minmax(0, 1fr);
   min-height: 0;
-  margin: var(--app-content-inset, 2px);
+  margin: var(--app-content-inset, 2px) var(--app-content-right, 8px) var(--app-content-inset, 2px) var(--app-content-left, 8px);
   border: 1px solid var(--color-border);
   border-radius: 8px;
   overflow: hidden;

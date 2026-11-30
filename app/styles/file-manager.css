@@ -477,4 +477,6 @@ body[data-resource-touchdrag=true]{user-select:none;-webkit-user-select:none}
 
 .app-shell > .app-main > .content-wrap:has(> .resource-workspace) {
   padding-block-start: var(--app-content-inset, 2px) !important;
+  padding-left: var(--app-content-left, 8px) !important;
+  padding-right: var(--app-content-right, 8px) !important;
 }
