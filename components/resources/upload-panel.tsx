@@ -13,9 +13,9 @@ type PanelProps={initialFiles?:File[];open:boolean;close:()=>void;onChanged:()=>
 export function DurableUploadPanel(props:PanelProps){const host=useTransferHost();return host?<UploadPanelBridge {...props}/>:<UploadTransferRuntime {...props}/>;}
 function size(bytes:number){return bytes<1024?`${Math.round(bytes)} B`:bytes<1048576?`${(bytes/1024).toFixed(1)} KB`:`${(bytes/1048576).toFixed(1)} MB`;}
 export function UploadTransferRuntime({open,close,onChanged,initialFiles}:PanelProps){
- const {userId:owner}=useStudentContext();const router=useRouter();const hideQueue=usePathname()==="/community-preview";
+ const {userId:owner}=useStudentContext();const router=useRouter();const hideQueue=usePathname()==="/community";
  const [selected,setSelected]=useState<File[]>([]),[error,setError]=useState(''),[adding,setAdding]=useState(false),[minimized,setMinimized]=useState(false),[detailsOpen,setDetailsOpen]=useState(false);
- const completed=useCallback(async(row:QueuedUpload,file:File,signal:AbortSignal)=>{onChanged();if(window.location.pathname!=="/community-preview")router.refresh();try{const thumbnail=await imageThumbnail(file);if(!signal.aborted&&thumbnail&&row.resourceId)await fetch(`/api/resources/${encodeURIComponent(row.resourceId)}/preview`,{method:'POST',headers:{'Content-Type':'image/png','X-Source-SHA256':row.sha256},body:thumbnail,signal});}catch{/* The saved original does not depend on preview generation. */}},[router,onChanged]);
+ const completed=useCallback(async(row:QueuedUpload,file:File,signal:AbortSignal)=>{onChanged();if(window.location.pathname!=="/community")router.refresh();try{const thumbnail=await imageThumbnail(file);if(!signal.aborted&&thumbnail&&row.resourceId)await fetch(`/api/resources/${encodeURIComponent(row.resourceId)}/preview`,{method:'POST',headers:{'Content-Type':'image/png','X-Source-SHA256':row.sha256},body:thumbnail,signal});}catch{/* The saved original does not depend on preview generation. */}},[router,onChanged]);
  const coordinator=useMemo(()=>new TransferCoordinator(owner??'',{list:uploadQueue,save:saveUpload,source:uploadSource,release:releaseUploadSource,forget:forgetUpload,api:browserTransferApi,
  lock:async work=>{if(navigator.locks)await navigator.locks.request('resource-upload-run:'+owner,{ifAvailable:true},lock=>lock?work():undefined);else await work();},
  }),[owner]);

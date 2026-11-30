@@ -32,8 +32,8 @@ function shortBody(body: string) {
   return text.length > 100 ? `${text.slice(0, 97)}…` : text;
 }
 
-export function CommunityChat({ model, inPreview = false }: { model: ReadyModel; inPreview?: boolean }) {
-  const channelsHref = inPreview ? "/community-preview" : "/community";
+export function CommunityChat({ model, inWorkspace = false }: { model: ReadyModel; inWorkspace?: boolean }) {
+  const channelsHref = "/community";
   const router = useRouter();
   const listRef = useRef<HTMLDivElement | null>(null);
   const realtimeRef = useRef<ReturnType<typeof subscribeToCommunityRealtime> | null>(null);
@@ -65,8 +65,8 @@ export function CommunityChat({ model, inPreview = false }: { model: ReadyModel;
     const response = await fetch(`/api/v1/community/channels/${encodeURIComponent(model.channel.slug)}/read`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sequence }),
     }).catch(() => null);
-    if (inPreview && response?.ok) window.dispatchEvent(new Event("community-preview:refresh"));
-  }, [inPreview, isGuest, model.channel.slug]);
+    if (inWorkspace && response?.ok) window.dispatchEvent(new Event("community:refresh"));
+  }, [inWorkspace, isGuest, model.channel.slug]);
 
   const refreshMessages = useCallback(async (search = activeQuery, filter: CommunityFeedFilter = activeFilter) => {
     const params = new URLSearchParams({ filter });
@@ -92,7 +92,7 @@ export function CommunityChat({ model, inPreview = false }: { model: ReadyModel;
       onPinnedChanged: () => { scheduleRefresh(); router.refresh(); },
       onConnectionChanged: (state) => {
         setConnection(state);
-        if (inPreview && state === "connected") scheduleRefresh();
+        if (inWorkspace && state === "connected") scheduleRefresh();
       },
       onPresenceChanged: (value) => {
         const event = value as { userId?: unknown; label?: unknown; state?: unknown };
@@ -115,7 +115,7 @@ export function CommunityChat({ model, inPreview = false }: { model: ReadyModel;
     });
     realtimeRef.current = unsubscribe;
     return () => { if (timer) clearTimeout(timer); if (typingTimerRef.current) clearTimeout(typingTimerRef.current); realtimeRef.current = null; unsubscribe(); };
-  }, [inPreview, model.channel.id, model.channel.slug, model.viewerId, model.viewerName, refreshMessages, router]);
+  }, [inWorkspace, model.channel.id, model.channel.slug, model.viewerId, model.viewerName, refreshMessages, router]);
 
   const updateBody = (value: string) => {
     setBody(value);
@@ -257,10 +257,10 @@ export function CommunityChat({ model, inPreview = false }: { model: ReadyModel;
   const mentionLabel = useMemo(() => members.find((member) => member.userId === mentionUserId)?.label ?? null, [mentionUserId, members]);
 
   return <div className="phase10-split-chat">
-    {!inPreview && <aside className="phase10-chat-sidebar"><div className="phase10-chat-sidebar-head"><Link href={channelsHref} className="phase10-back"><Icon name="arrow" size={16}/>Community</Link><strong>{inPreview ? "Chats" : "Channels"}</strong></div><CommunityChannelList groups={model.groups} activeSlug={model.channel.slug}/></aside>}
+    {!inWorkspace && <aside className="phase10-chat-sidebar"><div className="phase10-chat-sidebar-head"><Link href={channelsHref} className="phase10-back"><Icon name="arrow" size={16}/>Community</Link><strong>Channels</strong></div><CommunityChannelList groups={model.groups} activeSlug={model.channel.slug}/></aside>}
     <section className="phase10-chat-panel" aria-label={`${model.channel.title} chat`}>
       <header className="phase10-chat-header">
-        <div><Link href={channelsHref} className="phase10-mobile-back" aria-label="Back to channels" onClick={inPreview ? (event) => {
+        <div><Link href={channelsHref} className="phase10-mobile-back" aria-label="Back to channels" onClick={inWorkspace ? (event) => {
           if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
           window.history.pushState(null, "", channelsHref);

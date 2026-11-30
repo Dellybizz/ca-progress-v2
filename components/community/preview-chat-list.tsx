@@ -67,7 +67,7 @@ export function PreviewChatList({ groups, canModerate }: { groups: CommunityChan
   function openChat(slug: string) {
     if (slug === selected) return;
     if (!chats[slug]) void load(slug);
-    window.history.pushState(null, "", `/community-preview?channel=${encodeURIComponent(slug)}`);
+    window.history.pushState(null, "", `/community?channel=${encodeURIComponent(slug)}`);
   }
 
   useEffect(() => {
@@ -108,14 +108,14 @@ export function PreviewChatList({ groups, canModerate }: { groups: CommunityChan
       onConnectionChanged: (state) => { if (state === "connected") schedule(); },
     }));
     const interval = setInterval(schedule, 12000);
-    window.addEventListener("community-preview:refresh", schedule);
+    window.addEventListener("community:refresh", schedule);
     document.addEventListener("visibilitychange", schedule);
 
     return () => {
       controller.abort();
       clearTimeout(timer);
       clearInterval(interval);
-      window.removeEventListener("community-preview:refresh", schedule);
+      window.removeEventListener("community:refresh", schedule);
       document.removeEventListener("visibilitychange", schedule);
       subscriptions.forEach((unsubscribe) => unsubscribe());
     };
@@ -146,21 +146,21 @@ export function PreviewChatList({ groups, canModerate }: { groups: CommunityChan
           <h1>Chats</h1>
           {canModerate && <Link href="/admin/community/moderation">Moderation</Link>}
         </header>
-        {items.length ? <CommunityChannelList groups={items} activeSlug={selected} inPreview onOpen={openChat}
+        {items.length ? <CommunityChannelList groups={items} activeSlug={selected} inWorkspace onOpen={openChat}
           onWarm={(slug) => { if (!chats[slug]) void load(slug); }} /> : <p>No chats available.</p>}
       </aside>
       {active && chat?.state === "ready" ? (
         <div className={styles.conversation}>
-          <CommunityChat key={active.id} model={chat.model} inPreview />
+          <CommunityChat key={active.id} model={chat.model} inWorkspace />
         </div>
       ) : active && chat?.state !== "denied" ? (
         <section className={`${styles.conversation} ${styles.pendingChat}`} aria-label={`${active.title} chat`}>
           <header className="phase10-chat-header">
             <div>
-              <Link href="/community-preview" className="phase10-mobile-back" aria-label="Back to channels" onClick={(event) => {
+              <Link href="/community" className="phase10-mobile-back" aria-label="Back to channels" onClick={(event) => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                 event.preventDefault();
-                window.history.pushState(null, "", "/community-preview");
+                window.history.pushState(null, "", "/community");
               }}>‹</Link>
               <h1>{active.title}</h1>
             </div>

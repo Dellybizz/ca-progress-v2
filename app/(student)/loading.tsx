@@ -5,7 +5,8 @@ import { LoadingState } from "@/components/states/loading-state";
 import CommunityPreviewLoading from "./community-preview/loading";
 
 export default function Loading() {
-  return usePathname() === "/community-preview"
+  const pathname = usePathname();
+  return pathname === "/community" || pathname === "/community-preview"
     ? <CommunityPreviewLoading />
     : <LoadingState label="Loading student workspace" />;
 }
