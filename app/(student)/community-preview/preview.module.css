@@ -59,7 +59,9 @@
   display: grid;
   grid-template-columns: minmax(250px, 320px) minmax(0, 1fr);
   min-height: 0;
-  border-top: 1px solid var(--color-border);
+  margin: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
   overflow: hidden;
 }
 
