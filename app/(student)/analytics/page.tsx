@@ -58,6 +58,7 @@ export default async function AnalyticsPage() {
       preview={false}
       eyebrow="Analytics"
       title="Actionable analytics from your recorded study data."
+      description="Core analytics remain available on Free. Pro adds deeper weakness, revision, consistency and test insights. No manually maintained totals are used, and XP is never treated as readiness."
       actions={<div className="phase6-header-links"><Link href="/study">Focus</Link><Link href="/progress">Progress</Link><Link href="/analytics/forecast">Forecast</Link></div>}
     />
 
