@@ -32,7 +32,8 @@ function shortBody(body: string) {
   return text.length > 100 ? `${text.slice(0, 97)}…` : text;
 }
 
-export function CommunityChat({ model }: { model: ReadyModel }) {
+export function CommunityChat({ model, inPreview = false }: { model: ReadyModel; inPreview?: boolean }) {
+  const channelsHref = inPreview ? "/community-preview" : "/community";
   const router = useRouter();
   const listRef = useRef<HTMLDivElement | null>(null);
   const realtimeRef = useRef<ReturnType<typeof subscribeToCommunityRealtime> | null>(null);
@@ -254,10 +255,10 @@ export function CommunityChat({ model }: { model: ReadyModel }) {
   const mentionLabel = useMemo(() => members.find((member) => member.userId === mentionUserId)?.label ?? null, [mentionUserId, members]);
 
   return <div className="phase10-split-chat">
-    <aside className="phase10-chat-sidebar"><div className="phase10-chat-sidebar-head"><Link href="/community" className="phase10-back"><Icon name="arrow" size={16}/>Community</Link><strong>Channels</strong></div><CommunityChannelList groups={model.groups} activeSlug={model.channel.slug}/></aside>
+    <aside className="phase10-chat-sidebar"><div className="phase10-chat-sidebar-head"><Link href={channelsHref} className="phase10-back"><Icon name="arrow" size={16}/>Community</Link><strong>{inPreview ? "Chats" : "Channels"}</strong></div><CommunityChannelList groups={model.groups} activeSlug={model.channel.slug} inPreview={inPreview}/></aside>
     <section className="phase10-chat-panel" aria-label={`${model.channel.title} chat`}>
       <header className="phase10-chat-header">
-        <div><Link href="/community" className="phase10-mobile-back" aria-label="Back to channels">‹</Link><span className={`phase10-channel-icon phase10-channel-icon--${model.channel.kind}`}><Icon name={model.channel.kind === "announcements" ? "bell" : model.channel.kind === "resources" ? "book" : "community"} size={18}/></span><div><h1>{model.channel.title}</h1><p>{connection === "connected" ? `${Object.keys(present).length + 1} here now` : connection === "offline" ? "Offline — reconnect to refresh" : connection === "fallback" ? "Refreshing automatically" : "Connecting…"}</p></div></div>
+        <div><Link href={channelsHref} className="phase10-mobile-back" aria-label="Back to channels">‹</Link><span className={`phase10-channel-icon phase10-channel-icon--${model.channel.kind}`}><Icon name={model.channel.kind === "announcements" ? "bell" : model.channel.kind === "resources" ? "book" : "community"} size={18}/></span><div><h1>{model.channel.title}</h1><p>{connection === "connected" ? `${Object.keys(present).length + 1} here now` : connection === "offline" ? "Offline — reconnect to refresh" : connection === "fallback" ? "Refreshing automatically" : "Connecting…"}</p></div></div>
         <form onSubmit={search} className="phase10-chat-search"><Icon name="search" size={15}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search messages" maxLength={80}/>{activeQuery ? <button type="button" onClick={() => { setQuery(""); setActiveQuery(""); void refreshMessages("", activeFilter); }} aria-label="Clear search"><Icon name="close" size={14}/></button> : null}</form>
       </header>
 
