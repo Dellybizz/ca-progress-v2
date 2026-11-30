@@ -23,7 +23,7 @@ export function PreviewChatList({ groups, canModerate }: { groups: CommunityChan
   const requests = useRef(new Map<string, Promise<ChatResult>>());
   const warmOrder = useMemo(() => [...channels]
     .sort((left, right) => (right.latestAt ?? "").localeCompare(left.latestAt ?? ""))
-    .map((channel) => channel.slug), [channels]);
+    .slice(0, 3).map((channel) => channel.slug), [channels]);
 
   const load = useCallback((slug: string) => {
     const pending = requests.current.get(slug);
@@ -44,20 +44,23 @@ export function PreviewChatList({ groups, canModerate }: { groups: CommunityChan
     return request;
   }, []);
 
+  const opened = channels.some((channel) => channel.slug === selected) ? selected : null;
+  const hasChat = opened ? Boolean(chats[opened]) : false;
+
   useEffect(() => {
-    if (selected && warmOrder.includes(selected)) void load(selected);
-  }, [load, selected, warmOrder]);
+    if (opened && !hasChat) void load(opened);
+  }, [hasChat, load, opened]);
 
   useEffect(() => {
     let stopped = false;
     const timer = setTimeout(() => {
       void (async () => {
         for (const slug of warmOrder) {
-          if (stopped || document.visibilityState !== "visible") return;
+          if (stopped || document.visibilityState !== "visible" || requests.current.size > 0) return;
           await load(slug);
         }
       })();
-    }, 250);
+    }, 650);
     return () => { stopped = true; clearTimeout(timer); };
   }, [load, warmOrder]);
 
@@ -162,10 +165,15 @@ export function PreviewChatList({ groups, canModerate }: { groups: CommunityChan
               <h1>{active.title}</h1>
             </div>
           </header>
-          <div className={styles.emptyPane}>
-            {chat?.state === "error" ? <button type="button" className="ui-button ui-button--secondary" onClick={() => void load(active.slug)}>Retry loading messages</button>
-              : <p role="status">Loading messages…</p>}
-          </div>
+          {chat?.state === "error" ? (
+            <div className={styles.emptyPane}>
+              <button type="button" className="ui-button ui-button--secondary" onClick={() => void load(active.slug)}>Retry loading messages</button>
+            </div>
+          ) : (
+            <div className={styles.chatSkeleton} role="status" aria-label="Loading messages">
+              <div aria-hidden="true"><span /><span /><span /><span /></div>
+            </div>
+          )}
         </section>
       ) : (
         <section className={styles.emptyPane} aria-labelledby="community-preview-empty-title">

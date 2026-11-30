@@ -248,12 +248,12 @@ async function pinnedMessage(
   return (await hydrateMessages(client, [message.data as MessageRow], viewerId))[0] ?? null;
 }
 
-export async function getCommunityChannelModel(channelSlug: string): Promise<CommunityChannelModel> {
+export async function getCommunityChannelModel(channelSlug: string, { includeMessages = true } = {}): Promise<CommunityChannelModel> {
   const context = await baseCommunityContext();
   if (context.mode === "guest") {
     const channel = context.channels.find((item) => item.slug === channelSlug);
     if (!channel) return { mode: "denied", viewerName: "Guest" };
-    const page = await getCommunityMessagePage({ channelSlug });
+    const page = includeMessages ? await getCommunityMessagePage({ channelSlug }) : { messages: [], nextCursor: null };
     return {
       mode: "ready",
       viewerId: "",
@@ -273,10 +273,10 @@ export async function getCommunityChannelModel(channelSlug: string): Promise<Com
   if (context.mode === "setup") return { mode: "setup", viewerName: context.viewerName };
   const channel = context.channels.find((item) => item.slug === channelSlug);
   if (!channel) return { mode: "denied", viewerName: context.viewerName };
-  const page = await getCommunityMessagePage({ channelSlug });
-  const [blockResult, pinned] = await Promise.all([
+  const [blockResult, pinned, page] = await Promise.all([
     context.client.from("chat_blocks").select("id,user_id,channel_id,reason,ends_at").eq("user_id", context.identity.id).gt("ends_at", new Date().toISOString()).order("ends_at", { ascending: false }).limit(4),
     pinnedMessage(context.client, channel.id, context.identity.id),
+    includeMessages ? getCommunityMessagePage({ channelSlug }) : { messages: [], nextCursor: null },
   ]);
   if (blockResult.error) throw new Error(`Community access data could not be loaded: ${blockResult.error.message}`);
   const blockRows = (blockResult.data ?? []) as BlockRow[];

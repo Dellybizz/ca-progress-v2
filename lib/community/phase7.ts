@@ -210,10 +210,19 @@ export async function getPhase7CommunityMessagePage(input: {
   const viewerId = identity?.id ?? null;
   const db = getHotD1Database();
   const { channel } = await assertVisibleChannel(input.channelSlug, viewerId, db);
+  return readPhase7CommunityMessagePage(input, channel.id, viewerId, db);
+}
+
+async function readPhase7CommunityMessagePage(
+  input: { cursor?: string | null; query?: string | null; filter?: string | null },
+  channelId: string,
+  viewerId: string | null,
+  db: HotD1Database,
+): Promise<CommunityMessagePage> {
   const filter = parseCommunityFeedFilter(input.filter);
   if (!viewerId && (filter === "following" || filter === "saved")) throw new Error("Sign in to use this Community filter.");
 
-  const values: unknown[] = [channel.id];
+  const values: unknown[] = [channelId];
   const where = ["m.channel_id=?1", "m.moderation_status IN ('active','moderated')"];
   const cursor = Number(input.cursor);
   if (Number.isSafeInteger(cursor) && cursor > 0) { values.push(cursor); where.push(`m.sequence_id<?${values.length}`); }
@@ -257,13 +266,13 @@ export async function getPhase19CommunityDelta(input: { channelSlug:string; afte
 }
 
 export async function getPhase7CommunityChannelModel(channelSlug: string) {
-  const base = await getCommunityChannelModel(channelSlug);
+  const base = await getCommunityChannelModel(channelSlug, { includeMessages: false });
   if (base.mode !== "ready") return base;
   const identity = (await getRequestAuthContext()).identity;
   const db = getHotD1Database();
   const visible = await visibleChannelsForViewer(identity?.id ?? null, db);
   if (!visible.some((channel) => channel.id === base.channel.id)) return { mode: "denied" as const, viewerName: base.viewerName };
-  const page = await getPhase7CommunityMessagePage({ channelSlug, filter: "all" });
+  const page = await readPhase7CommunityMessagePage({ filter: "all" }, base.channel.id, identity?.id ?? null, db);
   const allowedIds = new Set(visible.map((channel) => channel.id));
   return {
     ...base,

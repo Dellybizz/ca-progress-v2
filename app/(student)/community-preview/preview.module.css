@@ -100,3 +100,42 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
 }
+
+.chatSkeleton {
+  min-height: 0;
+  overflow: hidden;
+  background: var(--color-surface-muted);
+  padding: 16px;
+}
+
+.chatSkeleton > div {
+  display: grid;
+  gap: 14px;
+}
+
+.chatSkeleton span {
+  display: block;
+  height: 42px;
+  width: min(72%, 340px);
+  border-radius: 13px 13px 13px 4px;
+  background: var(--color-border);
+  opacity: 0.55;
+}
+
+.chatSkeleton span:nth-child(2n) {
+  justify-self: end;
+  width: min(54%, 245px);
+  border-radius: 13px 13px 4px 13px;
+  background: var(--color-brand-soft);
+  opacity: 0.9;
+}
+
+.chatSkeleton span:nth-child(3) { width: min(65%, 300px); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .chatSkeleton span { animation: chatSkeletonPulse 1.5s ease-in-out infinite alternate; }
+}
+
+@keyframes chatSkeletonPulse {
+  to { opacity: 0.32; }
+}
