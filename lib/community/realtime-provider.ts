@@ -5,6 +5,7 @@ type CommunityRealtimeSubscription = {
   channelSlug?: string;
   userId?: string;
   userLabel?: string;
+  passive?: boolean;
   onDataChanged: () => void;
   onPinnedChanged: () => void;
   onPresenceChanged?: (payload: unknown) => void;
@@ -55,6 +56,7 @@ export function subscribeToCommunityRealtime(input: CommunityRealtimeSubscriptio
   };
   const startFallback = () => {
     input.onConnectionChanged?.(navigator.onLine ? "fallback" : "offline");
+    if (input.passive) return;
     if (fallbackDataTimer === null) fallbackDataTimer = window.setInterval(refreshData, DATA_REFRESH_MS);
     if (fallbackPinTimer === null) fallbackPinTimer = window.setInterval(refreshPins, PIN_REFRESH_MS);
   };
@@ -78,7 +80,7 @@ export function subscribeToCommunityRealtime(input: CommunityRealtimeSubscriptio
       reconnectMs = 500;
       stopFallback();
       input.onConnectionChanged?.("connected");
-      socket?.send(JSON.stringify({ type: "presence", userId: presenceId, state: "online", label: input.userLabel }));
+      if (!input.passive) socket?.send(JSON.stringify({ type: "presence", userId: presenceId, state: "online", label: input.userLabel }));
     });
     socket.addEventListener("message", async (event) => {
       if (typeof event.data !== "string") return;
@@ -90,7 +92,7 @@ export function subscribeToCommunityRealtime(input: CommunityRealtimeSubscriptio
           if (payload.reason === "pin" || payload.reason === "moderation") input.onPinnedChanged();
           input.onDataChanged();
         } else if (payload.type === "ready") {
-          socket?.send(JSON.stringify({ type: "presence", userId: presenceId, state: "online", label: input.userLabel }));
+          if (!input.passive) socket?.send(JSON.stringify({ type: "presence", userId: presenceId, state: "online", label: input.userLabel }));
         } else if (payload.type === "presence" || payload.type === "presence.changed") input.onPresenceChanged?.(payload);
         else if (payload.type === "typing" || payload.type === "typing.changed") input.onTypingChanged?.(payload);
       } catch { /* malformed ephemeral events are ignored */ }
@@ -118,7 +120,7 @@ export function subscribeToCommunityRealtime(input: CommunityRealtimeSubscriptio
     document.removeEventListener("visibilitychange", onVisibility);
     window.removeEventListener("online", onOnline);
     window.removeEventListener("offline", onOffline);
-    if (socket?.readyState === 1) socket.send(JSON.stringify({ type: "presence", userId: presenceId, state: "offline" }));
+    if (!input.passive && socket?.readyState === 1) socket.send(JSON.stringify({ type: "presence", userId: presenceId, state: "offline" }));
     socket?.close();
     socket = null;
   }) as CommunityRealtimeHandle;

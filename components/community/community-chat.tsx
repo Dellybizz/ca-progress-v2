@@ -62,10 +62,11 @@ export function CommunityChat({ model, inPreview = false }: { model: ReadyModel;
 
   const markRead = useCallback(async (sequence: number) => {
     if (isGuest) return;
-    await fetch(`/api/v1/community/channels/${encodeURIComponent(model.channel.slug)}/read`, {
+    const response = await fetch(`/api/v1/community/channels/${encodeURIComponent(model.channel.slug)}/read`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sequence }),
     }).catch(() => null);
-  }, [isGuest, model.channel.slug]);
+    if (inPreview && response?.ok) window.dispatchEvent(new Event("community-preview:refresh"));
+  }, [inPreview, isGuest, model.channel.slug]);
 
   const refreshMessages = useCallback(async (search = activeQuery, filter: CommunityFeedFilter = activeFilter) => {
     const params = new URLSearchParams({ filter });
@@ -75,9 +76,7 @@ export function CommunityChat({ model, inPreview = false }: { model: ReadyModel;
     if (!response.ok) throw new Error(payload.error || "Messages could not be refreshed.");
     setMessages(payload.messages);
     setNextCursor(payload.nextCursor);
-    const sequence = payload.messages.at(-1)?.sequence ?? 0;
-    if (sequence && !isGuest) void markRead(sequence);
-  }, [activeFilter, activeQuery, isGuest, markRead, model.channel.slug]);
+  }, [activeFilter, activeQuery, model.channel.slug]);
 
   useEffect(() => { if (latestSequence && !isGuest) void markRead(latestSequence); }, [isGuest, latestSequence, markRead]);
 
@@ -91,7 +90,10 @@ export function CommunityChat({ model, inPreview = false }: { model: ReadyModel;
       channelId: model.channel.id, userId: model.viewerId || undefined, userLabel: model.viewerName, channelSlug: model.channel.slug,
       onDataChanged: scheduleRefresh,
       onPinnedChanged: () => { scheduleRefresh(); router.refresh(); },
-      onConnectionChanged: setConnection,
+      onConnectionChanged: (state) => {
+        setConnection(state);
+        if (inPreview && state === "connected") scheduleRefresh();
+      },
       onPresenceChanged: (value) => {
         const event = value as { userId?: unknown; label?: unknown; state?: unknown };
         if (typeof event.userId !== "string") return;
@@ -113,7 +115,7 @@ export function CommunityChat({ model, inPreview = false }: { model: ReadyModel;
     });
     realtimeRef.current = unsubscribe;
     return () => { if (timer) clearTimeout(timer); if (typingTimerRef.current) clearTimeout(typingTimerRef.current); realtimeRef.current = null; unsubscribe(); };
-  }, [model.channel.id, model.channel.slug, model.viewerId, model.viewerName, refreshMessages, router]);
+  }, [inPreview, model.channel.id, model.channel.slug, model.viewerId, model.viewerName, refreshMessages, router]);
 
   const updateBody = (value: string) => {
     setBody(value);
@@ -255,7 +257,7 @@ export function CommunityChat({ model, inPreview = false }: { model: ReadyModel;
   const mentionLabel = useMemo(() => members.find((member) => member.userId === mentionUserId)?.label ?? null, [mentionUserId, members]);
 
   return <div className="phase10-split-chat">
-    <aside className="phase10-chat-sidebar"><div className="phase10-chat-sidebar-head"><Link href={channelsHref} className="phase10-back"><Icon name="arrow" size={16}/>Community</Link><strong>{inPreview ? "Chats" : "Channels"}</strong></div><CommunityChannelList groups={model.groups} activeSlug={model.channel.slug} inPreview={inPreview}/></aside>
+    {!inPreview && <aside className="phase10-chat-sidebar"><div className="phase10-chat-sidebar-head"><Link href={channelsHref} className="phase10-back"><Icon name="arrow" size={16}/>Community</Link><strong>{inPreview ? "Chats" : "Channels"}</strong></div><CommunityChannelList groups={model.groups} activeSlug={model.channel.slug}/></aside>}
     <section className="phase10-chat-panel" aria-label={`${model.channel.title} chat`}>
       <header className="phase10-chat-header">
         <div><Link href={channelsHref} className="phase10-mobile-back" aria-label="Back to channels">‹</Link><span className={`phase10-channel-icon phase10-channel-icon--${model.channel.kind}`}><Icon name={model.channel.kind === "announcements" ? "bell" : model.channel.kind === "resources" ? "book" : "community"} size={18}/></span><div><h1>{model.channel.title}</h1><p>{connection === "connected" ? `${Object.keys(present).length + 1} here now` : connection === "offline" ? "Offline — reconnect to refresh" : connection === "fallback" ? "Refreshing automatically" : "Connecting…"}</p></div></div>
