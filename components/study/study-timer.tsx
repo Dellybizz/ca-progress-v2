@@ -178,7 +178,7 @@ export function StudyTimer({ model: serverModel, initialSubjectId, initialChapte
           {error ? <div className="phase6-inline-error" role="alert">{error}</div> : null}
         </div> : <form className="phase6-form study-builder" onSubmit={start}>
           <section className="study-builder-section">
-            <div className="study-builder-section__title">{!redesign && <span>1</span>}<div><strong>{redesign ? "Link to study material" : "Subject & chapter"}</strong></div></div>
+            <div className="study-builder-section__title">{!redesign && <span>1</span>}<div><strong>Subject & chapter</strong></div></div>
             <div className="study-builder-fields">
               <label><span>Subject <small>optional</small></span><select value={subjectId} onChange={(event) => { setSubjectId(event.target.value); setChapterId(""); setTaskId(""); }}><option value="">General focus</option>{model.subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.title}</option>)}</select></label>
               <label><span>Chapter <small>optional</small></span><select value={chapterId} onChange={(event) => { setChapterId(event.target.value); setTaskId(""); }} disabled={!selectedSubject}><option value="">No chapter selected</option>{selectedSubject?.chapters.map((chapter) => <option key={chapter.id} value={chapter.id}>{chapter.number}. {chapter.title}</option>)}</select></label>
