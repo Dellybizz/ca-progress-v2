@@ -139,3 +139,30 @@
 @keyframes chatSkeletonPulse {
   to { opacity: 0.32; }
 }
+
+.sidebarSkeleton { padding: 12px; }
+
+.sidebarSkeleton > div {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+}
+
+.sidebarSkeleton span {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--color-surface-muted);
+}
+
+.sidebarSkeleton span + span {
+  width: min(70%, 140px);
+  height: 10px;
+  border-radius: 5px;
+}
+
+@media (max-width: 719px) {
+  .loadingWorkspace > .chatSkeleton { display: none; }
+}
