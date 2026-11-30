@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/icon";
 import { useStudentContext } from "@/components/academic/student-context-provider";
 import { offlineMutationFetch } from "@/lib/offline/mutation";
 import styles from "./planner-preview.module.css";
+import type { TodayPlanItem } from "@/lib/smart-planner/types";
 import type { PlannerReadyModel, PlannerTask, TaskKind, TaskScheduleMode } from "@/lib/planner/types";
 
 function localInput(date = new Date(Date.now() + 60 * 60 * 1000)) {
@@ -35,7 +36,11 @@ function shiftDate(key: string, offset: number) {
   return date.toISOString().slice(0, 10);
 }
 
-export function PlannerClient({ model: serverModel, redesign = false }: { model: PlannerReadyModel; redesign?: boolean }) {
+export function PlannerClient({ model: serverModel, redesign = false, studyPlan }: {
+  model: PlannerReadyModel;
+  redesign?: boolean;
+  studyPlan?: { date: string; items: TodayPlanItem[] } | null;
+}) {
   const model = useOfflineModel("planner", serverModel);
   const router = useRouter();
   const context = useStudentContext();
@@ -86,8 +91,16 @@ export function PlannerClient({ model: serverModel, redesign = false }: { model:
   }
   const dayTasks = tasksByDay.get(selectedDate) ?? [];
   const weekTasks = week.flatMap((key) => tasksByDay.get(key) ?? []);
-  const weekDone = weekTasks.filter((task) => task.status === "done").length;
-  const plannedMinutes = weekTasks.reduce((total, task) => total + task.estimatedMinutes, 0);
+  const savedTaskIds = new Set((studyPlan ? tasksByDay.get(studyPlan.date) ?? [] : []).map((task) => task.id));
+  const studyItems = studyPlan?.items.filter((item) =>
+    (item.status === "planned" || item.status === "completed") &&
+    !(item.sourceType === "task" && item.sourceId && savedTaskIds.has(item.sourceId))
+  ) ?? [];
+  const weekStudy = studyPlan && week.includes(studyPlan.date) ? studyItems : [];
+  const agendaStudy = allTasks || selectedDate === studyPlan?.date ? studyItems : [];
+  const weekDone = weekTasks.filter((task) => task.status === "done").length +
+    weekStudy.filter((item) => item.status === "completed").length;
+  const plannedMinutes = [...weekTasks, ...weekStudy].reduce((total, item) => total + item.estimatedMinutes, 0);
 
   function selectDay(date: string) {
     setSelectedDate(date);
@@ -201,7 +214,7 @@ export function PlannerClient({ model: serverModel, redesign = false }: { model:
           <div className={styles.days}>
             {week.map((key) => {
               const date = calendarDate(key);
-              const count = tasksByDay.get(key)?.length ?? 0;
+              const count = (tasksByDay.get(key)?.length ?? 0) + (key === studyPlan?.date ? studyItems.length : 0);
               return (
                 <button type="button" key={key} aria-pressed={!allTasks && key === selectedDate}
                   aria-current={key === plannerToday ? "date" : undefined}
@@ -229,7 +242,24 @@ export function PlannerClient({ model: serverModel, redesign = false }: { model:
             </header>
             {editorOpen && editor}
             {error && (!editorOpen || deleteTarget) && <p className="phase6-inline-error" role="alert">{error}</p>}
-            {agenda.length > 0 ? <div className={styles.tasks}>{agenda.map(taskRow)}</div> : (
+            {agenda.length > 0 && <div className={styles.tasks}>{agenda.map(taskRow)}</div>}
+            {agendaStudy.length > 0 && (
+              <section className={styles.study} aria-label="Today’s study plan">
+                <header><h3>Today’s study plan</h3><Link className="ui-text-link" href="/planner/today-preview">Open Today</Link></header>
+                <ul>
+                  {agendaStudy.map((item) => (
+                    <li key={item.id}>
+                      <Icon name={item.status === "completed" ? "check" : "clock"} size={18} />
+                      <div><strong>{item.displayTitle ?? item.title}</strong><small>{[item.subjectTitle, `${item.estimatedMinutes} min`, item.status === "completed" ? "Completed" : null].filter(Boolean).join(" · ")}</small></div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {studyPlan === null && (selectedDate === plannerToday || allTasks) && (
+              <p className={styles.studyStatus}>Today’s study plan is temporarily unavailable. <Link className="ui-text-link" href="/planner/today-preview">Open Today</Link></p>
+            )}
+            {agenda.length === 0 && agendaStudy.length === 0 && (
               <div className={styles.empty}><Icon name="calendar" size={22}/><strong>{allTasks ? "No tasks yet" : "Nothing scheduled for this day"}</strong></div>
             )}
           </section>
@@ -237,7 +267,7 @@ export function PlannerClient({ model: serverModel, redesign = false }: { model:
             <section className={styles.panel}>
               <h2>Week at a glance</h2>
               <dl>
-                <div><dt>Scheduled</dt><dd>{weekTasks.length}</dd></div>
+                <div><dt>Scheduled</dt><dd>{weekTasks.length + weekStudy.length}</dd></div>
                 <div><dt>Completed</dt><dd>{weekDone}</dd></div>
                 <div><dt>Planned time</dt><dd>{plannedMinutes} min</dd></div>
               </dl>

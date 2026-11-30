@@ -105,3 +105,18 @@
   .agenda .editor :global(.planner-form__grid),
   .agenda .editor :global(.planner-schedule__grid) { grid-template-columns: minmax(0, 1fr); }
 }
+
+.study { margin-top: 12px; }
+.study header, .study li { display: flex; align-items: center; gap: 10px; }
+.study header { justify-content: space-between; flex-wrap: wrap; }
+.study h3 { margin: 0; font-size: .95rem; }
+.study ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+.study li {
+  padding: 12px;
+  border: 1px solid var(--planner-border);
+  border-radius: 12px;
+  background: var(--color-bg-subtle, #f1f4fb);
+}
+.study li svg { flex: none; }
+.study li div { display: grid; min-width: 0; gap: 3px; overflow-wrap: anywhere; }
+.study small, .studyStatus { color: var(--planner-muted); }
