@@ -15,17 +15,25 @@ export async function latestQuestions() {
  (SELECT MAX(r.revision) FROM question_versions r WHERE r.question_id=v.question_id)
  ORDER BY v.created_at DESC`).all<QuestionVersion>()).results??[];
 }
-export async function practiceQuestions(level:string,subject:string,chapter:string) {
- return (await db().prepare(`SELECT v.question_id,v.revision,v.title,v.subject,v.chapter,v.scheme,v.applicability,v.difficulty,v.marks_half
- FROM question_versions v WHERE v.state='published' AND v.level=?1 AND (?2='' OR v.subject=?2 COLLATE NOCASE)
- AND (?3='' OR v.chapter=?3 COLLATE NOCASE) AND v.revision=(SELECT MAX(r.revision)
- FROM question_versions r WHERE r.question_id=v.question_id AND r.state='published')
- ORDER BY v.subject,v.chapter,v.title LIMIT 100`).bind(level,subject,chapter).all<Pick<QuestionVersion,'question_id'|'revision'|'title'|'subject'|'chapter'|'scheme'|'applicability'|'difficulty'|'marks_half'>>()).results??[];
+export async function practiceQuestions(level:string,subject:string,chapter:string,source='',kind='',topic='') {
+ return (await db().prepare(`SELECT v.question_id,v.revision,v.title,v.subject,v.chapter,v.scheme,v.applicability,v.difficulty,v.marks_half,
+ v.source_page,v.source_number,r.id AS resource_id,r.category AS source_category,
+ json_extract(v.content,'$.questionType') AS question_type,json_extract(v.content,'$.topic') AS topic
+ FROM question_versions v LEFT JOIN curated_resources r ON r.id=v.resource_id AND r.state='published' AND r.paper_key=v.source_paper_key
+ WHERE v.state='published' AND v.level=?1 AND (?2='' OR v.subject=?2 COLLATE NOCASE)
+ AND (?3='' OR v.chapter=?3 COLLATE NOCASE) AND (?4='' OR r.category=?4)
+ AND (?5='' OR json_extract(v.content,'$.questionType')=?5)
+ AND (?6='' OR json_extract(v.content,'$.topic')=?6 COLLATE NOCASE)
+ AND v.revision=(SELECT MAX(latest.revision)
+ FROM question_versions latest WHERE latest.question_id=v.question_id AND latest.state='published')
+ ORDER BY v.subject,v.chapter,v.title LIMIT 100`).bind(level,subject,chapter,source,kind,topic)
+ .all<Pick<QuestionVersion,'question_id'|'revision'|'title'|'subject'|'chapter'|'scheme'|'applicability'|'difficulty'|'marks_half'|'resource_id'|'source_number'|'source_page'> & {source_category:string|null;question_type:string|null;topic:string|null}>()).results??[];
 }
 export async function questionFacets(level:string) {
- return (await db().prepare(`SELECT DISTINCT subject,chapter FROM question_versions v WHERE state='published' AND level=?
+ return (await db().prepare(`SELECT DISTINCT subject,chapter,json_extract(content,'$.topic') AS topic
+ FROM question_versions v WHERE state='published' AND level=?
  AND revision=(SELECT MAX(r.revision) FROM question_versions r WHERE r.question_id=v.question_id AND r.state='published')
- ORDER BY subject,chapter`).bind(level).all<{subject:string;chapter:string}>()).results??[];
+ ORDER BY subject,chapter`).bind(level).all<{subject:string;chapter:string;topic:string|null}>()).results??[];
 }
 // Test builders and graders can pin this exact immutable question and rubric.
 export async function publishedQuestion(id:string,revision:number) {
@@ -37,7 +45,7 @@ export async function saveQuestion(form:FormData,actor:string) {
  if(id&&(!Number.isSafeInteger(revision)||revision<1)) throw Error('Refresh before editing this question.');
  const level=field(form.get('level'),'level'),difficulty=field(form.get('difficulty'),'difficulty');
  if(!resourceLevels.some(v=>v===level)||!['introductory','standard','advanced'].includes(difficulty)) throw Error('Choose a valid level and difficulty.');
- const {content,marksHalf}=validateContent(String(form.get('content')??''));
+ const {content,marksHalf}=validateContent(String(form.get('content')??''), form.has('question_type') ? {questionType:form.get('question_type'),topic:form.get('topic')} : undefined);
  const resourceId=field(form.get('resource_id'),'source resource',36,true);
  const resource=resourceId?await getCuratedResource(resourceId,true):null;
  const page=resourceId?Number(form.get('source_page')):null;

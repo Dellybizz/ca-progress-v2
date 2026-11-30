@@ -3,7 +3,8 @@ export type Block =
  | {type:'table';headers:string[];rows:string[][]}
  | {type:'image';url:string;alt:string};
 export type Part={label:string;choice:string;prompt:Block[];solution:Block[];rubric:{criterion:string;marks:number}[]};
-export type Content={caseStudy:Block[];parts:Part[]};
+export const questionTypes = ['practical','theory','mcq'] as const;
+export type Content={caseStudy:Block[];parts:Part[];questionType?:typeof questionTypes[number];topic?:string};
 
 function object(value:unknown) {
  if(!value||typeof value!=='object'||Array.isArray(value)) throw Error('Expected a JSON object.');
@@ -35,7 +36,7 @@ function blocks(value:unknown,min=0):Block[] {
   throw Error('Choose text, equation, table or image for every block.');
  });
 }
-export function validateContent(raw:string) {
+export function validateContent(raw:string, tags?:{questionType:unknown;topic:unknown}) {
  if(raw.length>60000) throw Error('Question content exceeds the size limit.');
  let parsed:unknown;
  try{parsed=JSON.parse(raw);}catch{throw Error('Enter valid question JSON.');}
@@ -61,5 +62,9 @@ export function validateContent(raw:string) {
  });
  if([...groups.values()].some(group=>group.count<2)) throw Error('Each choice group needs two or more alternatives.');
  if(marksHalf>400) throw Error('A question cannot exceed 200 marks.');
- return {content:{caseStudy:blocks(value.caseStudy??[]),parts} satisfies Content,marksHalf};
+ const type=field((tags ?? value).questionType,'question type',20,true);
+ const questionType=questionTypes.find(item=>item===type);
+ if(type&&!questionType)throw Error('Choose a recognised question type.');
+ const topic=field((tags ?? value).topic,'topic',160,true);
+ return {content:{caseStudy:blocks(value.caseStudy??[]),parts,...questionType&&{questionType},...topic&&{topic}} satisfies Content,marksHalf};
 }

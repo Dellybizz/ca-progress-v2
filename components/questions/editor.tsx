@@ -5,7 +5,7 @@ import {useState,type FormEvent} from 'react';
 import {useRouter} from 'next/navigation';
 import {resourceLevels} from '@/lib/resources/curated-types';
 import type {QuestionVersion} from '@/lib/questions/service';
-import {validateContent} from '@/lib/questions/content';
+import {questionTypes,validateContent,type Content} from '@/lib/questions/content';
 import {QuestionBlocks} from './blocks';
 import styles from './question-bank.module.css';
 
@@ -23,6 +23,7 @@ export function QuestionEditor({questions,resources}:{questions:QuestionVersion[
  const [preview,setPreview]=useState<ReturnType<typeof validateContent>>();
  const [status,setStatus]=useState('');
  const [busy,setBusy]=useState(false);
+ const savedTags = editing ? JSON.parse(editing.content) as Content : null;
  function edit(item?:QuestionVersion){
   setEditing(item);setAdvanced(Boolean(item));setContent(item?JSON.stringify(JSON.parse(item.content),null,2):example);setPreview(undefined);
  }
@@ -57,6 +58,8 @@ export function QuestionEditor({questions,resources}:{questions:QuestionVersion[
     <label>Level<select name="level" defaultValue={editing?.level??'intermediate'}>{resourceLevels.map(level=><option key={level}>{level}</option>)}</select></label>
     <label>Difficulty<select name="difficulty" defaultValue={editing?.difficulty??'standard'}>{['introductory','standard','advanced'].map(value=><option key={value}>{value}</option>)}</select></label>
     {fields.map(([key,label])=><label key={key}>{label}<input name={key} required={key!=='applicability'} maxLength={240} defaultValue={editing?.[key]}/></label>)}
+    <label>Question type<select name="question_type" defaultValue={savedTags?.questionType??''}><option value="">Unclassified</option>{questionTypes.map(type=><option key={type}>{type}</option>)}</select></label>
+    <label>Topic<input name="topic" maxLength={160} defaultValue={savedTags?.topic}/></label>
     <label>Source PDF<select name="resource_id" defaultValue={editing?.resource_id??''}><option value="">Original question</option>{resources.map(resource=><option value={resource.id} key={resource.id}>{resource.title} / {resource.level} / {resource.state}</option>)}</select></label>
     <label>Source page<input name="source_page" type="number" min="1" max="10000" defaultValue={editing?.source_page??''}/></label>
     <label>Source question number<input name="source_number" maxLength={80} defaultValue={editing?.source_number??''}/></label>

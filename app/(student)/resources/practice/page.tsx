@@ -2,9 +2,10 @@ import 'katex/dist/katex.min.css';
 import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {getStudentContext} from '@/lib/academic/student-context';
-import {resourceLevels} from '@/lib/resources/curated-types';
-import {getCuratedResource} from '@/lib/resources/curated-service';
+import {resourceCategories,resourceLevels} from '@/lib/resources/curated-types';
+import {getCuratedResource,listCuratedResources} from '@/lib/resources/curated-service';
 import {practiceQuestions,publishedQuestion,questionFacets} from '@/lib/questions/service';
+import {questionTypes} from '@/lib/questions/content';
 import {QuestionBlocks} from '@/components/questions/blocks';
 import {PyqIntelligence} from '@/components/tests/pyq-intelligence';
 import styles from '@/components/questions/question-bank.module.css';
@@ -44,10 +45,32 @@ export default async function ChapterPractice({searchParams}:{searchParams:Promi
  const selected=context.selection?.level??'intermediate';
  const level=resourceLevels.find(item=>item===(value('level')||selected))??'intermediate';
  if(value('view')==='pyq')return <PyqIntelligence level={level}/>;
- const subject=value('subject'),chapter=value('chapter');
- const [questions,facets]=await Promise.all([practiceQuestions(level,subject,chapter),questionFacets(level)]);
+ const subject=value('subject'),chapter=value('chapter'),topic=value('topic');
+ const source=value('source'),kind=value('type');
+ const revisionHub=value('view')==='revision';
+ if(revisionHub){
+  const assets=(await listCuratedResources()).filter(item=>item.level===level&&(item.category==='notes'||item.category==='reference'));
+  const results=assets.filter(item=>(!subject||item.subject===subject)&&(!chapter||item.chapter===chapter));
+  return <main className={styles.bank}>
+   <nav className={styles.row} aria-label="Resource tools"><Link href="/resources?tab=icai">Official Library</Link><Link href={`/resources/practice?level=${level}`}>Question Bank</Link></nav>
+   <h1>Revision Hub</h1>
+   <form className={styles.form}>
+    <input type="hidden" name="view" value="revision"/>
+    <label>Level<select name="level" defaultValue={level}>{resourceLevels.map(item=><option key={item}>{item}</option>)}</select></label>
+    <label>Subject<select name="subject" defaultValue={subject}><option value="">All subjects</option>{[...new Set(assets.map(item=>item.subject))].sort().map(item=><option key={item}>{item}</option>)}</select></label>
+    <label>Chapter<select name="chapter" defaultValue={chapter}><option value="">All chapters</option>{[...new Set(assets.map(item=>item.chapter).filter(Boolean))].sort().map(item=><option key={item}>{item}</option>)}</select></label>
+    <button>Apply filters</button>
+   </form>
+   {results.length===0&&<p>No published revision materials match these filters.</p>}
+   {results.map(item=><article className={styles.card} key={item.id}>
+    <h2><Link href={`/resources/library/${item.id}`}>{item.title}</Link></h2>
+    <p>{[resourceCategories[item.category],item.subject,item.chapter,item.scheme,item.applicability].filter(Boolean).join(' · ')}</p>
+   </article>)}
+  </main>;
+ }
+ const [questions,facets]=await Promise.all([practiceQuestions(level,subject,chapter,source,kind,topic),questionFacets(level)]);
  return <main className={styles.bank}>
-  <Link href="/resources">Resource Library</Link><h1>Chapter practice</h1>
+  <nav className={styles.row} aria-label="Resource tools"><Link href="/resources?tab=icai">Official Library</Link><Link href={`/resources/practice?view=revision&level=${level}`}>Revision Hub</Link></nav><h1>Question Bank</h1>
   <Link href={`/resources/practice?view=pyq&level=${level}`}>Previous-year paper trends</Link>
   <nav className={styles.row} aria-label="CA level">
    {resourceLevels.map(item=><Link key={item} className={styles.sticker} href={`/resources/practice?level=${item}`} aria-current={item===level?'page':undefined}>{item[0].toUpperCase()+item.slice(1)}</Link>)}
@@ -56,12 +79,19 @@ export default async function ChapterPractice({searchParams}:{searchParams:Promi
    <input type="hidden" name="level" value={level}/>
    <label>Subject<select name="subject" defaultValue={subject}><option value="">All subjects</option>{[...new Set(facets.map(item=>item.subject))].map(item=><option key={item}>{item}</option>)}</select></label>
    <label>Chapter<select name="chapter" defaultValue={chapter}><option value="">All chapters</option>{[...new Set(facets.map(item=>item.chapter))].sort().map(item=><option key={item}>{item}</option>)}</select></label>
+   <label>Topic<select name="topic" defaultValue={topic}><option value="">All topics</option>{[...new Set(facets.flatMap(item=>item.topic?[item.topic]:[]))].sort().map(item=><option key={item}>{item}</option>)}</select></label>
+   <label>Source<select name="source" defaultValue={source}><option value="">All sources</option>{Object.entries(resourceCategories).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+   <label>Question type<select name="type" defaultValue={kind}><option value="">All types</option>{questionTypes.map(type=><option key={type}>{type}</option>)}</select></label>
    <button>Apply filters</button>
   </form>
   {questions.length===0&&<p>No published questions match these filters.</p>}
   {questions.map(question=><article key={question.question_id} className={styles.card}>
    <h2><Link href={`/resources/practice?question=${question.question_id}&revision=${question.revision}`}>{question.title}</Link></h2>
-   <p>{[question.subject,question.chapter,question.scheme,question.applicability,question.difficulty,question.marks_half/2+' marks'].filter(Boolean).join(' / ')}</p>
+   <p>{[question.source_category && resourceCategories[question.source_category as keyof typeof resourceCategories],question.question_type,question.subject,question.chapter,question.topic,question.scheme,question.applicability,question.marks_half/2+' marks'].filter(Boolean).join(' · ')}</p>
+   <div className={styles.row}>
+    {question.resource_id && question.source_page && <Link href={`/resources/library/${question.resource_id}?page=${question.source_page}`}>Source page {question.source_page}{question.source_number ? ` · Q${question.source_number}` : ''}</Link>}
+    <Link href={`/resources/practice?question=${question.question_id}&revision=${question.revision}&solution=1`} prefetch={false}>View solution</Link>
+   </div>
   </article>)}
   {questions.length===100&&<p>Showing the first 100 questions. Filter by subject or chapter to narrow the list.</p>}
  </main>;
