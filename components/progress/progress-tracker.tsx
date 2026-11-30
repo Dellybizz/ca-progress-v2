@@ -234,7 +234,7 @@ export function ProgressTracker({
             {STAGES.map((stage) => {
               const active = stageEnabled(chapter.state, stage.key);
               const testStage = isTestStage(stage.key);
-              const locked = !active && stageLocked(chapter.state, stage.key)
+              const locked = (redesign && saveState === "saving") || !active && stageLocked(chapter.state, stage.key)
                 ? true
                 : !testStage && active ? clearLocked(chapter.state, stage.key) : false;
               const title = locked
@@ -246,7 +246,7 @@ export function ProgressTracker({
                 key={stage.key}
                 type="button"
                 className={active ? "is-active" : ""}
-                disabled={locked || (redesign && saveState === "saving")}
+                disabled={locked}
                 onClick={() => void mutate(chapter, stage.key)}
                 title={title}
                 aria-pressed={active}
