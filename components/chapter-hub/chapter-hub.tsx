@@ -8,6 +8,7 @@ import { Card, CardBody } from "@/components/ui/card";
 import { Icon, type IconName } from "@/components/ui/icon";
 import type { ChapterHubItem, ChapterHubLink, ChapterHubReadyModel } from "@/lib/chapter-hub/types";
 import type { ProgressState } from "@/lib/progress/types";
+import styles from "./chapter-hub-preview.module.css";
 import { AcademicEntityMark } from "@/components/academic/academic-navigation";
 
 const PROGRESS_SYNC_EVENT = "ca-progress:chapter-sync";
@@ -33,7 +34,7 @@ function resourceCode(item: ChapterHubItem) {
 }
 function SectionTitle({ icon, eyebrow, title, action }: { icon: IconName; eyebrow: string; title: string; action?: React.ReactNode }) { return <header className="chapter-hub-section__header"><div className="chapter-hub-section__title"><span><Icon name={icon} size={18}/></span><div><small>{eyebrow}</small><h2>{title}</h2></div></div>{action}</header>; }
 
-export function ChapterHub({ model }: { model: ChapterHubReadyModel }) {
+export function ChapterHub({ model, redesign = false }: { model: ChapterHubReadyModel; redesign?: boolean }) {
   const router = useRouter();
   const [mobileView, setMobileView] = useState<"overview" | "study" | "resources">("overview");
   const [progress, setProgress] = useState(model.progress);
@@ -49,12 +50,14 @@ export function ChapterHub({ model }: { model: ChapterHubReadyModel }) {
   const [message, setMessage] = useState("");
   const { academic } = model;
   useEffect(()=>{
+    if (redesign) return;
     const apply=()=>{const state=readSyncedProgress(academic.chapterId);if(!state)return;setProgress(state);setDateDrafts(Object.fromEntries(STAGES.map((stage)=>[stage.field,state[stage.field]?.slice(0,10)??""])) as Record<keyof ProgressState,string>);};
     apply();window.addEventListener(PROGRESS_SYNC_EVENT,apply);return()=>window.removeEventListener(PROGRESS_SYNC_EVENT,apply);
-  },[academic.chapterId]);
+  },[academic.chapterId, redesign]);
   const progressCount = STAGES.filter((stage) => Boolean(progress[stage.field])).length;
   const controlsDirty = understandingLevel !== savedUnderstandingLevel || STAGES.some((stage) => Boolean(progress[stage.field]) && dateDrafts[stage.field] !== progress[stage.field]?.slice(0,10));
   const chapterQuery = `chapterId=${encodeURIComponent(academic.chapterId)}&subjectId=${encodeURIComponent(academic.subjectId)}`;
+  const focusHref = redesign ? `/study/preview?${chapterQuery}` : `/study?${chapterQuery}`;
   const lastStudyAt = model.study.recentSessions[0]?.endedAt ?? null;
   const understanding = model.study.averageSelfReportedUnderstanding;
   const nextStage = STAGES.find((stage) => !progress[stage.field]);
@@ -116,15 +119,40 @@ export function ChapterHub({ model }: { model: ChapterHubReadyModel }) {
     catch(error){setPinnedItems((items)=>[item,...items]);setAvailableItems((items)=>items.filter((candidate)=>candidate.sourceKind!==item.sourceKind||candidate.sourceId!==item.sourceId));setMessage(error instanceof Error?error.message:"Could not remove item.");}
   }
 
-  return <div className={`chapter-hub-page chapter-hub-page--${mobileView}`} data-canonical-chapter-id={academic.chapterId}>
-    <section className="chapter-hub-hero"><div className="chapter-hub-hero__copy"><div className="chapter-hub-hero__badges"><AcademicEntityMark kind="chapter" label={`Chapter ${academic.chapterNumber}`}/><Badge>{academic.paperLabel}</Badge></div><h1><b>{academic.chapterNumber}</b>{academic.chapterTitle}</h1><p>{academic.subjectTitle} · {academic.groupName}</p><div className="chapter-hub-actions"><Link href={`/study?${chapterQuery}`} className="ui-button ui-button--primary"><Icon name="timer" size={16}/> Start Focus</Link><Link href={`/subjects/${academic.subjectSlug}/progress?chapterId=${encodeURIComponent(academic.chapterId)}`} className="ui-button ui-button--secondary">Update progress</Link></div></div><div className="chapter-hub-hero__stats"><div><span>Progress</span><strong>{progressCount}/5</strong><small>{nextStage ? `Next: ${nextStage.label}` : "All stages complete"}</small></div><div><span>Focused</span><strong>{durationLabel(model.study.totalSeconds)}</strong><small>{model.study.sessionCount} sessions</small></div><div><span>Saved</span><strong>{model.notes.length + model.files.length}</strong><small>notes and files</small></div></div></section>
+  return <div className={`chapter-hub-page chapter-hub-page--${mobileView}${redesign ? ` ${styles.page}` : ""}`} data-view={redesign ? mobileView : undefined} data-canonical-chapter-id={academic.chapterId}>
+    {redesign ? (
+      <section className={styles.hero} aria-label="Chapter summary">
+        <div className={styles.identity}>
+          <p>{academic.subjectTitle} · {academic.groupName} · Chapter {academic.chapterNumber}</p>
+          <h1>{academic.chapterTitle}</h1>
+          <div className={styles.actions}>
+            <Link href={focusHref} className="ui-button ui-button--primary"><Icon name="timer" size={17}/> Start Focus</Link>
+            <Link href={`/subjects/${academic.subjectSlug}/progress?chapterId=${encodeURIComponent(academic.chapterId)}`} className="ui-button ui-button--secondary">Update progress</Link>
+          </div>
+        </div>
+        <div className={styles.snapshot}>
+          <div className={styles.snapshotHeading}><h2>Milestones</h2><strong>{progressCount}/{STAGES.length}</strong></div>
+          <ol className={styles.milestones} aria-label="Chapter milestones">
+            {STAGES.map((stage) => {
+              const complete = Boolean(progress[stage.field]);
+              return <li key={stage.field} data-complete={complete}>
+                <span aria-label={complete ? "Complete" : "Pending"} role="img"><Icon name={complete ? "check" : "clock"} size={15} /></span>
+                <small>{stage.short}</small>
+              </li>;
+            })}
+          </ol>
+          <p>{durationLabel(model.study.totalSeconds)} focused · {model.study.sessionCount} {model.study.sessionCount === 1 ? "session" : "sessions"}</p>
+        </div>
+      </section>
+    ) : <section className="chapter-hub-hero"><div className="chapter-hub-hero__copy"><div className="chapter-hub-hero__badges"><AcademicEntityMark kind="chapter" label={`Chapter ${academic.chapterNumber}`}/><Badge>{academic.paperLabel}</Badge></div><h1><b>{academic.chapterNumber}</b>{academic.chapterTitle}</h1><p>{academic.subjectTitle} · {academic.groupName}</p><div className="chapter-hub-actions"><Link href={focusHref} className="ui-button ui-button--primary"><Icon name="timer" size={16}/> Start Focus</Link><Link href={`/subjects/${academic.subjectSlug}/progress?chapterId=${encodeURIComponent(academic.chapterId)}`} className="ui-button ui-button--secondary">Update progress</Link></div></div><div className="chapter-hub-hero__stats"><div><span>Progress</span><strong>{progressCount}/5</strong><small>{nextStage ? `Next: ${nextStage.label}` : "All stages complete"}</small></div><div><span>Focused</span><strong>{durationLabel(model.study.totalSeconds)}</strong><small>{model.study.sessionCount} sessions</small></div><div><span>Saved</span><strong>{model.notes.length + model.files.length}</strong><small>notes and files</small></div></div></section>}
     <nav className="chapter-hub-mobile-tabs" aria-label="Chapter workspace view">{(["overview", "study", "resources"] as const).map((view) => <button type="button" key={view} aria-pressed={mobileView === view} onClick={() => setMobileView(view)}>{view.charAt(0).toUpperCase() + view.slice(1)}</button>)}</nav>
 
+    {redesign && message && <p className={styles.feedback} role="status">{message}</p>}
     <div className="chapter-hub-workspace">
       <main className="chapter-hub-main">
-        <Card className="chapter-hub-section chapter-hub-controls" data-mobile-view="overview"><CardBody><SectionTitle icon="target" eyebrow="Chapter controls" title="Progress & understanding" action={<button type="button" className="ui-button ui-button--primary chapter-hub-controls-save" disabled={!controlsDirty} onClick={()=>void saveChapterControls()}>Save changes</button>}/><div className="chapter-hub-date-grid">{STAGES.map((stage)=><label key={stage.field} className={progress[stage.field]?"is-complete":"is-disabled"}><span>{stage.short}</span><input type="date" disabled={!progress[stage.field]} value={dateDrafts[stage.field]} onChange={(event)=>setDateDrafts((current)=>({...current,[stage.field]:event.target.value}))} aria-label={`${stage.label} date`}/></label>)}</div><label className="chapter-hub-understanding"><span><strong>Understanding</strong><small>Self-reported, not a mastery score</small></span><output>{understandingLevel}%</output><input type="range" min="0" max="100" step="1" value={understandingLevel} onChange={(event)=>setUnderstandingLevel(Number(event.target.value))} aria-label="Chapter understanding level"/></label>{message?<p className="chapter-hub-save-state" role="status">{message}</p>:null}</CardBody></Card>
+        <Card className="chapter-hub-section chapter-hub-controls" data-mobile-view="overview"><CardBody><SectionTitle icon="target" eyebrow="Chapter controls" title="Progress & understanding" action={<button type="button" className="ui-button ui-button--primary chapter-hub-controls-save" disabled={!controlsDirty || (redesign && message === "Saving…")} onClick={()=>void saveChapterControls()}>Save changes</button>}/><div className="chapter-hub-date-grid">{STAGES.map((stage)=><label key={stage.field} className={progress[stage.field]?"is-complete":"is-disabled"}><span>{stage.short}</span><input type="date" disabled={!progress[stage.field]} value={dateDrafts[stage.field]} onChange={(event)=>setDateDrafts((current)=>({...current,[stage.field]:event.target.value}))} aria-label={`${stage.label} date`}/></label>)}</div><label className="chapter-hub-understanding"><span><strong>Understanding</strong><small>Self-reported, not a mastery score</small></span><output>{understandingLevel}%</output><input type="range" min="0" max="100" step="1" value={understandingLevel} onChange={(event)=>setUnderstandingLevel(Number(event.target.value))} aria-label="Chapter understanding level"/></label>{!redesign && message?<p className="chapter-hub-save-state" role="status">{message}</p>:null}</CardBody></Card>
 
-        <Card className="chapter-hub-section chapter-hub-study" data-mobile-view="study"><CardBody><SectionTitle icon="timer" eyebrow="Study history" title="Focus for this chapter" action={<Link href={`/study?${chapterQuery}`} className="chapter-hub-text-link">Start Focus <Icon name="arrow" size={13}/></Link>}/><div className="chapter-hub-study-total"><strong>{durationLabel(model.study.totalSeconds)}</strong><span>{model.study.sessionCount} saved session{model.study.sessionCount === 1 ? "" : "s"} · Last studied: {dateLabel(lastStudyAt)}</span>{understanding !== null ? <small>Average self-reported understanding {Math.round(understanding)}% · not a mastery score</small> : null}</div><div className="chapter-hub-list">{model.study.recentSessions.length ? model.study.recentSessions.slice(0, 4).map((session) => <div key={session.id}><span><Icon name="clock" size={14}/><strong>{session.intendedTaskTitle ?? "General Focus"}</strong></span><small>{durationLabel(session.durationSeconds)} · {dateLabel(session.endedAt)}{session.understandingScore !== null ? ` · ${session.understandingScore}%` : ""}</small></div>) : <p>No Focus sessions for this chapter yet.</p>}</div></CardBody></Card>
+        <Card className="chapter-hub-section chapter-hub-study" data-mobile-view="study"><CardBody><SectionTitle icon="timer" eyebrow="Study history" title="Focus for this chapter" action={<Link href={focusHref} className="chapter-hub-text-link">Start Focus <Icon name="arrow" size={13}/></Link>}/><div className="chapter-hub-study-total"><strong>{durationLabel(model.study.totalSeconds)}</strong><span>{model.study.sessionCount} saved session{model.study.sessionCount === 1 ? "" : "s"} · Last studied: {dateLabel(lastStudyAt)}</span>{understanding !== null ? <small>Average self-reported understanding {Math.round(understanding)}% · not a mastery score</small> : null}</div><div className="chapter-hub-list">{model.study.recentSessions.length ? model.study.recentSessions.slice(0, 4).map((session) => <div key={session.id}><span><Icon name="clock" size={14}/><strong>{session.intendedTaskTitle ?? "General Focus"}</strong></span><small>{durationLabel(session.durationSeconds)} · {dateLabel(session.endedAt)}{session.understandingScore !== null ? ` · ${session.understandingScore}%` : ""}</small></div>) : <p>No Focus sessions for this chapter yet.</p>}</div></CardBody></Card>
 
         <Card className="chapter-hub-section chapter-hub-topics" data-mobile-view="overview"><CardBody><SectionTitle icon="layers" eyebrow="Chapter structure" title="Topics & units"/>{model.topics.length ? <div className="chapter-hub-topic-grid">{model.topics.map((topic) => <span key={topic.id} data-academic-topic-id={topic.id}><b>{topic.unitNumber ?? "Unit"}</b>{topic.title}</span>)}</div> : <p className="chapter-hub-empty-line">No separately indexed topics are available.</p>}</CardBody></Card>
 
