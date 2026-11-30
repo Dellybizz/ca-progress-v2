@@ -67,6 +67,11 @@ export default async function DashboardPreviewPage() {
 .dashboard-preview .dashboard-a1 .dashboard-a1-pulse small { font-size: 12px; font-weight: 700; }
 .dashboard-preview .dashboard-a1 .dashboard-a1-pulse strong { margin: 0; font-size: 25px; }
 .dashboard-preview .dashboard-a1 .dashboard-a1-pulse span { font-size: 11px; }
+.dashboard-preview .dashboard-a1 .dashboard-leaderboard-state {
+  padding: 8px 0;
+  font-size: 13px;
+  color: var(--color-text-soft, #59637c);
+}
 @media (max-width: 480px) {
   .dashboard-preview .dashboard-a1 .dashboard-a1-pulse { grid-template-columns: 1fr; }
   .dashboard-preview .dashboard-a1 .dashboard-a1-pulse > a {
