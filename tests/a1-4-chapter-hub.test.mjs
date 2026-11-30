@@ -27,7 +27,7 @@ test("A1.4 gives mobile shallow chapter views instead of one long stack", () => 
   assert.match(css, /chapter-hub-page--resources/);
 });
 
-test("A1.4 uses one desktop workspace and the global route trail", () => {
+test("A1.4 uses one desktop workspace without local breadcrumbs", () => {
   const hub = read("components/chapter-hub/chapter-hub.tsx");
   const css = read("app/styles/chapter-hub.css");
   assert.match(hub, /chapter-hub-workspace/);

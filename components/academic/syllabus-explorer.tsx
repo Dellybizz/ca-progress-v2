@@ -9,7 +9,7 @@ import type {
   AcademicCatalog,
   AcademicSearchResult,
 } from "@/lib/academic/types";
-import { AcademicBreadcrumbs, AcademicContextBar } from "./academic-navigation";
+import { AcademicContextBar } from "./academic-navigation";
 
 function labelFromKey(value: string) {
   return value
@@ -90,12 +90,6 @@ export function SyllabusExplorer({ catalog }: { catalog: AcademicCatalog }) {
 
   return (
     <div className="academic-page academic-index-page">
-      <AcademicBreadcrumbs
-        items={[
-          { label: "Dashboard", href: "/dashboard" },
-          { label: "Syllabus" },
-        ]}
-      />
       <header className="academic-index-header">
         <div>
           <span className="eyebrow">Course structure</span>

@@ -92,15 +92,11 @@ test("timer mutations and reflection dismissal respond optimistically", () => {
   assert.match(timer, /provisional\.durationSeconds >= 120/);
 });
 
-test("academic breadcrumbs preserve the route a student used", () => {
-  const trail = read("components/shell/route-trail.tsx");
+test("Study uses the shared navigation without a page breadcrumb", () => {
   const shell = read("components/shell/app-shell.tsx");
   const study = read("components/study/study-page.tsx");
-  assert.match(trail, /usePathname/);
-  assert.match(trail, /sessionStorage/);
-  assert.match(trail, /data-route-root-navigation/);
-  assert.match(trail, /isTopLevel/);
-  assert.match(shell, /<RouteTrail homeHref=\{homeHref\}/);
+  assert.doesNotMatch(shell, /RouteTrail/);
+  assert.match(shell, /FloatingNavigation/);
   assert.doesNotMatch(study, /study-page__intro/);
 });
 

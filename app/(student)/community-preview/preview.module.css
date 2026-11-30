@@ -51,10 +51,6 @@
   padding: 0 !important;
 }
 
-:global(.content-wrap):has(> .workspace) > :global(.route-trail) {
-  display: none;
-}
-
 .workspace {
   display: grid;
   grid-template-columns: minmax(250px, 320px) minmax(0, 1fr);

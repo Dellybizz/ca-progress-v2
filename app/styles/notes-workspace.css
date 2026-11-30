@@ -1,6 +1,5 @@
 /* Authoring-only shell geometry, loaded with the route to avoid a layout jump. */
 body:has(.note-authoring-entry){--topbar-height:56px}
-.app-shell:has(.note-authoring-entry) .route-trail{display:none}
 .app-shell:has(.note-authoring-entry) .content-wrap{width:100%;max-width:none;padding:8px 12px;margin:0}
 @media(min-width:900px){
  .app-shell:has(.note-authoring-entry) .topbar{min-height:56px;height:56px;padding:4px 16px;gap:10px}

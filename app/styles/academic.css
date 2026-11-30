@@ -1,9 +1,4 @@
 .academic-page { display: grid; gap: var(--space-6); }
-.academic-breadcrumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.academic-breadcrumbs li { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; color: var(--color-text-faint); font-size: var(--text-xs); }
-.academic-breadcrumbs a { color: var(--color-text-soft); font-weight: 750; }
-.academic-breadcrumbs a:hover { color: var(--color-brand-strong); }
-.academic-breadcrumbs span[aria-current="page"] { max-width: 42ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .academic-context-bar { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
 .academic-context-bar > svg { flex: 0 0 auto; color: var(--color-brand-strong); }
 .academic-context-bar > div { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); }

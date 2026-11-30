@@ -11,7 +11,6 @@ import { Avatar } from "@/components/ui/avatar";
 import { AttemptSwitcher } from "./attempt-switcher";
 import type { AttemptOption } from "@/lib/profile/validation";
 import type { StudentContextContract } from "@/lib/academic/student-context";
-import { RouteTrail } from "./route-trail";
 import { MobileAppBar } from "./mobile-app-bar";
 import { AdaptiveShellRuntime } from "./adaptive-shell-runtime";
 import {FloatingNavigation} from "./floating-navigation";
@@ -43,7 +42,7 @@ export function AppShell({ children, area = "student", viewer, studentContext, a
           <div className="topbar-context"><span className="topbar-context__dot"/><div><strong>{workspaceLabel}</strong><span>{studentContext?.selection ? `${studentContext.selection.level.replace("_", " ")} · ${studentContext.selection.group.replace("_", " ")}` : "CA Progress"}</span></div></div>
           <TopbarControls area={area} navigation={area==='student'?<FloatingNavigation context={studentContext} attempts={attempts}/>:undefined} academicLabel={area==='student'?academicLabel:undefined}/>
         </header>
-        <main className="content-wrap"><RouteTrail homeHref={homeHref}/>{children}</main>
+        <main className="content-wrap">{children}</main>
       </div>
     </div>
     {studentContext ? <OfflineSyncStatus/> : null}

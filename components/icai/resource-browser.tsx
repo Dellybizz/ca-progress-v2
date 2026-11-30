@@ -9,7 +9,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
 import type { IcaiPublicCatalog, IcaiResourceType } from "@/lib/icai/types";
 import {
-  AcademicBreadcrumbs,
   AcademicContextBar,
   AcademicEntityMark,
   AcademicStateBadge,
@@ -147,14 +146,7 @@ export function IcaiResourceBrowser({
   if (embedded) return <><SidebarFolderTree folders={officialFolders} current={officialFilter.subject?(officialFilter.type?officialFilter.subject+'::'+officialFilter.type:officialFilter.subject):''} onOpen={id=>{const [subject,type='']=id.split('::');setOfficialFilter({subject,type});}}/><FileManager files={officialFiles(catalog.resources.filter(item=>(!officialFilter.subject||item.subjects.some(subject=>subject.id===officialFilter.subject))&&(!officialFilter.type||item.type===officialFilter.type)))} title="ICAI files" extraFilters={<details className="fm-official-filters"><summary>Academic & official filters</summary>{filterForm}{catalog.events.length ? <ul>{catalog.events.map(event=><li key={event.id}><a href={event.sourceUrl} target="_blank" rel="noreferrer">{dateLabel(event.eventDate)} · {event.title}</a></li>)}</ul> : null}</details>}/></>;
   return (
     <div className="icai-page">
-      {!embedded ? <><AcademicBreadcrumbs
-        items={[
-          { label: "Dashboard", href: "/dashboard" },
-          { label: "Resources", href: "/resources" },
-          { label: "ICAI" },
-        ]}
-      />
-      <section className="icai-hero">
+      {!embedded ? <><section className="icai-hero">
         <div>
           <Badge tone="success">Official-source verified</Badge>
           <h1>ICAI Resources</h1>

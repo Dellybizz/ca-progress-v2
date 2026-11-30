@@ -1,15 +1,5 @@
-import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { Badge } from "@/components/ui/badge";
-
-export type AcademicCrumb = { label: string; href?: string };
-
-export function AcademicBreadcrumbs({ items }: { items: AcademicCrumb[] }) {
-  return <nav className="academic-breadcrumbs" aria-label="Breadcrumb"><ol>{items.map((item, index) => <li key={`${item.label}-${index}`}>
-    {index ? <Icon name="chevron" size={12}/> : null}
-    {item.href ? <Link href={item.href}>{item.label}</Link> : <span aria-current="page">{item.label}</span>}
-  </li>)}</ol></nav>;
-}
 
 export function AcademicContextBar({ level, group, attempt, syllabus }: { level: string; group?: string | null; attempt?: string | null; syllabus?: string | null }) {
   const items = [{ label: "Level", value: level }, group && group !== "all" ? { label: "Group", value: group } : null, { label: "Attempt", value: attempt || "Current" }, syllabus ? { label: "Syllabus", value: syllabus } : null].filter((item): item is { label: string; value: string } => Boolean(item));

@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
 import type { AcademicSubject } from "@/lib/academic/types";
 import type { ProgressReadyModel, ProgressState } from "@/lib/progress/types";
-import { AcademicBreadcrumbs, AcademicContextBar, AcademicEntityMark } from "./academic-navigation";
+import { AcademicContextBar, AcademicEntityMark } from "./academic-navigation";
 
 function sectionLabel(value: string) {
   return value.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
@@ -25,7 +25,6 @@ export function SubjectDetail({ subject, progress, context }: { subject: Academi
   const activeChapter = progress?.chapters.find((chapter) => chapter.state.completed_at && !chapter.state.revision_1_at) ?? progress?.chapters.find((chapter) => !chapter.state.completed_at) ?? progress?.chapters[0];
   return <div className="academic-page academic-subject-page" id="top">
     <span className="sr-only">Canonical Chapter Hubs are live and connected to this subject workspace.</span>
-    <AcademicBreadcrumbs items={[{ label: "Dashboard", href: "/dashboard" }, { label: "Syllabus", href: "/syllabus" }, { label: subject.title }]}/>
     <AcademicContextBar level={context?.level || subject.paperLabel} group={context?.group} attempt={context?.attempt} syllabus={subject.version.title}/>
     <section className="academic-subject-hero academic-subject-hero--workspace">
       <div>
