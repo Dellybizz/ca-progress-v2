@@ -7,6 +7,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { useStudentContext } from "@/components/academic/student-context-provider";
 import { offlineMutationFetch } from "@/lib/offline/mutation";
+import styles from "./study-preview.module.css";
 import type { StudyPendingReflection, StudyReadyModel, StudyTimerMutationResult } from "@/lib/study/types";
 
 function duration(seconds: number) {
@@ -41,7 +42,7 @@ function StudySideRail({ model }: { model: StudyReadyModel }) {
   );
 }
 
-export function StudyTimer({ model: serverModel, initialSubjectId, initialChapterId, initialTaskId, onReviewChange }: { model: StudyReadyModel; initialSubjectId?: string; initialChapterId?: string; initialTaskId?: string; onReviewChange?: (review: { session: StudyPendingReflection; ready: boolean } | null) => void }) {
+export function StudyTimer({ model: serverModel, initialSubjectId, initialChapterId, initialTaskId, onReviewChange, redesign = false }: { model: StudyReadyModel; initialSubjectId?: string; initialChapterId?: string; initialTaskId?: string; redesign?: boolean; onReviewChange?: (review: { session: StudyPendingReflection; ready: boolean } | null) => void }) {
   const model = useOfflineModel("study", serverModel);
   const context = useStudentContext();
   const router = useRouter();
@@ -99,7 +100,7 @@ export function StudyTimer({ model: serverModel, initialSubjectId, initialChapte
       ? Math.min(100, (elapsed / timer.focusTargetSeconds) * 100)
       : 0
     : isOptimisticallyStarting && activeMode === "pomodoro" ? Math.min(100, (elapsed / (focusMinutes * 60)) * 100) : 0;
-  const focusLabel = timer?.intendedTaskTitle ?? timer?.chapterTitle ?? timer?.subjectTitle ?? selectedSubject?.chapters.find((chapter) => chapter.id === chapterId)?.title ?? selectedSubject?.title ?? "General focus";
+  const focusLabel = timer?.intendedTaskTitle ?? timer?.chapterTitle ?? timer?.subjectTitle ?? (redesign ? taskOptions.find((task) => task.id === taskId)?.title : null) ?? selectedSubject?.chapters.find((chapter) => chapter.id === chapterId)?.title ?? selectedSubject?.title ?? "General focus";
   const activeStartedAt = timer?.startedAt ?? (optimisticStartedAt !== null ? new Date(optimisticStartedAt).toISOString() : null);
 
   async function mutate(body: Record<string, unknown>) {
@@ -162,25 +163,14 @@ export function StudyTimer({ model: serverModel, initialSubjectId, initialChapte
     if (!result) setOptimisticStatus(previous === "paused" ? "paused" : previous === "running" ? "running" : null);
   }
 
-  return (
-    <div className={`phase6-study-grid study-session-grid study-timer-workspace ${isActive ? "study-session-grid--live" : "study-session-grid--idle"}`}>
-      <section className={`study-timer-preview ${timerStatus ? `is-${timerStatus}` : "is-idle"} ${activeMode === "stopwatch" ? "is-stopwatch" : ""}`} aria-label={isActive ? "Active focus timer" : "Focus timer"}>
-        <span className="study-timer-preview__mode"><Icon name={activeMode === "pomodoro" ? "timer" : "clock"} size={15}/>{activeMode === "pomodoro" ? "Pomodoro" : "Stopwatch"}{isActive ? ` · ${timer?.abandoned ? "Needs review" : timerStatus}` : ""}</span>
-        <div className="study-timer-dial">
-          <svg className="study-timer-ring" viewBox="0 0 100 100" aria-hidden="true"><circle className="study-timer-ring__track" cx="50" cy="50" r="47" pathLength="100"/><circle className="study-timer-ring__progress" cx="50" cy="50" r="47" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - progress}/></svg>
-          <span><Icon name="book" size={22}/></span>
-          <strong aria-live="polite">{duration(displaySeconds)}</strong>
-          <small>{focusLabel}</small>
-        </div>
-        <p>{isActive ? activeMode === "pomodoro" && (remaining === 0 || optimisticRemaining === 0) ? "Focus target reached — finish now or keep studying." : timerStatus === "paused" ? "Paused — your progress is preserved." : activeMode === "pomodoro" ? "Your focus ring is moving with the session." : "Focused time is being recorded." : activeMode === "pomodoro" ? `${focusMinutes} min focus · ${breakMinutes} min break` : "Open-ended focused study"}</p>
-        {isActive ? <div className="study-dial-actions">
+  const timerActions = isActive ? <div className={redesign ? styles.actions : "study-dial-actions"}>
           {!timer?.abandoned && timerStatus === "running" ? <button className="study-dial-button study-dial-button--secondary" disabled={busy} onClick={() => void changeStatus("pause", "paused")}><Icon name="clock" size={22}/><span>Pause</span></button> : null}
           {!timer?.abandoned && timerStatus === "paused" ? <button className="study-dial-button study-dial-button--primary" disabled={busy} onClick={() => void changeStatus("resume", "running")}><Icon name="arrow" size={22}/><span>Resume</span></button> : null}
           {!timer?.abandoned ? <button className="study-dial-button study-dial-button--primary" disabled={busy} onClick={() => void end("finish")}><Icon name="check" size={22}/><span>Finish</span></button> : null}
           <button className="study-dial-button study-dial-button--secondary" disabled={busy} onClick={() => { if (window.confirm("Discard this timer without adding study time?")) void end("discard"); }}><Icon name="close" size={20}/><span>Discard</span></button>
-        </div> : null}
-      </section>
-      <Card className="phase6-focus-card phase6-focus-card--setup study-builder-card study-control-panel">
+        </div> : null;
+  const setupPanel = (
+    <Card className={redesign ? styles.setup : "phase6-focus-card phase6-focus-card--setup study-builder-card study-control-panel"}>
         <CardHeader title={isActive ? "Session details" : "Start a focus session"}/>
         <CardBody>{isActive ? <div className="phase6-detail-list study-live-details">
           <div><span>Focus</span><strong>{focusLabel}</strong></div><div><span>Started</span><strong>{activeStartedAt ? new Date(activeStartedAt).toLocaleString() : "Now"}</strong></div><div><span>Mode</span><strong>{activeMode === "pomodoro" ? `Pomodoro · ${Math.round((timer?.focusTargetSeconds ?? focusMinutes * 60) / 60)}/${Math.round((timer?.breakTargetSeconds ?? breakMinutes * 60) / 60)}` : "Stopwatch"}</strong></div><div><span>Pauses</span><strong>{timer?.pauseCount ?? 0}</strong></div>
@@ -188,7 +178,7 @@ export function StudyTimer({ model: serverModel, initialSubjectId, initialChapte
           {error ? <div className="phase6-inline-error" role="alert">{error}</div> : null}
         </div> : <form className="phase6-form study-builder" onSubmit={start}>
           <section className="study-builder-section">
-            <div className="study-builder-section__title"><span>1</span><div><strong>Subject & chapter</strong></div></div>
+            <div className="study-builder-section__title">{!redesign && <span>1</span>}<div><strong>{redesign ? "Link to study material" : "Subject & chapter"}</strong></div></div>
             <div className="study-builder-fields">
               <label><span>Subject <small>optional</small></span><select value={subjectId} onChange={(event) => { setSubjectId(event.target.value); setChapterId(""); setTaskId(""); }}><option value="">General focus</option>{model.subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.title}</option>)}</select></label>
               <label><span>Chapter <small>optional</small></span><select value={chapterId} onChange={(event) => { setChapterId(event.target.value); setTaskId(""); }} disabled={!selectedSubject}><option value="">No chapter selected</option>{selectedSubject?.chapters.map((chapter) => <option key={chapter.id} value={chapter.id}>{chapter.number}. {chapter.title}</option>)}</select></label>
@@ -197,10 +187,10 @@ export function StudyTimer({ model: serverModel, initialSubjectId, initialChapte
           </section>
 
           <section className="study-builder-section">
-            <div className="study-builder-section__title"><span>2</span><div><strong>Timer</strong></div></div>
+            <div className="study-builder-section__title">{!redesign && <span>2</span>}<div><strong>Timer</strong></div></div>
             <fieldset className="phase6-mode study-mode-picker"><legend>Timer mode</legend>
-              <button type="button" className={mode === "pomodoro" ? "is-active" : ""} onClick={() => setMode("pomodoro")}><Icon name="timer" size={18}/><span><strong>Pomodoro</strong><small>Focus + break cycles</small></span></button>
-              <button type="button" className={mode === "stopwatch" ? "is-active" : ""} onClick={() => setMode("stopwatch")}><Icon name="clock" size={18}/><span><strong>Stopwatch</strong><small>Study without a fixed end</small></span></button>
+              <button type="button" className={mode === "pomodoro" ? "is-active" : ""} aria-pressed={mode === "pomodoro"} onClick={() => setMode("pomodoro")}><Icon name="timer" size={18}/><span><strong>Pomodoro</strong><small>Focus + break cycles</small></span></button>
+              <button type="button" className={mode === "stopwatch" ? "is-active" : ""} aria-pressed={mode === "stopwatch"} onClick={() => setMode("stopwatch")}><Icon name="clock" size={18}/><span><strong>Stopwatch</strong><small>Study without a fixed end</small></span></button>
             </fieldset>
             {mode === "pomodoro" ? <div className="study-duration-panel"><div className="phase6-presets study-presets">
               <button type="button" className={focusMinutes === 25 && breakMinutes === 5 ? "is-active" : ""} onClick={() => { setFocusMinutes(25); setBreakMinutes(5); }}><strong>25 / 5</strong><small>focus / break</small></button>
@@ -212,6 +202,49 @@ export function StudyTimer({ model: serverModel, initialSubjectId, initialChapte
           <button className="ui-button ui-button--primary phase6-start-button study-start-button" disabled={busy} type="submit"><Icon name="timer" size={17}/>{busy ? "Starting…" : subjectId || taskId ? "Start focus session" : "Start general focus"}</button>
         </form>}</CardBody>
       </Card>
+  );
+
+  if (redesign) {
+    const timerLabel = activeMode === "pomodoro" ? "Pomodoro" : "Stopwatch";
+    const status = timer?.abandoned ? "Needs review" : timerStatus === "paused" ? "Paused" : isActive ? "Running" : "Ready";
+    return (
+      <div className={styles.workspace}>
+        <section className={styles.clock} aria-label="Focus timer">
+          <header>
+            <span><Icon name={activeMode === "pomodoro" ? "timer" : "clock"} size={19} /> {timerLabel}</span>
+            <strong role="status">{status}</strong>
+          </header>
+          <div className={styles.readout}>
+            <h2>{focusLabel}</h2>
+            <span role="timer" aria-label={activeMode === "pomodoro" ? "Focus time remaining" : "Elapsed focus time"}>{duration(displaySeconds)}</span>
+            {activeMode === "pomodoro" && <progress value={progress} max={100} aria-label="Focus progress" />}
+            <small>{activeMode === "pomodoro"
+              ? `${focusMinutes} min focus · ${breakMinutes} min break`
+              : "Open-ended session"}</small>
+            {isActive && activeMode === "pomodoro" && displaySeconds === 0 && <p role="status">Focus target reached.</p>}
+          </div>
+          {timerActions}
+        </section>
+        {setupPanel}
+        <div className={styles.activity}><StudySideRail model={model} /></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`phase6-study-grid study-session-grid study-timer-workspace ${isActive ? "study-session-grid--live" : "study-session-grid--idle"}`}>
+      <section className={`study-timer-preview ${timerStatus ? `is-${timerStatus}` : "is-idle"} ${activeMode === "stopwatch" ? "is-stopwatch" : ""}`} aria-label={isActive ? "Active focus timer" : "Focus timer"}>
+        <span className="study-timer-preview__mode"><Icon name={activeMode === "pomodoro" ? "timer" : "clock"} size={15}/>{activeMode === "pomodoro" ? "Pomodoro" : "Stopwatch"}{isActive ? ` · ${timer?.abandoned ? "Needs review" : timerStatus}` : ""}</span>
+        <div className="study-timer-dial">
+          <svg className="study-timer-ring" viewBox="0 0 100 100" aria-hidden="true"><circle className="study-timer-ring__track" cx="50" cy="50" r="47" pathLength="100"/><circle className="study-timer-ring__progress" cx="50" cy="50" r="47" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - progress}/></svg>
+          <span><Icon name="book" size={22}/></span>
+          <strong aria-live="polite">{duration(displaySeconds)}</strong>
+          <small>{focusLabel}</small>
+        </div>
+        <p>{isActive ? activeMode === "pomodoro" && (remaining === 0 || optimisticRemaining === 0) ? "Focus target reached — finish now or keep studying." : timerStatus === "paused" ? "Paused — your progress is preserved." : activeMode === "pomodoro" ? "Your focus ring is moving with the session." : "Focused time is being recorded." : activeMode === "pomodoro" ? `${focusMinutes} min focus · ${breakMinutes} min break` : "Open-ended focused study"}</p>
+        {timerActions}
+      </section>
+      {setupPanel}
       <StudySideRail model={model}/>
     </div>
   );

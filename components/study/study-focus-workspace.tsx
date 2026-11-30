@@ -8,7 +8,7 @@ import { StudyTimer } from "./study-timer";
 
 type PendingReview = { session: StudyPendingReflection; ready: boolean };
 
-export function StudyFocusWorkspace({ model, initialSubjectId, initialChapterId, initialTaskId }: { model: StudyReadyModel; initialSubjectId?: string; initialChapterId?: string; initialTaskId?: string }) {
+export function StudyFocusWorkspace({ model, initialSubjectId, initialChapterId, initialTaskId, redesign }: { model: StudyReadyModel; initialSubjectId?: string; initialChapterId?: string; initialTaskId?: string; redesign?: boolean }) {
   const [review, setReview] = useState<PendingReview | null>(null);
 
   const closeReview = () => {
@@ -16,7 +16,7 @@ export function StudyFocusWorkspace({ model, initialSubjectId, initialChapterId,
   };
 
   return <>
-    <div id="study-timer"><StudyTimer model={model} initialSubjectId={initialSubjectId} initialChapterId={initialChapterId} initialTaskId={initialTaskId} onReviewChange={(next) => setReview(next && focusReflectionPromptEnabled() ? next : null)}/></div>
+    <div id="study-timer"><StudyTimer model={model} redesign={redesign} initialSubjectId={initialSubjectId} initialChapterId={initialChapterId} initialTaskId={initialTaskId} onReviewChange={(next) => setReview(next && focusReflectionPromptEnabled() ? next : null)}/></div>
     {review ? <StudyReflection session={review.session} ready={review.ready} onClose={closeReview}/> : null}
   </>;
 }
