@@ -474,3 +474,7 @@ body[data-resource-touchdrag=true]{user-select:none;-webkit-user-select:none}
 .fm-upload-reopen{position:fixed;right:20px;bottom:20px;z-index:50;min-height:44px;padding:0 12px;border:1px solid var(--color-border);border-radius:8px;background:var(--color-surface);color:var(--color-text);cursor:pointer}
 #fm-transfer-indicator .fm-upload-reopen{position:static}
 @media(max-width:800px){.fm-upload-reopen{bottom:calc(var(--bottom-nav-height,64px) + env(safe-area-inset-bottom) + 12px);right:12px}}
+
+.app-shell > .app-main > .content-wrap:has(> .resource-workspace) {
+  padding-block-start: var(--app-content-inset, 2px) !important;
+}

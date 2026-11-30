@@ -35,3 +35,27 @@
 [data-theme=dark] .floating-brand>svg{color:#a6afff}[data-theme=dark] .floating-primary>a[aria-current=page],[data-theme=dark] .floating-primary>.ui-popover-root>div>button.is-active,[data-theme=dark] .floating-more.is-active{color:#b5bdff}
 @media(min-width:900px){.app-shell--floating .floating-brand{grid-column:1;grid-row:1}.app-shell--floating .command-trigger{grid-column:2;grid-row:1}.app-shell--floating .floating-navigation-slot{grid-column:3;grid-row:1}.app-shell--floating .notification-button{grid-column:4;grid-row:1}.app-shell--floating .topbar-controls>.ui-popover-root,.app-shell--floating .topbar-controls>.ui-button{grid-column:5;grid-row:1}}
 @media(min-width:1200px){.app-shell--floating .floating-academic-context{grid-column:4;grid-row:1}.app-shell--floating .notification-button{grid-column:5}.app-shell--floating .topbar-controls>.ui-popover-root,.app-shell--floating .topbar-controls>.ui-button{grid-column:6}}
+
+/* App pages share the same small inset as the Community workspace. */
+.app-shell {
+  --app-content-inset: 2px;
+}
+
+.app-shell > .app-main > .content-wrap {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding-block-start: var(--app-content-inset);
+  padding-inline-start: max(var(--app-content-inset), env(safe-area-inset-left));
+  padding-inline-end: max(var(--app-content-inset), env(safe-area-inset-right));
+}
+
+.app-shell > .app-main > .content-wrap > :where(div, main, section, article, form):not([data-fullscreen-workspace], .resource-workspace, [role="dialog"], [role="alertdialog"]) {
+  max-width: none;
+  min-width: 0;
+  margin-block-start: 0;
+  margin-inline: 0;
+  padding-block-start: 0;
+  padding-inline: 0;
+}

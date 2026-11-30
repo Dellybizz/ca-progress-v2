@@ -13,8 +13,8 @@
   align-items: start;
 }
 .content { display: grid; gap: 12px; min-width: 0; }
-.filterHeader { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 14px; }
-.filterHeader span { color: var(--tracker-muted); font-size: .9rem; }
+.trackerTitle { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin-right: auto; }
+.trackerTitle span { color: var(--tracker-muted); font-size: .9rem; }
 .sidebar {
   display: grid;
   gap: 14px;
@@ -74,8 +74,7 @@
 .overview dt { color: #d3ebf0; font-size: .84rem; }
 .overview dd { margin: 3px 0 0; font-size: 1.6rem; font-weight: 700; }
 
-.filterHeader { align-items: center; border-bottom: 1px solid var(--tracker-border); padding: 4px 0 10px; }
-.filterHeader h2 { margin: 0; font-size: 1.3rem; }
+.trackerTitle h2 { margin: 0; font-size: 1.3rem; }
 .completion { display: grid; gap: 5px; font-size: .88rem; }
 .completion select { background: var(--tracker-surface); color: inherit; border: 1px solid var(--tracker-border); border-radius: 9px; padding: 8px; min-height: 38px; font: inherit; }
 
@@ -99,7 +98,9 @@
 .workspace :global(.progress-chapter-heading h3) { overflow-wrap: anywhere; }
 .workspace :global(.progress-stage-controls button) { min-height: 36px; }
 .workspace :global(.progress-stage-controls button.is-active) { background: #d2f1e5; border-color: #80ae9f; color: #154437; }
-.content :global(.progress-action-bar) { display: flex; flex-wrap: wrap; justify-content: flex-end; padding-bottom: 10px; border-bottom: 1px solid var(--tracker-border); }
+.content :global(.progress-action-bar) { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; padding-bottom: 10px; border-bottom: 1px solid var(--tracker-border); }
+
+.content :global(.progress-export-actions button) { display: grid; place-items: center; width: 44px; min-width: 44px; padding: 0; }
 
 @media (max-width: 900px) {
   .page .workspace { grid-template-columns: minmax(0, 1fr); }

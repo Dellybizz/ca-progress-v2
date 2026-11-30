@@ -226,8 +226,21 @@ export function ProgressTracker({
         </label>
       </aside> : <>{groupFilter}{subjectFilter}</>}
       <div className={redesign ? styles.content : undefined} style={redesign ? undefined : { display: "contents" }}>
-      {redesign && <div className={styles.filterHeader}><h2>Chapter tracker</h2><span aria-live="polite">{filtered.length} {filtered.length === 1 ? "chapter" : "chapters"}</span></div>}
-      <div className="progress-action-bar">{!redesign && searchFilter}<div className="progress-export-actions"><button type="button" onClick={downloadExcel}>Download Excel</button></div><div className="progress-draft-actions"><button type="button" className="ui-button ui-button--secondary" disabled={!dirty||saveState==="saving"} onClick={discardChanges}>Discard</button><button type="button" className="ui-button ui-button--primary" disabled={!dirty||saveState==="saving"} onClick={()=>void saveChanges()}>{saveState==="saving"?"Saving…":"Save changes"}</button></div></div>
+      <div className="progress-action-bar">
+        {redesign ? <div className={styles.trackerTitle}>
+          <h2>Chapter tracker</h2>
+          <span aria-live="polite">{filtered.length} {filtered.length === 1 ? "chapter" : "chapters"}</span>
+        </div> : searchFilter}
+        <div className="progress-export-actions">
+          <button type="button" onClick={downloadExcel} aria-label="Download Excel" title={redesign ? "Download Excel" : undefined}>
+            {redesign ? <Icon name="download" size={18} /> : "Download Excel"}
+          </button>
+        </div>
+        <div className="progress-draft-actions">
+          <button type="button" className="ui-button ui-button--secondary" disabled={!dirty || saveState === "saving"} onClick={discardChanges}>Discard</button>
+          <button type="button" className="ui-button ui-button--primary" disabled={!dirty || saveState === "saving"} onClick={() => void saveChanges()}>{saveState === "saving" ? "Saving…" : "Save changes"}</button>
+        </div>
+      </div>
 
       {message ? <div className={`progress-save-error${saveState==="saved"?" progress-save-state--saved":""}`} role="status"><span><Icon name="bell" size={15}/>{message}</span></div> : null}
 

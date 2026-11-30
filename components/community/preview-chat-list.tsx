@@ -140,7 +140,7 @@ export function PreviewChatList({ groups, canModerate }: { groups: CommunityChan
   const chat = active ? chats[active.slug] : undefined;
 
   return (
-    <div className={styles.workspace}>
+    <div className={styles.workspace} data-fullscreen-workspace>
       <aside className={styles.sidebar} aria-label="Chats">
         <header className="phase10-chat-sidebar-head">
           <h1>Chats</h1>

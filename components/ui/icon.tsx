@@ -3,7 +3,7 @@ import type { ReactNode, SVGProps } from "react";
 export type IconName =
   | "home" | "calendar" | "chart" | "timer" | "tests" | "notes" | "book"
   | "community" | "settings" | "shield" | "search" | "bell" | "more" | "close"
-  | "chevron" | "arrow" | "check" | "sparkles" | "clock" | "target" | "layers"
+  | "chevron" | "arrow" | "download" | "check" | "sparkles" | "clock" | "target" | "layers"
   | "undo" | "redo" | "highlight" | "list" | "ordered-list" | "checklist" | "link" | "table" | "format" | "portrait" | "landscape" | "type" | "align-left" | "align-center" | "align-right" | "justify" | "outline" | "expand" | "image" | "equation"
   | "plus" | "sun" | "moon" | "command" | "lock" | "alert" | "cloud-off";
 
@@ -45,6 +45,7 @@ const paths: Record<IconName, ReactNode> = {
   close: <path d="m6 6 12 12M18 6 6 18"/>,
   chevron: <path d="m9 18 6-6-6-6"/>,
   arrow: <path d="M5 12h14M13 6l6 6-6 6"/>,
+  download: <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>,
   check: <path d="m5 12 4 4L19 6"/>,
   sparkles: <><path d="m12 3 1.4 3.6L17 8l-3.6 1.4L12 13l-1.4-3.6L7 8l3.6-1.4Z"/><path d="m19 14 .8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8Z"/><path d="m5 14 .6 1.4L7 16l-1.4.6L5 18l-.6-1.4L3 16l1.4-.6Z"/></>,
   clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
