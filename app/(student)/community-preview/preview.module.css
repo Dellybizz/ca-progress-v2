@@ -1,0 +1,84 @@
+.preview :global(.phase10-community-home) {
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 300px);
+  gap: 18px;
+}
+
+.preview :global(.phase10-channel-home) {
+  display: grid;
+  gap: 18px;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.preview :global(.phase10-home-summary) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  border: 0;
+  background: transparent;
+}
+
+.preview :global(.phase10-home-summary > div) {
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-brand-soft);
+}
+
+.preview :global(.phase10-home-summary > div:nth-child(2)) {
+  background: var(--color-info-soft);
+}
+
+.preview :global(.phase10-home-summary > div:nth-child(2) .phase10-summary-icon) {
+  background: var(--color-surface);
+  color: var(--color-info);
+}
+
+.preview :global(.phase10-channel-list) {
+  gap: 12px;
+  padding: 0;
+}
+
+.preview :global(.phase10-channel-group) {
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+.preview :global(.phase10-channel-group h2) {
+  margin: 2px 8px 6px;
+  color: var(--color-text);
+  font-size: 14px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.preview :global(.phase10-channel-group a) {
+  border-radius: 10px;
+  min-height: 54px;
+}
+
+.preview :global(.phase10-channel-copy small),
+.preview :global(.phase10-channel-copy time) {
+  font-size: 12px;
+}
+
+.preview :global(.phase10-notifications) {
+  border-radius: 14px;
+}
+
+.preview :global(.phase10-notification-empty) {
+  padding: 20px 15px;
+}
+
+@media (max-width: 860px) {
+  .preview :global(.phase10-community-home) { grid-template-columns: 1fr; }
+  .preview :global(.phase10-notifications) { position: static; }
+}
+
+@media (max-width: 450px) {
+  .preview :global(.phase10-home-summary > div) { padding: 9px; gap: 7px; }
+  .preview :global(.phase10-summary-icon) { width: 30px; height: 30px; flex: none; }
+  .preview :global(.phase10-summary-icon svg) { width: 16px; height: 16px; }
+}
