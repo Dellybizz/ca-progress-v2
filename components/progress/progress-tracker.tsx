@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import styles from "./progress-preview.module.css";
 import { Icon } from "@/components/ui/icon";
 import type { ProgressChapter, ProgressReadyModel, ProgressStage, ProgressState } from "@/lib/progress/types";
 
@@ -84,10 +85,12 @@ export function ProgressTracker({
   model,
   subjectLocked = false,
   initialChapterId,
+  redesign = false,
 }: {
   model: ProgressReadyModel;
   subjectLocked?: boolean;
   initialChapterId?: string;
+  redesign?: boolean;
 }) {
   const router = useRouter();
   const initialChapter = initialChapterId ? model.chapters.find((chapter) => chapter.id === initialChapterId) ?? null : null;
@@ -96,13 +99,15 @@ export function ProgressTracker({
   const [query, setQuery] = useState(initialChapter ? `${initialChapter.number} ${initialChapter.title}` : "");
   const [subject, setSubject] = useState(subjectLocked && model.chapters[0] ? model.chapters[0].subjectId : "all");
   const [group, setGroup] = useState("all");
+  const [completion, setCompletion] = useState("all");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(()=>{
+    if (redesign) return;
     const apply=()=>{setChapters((items)=>items.map((item)=>{const state=readSyncedProgress(item.id);return state?{...item,state}:item;}));setSavedChapters((items)=>items.map((item)=>{const state=readSyncedProgress(item.id);return state?{...item,state}:item;}));};
     apply();window.addEventListener(PROGRESS_SYNC_EVENT,apply);return()=>window.removeEventListener(PROGRESS_SYNC_EVENT,apply);
-  },[]);
+  },[redesign]);
 
   const dirty = useMemo(() => chapters.some((chapter) => {
     const saved=savedChapters.find((item)=>item.id===chapter.id);
@@ -123,12 +128,14 @@ export function ProgressTracker({
     () => [...new Map(chapters.map((chapter) => [chapter.groupCode, { code: chapter.groupCode, name: chapter.groupName }])).values()],
     [chapters],
   );
+  const completedIds = useMemo(() => new Set(savedChapters.filter((chapter) => chapter.state.completed_at).map((chapter) => chapter.id)), [savedChapters]);
   const filtered = useMemo(() => chapters.filter((chapter) => {
+    if (completion !== "all" && completedIds.has(chapter.id) !== (completion === "done")) return false;
     if (subject !== "all" && chapter.subjectId !== subject) return false;
     if (group !== "all" && chapter.groupCode !== group) return false;
     const q = query.trim().toLocaleLowerCase();
     return !q || `${chapter.number} ${chapter.title} ${chapter.subjectTitle}`.toLocaleLowerCase().includes(q);
-  }), [chapters, group, query, subject]);
+  }), [chapters, completedIds, completion, group, query, subject]);
   const grouped = useMemo(() => [...new Map(filtered.map((chapter) => [chapter.subjectId, { title: chapter.subjectTitle, chapters: filtered.filter((item) => item.subjectId === chapter.subjectId) }])).values()].map((item) => ({ ...item, sections: [...new Map(item.chapters.map((chapter) => [sectionTitle(item.title, chapter.sectionKey) ?? "", { title: sectionTitle(item.title, chapter.sectionKey), chapters: item.chapters.filter((candidate) => (sectionTitle(item.title, candidate.sectionKey) ?? "") === (sectionTitle(item.title, chapter.sectionKey) ?? "")) }])).values()] })), [filtered]);
 
   function mutate(chapter: ProgressChapter, stage: ProgressStage) {
@@ -185,11 +192,35 @@ export function ProgressTracker({
     const url=URL.createObjectURL(new Blob(["\ufeff",report],{type:"application/vnd.ms-excel;charset=utf-8"}));const link=document.createElement("a");link.href=url;link.download="ca-progress-report.xls";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),0);
   }
 
+  const revised = savedChapters.filter((chapter) => chapter.state.revision_1_at).length;
+  const tested = savedChapters.filter((chapter) => chapter.state.test_1_at).length;
+
   return (
-    <div className="progress-workspace">
+    <div className={redesign ? `progress-workspace ${styles.workspace}` : "progress-workspace"}>
+      {redesign && <section className={styles.overview} aria-label="Syllabus progress">
+        <div>
+          <h2>First completion</h2>
+          <strong>{completedIds.size}<small> / {savedChapters.length} chapters</small></strong>
+          <progress value={completedIds.size} max={savedChapters.length} aria-label="Chapters completed" />
+        </div>
+        <dl>
+          <div><dt>Revision 1</dt><dd>{revised} <small>chapters</small></dd></div>
+          <div><dt>Test 1</dt><dd>{tested} <small>chapters</small></dd></div>
+        </dl>
+      </section>}
+      {redesign && <div className={styles.filterHeader}>
+        <div><h2>Chapter tracker</h2><span aria-live="polite">{filtered.length} {filtered.length === 1 ? "chapter" : "chapters"}</span></div>
+        <label>First completion
+          <select value={completion} onChange={(event) => setCompletion(event.target.value)}>
+            <option value="all">All chapters</option>
+            <option value="pending">Still to complete</option>
+            <option value="done">Completed</option>
+          </select>
+        </label>
+      </div>}
       {!subjectLocked && groups.length > 1 ? <nav className="progress-group-tabs" aria-label="Group"><button type="button" className={group === "all" ? "is-active" : ""} onClick={() => setGroup("all")}>Both groups</button>{groups.map((item) => <button type="button" key={item.code} className={group === item.code ? "is-active" : ""} onClick={() => { setGroup(item.code); setSubject("all"); }}>{item.name}</button>)}</nav> : null}
       {!subjectLocked ? <nav className="progress-subject-tabs" aria-label="Subject"><span>Subjects</span><button type="button" className={subject === "all" ? "is-active" : ""} onClick={() => setSubject("all")}>All subjects</button>{subjects.filter((item) => group === "all" || chapters.some((chapter) => chapter.subjectId === item.id && chapter.groupCode === group)).map((item) => <button type="button" key={item.id} className={subject === item.id ? "is-active" : ""} onClick={() => setSubject(item.id)}>{shortSubjectTitle(item.title)}</button>)}</nav> : null}
-      <div className="progress-action-bar"><label className="progress-search progress-search--standalone"><Icon name="search" size={17}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search chapters" /></label><div className="progress-export-actions"><button type="button" onClick={downloadExcel}>Download Excel</button></div><div className="progress-draft-actions"><button type="button" className="ui-button ui-button--secondary" disabled={!dirty||saveState==="saving"} onClick={discardChanges}>Discard</button><button type="button" className="ui-button ui-button--primary" disabled={!dirty||saveState==="saving"} onClick={()=>void saveChanges()}>{saveState==="saving"?"Saving…":"Save changes"}</button></div></div>
+      <div className="progress-action-bar"><label className="progress-search progress-search--standalone"><Icon name="search" size={17}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search chapters" aria-label="Search chapters" /></label><div className="progress-export-actions"><button type="button" onClick={downloadExcel}>Download Excel</button></div><div className="progress-draft-actions"><button type="button" className="ui-button ui-button--secondary" disabled={!dirty||saveState==="saving"} onClick={discardChanges}>Discard</button><button type="button" className="ui-button ui-button--primary" disabled={!dirty||saveState==="saving"} onClick={()=>void saveChanges()}>{saveState==="saving"?"Saving…":"Save changes"}</button></div></div>
 
       {message ? <div className={`progress-save-error${saveState==="saved"?" progress-save-state--saved":""}`} role="status"><span><Icon name="bell" size={15}/>{message}</span></div> : null}
 
@@ -215,7 +246,7 @@ export function ProgressTracker({
                 key={stage.key}
                 type="button"
                 className={active ? "is-active" : ""}
-                disabled={locked}
+                disabled={locked || (redesign && saveState === "saving")}
                 onClick={() => void mutate(chapter, stage.key)}
                 title={title}
                 aria-pressed={active}
@@ -227,7 +258,7 @@ export function ProgressTracker({
             })}
           </div>
         </article>
-      ))}</div></div>)}</section>)}</div> : <div className="progress-empty"><Icon name="search"/><h3>No chapters match these filters</h3><p>Clear the search or broaden the subject/group selection.</p></div>}
+      ))}</div></div>)}</section>)}</div> : <div className="progress-empty"><Icon name="search"/><h3>No chapters match these filters</h3><p>{redesign ? "Try a different search or filter." : "Clear the search or broaden the subject/group selection."}</p></div>}
 
     </div>
   );

@@ -4,9 +4,10 @@ import { Card, CardBody } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
 import type { ProgressPageModel } from "@/lib/progress/types";
+import styles from "./progress-preview.module.css";
 import { ProgressTracker } from "./progress-tracker";
 
-export function ProgressPage({ model, subjectLocked = false, next = "/progress", initialChapterId }: { model: ProgressPageModel; subjectLocked?: boolean; next?: string; initialChapterId?: string }) {
+export function ProgressPage({ model, subjectLocked = false, next = "/progress", initialChapterId, redesign = false }: { model: ProgressPageModel; subjectLocked?: boolean; next?: string; initialChapterId?: string; redesign?: boolean }) {
   if (model.mode === "guest") return (
     <div className="progress-page">
       <PageHeader preview={false} eyebrow="Progress tracker" title="Track every chapter without losing history." description="Browse how chapter tracking works. Sign in only when you want to save your own completion, revision or marks-driven test milestones." />
@@ -22,8 +23,12 @@ export function ProgressPage({ model, subjectLocked = false, next = "/progress",
   );
 
   return (
-    <div className="progress-page">
-      {model.chapters.length ? <ProgressTracker model={model} subjectLocked={subjectLocked} initialChapterId={initialChapterId}/> : <Card><CardBody><div className="progress-empty"><Icon name="book"/><h2>No applicable chapters</h2><p>No chapter structure is currently mapped to this academic selection.</p><Link href="/settings/profile" className="ui-text-link">Review academic profile</Link></div></CardBody></Card>}
+    <div className={redesign ? styles.page : "progress-page"}>
+      {redesign && <header className={styles.header}>
+        <div><p>{model.levelName} · {model.groupLabel}</p><h1>Progress</h1></div>
+        <Link href="/analytics/preview" className="ui-button ui-button--secondary">Analytics</Link>
+      </header>}
+      {model.chapters.length ? <ProgressTracker model={model} redesign={redesign} subjectLocked={subjectLocked} initialChapterId={initialChapterId}/> : <Card><CardBody><div className="progress-empty"><Icon name="book"/><h2>No applicable chapters</h2><p>No chapter structure is currently mapped to this academic selection.</p><Link href="/settings/profile" className="ui-text-link">Review academic profile</Link></div></CardBody></Card>}
     </div>
   );
 }
