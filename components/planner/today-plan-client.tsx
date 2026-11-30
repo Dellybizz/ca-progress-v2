@@ -96,7 +96,10 @@ function plannerActionCopy(action: TodayPlanInteractionAction, item: TodayPlanDi
   return { title: "Update this plan?", description: "Apply this change to your current study plan." };
 }
 
-export function TodayPlanClient({ model }: { model: TodayPlanDisplayModel }) {
+export function TodayPlanClient({ model, redesign }: {
+  model: TodayPlanDisplayModel;
+  redesign?: { completedMinutes: number | null; examStatus: string };
+}) {
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -300,18 +303,38 @@ export function TodayPlanClient({ model }: { model: TodayPlanDisplayModel }) {
     </div>;
   }
 
+  const nextTask = redesign ? visibleItems.find((item) => item.id === runningTask?.itemId && item.status === "planned")
+    ?? visibleItems.find((item) => item.status === "planned") : undefined;
+  const isNextRunning = nextTask && runningTask?.itemId === nextTask.id;
+
   return <>
+    {redesign && <section className="today-redesign-deck" aria-label="Today overview">
+      <div className="today-redesign-focus">
+        <div><Icon name="target" size={19}/><span>{isNextRunning ? "In progress" : "Up next"}</span></div>
+        <h2>{nextTask ? nextTask.displayTitle ?? nextTask.title : "Your study queue is clear"}</h2>
+        {nextTask && <p>{nextTask.subjectTitle ?? "General study"} · {nextTask.estimatedMinutes} min</p>}
+        {nextTask ? <button type="button" disabled={Boolean(busyId) || organising} onClick={() => isNextRunning ? askFinish(nextTask) : void startTask(nextTask)}>
+          <Icon name="timer" size={17}/>{isNextRunning ? "Finish task" : "Start next task"}
+        </button> : <Link href="/study"><Icon name="timer" size={17}/>Start a focus session</Link>}
+      </div>
+      <div className="today-redesign-progress">
+        <header><strong>Daily progress</strong><small>{redesign.examStatus}</small></header>
+        <div className="today-redesign-time"><b>{redesign.completedMinutes == null ? "—" : `${redesign.completedMinutes}m`}</b><span>of {model.targetMinutes}m target</span></div>
+        {redesign.completedMinutes != null && model.targetMinutes > 0 && <progress aria-label="Daily study target" max={model.targetMinutes} value={Math.min(redesign.completedMinutes, model.targetMinutes)}/>}
+        <dl><div><dt>Tasks left</dt><dd>{activeItems}</dd></div><div><dt>Revisions due</dt><dd>{model.dueRevisionCount}</dd></div><div><dt>Time planned</dt><dd>{model.plannedMinutes}m</dd></div></dl>
+      </div>
+    </section>}
     <div className="phase9-today-layout today-plan-layout">
       <div className="phase9-today-main">
-        <section className="phase9-metrics today-plan-metrics" aria-label="Today plan summary">
+        {!redesign && <section className="phase9-metrics today-plan-metrics" aria-label="Today plan summary">
           <Card><CardBody><Icon name="target"/><div><span>Planned time</span><strong>{model.plannedMinutes}m</strong><small>{model.targetMinutes}m target</small></div></CardBody></Card>
           <Card><CardBody><Icon name="clock"/><div><span>Revisions</span><strong>{model.dueRevisionCount}</strong><small>due today</small></div></CardBody></Card>
           <Card><CardBody><Icon name="sparkles"/><div><span>Plan items</span><strong>{activeItems}</strong><small>remaining</small></div></CardBody></Card>
-        </section>
+        </section>}
         {model.warnings.length ? <div className="phase9-warning-stack">{model.warnings.map((warning) => <div key={warning} className="phase9-warning"><Icon name="bell" size={17}/><span>{warning}</span></div>)}</div> : null}
         {error ? <div className="phase9-error" role="alert">{error}</div> : null}
         <Card className="today-plan-list-card">
-          <CardHeader title="Study order" action={<div className="today-plan-header-actions"><button className="ui-button ui-button--secondary today-plan-refresh" disabled={!model.canUndo || Boolean(busyId)} onClick={() => void postPlanner({ action: "undo" }, "undo")}>{busyId === "undo" ? "Undoing…" : "Undo"}</button><button className="ui-button ui-button--secondary today-plan-refresh" disabled={Boolean(busyId)} onClick={() => setOrganising((value) => !value)}>{organising ? "Close organiser" : "Organise"}</button><button className="ui-button ui-button--secondary today-plan-refresh" disabled={Boolean(busyId)} onClick={() => void postPlanner({ action: "refresh" })}>{busyId === "refresh" ? "Refreshing…" : "Refresh plan"}</button></div>}/>
+          <CardHeader title={redesign ? "Study queue" : "Study order"} action={<div className="today-plan-header-actions"><button className="ui-button ui-button--secondary today-plan-refresh" disabled={!model.canUndo || Boolean(busyId)} onClick={() => void postPlanner({ action: "undo" }, "undo")}>{busyId === "undo" ? "Undoing…" : "Undo"}</button><button className="ui-button ui-button--secondary today-plan-refresh" disabled={Boolean(busyId)} onClick={() => setOrganising((value) => !value)}>{organising ? "Close organiser" : "Organise"}</button><button className="ui-button ui-button--secondary today-plan-refresh" disabled={Boolean(busyId)} onClick={() => void postPlanner({ action: "refresh" })}>{busyId === "refresh" ? "Refreshing…" : "Refresh plan"}</button></div>}/>
           <CardBody>
             {organising ? <div className="today-plan-organiser"><div><Icon name="layers" size={18}/><span><strong>Organise flexible work</strong><small>Use the arrows to reorder flexible study. Scheduled tasks stay anchored to their assigned time.</small></span></div><div><button disabled={!orderHistory.length || Boolean(busyId)} onClick={undoOrder}>Undo move</button><button className="is-primary" disabled={Boolean(busyId)} onClick={() => void saveOrder()}>{busyId === "organise" ? "Saving…" : "Save order"}</button></div></div> : null}
             {visibleItems.length ? <div className="phase9-timeline today-plan-timeline">{visibleItems.map((item, index) => {
