@@ -1,0 +1,107 @@
+.page {
+  --planner-accent: #d7e4ff;
+  --planner-dark: #192956;
+  --planner-muted: var(--color-text-muted, #5c6782);
+  --planner-border: var(--color-border, #dbe1ee);
+  --planner-surface: var(--color-surface, #fff);
+  display: grid;
+  gap: 20px;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 12px clamp(12px, 2.8vw, 36px) 48px;
+}
+
+.header, .weekHeader, .agendaHeader, .controls, .header nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.header, .weekHeader, .agendaHeader { justify-content: space-between; }
+.header h1 { margin: 0; font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -.045em; }
+
+.week {
+  display: grid;
+  gap: 20px;
+  padding: clamp(14px, 2.7vw, 28px);
+  border-radius: 24px;
+  background: linear-gradient(120deg, #172549, #294786);
+  color: #fff;
+}
+
+.weekHeader h2, .agendaHeader h2, .panel h2 { margin: 0; }
+.weekHeader h2 { font-size: clamp(1.4rem, 3vw, 2rem); color: #fff; }
+.weekHeader p, .agendaHeader p { margin: 0 0 3px; font-weight: 650; font-size: .85rem; }
+.weekHeader p { color: #c8d9ff; }
+.weekHeader :global(.ui-button) { background: #243a6d; border-color: #657cb2; color: #fff; }
+.weekHeader :global(.ui-button:hover) { background: #344f87; color: #fff; }
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(3px, 1vw, 12px); }
+
+.days button {
+  cursor: pointer;
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+  gap: 4px;
+  padding: clamp(4px, 1.4vw, 15px);
+  border: 1px solid #5a71a7;
+  border-radius: 12px;
+  background: #243a6d;
+  color: #eef4ff;
+  text-align: start;
+}
+
+.days button:hover { background: #344f87; }
+.days button:focus-visible, .weekHeader button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.days button[aria-current="date"] { border-color: #bed0fc; }
+.days button[aria-pressed="true"] { color: var(--planner-dark); background: var(--planner-accent); border-color: var(--planner-accent); }
+.days strong { font-size: clamp(1rem, 2.5vw, 1.8rem); line-height: 1.15; }
+.days small, .days span { font-size: clamp(.7rem, 1.4vw, .9rem); }
+
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 290px); align-items: start; gap: 18px; }
+.agenda, .panel { min-width: 0; border: 1px solid var(--planner-border); background: var(--planner-surface); border-radius: 18px; }
+.agenda { padding: clamp(12px, 2vw, 22px); }
+.agendaHeader { gap: 12px; margin-bottom: 16px; }
+.agendaHeader h2 { font-size: clamp(1.2rem, 2vw, 1.6rem); }
+.agendaHeader p, .panel p { color: var(--planner-muted); }
+.side, .tasks { display: grid; gap: 12px; }
+.panel { padding: 16px; }
+.panel h2 { font-size: 1rem; }
+.panel dl { display: grid; gap: 10px; margin: 12px 0 0; }
+.panel dl div, .goal > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.panel dt { color: var(--planner-muted); }
+.panel dd { margin: 0; font-weight: 700; white-space: nowrap; }
+.panel summary { cursor: pointer; font-weight: 650; }
+.panel details, .goal { margin-top: 10px; }
+.panel[open] summary { margin-bottom: 8px; }
+.goal progress { display: block; width: 100%; height: 8px; accent-color: #4769ac; margin: 6px 0 12px; }
+.panel a { display: inline-block; margin-top: 8px; }
+.tasks :global(.planner-task) { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.tasks :global(.planner-task__actions) { flex-wrap: wrap; }
+.editor { margin-bottom: 16px; }
+.empty {
+  min-height: 146px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  background: var(--color-bg-subtle, #f1f4fb);
+  border: 1px dashed var(--planner-border);
+  color: var(--planner-muted);
+  border-radius: 12px;
+  text-align: center;
+  padding: 12px;
+}
+
+@media (max-width: 800px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 520px) {
+  .days button { justify-items: center; }
+  .taskUnit { display: none; }
+  .week { border-radius: 16px; }
+  .agenda .editor :global(.planner-form__grid),
+  .agenda .editor :global(.planner-schedule__grid) { grid-template-columns: minmax(0, 1fr); }
+}

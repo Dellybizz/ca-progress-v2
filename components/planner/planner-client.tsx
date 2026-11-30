@@ -1,7 +1,7 @@
 "use client";
 import { useOfflineModel } from "@/components/offline/use-offline-model";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { NotificationCenter } from "@/components/planner/notification-center";
@@ -9,6 +9,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { useStudentContext } from "@/components/academic/student-context-provider";
 import { offlineMutationFetch } from "@/lib/offline/mutation";
+import styles from "./planner-preview.module.css";
 import type { PlannerReadyModel, PlannerTask, TaskKind, TaskScheduleMode } from "@/lib/planner/types";
 
 function localInput(date = new Date(Date.now() + 60 * 60 * 1000)) {
@@ -20,7 +21,21 @@ function sameDay(a: Date, b: Date) { return a.getFullYear() === b.getFullYear() 
 function formatTaskSchedule(value: string) { return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(value)); }
 function kindLabel(kind: TaskKind) { return kind === "class" ? "Class" : kind === "mock" ? "Mock" : kind === "personal" ? "Personal" : kind.charAt(0).toUpperCase() + kind.slice(1); }
 
-export function PlannerClient({ model: serverModel }: { model: PlannerReadyModel }) {
+const dateLabel = new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const dayLabel = new Intl.DateTimeFormat("en-IN", { weekday: "short", timeZone: "UTC" });
+const shortDate = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+
+function calendarDate(key: string) {
+  return new Date(`${key}T12:00:00Z`);
+}
+
+function shiftDate(key: string, offset: number) {
+  const date = calendarDate(key);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
+
+export function PlannerClient({ model: serverModel, redesign = false }: { model: PlannerReadyModel; redesign?: boolean }) {
   const model = useOfflineModel("planner", serverModel);
   const router = useRouter();
   const context = useStudentContext();
@@ -48,6 +63,49 @@ export function PlannerClient({ model: serverModel }: { model: PlannerReadyModel
   const completedCount = model.tasks.filter((task) => task.status === "done").length;
   const activeGoals = model.goals.filter((goal) => goal.status === "active").slice(0, 3);
 
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeZone: model.timezone }), [model.timezone]);
+  const scheduleFormat = useMemo(() => new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium", timeStyle: "short", timeZone: model.timezone,
+  }), [model.timezone]);
+  const plannerToday = dateFormat.format(today);
+  const [selectedDate, setSelectedDate] = useState(plannerToday);
+  const [allTasks, setAllTasks] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const titleInput = useRef<HTMLInputElement>(null);
+  const launchButton = useRef<HTMLButtonElement>(null);
+  const firstDay = shiftDate(selectedDate, -((calendarDate(selectedDate).getUTCDay() + 6) % 7));
+  const week = Array.from({ length: 7 }, (_, index) => shiftDate(firstDay, index));
+  const tasksByDay = new Map<string, PlannerTask[]>();
+  if (redesign) {
+    for (const task of model.tasks) {
+      const key = task.scheduleMode === "flexible" && task.targetDate ? task.targetDate : dateFormat.format(new Date(task.dueAt));
+      const tasks = tasksByDay.get(key) ?? [];
+      tasks.push(task);
+      tasksByDay.set(key, tasks);
+    }
+  }
+  const dayTasks = tasksByDay.get(selectedDate) ?? [];
+  const weekTasks = week.flatMap((key) => tasksByDay.get(key) ?? []);
+  const weekDone = weekTasks.filter((task) => task.status === "done").length;
+  const plannedMinutes = weekTasks.reduce((total, task) => total + task.estimatedMinutes, 0);
+
+  function selectDay(date: string) {
+    setSelectedDate(date);
+    setAllTasks(false);
+    if (!editingId && !editorOpen) setScheduledDate(date);
+  }
+
+  function openEditor() {
+    setEditorOpen(true);
+    window.requestAnimationFrame(() => titleInput.current?.focus());
+  }
+
+  function closeEditor() {
+    resetForm();
+    setEditorOpen(false);
+    launchButton.current?.focus();
+  }
+
   async function request(body: Record<string, unknown>) {
     setBusy(true); setError(null);
     try {
@@ -68,6 +126,7 @@ export function PlannerClient({ model: serverModel }: { model: PlannerReadyModel
     const scheduled = localInput(new Date(task.dueAt));
     setEditingId(task.id); setTitle(task.title); setNotes(task.notes ?? ""); setKind(task.taskKind); setSubjectId(task.subjectId ?? ""); setChapterId(task.chapterId ?? "");
     setScheduleMode(task.scheduleMode); setScheduledDate(task.targetDate ?? scheduled.slice(0, 10)); setScheduledTime(scheduled.slice(11, 16)); setEstimated(task.estimatedMinutes); setError(null);
+    if (redesign) { openEditor(); return; }
     window.requestAnimationFrame(() => document.querySelector(".planner-add-card")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
 
@@ -81,28 +140,23 @@ export function PlannerClient({ model: serverModel }: { model: PlannerReadyModel
       dueAt: scheduleMode === "fixed" ? scheduledAt.toISOString() : `${scheduledDate}T12:00:00.000Z`, scheduleMode,
       targetDate: scheduleMode === "flexible" ? scheduledDate : null, estimatedMinutes: estimated,
     });
-    if (ok) resetForm();
+    if (ok && redesign) {
+      closeEditor();
+      selectDay(scheduleMode === "fixed" ? dateFormat.format(scheduledAt) : scheduledDate);
+    } else if (ok) resetForm();
   }
 
   async function confirmDelete() {
     if (!deleteTarget) return;
     const ok = await request({ action: "delete", id: deleteTarget.id });
-    if (ok) { if (editingId === deleteTarget.id) resetForm(); setDeleteTarget(null); }
+    if (ok) { if (editingId === deleteTarget.id) { if (redesign) closeEditor(); else resetForm(); } setDeleteTarget(null); }
   }
 
-  return <>
-    <div className="phase6-planner-layout planner-layout">
-      <section className="phase6-metric-strip phase6-metric-strip--planner planner-summary" aria-label="Today's plan summary">
-        <Card><CardBody><Icon name="calendar"/><span><strong>{todayTasks.length}</strong><small>Tasks today</small></span></CardBody></Card>
-        <Card><CardBody><Icon name="clock"/><span><strong>{todayMinutes}m</strong><small>Planned time</small></span></CardBody></Card>
-        <Card><CardBody><Icon name="check"/><span><strong>{completedCount}</strong><small>Completed</small></span></CardBody></Card>
-        <Card><CardBody><Icon name="target"/><span><strong>{model.countdown.periodStatus === "exam_period" ? "Exam period" : model.countdown.periodStatus === "completed" ? "Exam completed" : model.countdown.daysRemaining ?? "—"}</strong><small>{model.countdown.periodStatus === "upcoming" ? `Days to ${model.countdown.attemptLabel ?? "attempt"}` : model.countdown.periodStatus === "unavailable" ? "Attempt date unavailable" : model.countdown.attemptLabel ?? "Selected attempt"}</small></span></CardBody></Card>
-      </section>
-
-      <Card className="planner-add-card">
-        <CardHeader title={editingId ? "Edit task" : "Add task"} action={editingId ? <button className="planner-edit-cancel" type="button" disabled={busy} onClick={resetForm}>Cancel</button> : undefined}/>
+  const editor = (
+    <Card className={redesign ? styles.editor : "planner-add-card"} id={redesign ? "planner-preview-editor" : undefined}>
+        <CardHeader title={editingId ? "Edit task" : "Add task"} action={editingId || redesign ? <button className="planner-edit-cancel" type="button" disabled={busy} onClick={redesign ? closeEditor : resetForm}>Cancel</button> : undefined}/>
         <CardBody><form className="phase6-form planner-form" onSubmit={saveTask}>
-          <label className="planner-form__full"><span>Task</span><input required maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Revise AS 10"/></label>
+          <label className="planner-form__full"><span>Task</span><input ref={titleInput} required maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Revise AS 10"/></label>
           <div className="planner-form__grid">
             <label><span>Type</span><select value={kind} onChange={(event) => setKind(event.target.value as TaskKind)}><option value="class">Class</option><option value="study">Study</option><option value="revision">Revision</option><option value="test">Test</option><option value="mock">Mock</option><option value="personal">Personal commitment</option><option value="other">Other</option></select></label>
             <label><span>Schedule</span><select value={scheduleMode} onChange={(event) => setScheduleMode(event.target.value as TaskScheduleMode)}><option value="fixed">Fixed time</option><option value="flexible">Flexible study</option></select></label>
@@ -112,20 +166,109 @@ export function PlannerClient({ model: serverModel }: { model: PlannerReadyModel
           </div>
           <div className="planner-schedule"><div className="planner-schedule__grid">
             <label><span>{scheduleMode === "fixed" ? "Scheduled for date" : "Flexible target date"}</span><input type="date" required value={scheduledDate} onChange={(event) => setScheduledDate(event.target.value)}/></label>
-            {scheduleMode === "fixed" ? <label><span>Time</span><input type="time" required value={scheduledTime} onChange={(event) => setScheduledTime(event.target.value)}/></label> : <p>Today will place this work around fixed classes, tests and personal commitments.</p>}
+            {scheduleMode === "fixed" ? <label><span>{redesign ? "Time (device time zone)" : "Time"}</span><input type="time" required value={scheduledTime} onChange={(event) => setScheduledTime(event.target.value)}/></label> : <p>Today will place this work around fixed classes, tests and personal commitments.</p>}
           </div></div>
           <label><span>Notes <em>optional</em></span><textarea maxLength={4000} value={notes} onChange={(event) => setNotes(event.target.value)} rows={2}/></label>
           {error ? <div className="phase6-inline-error">{error}</div> : null}
           <button disabled={busy} className="ui-button ui-button--primary planner-add-button" type="submit">{busy ? "Saving…" : editingId ? "Save changes" : "Add task"}</button>
         </form></CardBody>
       </Card>
+  );
+  const taskRow = (task: PlannerTask) => (
+    <article key={task.id} className={`phase6-task planner-task phase6-task--${task.status}`}>
+          <div className="planner-task__content"><div className="phase6-task-title"><strong>{task.title}</strong><span className={`phase6-kind phase6-kind--${task.taskKind}`}>{kindLabel(task.taskKind)}</span></div>
+            <p>{task.chapterTitle ?? task.subjectTitle ?? "General"} · {task.estimatedMinutes} min · {task.scheduleMode === "flexible" ? `${task.targetDate ?? "No date"} · flexible` : redesign ? scheduleFormat.format(new Date(task.dueAt)) : formatTaskSchedule(task.dueAt)}</p>{task.notes ? <small>{task.notes}</small> : null}</div>
+          <div className="planner-task__actions" aria-label={`Actions for ${task.title}`}><button className="planner-task-action planner-task-action--complete" type="button" disabled={busy} onClick={() => void request({ action: "toggle", id: task.id, done: task.status !== "done" })}>{task.status === "done" ? "Reopen" : "Complete"}</button><button className="planner-task-action" type="button" disabled={busy} onClick={() => editTask(task)}>Edit</button><button className="planner-task-action planner-task-action--delete" type="button" disabled={busy} onClick={() => setDeleteTarget({ id: task.id, title: task.title })}>Delete</button></div>
+        </article>
+  );
+  const agenda = allTasks ? model.tasks : dayTasks;
+
+  return <>
+    {redesign ? (
+      <>
+        <section className={styles.week} aria-label="Week planner">
+          <header className={styles.weekHeader}>
+            <div>
+              <p>Weekly schedule</p>
+              <h2>{shortDate.formatRange(calendarDate(firstDay), calendarDate(week[6]))}</h2>
+            </div>
+            <div className={styles.controls}>
+              <button type="button" className="ui-button ui-button--secondary" aria-label="Previous week" onClick={() => selectDay(shiftDate(selectedDate, -7))}>←</button>
+              <button type="button" className="ui-button ui-button--secondary" onClick={() => selectDay(plannerToday)}>This week</button>
+              <button type="button" className="ui-button ui-button--secondary" aria-label="Next week" onClick={() => selectDay(shiftDate(selectedDate, 7))}>→</button>
+            </div>
+          </header>
+          <div className={styles.days}>
+            {week.map((key) => {
+              const date = calendarDate(key);
+              const count = tasksByDay.get(key)?.length ?? 0;
+              return (
+                <button type="button" key={key} aria-pressed={!allTasks && key === selectedDate}
+                  aria-current={key === plannerToday ? "date" : undefined}
+                  aria-label={`${dateLabel.format(date)}, ${count} ${count === 1 ? "task" : "tasks"}`}
+                  onClick={() => selectDay(key)}>
+                  <span>{dayLabel.format(date)}</span><strong>{date.getUTCDate()}</strong>
+                  <small>{count || "—"}<span className={styles.taskUnit}>{count ? (count === 1 ? " task" : " tasks") : ""}</span></small>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+        <div className={styles.workspace}>
+          <section className={styles.agenda} aria-label="Task agenda">
+            <header className={styles.agendaHeader}>
+              <div><p>{allTasks ? "Agenda" : selectedDate === plannerToday ? "Today’s agenda" : "Daily agenda"}</p>
+              <h2 aria-live="polite">{allTasks ? "All tasks" : dateLabel.format(calendarDate(selectedDate))}</h2></div>
+              <div className={styles.controls}>
+                <button type="button" className="ui-button ui-button--secondary" aria-pressed={allTasks} onClick={() => setAllTasks(!allTasks)}>{allTasks ? "Selected day" : "All tasks"}</button>
+                <button ref={launchButton} type="button" className="ui-button ui-button--primary" aria-expanded={editorOpen} aria-controls={editorOpen ? "planner-preview-editor" : undefined} disabled={busy} onClick={() => {
+                  if (!editorOpen) setScheduledDate(selectedDate);
+                  openEditor();
+                }}><Icon name="plus" size={17}/> Add task</button>
+              </div>
+            </header>
+            {editorOpen && editor}
+            {error && (!editorOpen || deleteTarget) && <p className="phase6-inline-error" role="alert">{error}</p>}
+            {agenda.length > 0 ? <div className={styles.tasks}>{agenda.map(taskRow)}</div> : (
+              <div className={styles.empty}><Icon name="calendar" size={22}/><strong>{allTasks ? "No tasks yet" : "Nothing scheduled for this day"}</strong></div>
+            )}
+          </section>
+          <aside className={styles.side} aria-label="Planning overview">
+            <section className={styles.panel}>
+              <h2>Week at a glance</h2>
+              <dl>
+                <div><dt>Scheduled</dt><dd>{weekTasks.length}</dd></div>
+                <div><dt>Completed</dt><dd>{weekDone}</dd></div>
+                <div><dt>Planned time</dt><dd>{plannedMinutes} min</dd></div>
+              </dl>
+            </section>
+            <section className={styles.panel}>
+              <h2>Active goals</h2>
+              {activeGoals.length ? activeGoals.map((goal) => (
+                <div key={goal.id} className={styles.goal}>
+                  <div><strong>{goal.title}</strong><span>{goal.progressPercent}%</span></div>
+                  <progress value={goal.progressPercent} max={100} aria-label={goal.title}/>
+                </div>
+              )) : <p>No active goals</p>}
+              <Link href="/goals" className="ui-text-link">View goals</Link>
+            </section>
+            <details className={styles.panel}><summary>Notifications</summary><NotificationCenter notifications={model.notifications} preferences={model.notificationPreferences} /></details>
+          </aside>
+        </div>
+      </>
+    ) : (
+    <div className="phase6-planner-layout planner-layout">
+      <section className="phase6-metric-strip phase6-metric-strip--planner planner-summary" aria-label="Today's plan summary">
+        <Card><CardBody><Icon name="calendar"/><span><strong>{todayTasks.length}</strong><small>Tasks today</small></span></CardBody></Card>
+        <Card><CardBody><Icon name="clock"/><span><strong>{todayMinutes}m</strong><small>Planned time</small></span></CardBody></Card>
+        <Card><CardBody><Icon name="check"/><span><strong>{completedCount}</strong><small>Completed</small></span></CardBody></Card>
+        <Card><CardBody><Icon name="target"/><span><strong>{model.countdown.periodStatus === "exam_period" ? "Exam period" : model.countdown.periodStatus === "completed" ? "Exam completed" : model.countdown.daysRemaining ?? "—"}</strong><small>{model.countdown.periodStatus === "upcoming" ? `Days to ${model.countdown.attemptLabel ?? "attempt"}` : model.countdown.periodStatus === "unavailable" ? "Attempt date unavailable" : model.countdown.attemptLabel ?? "Selected attempt"}</small></span></CardBody></Card>
+      </section>
+
+      {editor}
 
       <Card className="planner-tasks-card"><CardHeader title="Today’s tasks" action={<Link href="/calendar" className="ui-text-link">Calendar</Link>}/><CardBody>
-        {model.tasks.length ? <div className="phase6-task-list">{model.tasks.map((task) => <article key={task.id} className={`phase6-task planner-task phase6-task--${task.status}`}>
-          <div className="planner-task__content"><div className="phase6-task-title"><strong>{task.title}</strong><span className={`phase6-kind phase6-kind--${task.taskKind}`}>{kindLabel(task.taskKind)}</span></div>
-            <p>{task.chapterTitle ?? task.subjectTitle ?? "General"} · {task.estimatedMinutes} min · {task.scheduleMode === "flexible" ? `${task.targetDate ?? "No date"} · flexible` : formatTaskSchedule(task.dueAt)}</p>{task.notes ? <small>{task.notes}</small> : null}</div>
-          <div className="planner-task__actions" aria-label={`Actions for ${task.title}`}><button className="planner-task-action planner-task-action--complete" type="button" disabled={busy} onClick={() => void request({ action: "toggle", id: task.id, done: task.status !== "done" })}>{task.status === "done" ? "Reopen" : "Complete"}</button><button className="planner-task-action" type="button" disabled={busy} onClick={() => editTask(task)}>Edit</button><button className="planner-task-action planner-task-action--delete" type="button" disabled={busy} onClick={() => setDeleteTarget({ id: task.id, title: task.title })}>Delete</button></div>
-        </article>)}</div> : <div className="phase6-empty planner-empty"><span className="planner-empty__icon"><Icon name="calendar" size={22}/></span><strong>Your day is clear</strong><p>Add a task to start building today’s study plan.</p></div>}
+        {model.tasks.length ? <div className="phase6-task-list">{model.tasks.map((task) => taskRow(task))}</div> : <div className="phase6-empty planner-empty"><span className="planner-empty__icon"><Icon name="calendar" size={22}/></span><strong>Your day is clear</strong><p>Add a task to start building today’s study plan.</p></div>}
       </CardBody></Card>
 
       <Card><CardHeader title="Goal progress" description="The same recorded goal progress is used by Today and Analytics."/><CardBody>{activeGoals.length ? <div className="phase6-goal-list">{activeGoals.map((goal) => <article className="phase6-goal" key={goal.id}><div><strong>{goal.title}</strong><p>{goal.currentValue}/{goal.targetValue} {goal.targetUnit} · {goal.progressPercent}%</p></div></article>)}</div> : <p>No active goals yet.</p>}</CardBody></Card>
@@ -133,6 +276,7 @@ export function PlannerClient({ model: serverModel }: { model: PlannerReadyModel
 
       <nav className="planner-mobile-links" aria-label="Planner pages"><Link href="/planner/today"><Icon name="sparkles" size={18}/><span><strong>Today Plan</strong><small>See today’s study plan</small></span><Icon name="chevron" size={16}/></Link><Link href="/calendar"><Icon name="calendar" size={18}/><span><strong>Calendar</strong><small>See tasks by date</small></span><Icon name="chevron" size={16}/></Link></nav>
     </div>
+    )}
 
     {deleteTarget ? <div className="planner-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target && !busy) setDeleteTarget(null); }}><div className="planner-delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="planner-delete-title" aria-describedby="planner-delete-description"><span className="planner-delete-dialog__icon"><Icon name="close" size={20}/></span><div className="planner-delete-dialog__copy"><h2 id="planner-delete-title">Delete task?</h2><p id="planner-delete-description"><strong>{deleteTarget.title}</strong> will be removed from your plan.</p></div><div className="planner-delete-dialog__actions"><button className="ui-button ui-button--secondary" type="button" disabled={busy} onClick={() => setDeleteTarget(null)}>Keep task</button><button className="ui-button planner-delete-confirm" type="button" disabled={busy} onClick={() => void confirmDelete()}>{busy ? "Deleting…" : "Delete task"}</button></div></div></div> : null}
   </>;
