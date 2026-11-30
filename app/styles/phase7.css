@@ -60,3 +60,26 @@
 .ca-photo-controls button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;min-width:36px;border:1px solid #ffffff30;border-radius:5px;background:#303237;color:inherit;padding-inline:8px}
 @media(max-width:680px){.ca-media-header .ca-pdf-toolbar-controls{display:none}.ca-media-header .ca-pdf-toolbar{grid-template-columns:minmax(0,1fr) auto}}
 .ca-pdf-match[data-current-match]{background:#ff8500;opacity:.78;outline:1px solid #9b4200}
+
+.ca-pdf-question {
+  flex: 0 0 auto;
+  max-height: 42dvh;
+  overflow: auto;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+.ca-pdf-question form > div { display: flex; gap: 8px; }
+.ca-pdf-question label, .ca-pdf-question strong { font-weight: 700; }
+.ca-pdf-question p { margin: 6px 0; }
+.ca-pdf-question input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+.ca-pdf-question button { min-height: 36px; padding: 4px 10px; }
+.ca-pdf-question blockquote { margin: 5px 0 10px; color: var(--color-text-muted); overflow-wrap: anywhere; }

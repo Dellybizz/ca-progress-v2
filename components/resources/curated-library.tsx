@@ -224,7 +224,7 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
       {results.length > visible && <button type="button" onClick={() => setVisible(visible+24)}>Show more resources</button>}
     </section>
     {active && reader && <dialog ref={readerDialog} aria-label={active.title} className={styles.reader} onCancel={event => {event.preventDefault();closeReader();}}>
-      <PdfPreview source={source} title={active.title} initialPage={reader.page}
+      <PdfPreview source={source} title={active.title} resourceAi={apiBase ? undefined : {id: active.id, kind: reader.kind}} initialPage={reader.page}
         onReadingPage={page => {
           documentPages.current.set(reader.id + ':' + reader.kind,page);
           recordReading({...reader,page});

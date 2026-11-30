@@ -15,7 +15,9 @@ export async function latestQuestions() {
  (SELECT MAX(r.revision) FROM question_versions r WHERE r.question_id=v.question_id)
  ORDER BY v.created_at DESC`).all<QuestionVersion>()).results??[];
 }
-export async function practiceQuestions(level:string,subject:string,chapter:string,source='',kind='',topic='') {
+export async function practiceQuestions(level:string,subject:string,chapter:string,source='',kind='',topic='',search='') {
+ const stop=new Set(['a','an','for','of','on','the','with','show','find','about','questions','question','me','and','from']);
+ const tokens=[...new Set(search.toLowerCase().match(/[\p{L}\p{N}]+/gu)??[])].filter(token=>!stop.has(token)).slice(0,8);
  return (await db().prepare(`SELECT v.question_id,v.revision,v.title,v.subject,v.chapter,v.scheme,v.applicability,v.difficulty,v.marks_half,
  v.source_page,v.source_number,r.id AS resource_id,r.category AS source_category,
  json_extract(v.content,'$.questionType') AS question_type,json_extract(v.content,'$.topic') AS topic
@@ -24,9 +26,11 @@ export async function practiceQuestions(level:string,subject:string,chapter:stri
  AND (?3='' OR v.chapter=?3 COLLATE NOCASE) AND (?4='' OR r.category=?4)
  AND (?5='' OR json_extract(v.content,'$.questionType')=?5)
  AND (?6='' OR json_extract(v.content,'$.topic')=?6 COLLATE NOCASE)
+ AND NOT EXISTS(SELECT 1 FROM json_each(?7) token WHERE instr(LOWER(v.title||' '||v.subject||' '||v.chapter||' '||
+  COALESCE(json_extract(v.content,'$.topic'),'')||' '||COALESCE(r.category,'')),token.value)=0)
  AND v.revision=(SELECT MAX(latest.revision)
  FROM question_versions latest WHERE latest.question_id=v.question_id AND latest.state='published')
- ORDER BY v.subject,v.chapter,v.title LIMIT 100`).bind(level,subject,chapter,source,kind,topic)
+ ORDER BY v.subject,v.chapter,v.title LIMIT 100`).bind(level,subject,chapter,source,kind,topic,JSON.stringify(tokens))
  .all<Pick<QuestionVersion,'question_id'|'revision'|'title'|'subject'|'chapter'|'scheme'|'applicability'|'difficulty'|'marks_half'|'resource_id'|'source_number'|'source_page'> & {source_category:string|null;question_type:string|null;topic:string|null}>()).results??[];
 }
 export async function questionFacets(level:string) {

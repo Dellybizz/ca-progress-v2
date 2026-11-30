@@ -1,4 +1,5 @@
 'use client';
+import {PdfQuestion} from "./pdf-question";
 import {memo,useEffect,useEffectEvent,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 
 import {captureZoomAnchor,restoreZoomAnchor,type ZoomAnchor} from './zoom-anchor';
@@ -52,11 +53,12 @@ function createTextReader(pdf:Pdf):ReadText{
  };
 }
 
-type ReaderProps={source:string;title:string;filename?:string;close?:ReactNode;actions?:ReactNode;searchKey?:string;initialPage?:number;onReadingPage?:(page:number)=>void};
+type ReaderProps={source:string;title:string;filename?:string;close?:ReactNode;actions?:ReactNode;searchKey?:string;initialPage?:number;onReadingPage?:(page:number)=>void;resourceAi?:{id:string;kind:"paper"|"answer"}};
 export function PdfPreview(props:ReaderProps){
  return <Reader key={JSON.stringify([props.source,props.searchKey])} {...props}/>;
 }
-function Reader({source,title,filename,close,actions,searchKey,initialPage=1,onReadingPage}:ReaderProps){
+function Reader({source,title,filename,close,actions,searchKey,initialPage=1,onReadingPage,resourceAi}:ReaderProps){
+ const [asking,setAsking]=useState(false);
  const [loaded,setLoaded]=useState<Loaded|null>(null);
  const [error,setError]=useState('');
  const [page,setPage]=useState(initialPage),[entry,setEntry]=useState<string|null>(null);
@@ -363,11 +365,13 @@ function Reader({source,title,filename,close,actions,searchKey,initialPage=1,onR
      <button type="button" onClick={()=>setRotation((rotation+90)%360)}>Rotate clockwise</button>
      <button type="button" aria-pressed={spread} onClick={()=>{setSpread(!spread);setZoom(1);setFit('width');}}>Two-page view</button>
      <button type="button" onClick={()=>{setFit(fit==='width'?'page':'width');setZoom(1);}}>{fit==='width'?'Fit page':'Fit width'}</button>
+     {resourceAi&&<button type="button" aria-expanded={asking} onClick={event=>{event.currentTarget.closest('details')?.removeAttribute('open');setAsking(!asking);}}>Ask this PDF</button>}
      {actions}
     </div></details>
     {close}
    </div>
   </nav>
+  {asking&&resourceAi&&<PdfQuestion {...resourceAi} page={page} onPage={jump}/>}
   {find?<form className="ca-pdf-find" onSubmit={event=>{event.preventDefault();if(!composing.current)changeSearch(query);}}>
    <input aria-label="Find in PDF" placeholder="Find in PDF" autoFocus value={query} maxLength={150}
     onChange={event=>{const value=event.target.value;setQuery(value);if(!composing.current)changeSearch(value);}}

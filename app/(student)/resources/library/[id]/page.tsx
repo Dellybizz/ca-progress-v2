@@ -17,6 +17,6 @@ export default async function CuratedResourcePreview({params,searchParams}: {
   const entry = await getCuratedResource(id,preview);
   if (!entry || (kind === 'answer' && !entry.has_answer)) notFound();
   const source = `/api/curated-resources/${entry.id}/${kind === 'answer' ? 'answer' : 'paper'}${preview ? '?draft=1' : ''}`;
-  return <PdfPreview initialPage={Math.max(1,Math.min(300,Math.floor(Number(page)||1)))} source={source} title={entry.title} close={<Link href={preview ? '/admin/resources/library' : '/resources?tab=icai'}>Close reader</Link>}
+  return <PdfPreview resourceAi={preview ? undefined : {id:entry.id,kind:kind==='answer'?'answer':'paper'}} initialPage={Math.max(1,Math.min(300,Math.floor(Number(page)||1)))} source={source} title={entry.title} close={<Link href={preview ? '/admin/resources/library' : '/resources?tab=icai'}>Close reader</Link>}
     actions={<a href={source}>Open original PDF</a>}/>;
 }

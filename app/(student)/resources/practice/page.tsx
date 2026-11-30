@@ -46,7 +46,7 @@ export default async function ChapterPractice({searchParams}:{searchParams:Promi
  const level=resourceLevels.find(item=>item===(value('level')||selected))??'intermediate';
  if(value('view')==='pyq')return <PyqIntelligence level={level} subject={value('subject')} scheme={value('scheme')} source={value('source')}/>;
  const subject=value('subject'),chapter=value('chapter'),topic=value('topic');
- const source=value('source'),kind=value('type');
+ const source=value('source'),kind=value('type'),search=value('q');
  const revisionHub=value('view')==='revision';
  if(revisionHub){
   const assets=(await listCuratedResources()).filter(item=>item.level===level&&(item.category==='notes'||item.category==='reference'));
@@ -68,7 +68,7 @@ export default async function ChapterPractice({searchParams}:{searchParams:Promi
    </article>)}
   </main>;
  }
- const [questions,facets]=await Promise.all([practiceQuestions(level,subject,chapter,source,kind,topic),questionFacets(level)]);
+ const [questions,facets]=await Promise.all([practiceQuestions(level,subject,chapter,source,kind,topic,search),questionFacets(level)]);
  return <main className={styles.bank}>
   <nav className={styles.row} aria-label="Resource tools"><Link href="/resources?tab=icai">Official Library</Link><Link href={`/resources/practice?view=revision&level=${level}`}>Revision Hub</Link></nav><h1>Question Bank</h1>
   <Link href={`/resources/practice?view=pyq&level=${level}`}>Exam Intelligence</Link>
@@ -77,6 +77,7 @@ export default async function ChapterPractice({searchParams}:{searchParams:Promi
   </nav>
   <form className={styles.form}>
    <input type="hidden" name="level" value={level}/>
+   <label className={styles.full}>Find questions<input type="search" name="q" maxLength={240} defaultValue={search} placeholder="For example, questions about borrowing costs"/></label>
    <label>Subject<select name="subject" defaultValue={subject}><option value="">All subjects</option>{[...new Set(facets.map(item=>item.subject))].map(item=><option key={item}>{item}</option>)}</select></label>
    <label>Chapter<select name="chapter" defaultValue={chapter}><option value="">All chapters</option>{[...new Set(facets.map(item=>item.chapter))].sort().map(item=><option key={item}>{item}</option>)}</select></label>
    <label>Topic<select name="topic" defaultValue={topic}><option value="">All topics</option>{[...new Set(facets.flatMap(item=>item.topic?[item.topic]:[]))].sort().map(item=><option key={item}>{item}</option>)}</select></label>
