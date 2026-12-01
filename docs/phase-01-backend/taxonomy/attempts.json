@@ -1,0 +1,109 @@
+{
+  "formatVersion": 1,
+  "schemeId": "intermediate.new-scheme",
+  "sources": {
+    "archive": "https://www.icai.org/post/question-papers-intermediate-course",
+    "bos": "https://www.icai.org/post/sm-intermediate-paper3-seca"
+  },
+  "attempts": [
+    {
+      "id": "2024-05",
+      "key": "intermediate.new-scheme:2024-05",
+      "label": "May 2024",
+      "year": 2024,
+      "month": 5,
+      "evidence": "archive",
+      "status": "past-paper-in-archive",
+      "syllabusVersionId": null,
+      "statutoryApplicabilityStatus": "not-verified"
+    },
+    {
+      "id": "2024-09",
+      "key": "intermediate.new-scheme:2024-09",
+      "label": "September 2024",
+      "year": 2024,
+      "month": 9,
+      "evidence": "archive",
+      "status": "past-paper-in-archive",
+      "syllabusVersionId": null,
+      "statutoryApplicabilityStatus": "not-verified"
+    },
+    {
+      "id": "2025-01",
+      "key": "intermediate.new-scheme:2025-01",
+      "label": "January 2025",
+      "year": 2025,
+      "month": 1,
+      "evidence": "archive",
+      "status": "past-paper-in-archive",
+      "syllabusVersionId": null,
+      "statutoryApplicabilityStatus": "not-verified"
+    },
+    {
+      "id": "2025-05",
+      "key": "intermediate.new-scheme:2025-05",
+      "label": "May 2025",
+      "year": 2025,
+      "month": 5,
+      "evidence": "archive",
+      "status": "past-paper-in-archive",
+      "syllabusVersionId": null,
+      "statutoryApplicabilityStatus": "not-verified"
+    },
+    {
+      "id": "2025-09",
+      "key": "intermediate.new-scheme:2025-09",
+      "label": "September 2025",
+      "year": 2025,
+      "month": 9,
+      "evidence": "archive",
+      "status": "past-paper-in-archive",
+      "syllabusVersionId": null,
+      "statutoryApplicabilityStatus": "not-verified"
+    },
+    {
+      "id": "2026-01",
+      "key": "intermediate.new-scheme:2026-01",
+      "label": "January 2026",
+      "year": 2026,
+      "month": 1,
+      "evidence": "archive",
+      "status": "past-paper-in-archive",
+      "syllabusVersionId": null,
+      "statutoryApplicabilityStatus": "not-verified"
+    },
+    {
+      "id": "2026-05",
+      "key": "intermediate.new-scheme:2026-05",
+      "label": "May 2026",
+      "year": 2026,
+      "month": 5,
+      "evidence": "archive",
+      "status": "past-paper-in-archive",
+      "syllabusVersionId": "intermediate.new-scheme.bos-2026-05.r1",
+      "statutoryApplicabilityStatus": "not-verified"
+    },
+    {
+      "id": "2026-09",
+      "key": "intermediate.new-scheme:2026-09",
+      "label": "September 2026",
+      "year": 2026,
+      "month": 9,
+      "evidence": "archive",
+      "status": "past-paper-in-archive",
+      "syllabusVersionId": "intermediate.new-scheme.bos-2026-05.r1",
+      "statutoryApplicabilityStatus": "not-verified"
+    },
+    {
+      "id": "2027-01",
+      "key": "intermediate.new-scheme:2027-01",
+      "label": "January 2027",
+      "year": 2027,
+      "month": 1,
+      "evidence": "bos",
+      "status": "study-material-reference",
+      "syllabusVersionId": "intermediate.new-scheme.bos-2026-05.r1",
+      "statutoryApplicabilityStatus": "not-verified"
+    }
+  ]
+}
