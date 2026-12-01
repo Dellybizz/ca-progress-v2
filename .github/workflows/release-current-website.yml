@@ -37,6 +37,13 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+      - name: Set up PDF extraction test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr
+          python3 -m venv "$RUNNER_TEMP/academic-pdf"
+          "$RUNNER_TEMP/academic-pdf/bin/pip" install PyMuPDF==1.26.6 pdfplumber==0.11.9
+          echo "$RUNNER_TEMP/academic-pdf/bin" >> "$GITHUB_PATH"
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
@@ -86,3 +93,8 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           npx --no-install wrangler d1 execute ca-progress-v2-phase4-shadow --remote --config wrangler.jsonc --json --command "SELECT version FROM _ca_schema_migrations WHERE version='0107';" | node --input-type=module -e "import fs from 'node:fs';const [result]=JSON.parse(fs.readFileSync(0,'utf8'));if(result.results?.[0]?.version!=='0107')process.exit(1);"
+      - name: Verify academic migration and taxonomy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          npx --no-install wrangler d1 execute ca-progress-v2-phase4-shadow --remote --config wrangler.jsonc --json --command "SELECT COUNT(*) AS migrations FROM _ca_schema_migrations WHERE version BETWEEN '0109' AND '0113'; SELECT COUNT(*) AS nodes FROM cp_taxonomy_nodes;" | node --input-type=module -e "import fs from 'node:fs';const [ledger,taxonomy]=JSON.parse(fs.readFileSync(0,'utf8'));if(ledger.results?.[0]?.migrations!==5||taxonomy.results?.[0]?.nodes<168)process.exit(1);"

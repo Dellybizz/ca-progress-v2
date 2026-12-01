@@ -1,0 +1,1574 @@
+{
+  "formatVersion": 1,
+  "schemeId": "intermediate.new-scheme",
+  "syllabus": {
+    "versionId": "intermediate.new-scheme.bos-2026-05.r1",
+    "status": "reference-fixture",
+    "editionWindow": "May 2026 study-material baseline",
+    "verifiedStudyMaterialAttemptIds": [
+      "2026-05",
+      "2026-09",
+      "2027-01"
+    ],
+    "eligibilityInferred": false
+  },
+  "supportedFutureCourses": [
+    "foundation",
+    "final"
+  ],
+  "hierarchy": [
+    "course",
+    "scheme",
+    "group",
+    "paper",
+    "section",
+    "module",
+    "chapter",
+    "unit",
+    "topic",
+    "subtopic",
+    "concept"
+  ],
+  "sources": {
+    "bos-1": "https://www.icai.org/post/bos-int-p1-may2026-exam",
+    "bos-2": "https://www.icai.org/post/sm-inter-p2-may2026",
+    "bos-3A": "https://www.icai.org/post/bos-int-course-p3-taxation",
+    "bos-3B": "https://www.icai.org/post/sm-intermediate-paper3-secb-may26",
+    "bos-4": "https://www.icai.org/post/sm-inter-p4-may2026",
+    "bos-5": "https://www.icai.org/post/sm-inter-p5-may2026",
+    "bos-6A": "https://www.icai.org/post/sm-inter-p6a-may2026",
+    "bos-6B": "https://www.icai.org/post/sm-inter-p6b-may2026",
+    "icai-scheme": "https://www.icai.org/post/19156",
+    "gst-handbook": "https://kb.icai.org/pdfs/PDFFile664ad680845c73.57216179.pdf#page=33"
+  },
+  "nodes": [
+    {
+      "id": "intermediate",
+      "kind": "course",
+      "label": "CA Intermediate",
+      "parentId": null,
+      "order": 1
+    },
+    {
+      "id": "intermediate.new-scheme",
+      "kind": "scheme",
+      "label": "New Scheme",
+      "parentId": "intermediate",
+      "order": 1
+    },
+    {
+      "id": "intermediate.new-scheme.g1",
+      "kind": "group",
+      "label": "Group I",
+      "parentId": "intermediate.new-scheme",
+      "order": 1
+    },
+    {
+      "id": "intermediate.new-scheme.g2",
+      "kind": "group",
+      "label": "Group II",
+      "parentId": "intermediate.new-scheme",
+      "order": 2
+    },
+    {
+      "id": "intermediate.new-scheme.p1",
+      "kind": "paper",
+      "label": "Advanced Accounting",
+      "parentId": "intermediate.new-scheme.g1",
+      "order": 1,
+      "officialNumber": 1,
+      "code": "AA"
+    },
+    {
+      "id": "intermediate.new-scheme.p2",
+      "kind": "paper",
+      "label": "Corporate and Other Laws",
+      "parentId": "intermediate.new-scheme.g1",
+      "order": 2,
+      "officialNumber": 2,
+      "code": "LAW"
+    },
+    {
+      "id": "intermediate.new-scheme.p3",
+      "kind": "paper",
+      "label": "Taxation",
+      "parentId": "intermediate.new-scheme.g1",
+      "order": 3,
+      "officialNumber": 3,
+      "code": "TAX"
+    },
+    {
+      "id": "intermediate.new-scheme.p4",
+      "kind": "paper",
+      "label": "Cost and Management Accounting",
+      "parentId": "intermediate.new-scheme.g2",
+      "order": 1,
+      "officialNumber": 4,
+      "code": "COST"
+    },
+    {
+      "id": "intermediate.new-scheme.p5",
+      "kind": "paper",
+      "label": "Auditing and Ethics",
+      "parentId": "intermediate.new-scheme.g2",
+      "order": 2,
+      "officialNumber": 5,
+      "code": "AUDIT"
+    },
+    {
+      "id": "intermediate.new-scheme.p6",
+      "kind": "paper",
+      "label": "Financial Management and Strategic Management",
+      "parentId": "intermediate.new-scheme.g2",
+      "order": 3,
+      "officialNumber": 6,
+      "code": "FMSM"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.m1",
+      "kind": "module",
+      "label": "Module 1",
+      "parentId": "intermediate.new-scheme.p1",
+      "order": 1,
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c1",
+      "kind": "chapter",
+      "label": "Introduction to Accounting Standards",
+      "parentId": "intermediate.new-scheme.p1.m1",
+      "order": 1,
+      "officialDesignation": "Chapter 1",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c2",
+      "kind": "chapter",
+      "label": "Framework for Preparation and Presentation of Financial Statements",
+      "parentId": "intermediate.new-scheme.p1.m1",
+      "order": 2,
+      "officialDesignation": "Chapter 2",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c3",
+      "kind": "chapter",
+      "label": "Applicability of Accounting Standards",
+      "parentId": "intermediate.new-scheme.p1.m1",
+      "order": 3,
+      "officialDesignation": "Chapter 3",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c4",
+      "kind": "chapter",
+      "label": "Presentation & Disclosures Based Accounting Standards",
+      "parentId": "intermediate.new-scheme.p1.m1",
+      "order": 4,
+      "officialDesignation": "Chapter 4",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c4.u1",
+      "kind": "unit",
+      "label": "Accounting Standard 1 Disclosure of Accounting Policies",
+      "parentId": "intermediate.new-scheme.p1.c4",
+      "order": 1,
+      "officialDesignation": "Unit 1",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c4.u2",
+      "kind": "unit",
+      "label": "Accounting Standard 3 Cash Flow Statement",
+      "parentId": "intermediate.new-scheme.p1.c4",
+      "order": 2,
+      "officialDesignation": "Unit 2",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c4.u3",
+      "kind": "unit",
+      "label": "Accounting Standard 17 Segment Reporting",
+      "parentId": "intermediate.new-scheme.p1.c4",
+      "order": 3,
+      "officialDesignation": "Unit 3",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c4.u4",
+      "kind": "unit",
+      "label": "Accounting Standard 18 Related Party Disclosures",
+      "parentId": "intermediate.new-scheme.p1.c4",
+      "order": 4,
+      "officialDesignation": "Unit 4",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c4.u5",
+      "kind": "unit",
+      "label": "Accounting Standard 20 Earnings Per Share",
+      "parentId": "intermediate.new-scheme.p1.c4",
+      "order": 5,
+      "officialDesignation": "Unit 5",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c4.u6",
+      "kind": "unit",
+      "label": "Accounting Standard 24 Discontinuing Operations",
+      "parentId": "intermediate.new-scheme.p1.c4",
+      "order": 6,
+      "officialDesignation": "Unit 6",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c4.u7",
+      "kind": "unit",
+      "label": "Accounting Standard 25 Interim Financial Reporting",
+      "parentId": "intermediate.new-scheme.p1.c4",
+      "order": 7,
+      "officialDesignation": "Unit 7",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.m2",
+      "kind": "module",
+      "label": "Module 2",
+      "parentId": "intermediate.new-scheme.p1",
+      "order": 2,
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c5",
+      "kind": "chapter",
+      "label": "Assets Based Accounting Standards",
+      "parentId": "intermediate.new-scheme.p1.m2",
+      "order": 5,
+      "officialDesignation": "Chapter 5",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c5.u1",
+      "kind": "unit",
+      "label": "Accounting Standard 2 Valuation of Inventory",
+      "parentId": "intermediate.new-scheme.p1.c5",
+      "order": 1,
+      "officialDesignation": "Unit 1",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c5.u2",
+      "kind": "unit",
+      "label": "Accounting Standard 10 Property, Plant and Equipment",
+      "parentId": "intermediate.new-scheme.p1.c5",
+      "order": 2,
+      "officialDesignation": "Unit 2",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c5.u3",
+      "kind": "unit",
+      "label": "Accounting Standard 13 Accounting for Investments",
+      "parentId": "intermediate.new-scheme.p1.c5",
+      "order": 3,
+      "officialDesignation": "Unit 3",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c5.u4",
+      "kind": "unit",
+      "label": "Accounting Standard 16 Borrowing Costs",
+      "parentId": "intermediate.new-scheme.p1.c5",
+      "order": 4,
+      "officialDesignation": "Unit 4",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c5.u5",
+      "kind": "unit",
+      "label": "Accounting Standard 19 Leases",
+      "parentId": "intermediate.new-scheme.p1.c5",
+      "order": 5,
+      "officialDesignation": "Unit 5",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c5.u6",
+      "kind": "unit",
+      "label": "Accounting Standard 26 Intangible Assets",
+      "parentId": "intermediate.new-scheme.p1.c5",
+      "order": 6,
+      "officialDesignation": "Unit 6",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c5.u7",
+      "kind": "unit",
+      "label": "Accounting Standard 28 Impairment of Assets",
+      "parentId": "intermediate.new-scheme.p1.c5",
+      "order": 7,
+      "officialDesignation": "Unit 7",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c6",
+      "kind": "chapter",
+      "label": "Liabilities Based Accounting Standards",
+      "parentId": "intermediate.new-scheme.p1.m2",
+      "order": 6,
+      "officialDesignation": "Chapter 6",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c6.u1",
+      "kind": "unit",
+      "label": "Accounting Standard 15 Employee Benefits",
+      "parentId": "intermediate.new-scheme.p1.c6",
+      "order": 1,
+      "officialDesignation": "Unit 1",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c6.u2",
+      "kind": "unit",
+      "label": "AS 29 (Revised) Provisions, Contingent Liabilities and Contingent Assets",
+      "parentId": "intermediate.new-scheme.p1.c6",
+      "order": 2,
+      "officialDesignation": "Unit 2",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c7",
+      "kind": "chapter",
+      "label": "Accounting Standards Based on Items Impacting Financial Statement",
+      "parentId": "intermediate.new-scheme.p1.m2",
+      "order": 7,
+      "officialDesignation": "Chapter 7",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c7.u1",
+      "kind": "unit",
+      "label": "Accounting Standard 4 Contingencies and Events occurring after the Balance Sheet Date",
+      "parentId": "intermediate.new-scheme.p1.c7",
+      "order": 1,
+      "officialDesignation": "Unit 1",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c7.u2",
+      "kind": "unit",
+      "label": "Accounting Standard 5 Net Profit or Loss for the Period, Prior Period Items and Changes in Accounting Policies",
+      "parentId": "intermediate.new-scheme.p1.c7",
+      "order": 2,
+      "officialDesignation": "Unit 2",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c7.u3",
+      "kind": "unit",
+      "label": "Accounting Standard 11 The Effects of Changes in Foreign Exchange Rates",
+      "parentId": "intermediate.new-scheme.p1.c7",
+      "order": 3,
+      "officialDesignation": "Unit 3",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c7.u4",
+      "kind": "unit",
+      "label": "Accounting Standard 22 Accounting for Taxes on Income",
+      "parentId": "intermediate.new-scheme.p1.c7",
+      "order": 4,
+      "officialDesignation": "Unit 4",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c8",
+      "kind": "chapter",
+      "label": "Revenue Based Accounting Standards",
+      "parentId": "intermediate.new-scheme.p1.m2",
+      "order": 8,
+      "officialDesignation": "Chapter 8",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c8.u1",
+      "kind": "unit",
+      "label": "Accounting Standard 7 Construction Contracts",
+      "parentId": "intermediate.new-scheme.p1.c8",
+      "order": 1,
+      "officialDesignation": "Unit 1",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c8.u2",
+      "kind": "unit",
+      "label": "Accounting Standard 9 Revenue Recognition",
+      "parentId": "intermediate.new-scheme.p1.c8",
+      "order": 2,
+      "officialDesignation": "Unit 2",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c9",
+      "kind": "chapter",
+      "label": "Other Accounting Standards",
+      "parentId": "intermediate.new-scheme.p1.m2",
+      "order": 9,
+      "officialDesignation": "Chapter 9",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c9.u1",
+      "kind": "unit",
+      "label": "Accounting Standard 12 Accounting for Government Grants",
+      "parentId": "intermediate.new-scheme.p1.c9",
+      "order": 1,
+      "officialDesignation": "Unit 1",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c9.u2",
+      "kind": "unit",
+      "label": "Accounting Standard 14 Accounting for Amalgamations",
+      "parentId": "intermediate.new-scheme.p1.c9",
+      "order": 2,
+      "officialDesignation": "Unit 2",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c10",
+      "kind": "chapter",
+      "label": "Accounting Standards for Consolidated Financial Statement",
+      "parentId": "intermediate.new-scheme.p1.m2",
+      "order": 10,
+      "officialDesignation": "Chapter 10",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c10.u1",
+      "kind": "unit",
+      "label": "Accounting Standard 21 Consolidated Financial Statements",
+      "parentId": "intermediate.new-scheme.p1.c10",
+      "order": 1,
+      "officialDesignation": "Unit 1",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c10.u2",
+      "kind": "unit",
+      "label": "Accounting Standard 23 Accounting for Investments in Associates in Consolidated Financial Statements",
+      "parentId": "intermediate.new-scheme.p1.c10",
+      "order": 2,
+      "officialDesignation": "Unit 2",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c10.u3",
+      "kind": "unit",
+      "label": "Accounting Standard 27 Financial Reporting of Interests in Joint Ventures",
+      "parentId": "intermediate.new-scheme.p1.c10",
+      "order": 3,
+      "officialDesignation": "Unit 3",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.m3",
+      "kind": "module",
+      "label": "Module 3",
+      "parentId": "intermediate.new-scheme.p1",
+      "order": 3,
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c11",
+      "kind": "chapter",
+      "label": "Financial Statements of Companies",
+      "parentId": "intermediate.new-scheme.p1.m3",
+      "order": 11,
+      "officialDesignation": "Chapter 11",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c11.u1",
+      "kind": "unit",
+      "label": "Preparation of Financial Statements",
+      "parentId": "intermediate.new-scheme.p1.c11",
+      "order": 1,
+      "officialDesignation": "Unit 1",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c11.u2",
+      "kind": "unit",
+      "label": "Cash Flow Statement",
+      "parentId": "intermediate.new-scheme.p1.c11",
+      "order": 2,
+      "officialDesignation": "Unit 2",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c12",
+      "kind": "chapter",
+      "label": "Buyback of Securities",
+      "parentId": "intermediate.new-scheme.p1.m3",
+      "order": 12,
+      "officialDesignation": "Chapter 12",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c13",
+      "kind": "chapter",
+      "label": "Amalgamation of Companies",
+      "parentId": "intermediate.new-scheme.p1.m3",
+      "order": 13,
+      "officialDesignation": "Chapter 13",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c14",
+      "kind": "chapter",
+      "label": "Internal Reconstruction",
+      "parentId": "intermediate.new-scheme.p1.m3",
+      "order": 14,
+      "officialDesignation": "Chapter 14",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c15",
+      "kind": "chapter",
+      "label": "Accounting for Branches including Foreign Branches",
+      "parentId": "intermediate.new-scheme.p1.m3",
+      "order": 15,
+      "officialDesignation": "Chapter 15",
+      "sourceId": "bos-1"
+    },
+    {
+      "id": "intermediate.new-scheme.p2.part-i",
+      "kind": "section",
+      "label": "COMPANY LAW AND LIMITED LIABILITY PARTNERSHIP LAW",
+      "parentId": "intermediate.new-scheme.p2",
+      "order": 1,
+      "officialDesignation": "Part I",
+      "sourceId": "bos-2"
+    },
+    {
+      "id": "intermediate.new-scheme.p2.part-i.m1",
+      "kind": "module",
+      "label": "Module 1",
+      "parentId": "intermediate.new-scheme.p2.part-i",
+      "order": 1,
+      "sourceId": "bos-2"
+    },
+    {
+      "id": "intermediate.new-scheme.p2.part-i.c1",
+      "kind": "chapter",
+      "label": "Preliminary",
+      "parentId": "intermediate.new-scheme.p2.part-i.m1",
+      "order": 1,
+      "officialDesignation": "Chapter 1",
+      "sourceId": "bos-2"
+    },
+    {
+      "id": "intermediate.new-scheme.p2.part-i.c2",
+      "kind": "chapter",
+      "label": "Incorporation of Company and Matters Incidental Thereto",
+      "parentId": "intermediate.new-scheme.p2.part-i.m1",
+      "order": 2,
+      "officialDesignation": "Chapter 2",
+      "sourceId": "bos-2"
+    },
+    {
+      "id": "intermediate.new-scheme.p2.part-i.c3",
+      "kind": "chapter",
+      "label": "Prospectus and Allotment of Securities",
+      "parentId": "intermediate.new-scheme.p2.part-i.m1",
+      "order": 3,
+      "officialDesignation": "Chapter 3",
+      "sourceId": "bos-2"
+    },
+    {
+      "id": "intermediate.new-scheme.p2.part-i.c4",
+      "kind": "chapter",
+      "label": "Share Capital and Debentures",
+      "parentId": "intermediate.new-scheme.p2.part-i.m1",
+      "order": 4,
+      "officialDesignation": "Chapter 4",
+      "sourceId": "bos-2"
+    },
+    {
+      "id": "intermediate.new-scheme.p2.part-i.c5",
+      "kind": "chapter",
+      "label": "Acceptance of Deposits by Companies",
+      "parentId": "intermediate.new-scheme.p2.part-i.m1",
+      "order": 5,
+      "officialDesignation": "Chapter 5",
+      "sourceId": "bos-2"
+    },
+    {
+      "id": "intermediate.new-scheme.p2.part-i.c6",
+      "kind": "chapter",
+      "label": "Registration of Charges",
+      "parentId": "intermediate.new-scheme.p2.part-i.m1",
+      "order": 6,
+      "officialDesignation": "Chapter 6",
+      "sourceId": "bos-2"
+    },
+    {
+      "id": "intermediate.new-scheme.p2.part-i.m2",
+      "kind": "module",
+      "label": "Module 2",
+      "parentId": "intermediate.new-scheme.p2.part-i",
+      "order": 2,
+      "sourceId": "bos-2"
+    },
+    {
+      "id": "intermediate.new-scheme.p2.part-i.c7",
+      "kind": "chapter",
+      "label": "Management & Administration",
+      "parentId": "intermediate.new-scheme.p2.part-i.m2",
+      "order": 7,
+      "officialDesignation": "Chapter 7",
+      "sourceId": "bos-2"
+    },
+    {
+      "id": "intermediate.new-scheme.p2.part-i.c8",
+      "kind": "chapter",
+      "label": "Declaration and Payment of Dividend",
+      "parentId": "intermediate.new-scheme.p2.part-i.m2",
+      "order": 8,
+      "officialDesignation": "Chapter 8",
+      "sourceId": "bos-2"
+    },
+    {
+      "id": "intermediate.new-scheme.p2.part-i.c9",
+      "kind": "chapter",
+      "label": "Accounts of Companies",
+      "parentId": "intermediate.new-scheme.p2.part-i.m2",
+      "order": 9,
+      "officialDesignation": "Chapter 9",
+      "sourceId": "bos-2"
+    },
+    {
+      "id": "intermediate.new-scheme.p2.part-i.c10",
+      "kind": "chapter",
+      "label": "Audit and Auditors",
+      "parentId": "intermediate.new-scheme.p2.part-i.m2",
+      "order": 10,
+      "officialDesignation": "Chapter 10",
+      "sourceId": "bos-2"
+    },
+    {
+      "id": "intermediate.new-scheme.p2.part-i.c11",
+      "kind": "chapter",
+      "label": "Companies Incorporated Outside India",
+      "parentId": "intermediate.new-scheme.p2.part-i.m2",
+      "order": 11,
+      "officialDesignation": "Chapter 11",
+      "sourceId": "bos-2"
+    },
+    {
+      "id": "intermediate.new-scheme.p2.part-i.m3",
+      "kind": "module",
+      "label": "Module 3",
+      "parentId": "intermediate.new-scheme.p2.part-i",
+      "order": 3,
+      "sourceId": "bos-2"
+    },
+    {
+      "id": "intermediate.new-scheme.p2.part-i.c12",
+      "kind": "chapter",
+      "label": "The Limited Liability Partnership Act, 2008",
+      "parentId": "intermediate.new-scheme.p2.part-i.m3",
+      "order": 12,
+      "officialDesignation": "Chapter 12",
+      "sourceId": "bos-2"
+    },
+    {
+      "id": "intermediate.new-scheme.p2.part-ii",
+      "kind": "section",
+      "label": "OTHER LAWS",
+      "parentId": "intermediate.new-scheme.p2",
+      "order": 2,
+      "officialDesignation": "Part II",
+      "sourceId": "bos-2"
+    },
+    {
+      "id": "intermediate.new-scheme.p2.part-ii.c1",
+      "kind": "chapter",
+      "label": "The General Clauses Act, 1897",
+      "parentId": "intermediate.new-scheme.p2.part-ii",
+      "order": 1,
+      "officialDesignation": "Chapter 1",
+      "sourceId": "bos-2"
+    },
+    {
+      "id": "intermediate.new-scheme.p2.part-ii.c2",
+      "kind": "chapter",
+      "label": "Interpretation of Statutes",
+      "parentId": "intermediate.new-scheme.p2.part-ii",
+      "order": 2,
+      "officialDesignation": "Chapter 2",
+      "sourceId": "bos-2"
+    },
+    {
+      "id": "intermediate.new-scheme.p2.part-ii.c3",
+      "kind": "chapter",
+      "label": "The Foreign Exchange Management Act, 1999",
+      "parentId": "intermediate.new-scheme.p2.part-ii",
+      "order": 3,
+      "officialDesignation": "Chapter 3",
+      "sourceId": "bos-2"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.a",
+      "kind": "section",
+      "label": "Income-tax Law",
+      "parentId": "intermediate.new-scheme.p3",
+      "order": 1,
+      "officialDesignation": "Section A",
+      "sourceId": "bos-3A"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.a.m1",
+      "kind": "module",
+      "label": "Module 1",
+      "parentId": "intermediate.new-scheme.p3.a",
+      "order": 1,
+      "sourceId": "bos-3A"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.a.c1",
+      "kind": "chapter",
+      "label": "Basic Concepts",
+      "parentId": "intermediate.new-scheme.p3.a.m1",
+      "order": 1,
+      "officialDesignation": "Chapter 1",
+      "officialSubdivision": "Section I",
+      "sourceId": "bos-3A"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.a.c2",
+      "kind": "chapter",
+      "label": "Residence and Scope of Total Income",
+      "parentId": "intermediate.new-scheme.p3.a.m1",
+      "order": 2,
+      "officialDesignation": "Chapter 2",
+      "officialSubdivision": "Section I",
+      "sourceId": "bos-3A"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.a.c3",
+      "kind": "chapter",
+      "label": "Heads of Income",
+      "parentId": "intermediate.new-scheme.p3.a.m1",
+      "order": 3,
+      "officialDesignation": "Chapter 3",
+      "officialSubdivision": "Section II",
+      "sourceId": "bos-3A"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.a.c3.u1",
+      "kind": "unit",
+      "label": "Salaries",
+      "parentId": "intermediate.new-scheme.p3.a.c3",
+      "order": 1,
+      "officialDesignation": "Unit 1",
+      "sourceId": "bos-3A"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.a.c3.u2",
+      "kind": "unit",
+      "label": "Income from House Property",
+      "parentId": "intermediate.new-scheme.p3.a.c3",
+      "order": 2,
+      "officialDesignation": "Unit 2",
+      "sourceId": "bos-3A"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.a.c3.u3",
+      "kind": "unit",
+      "label": "Profits and Gains of Business or Profession",
+      "parentId": "intermediate.new-scheme.p3.a.c3",
+      "order": 3,
+      "officialDesignation": "Unit 3",
+      "sourceId": "bos-3A"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.a.c3.u4",
+      "kind": "unit",
+      "label": "Capital Gains",
+      "parentId": "intermediate.new-scheme.p3.a.c3",
+      "order": 4,
+      "officialDesignation": "Unit 4",
+      "sourceId": "bos-3A"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.a.c3.u5",
+      "kind": "unit",
+      "label": "Income from Other Sources",
+      "parentId": "intermediate.new-scheme.p3.a.c3",
+      "order": 5,
+      "officialDesignation": "Unit 5",
+      "sourceId": "bos-3A"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.a.m2",
+      "kind": "module",
+      "label": "Module 2",
+      "parentId": "intermediate.new-scheme.p3.a",
+      "order": 2,
+      "sourceId": "bos-3A"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.a.c4",
+      "kind": "chapter",
+      "label": "Income of Other Persons included in Assessee’s Total Income",
+      "parentId": "intermediate.new-scheme.p3.a.m2",
+      "order": 4,
+      "officialDesignation": "Chapter 4",
+      "officialSubdivision": "Section III",
+      "sourceId": "bos-3A"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.a.c5",
+      "kind": "chapter",
+      "label": "Aggregation of Income, Set-Off and Carry Forward of Losses",
+      "parentId": "intermediate.new-scheme.p3.a.m2",
+      "order": 5,
+      "officialDesignation": "Chapter 5",
+      "officialSubdivision": "Section III",
+      "sourceId": "bos-3A"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.a.c6",
+      "kind": "chapter",
+      "label": "Deductions from Gross Total Income",
+      "parentId": "intermediate.new-scheme.p3.a.m2",
+      "order": 6,
+      "officialDesignation": "Chapter 6",
+      "officialSubdivision": "Section III",
+      "sourceId": "bos-3A"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.a.c7",
+      "kind": "chapter",
+      "label": "Advance Tax, Tax Deduction at Source and Tax Collection at Source",
+      "parentId": "intermediate.new-scheme.p3.a.m2",
+      "order": 7,
+      "officialDesignation": "Chapter 7",
+      "officialSubdivision": "Section IV",
+      "sourceId": "bos-3A"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.a.c8",
+      "kind": "chapter",
+      "label": "Provisions for filing Return of Income and Self Assessment",
+      "parentId": "intermediate.new-scheme.p3.a.m2",
+      "order": 8,
+      "officialDesignation": "Chapter 8",
+      "officialSubdivision": "Section IV",
+      "sourceId": "bos-3A"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.a.c9",
+      "kind": "chapter",
+      "label": "Income Tax Liability - Computation and Optimisation",
+      "parentId": "intermediate.new-scheme.p3.a.m2",
+      "order": 9,
+      "officialDesignation": "Chapter 9",
+      "officialSubdivision": "Section V",
+      "sourceId": "bos-3A"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.b",
+      "kind": "section",
+      "label": "Goods and Services Tax",
+      "parentId": "intermediate.new-scheme.p3",
+      "order": 2,
+      "officialDesignation": "Section B",
+      "sourceId": "bos-3B"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.b.m1",
+      "kind": "module",
+      "label": "Module 1",
+      "parentId": "intermediate.new-scheme.p3.b",
+      "order": 1,
+      "sourceId": "bos-3B"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.b.c1",
+      "kind": "chapter",
+      "label": "GST in India - An Introduction",
+      "parentId": "intermediate.new-scheme.p3.b.m1",
+      "order": 1,
+      "officialDesignation": "Chapter 1",
+      "sourceId": "bos-3B"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.b.c2",
+      "kind": "chapter",
+      "label": "Supply under GST",
+      "parentId": "intermediate.new-scheme.p3.b.m1",
+      "order": 2,
+      "officialDesignation": "Chapter 2",
+      "sourceId": "bos-3B"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.b.c3",
+      "kind": "chapter",
+      "label": "Charge of GST",
+      "parentId": "intermediate.new-scheme.p3.b.m1",
+      "order": 3,
+      "officialDesignation": "Chapter 3",
+      "sourceId": "bos-3B"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.b.c4",
+      "kind": "chapter",
+      "label": "Place of Supply",
+      "parentId": "intermediate.new-scheme.p3.b.m1",
+      "order": 4,
+      "officialDesignation": "Chapter 4",
+      "sourceId": "bos-3B"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.b.c5",
+      "kind": "chapter",
+      "label": "Exemptions from GST",
+      "parentId": "intermediate.new-scheme.p3.b.m1",
+      "order": 5,
+      "officialDesignation": "Chapter 5",
+      "sourceId": "bos-3B"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.b.c6",
+      "kind": "chapter",
+      "label": "Time of Supply",
+      "parentId": "intermediate.new-scheme.p3.b.m1",
+      "order": 6,
+      "officialDesignation": "Chapter 6",
+      "sourceId": "bos-3B"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.b.c7",
+      "kind": "chapter",
+      "label": "Value of Supply",
+      "parentId": "intermediate.new-scheme.p3.b.m1",
+      "order": 7,
+      "officialDesignation": "Chapter 7",
+      "sourceId": "bos-3B"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.b.m2",
+      "kind": "module",
+      "label": "Module 2",
+      "parentId": "intermediate.new-scheme.p3.b",
+      "order": 2,
+      "sourceId": "bos-3B"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.b.c8",
+      "kind": "chapter",
+      "label": "Input Tax Credit",
+      "parentId": "intermediate.new-scheme.p3.b.m2",
+      "order": 8,
+      "officialDesignation": "Chapter 8",
+      "sourceId": "bos-3B"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.b.c9",
+      "kind": "chapter",
+      "label": "Registration",
+      "parentId": "intermediate.new-scheme.p3.b.m2",
+      "order": 9,
+      "officialDesignation": "Chapter 9",
+      "sourceId": "bos-3B"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.b.c10",
+      "kind": "chapter",
+      "label": "Tax Invoice; Credit and Debit Notes",
+      "parentId": "intermediate.new-scheme.p3.b.m2",
+      "order": 10,
+      "officialDesignation": "Chapter 10",
+      "sourceId": "bos-3B"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.b.c11",
+      "kind": "chapter",
+      "label": "Accounts and Records",
+      "parentId": "intermediate.new-scheme.p3.b.m2",
+      "order": 11,
+      "officialDesignation": "Chapter 11",
+      "sourceId": "bos-3B"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.b.c12",
+      "kind": "chapter",
+      "label": "E-Way Bill",
+      "parentId": "intermediate.new-scheme.p3.b.m2",
+      "order": 12,
+      "officialDesignation": "Chapter 12",
+      "sourceId": "bos-3B"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.b.c13",
+      "kind": "chapter",
+      "label": "Payment of Tax",
+      "parentId": "intermediate.new-scheme.p3.b.m2",
+      "order": 13,
+      "officialDesignation": "Chapter 13",
+      "sourceId": "bos-3B"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.b.c14",
+      "kind": "chapter",
+      "label": "Tax Deduction at Source and Collection of Tax at Source",
+      "parentId": "intermediate.new-scheme.p3.b.m2",
+      "order": 14,
+      "officialDesignation": "Chapter 14",
+      "sourceId": "bos-3B"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.b.c15",
+      "kind": "chapter",
+      "label": "Returns",
+      "parentId": "intermediate.new-scheme.p3.b.m2",
+      "order": 15,
+      "officialDesignation": "Chapter 15",
+      "sourceId": "bos-3B"
+    },
+    {
+      "id": "intermediate.new-scheme.p4.m1",
+      "kind": "module",
+      "label": "Module 1",
+      "parentId": "intermediate.new-scheme.p4",
+      "order": 1,
+      "sourceId": "bos-4"
+    },
+    {
+      "id": "intermediate.new-scheme.p4.c1",
+      "kind": "chapter",
+      "label": "Introduction to Cost and Management Accounting",
+      "parentId": "intermediate.new-scheme.p4.m1",
+      "order": 1,
+      "officialDesignation": "Chapter 1",
+      "sourceId": "bos-4"
+    },
+    {
+      "id": "intermediate.new-scheme.p4.c2",
+      "kind": "chapter",
+      "label": "Material Cost",
+      "parentId": "intermediate.new-scheme.p4.m1",
+      "order": 2,
+      "officialDesignation": "Chapter 2",
+      "sourceId": "bos-4"
+    },
+    {
+      "id": "intermediate.new-scheme.p4.c3",
+      "kind": "chapter",
+      "label": "Employee Cost and Direct Expenses",
+      "parentId": "intermediate.new-scheme.p4.m1",
+      "order": 3,
+      "officialDesignation": "Chapter 3",
+      "sourceId": "bos-4"
+    },
+    {
+      "id": "intermediate.new-scheme.p4.c4",
+      "kind": "chapter",
+      "label": "Overheads – Absorption Costing Method",
+      "parentId": "intermediate.new-scheme.p4.m1",
+      "order": 4,
+      "officialDesignation": "Chapter 4",
+      "sourceId": "bos-4"
+    },
+    {
+      "id": "intermediate.new-scheme.p4.c5",
+      "kind": "chapter",
+      "label": "Activity Based Costing",
+      "parentId": "intermediate.new-scheme.p4.m1",
+      "order": 5,
+      "officialDesignation": "Chapter 5",
+      "sourceId": "bos-4"
+    },
+    {
+      "id": "intermediate.new-scheme.p4.c6",
+      "kind": "chapter",
+      "label": "Cost Sheet",
+      "parentId": "intermediate.new-scheme.p4.m1",
+      "order": 6,
+      "officialDesignation": "Chapter 6",
+      "sourceId": "bos-4"
+    },
+    {
+      "id": "intermediate.new-scheme.p4.c7",
+      "kind": "chapter",
+      "label": "Cost Accounting Systems",
+      "parentId": "intermediate.new-scheme.p4.m1",
+      "order": 7,
+      "officialDesignation": "Chapter 7",
+      "sourceId": "bos-4"
+    },
+    {
+      "id": "intermediate.new-scheme.p4.m2",
+      "kind": "module",
+      "label": "Module 2",
+      "parentId": "intermediate.new-scheme.p4",
+      "order": 2,
+      "sourceId": "bos-4"
+    },
+    {
+      "id": "intermediate.new-scheme.p4.c8",
+      "kind": "chapter",
+      "label": "Unit & Batch Costing",
+      "parentId": "intermediate.new-scheme.p4.m2",
+      "order": 8,
+      "officialDesignation": "Chapter 8",
+      "sourceId": "bos-4"
+    },
+    {
+      "id": "intermediate.new-scheme.p4.c9",
+      "kind": "chapter",
+      "label": "Job Costing",
+      "parentId": "intermediate.new-scheme.p4.m2",
+      "order": 9,
+      "officialDesignation": "Chapter 9",
+      "sourceId": "bos-4"
+    },
+    {
+      "id": "intermediate.new-scheme.p4.c10",
+      "kind": "chapter",
+      "label": "Process & Operation Costing",
+      "parentId": "intermediate.new-scheme.p4.m2",
+      "order": 10,
+      "officialDesignation": "Chapter 10",
+      "sourceId": "bos-4"
+    },
+    {
+      "id": "intermediate.new-scheme.p4.c11",
+      "kind": "chapter",
+      "label": "Joint Products and By Products",
+      "parentId": "intermediate.new-scheme.p4.m2",
+      "order": 11,
+      "officialDesignation": "Chapter 11",
+      "sourceId": "bos-4"
+    },
+    {
+      "id": "intermediate.new-scheme.p4.c12",
+      "kind": "chapter",
+      "label": "Service Costing",
+      "parentId": "intermediate.new-scheme.p4.m2",
+      "order": 12,
+      "officialDesignation": "Chapter 12",
+      "sourceId": "bos-4"
+    },
+    {
+      "id": "intermediate.new-scheme.p4.c13",
+      "kind": "chapter",
+      "label": "Standard Costing",
+      "parentId": "intermediate.new-scheme.p4.m2",
+      "order": 13,
+      "officialDesignation": "Chapter 13",
+      "sourceId": "bos-4"
+    },
+    {
+      "id": "intermediate.new-scheme.p4.c14",
+      "kind": "chapter",
+      "label": "Marginal Costing",
+      "parentId": "intermediate.new-scheme.p4.m2",
+      "order": 14,
+      "officialDesignation": "Chapter 14",
+      "sourceId": "bos-4"
+    },
+    {
+      "id": "intermediate.new-scheme.p4.c15",
+      "kind": "chapter",
+      "label": "Budgets and Budgetary Control",
+      "parentId": "intermediate.new-scheme.p4.m2",
+      "order": 15,
+      "officialDesignation": "Chapter 15",
+      "sourceId": "bos-4"
+    },
+    {
+      "id": "intermediate.new-scheme.p5.m1",
+      "kind": "module",
+      "label": "Module 1",
+      "parentId": "intermediate.new-scheme.p5",
+      "order": 1,
+      "sourceId": "bos-5"
+    },
+    {
+      "id": "intermediate.new-scheme.p5.c1",
+      "kind": "chapter",
+      "label": "Nature, Objective and Scope of Audit",
+      "parentId": "intermediate.new-scheme.p5.m1",
+      "order": 1,
+      "officialDesignation": "Chapter 1",
+      "sourceId": "bos-5"
+    },
+    {
+      "id": "intermediate.new-scheme.p5.c2",
+      "kind": "chapter",
+      "label": "Audit Strategy, Audit Planning and Audit Programme",
+      "parentId": "intermediate.new-scheme.p5.m1",
+      "order": 2,
+      "officialDesignation": "Chapter 2",
+      "sourceId": "bos-5"
+    },
+    {
+      "id": "intermediate.new-scheme.p5.c3",
+      "kind": "chapter",
+      "label": "Risk Assessment and Internal Control",
+      "parentId": "intermediate.new-scheme.p5.m1",
+      "order": 3,
+      "officialDesignation": "Chapter 3",
+      "sourceId": "bos-5"
+    },
+    {
+      "id": "intermediate.new-scheme.p5.c4",
+      "kind": "chapter",
+      "label": "Audit Evidence",
+      "parentId": "intermediate.new-scheme.p5.m1",
+      "order": 4,
+      "officialDesignation": "Chapter 4",
+      "sourceId": "bos-5"
+    },
+    {
+      "id": "intermediate.new-scheme.p5.c5",
+      "kind": "chapter",
+      "label": "Audit of Items of Financial Statements",
+      "parentId": "intermediate.new-scheme.p5.m1",
+      "order": 5,
+      "officialDesignation": "Chapter 5",
+      "sourceId": "bos-5"
+    },
+    {
+      "id": "intermediate.new-scheme.p5.m2",
+      "kind": "module",
+      "label": "Module 2",
+      "parentId": "intermediate.new-scheme.p5",
+      "order": 2,
+      "sourceId": "bos-5"
+    },
+    {
+      "id": "intermediate.new-scheme.p5.c6",
+      "kind": "chapter",
+      "label": "Audit Documentation",
+      "parentId": "intermediate.new-scheme.p5.m2",
+      "order": 6,
+      "officialDesignation": "Chapter 6",
+      "sourceId": "bos-5"
+    },
+    {
+      "id": "intermediate.new-scheme.p5.c7",
+      "kind": "chapter",
+      "label": "Completion and Review",
+      "parentId": "intermediate.new-scheme.p5.m2",
+      "order": 7,
+      "officialDesignation": "Chapter 7",
+      "sourceId": "bos-5"
+    },
+    {
+      "id": "intermediate.new-scheme.p5.c8",
+      "kind": "chapter",
+      "label": "Audit Report",
+      "parentId": "intermediate.new-scheme.p5.m2",
+      "order": 8,
+      "officialDesignation": "Chapter 8",
+      "sourceId": "bos-5"
+    },
+    {
+      "id": "intermediate.new-scheme.p5.c9",
+      "kind": "chapter",
+      "label": "Special Features of Audit of Different Type of Entities",
+      "parentId": "intermediate.new-scheme.p5.m2",
+      "order": 9,
+      "officialDesignation": "Chapter 9",
+      "sourceId": "bos-5"
+    },
+    {
+      "id": "intermediate.new-scheme.p5.c10",
+      "kind": "chapter",
+      "label": "Audit of Banks",
+      "parentId": "intermediate.new-scheme.p5.m2",
+      "order": 10,
+      "officialDesignation": "Chapter 10",
+      "sourceId": "bos-5"
+    },
+    {
+      "id": "intermediate.new-scheme.p5.c11",
+      "kind": "chapter",
+      "label": "Ethics and Terms of Audit Engagements",
+      "parentId": "intermediate.new-scheme.p5.m2",
+      "order": 11,
+      "officialDesignation": "Chapter 11",
+      "sourceId": "bos-5"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.a",
+      "kind": "section",
+      "label": "Financial Management",
+      "parentId": "intermediate.new-scheme.p6",
+      "order": 1,
+      "officialDesignation": "Section A",
+      "sourceId": "bos-6A"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.a.m1",
+      "kind": "module",
+      "label": "Module 1",
+      "parentId": "intermediate.new-scheme.p6.a",
+      "order": 1,
+      "sourceId": "bos-6A"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.a.c1",
+      "kind": "chapter",
+      "label": "Scope and Objectives of Financial Management",
+      "parentId": "intermediate.new-scheme.p6.a.m1",
+      "order": 1,
+      "officialDesignation": "Chapter 1",
+      "sourceId": "bos-6A"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.a.c2",
+      "kind": "chapter",
+      "label": "Types of Financing",
+      "parentId": "intermediate.new-scheme.p6.a.m1",
+      "order": 2,
+      "officialDesignation": "Chapter 2",
+      "sourceId": "bos-6A"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.a.c3",
+      "kind": "chapter",
+      "label": "Financial Analysis and Planning – Ratio Analysis",
+      "parentId": "intermediate.new-scheme.p6.a.m1",
+      "order": 3,
+      "officialDesignation": "Chapter 3",
+      "sourceId": "bos-6A"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.a.c4",
+      "kind": "chapter",
+      "label": "Cost of Capital",
+      "parentId": "intermediate.new-scheme.p6.a.m1",
+      "order": 4,
+      "officialDesignation": "Chapter 4",
+      "sourceId": "bos-6A"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.a.c5",
+      "kind": "chapter",
+      "label": "Financing Decisions – Capital Structure",
+      "parentId": "intermediate.new-scheme.p6.a.m1",
+      "order": 5,
+      "officialDesignation": "Chapter 5",
+      "sourceId": "bos-6A"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.a.c6",
+      "kind": "chapter",
+      "label": "Financing Decisions – Leverages",
+      "parentId": "intermediate.new-scheme.p6.a.m1",
+      "order": 6,
+      "officialDesignation": "Chapter 6",
+      "sourceId": "bos-6A"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.a.m2",
+      "kind": "module",
+      "label": "Module 2",
+      "parentId": "intermediate.new-scheme.p6.a",
+      "order": 2,
+      "sourceId": "bos-6A"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.a.c7",
+      "kind": "chapter",
+      "label": "Investment Decisions",
+      "parentId": "intermediate.new-scheme.p6.a.m2",
+      "order": 7,
+      "officialDesignation": "Chapter 7",
+      "sourceId": "bos-6A"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.a.c8",
+      "kind": "chapter",
+      "label": "Dividend Decision",
+      "parentId": "intermediate.new-scheme.p6.a.m2",
+      "order": 8,
+      "officialDesignation": "Chapter 8",
+      "sourceId": "bos-6A"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.a.c9",
+      "kind": "chapter",
+      "label": "Management of Working Capital",
+      "parentId": "intermediate.new-scheme.p6.a.m2",
+      "order": 9,
+      "officialDesignation": "Chapter 9",
+      "sourceId": "bos-6A"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.a.c9.u1",
+      "kind": "unit",
+      "label": "Introduction to Working Capital Management",
+      "parentId": "intermediate.new-scheme.p6.a.c9",
+      "order": 1,
+      "officialDesignation": "Unit I",
+      "sourceId": "bos-6A"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.a.c9.u2",
+      "kind": "unit",
+      "label": "Treasury and Cash Management",
+      "parentId": "intermediate.new-scheme.p6.a.c9",
+      "order": 2,
+      "officialDesignation": "Unit II",
+      "sourceId": "bos-6A"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.a.c9.u3",
+      "kind": "unit",
+      "label": "Management of Inventory",
+      "parentId": "intermediate.new-scheme.p6.a.c9",
+      "order": 3,
+      "officialDesignation": "Unit III",
+      "sourceId": "bos-6A"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.a.c9.u4",
+      "kind": "unit",
+      "label": "Management of Receivables",
+      "parentId": "intermediate.new-scheme.p6.a.c9",
+      "order": 4,
+      "officialDesignation": "Unit IV",
+      "sourceId": "bos-6A"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.a.c9.u5",
+      "kind": "unit",
+      "label": "Management of Payables (Creditors)",
+      "parentId": "intermediate.new-scheme.p6.a.c9",
+      "order": 5,
+      "officialDesignation": "Unit V",
+      "sourceId": "bos-6A"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.a.c9.u6",
+      "kind": "unit",
+      "label": "Financing of Working Capital",
+      "parentId": "intermediate.new-scheme.p6.a.c9",
+      "order": 6,
+      "officialDesignation": "Unit VI",
+      "sourceId": "bos-6A"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.b",
+      "kind": "section",
+      "label": "Strategic Management",
+      "parentId": "intermediate.new-scheme.p6",
+      "order": 2,
+      "officialDesignation": "Section B",
+      "sourceId": "bos-6B"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.b.c1",
+      "kind": "chapter",
+      "label": "Introduction to Strategic Management",
+      "parentId": "intermediate.new-scheme.p6.b",
+      "order": 1,
+      "officialDesignation": "Chapter 1",
+      "sourceId": "bos-6B"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.b.c2",
+      "kind": "chapter",
+      "label": "Strategic Analysis: External Environment",
+      "parentId": "intermediate.new-scheme.p6.b",
+      "order": 2,
+      "officialDesignation": "Chapter 2",
+      "sourceId": "bos-6B"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.b.c3",
+      "kind": "chapter",
+      "label": "Strategic Analysis: Internal Environment",
+      "parentId": "intermediate.new-scheme.p6.b",
+      "order": 3,
+      "officialDesignation": "Chapter 3",
+      "sourceId": "bos-6B"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.b.c4",
+      "kind": "chapter",
+      "label": "Strategic Choices",
+      "parentId": "intermediate.new-scheme.p6.b",
+      "order": 4,
+      "officialDesignation": "Chapter 4",
+      "sourceId": "bos-6B"
+    },
+    {
+      "id": "intermediate.new-scheme.p6.b.c5",
+      "kind": "chapter",
+      "label": "Strategy Implementation and Evaluation",
+      "parentId": "intermediate.new-scheme.p6.b",
+      "order": 5,
+      "officialDesignation": "Chapter 5",
+      "sourceId": "bos-6B"
+    },
+    {
+      "id": "intermediate.new-scheme.p3.b.c8.blocked-credits",
+      "kind": "topic",
+      "label": "Blocked Credits",
+      "parentId": "intermediate.new-scheme.p3.b.c8",
+      "order": 1,
+      "sourceId": "gst-handbook",
+      "aliases": [
+        "ineligible ITC",
+        "blocked ITC"
+      ]
+    },
+    {
+      "id": "intermediate.new-scheme.p3.b.c8.blocked-credits.cgst-17-5",
+      "kind": "concept",
+      "label": "Section 17(5)",
+      "parentId": "intermediate.new-scheme.p3.b.c8.blocked-credits",
+      "order": 1,
+      "sourceId": "gst-handbook",
+      "aliases": [
+        "CGST Act section 17(5)"
+      ]
+    }
+  ],
+  "aliases": [
+    {
+      "nodeId": "intermediate.new-scheme.p3.b",
+      "value": "GST"
+    },
+    {
+      "nodeId": "intermediate.new-scheme.p3.b.c8",
+      "value": "ITC"
+    },
+    {
+      "nodeId": "intermediate.new-scheme.p3.a",
+      "value": "Income Tax"
+    },
+    {
+      "nodeId": "intermediate.new-scheme.p6.a",
+      "value": "FM"
+    },
+    {
+      "nodeId": "intermediate.new-scheme.p6.b",
+      "value": "SM"
+    },
+    {
+      "nodeId": "intermediate.new-scheme.p4",
+      "value": "Costing"
+    }
+  ]
+}

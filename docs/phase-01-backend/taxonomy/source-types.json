@@ -1,0 +1,62 @@
+{
+  "formatVersion": 1,
+  "types": [
+    {
+      "code": "PYQ",
+      "label": "Previous Year Question Paper",
+      "origin": "official",
+      "requiresAttempt": true
+    },
+    {
+      "code": "RTP",
+      "label": "Revision Test Paper",
+      "origin": "official",
+      "requiresAttempt": true
+    },
+    {
+      "code": "MTP",
+      "label": "Mock Test Paper",
+      "origin": "official",
+      "requiresAttempt": true
+    },
+    {
+      "code": "SA",
+      "label": "Suggested Answers",
+      "origin": "official",
+      "requiresAttempt": false
+    },
+    {
+      "code": "SM",
+      "label": "Study Material",
+      "origin": "official",
+      "requiresAttempt": false
+    },
+    {
+      "code": "CSB",
+      "label": "Case Scenario Booklet",
+      "origin": "official",
+      "requiresAttempt": false
+    },
+    {
+      "code": "SU",
+      "label": "Statutory Update",
+      "origin": "official",
+      "requiresAttempt": false
+    },
+    {
+      "code": "CPQ",
+      "label": "CA Progress Original Question",
+      "origin": "ca-progress",
+      "requiresAttempt": false
+    }
+  ],
+  "series": {
+    "permittedFor": [
+      "MTP",
+      "SA"
+    ],
+    "type": "positive integer",
+    "requiredWhenOfficiallyIssued": true,
+    "allowedValuesByAttempt": "provenance-driven; no global maximum"
+  }
+}

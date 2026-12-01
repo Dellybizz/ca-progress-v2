@@ -23,7 +23,7 @@ const metadata='id,title,level,kind,duration';
 export async function publishedTestOptions(){
  const groups=await Promise.all(resourceLevels.map(async level=>{
   const query=await db().prepare(`SELECT q.question_id,q.revision,q.title,q.subject,q.chapter FROM question_versions q
-   WHERE level=? AND state='published' AND revision=(SELECT MAX(v.revision) FROM question_versions v WHERE v.question_id=q.question_id AND v.state='published')
+   WHERE level=? AND state='published' AND json_extract(q.content,'$.structuredBank') IS NULL AND revision=(SELECT MAX(v.revision) FROM question_versions v WHERE v.question_id=q.question_id AND v.state='published')
    ORDER BY subject,chapter,title`).bind(level).all<{question_id:string;revision:number;title:string;subject:string;chapter:string}>();
   return (query.results??[]).map(item=>({...item,level}));
  }));
@@ -233,7 +233,7 @@ export async function beginChapterRevision(user:string,level:string,subject:stri
  if(!resourceLevels.some(item=>item===level)||!subject||!chapter||!scheme)throw Error('Invalid chapter selection.');
  if(questionId&&(!/^[a-f0-9-]{36}$/i.test(questionId)||!Number.isSafeInteger(revision)||Number(revision)<1))throw Error('Invalid question selection.');
  const rows=await db().prepare(`SELECT q.question_id AS id,q.revision FROM question_versions q
-  WHERE q.state='published' AND q.level=?1 AND q.subject=?2 COLLATE NOCASE AND q.chapter=?3 COLLATE NOCASE
+  WHERE q.state='published' AND json_extract(q.content,'$.structuredBank') IS NULL AND q.level=?1 AND q.subject=?2 COLLATE NOCASE AND q.chapter=?3 COLLATE NOCASE
    AND q.scheme=?4 COLLATE NOCASE
    AND ((?5 IS NOT NULL AND q.question_id=?5 AND q.revision=?6) OR (?5 IS NULL AND q.revision=(
     SELECT MAX(p.revision) FROM question_versions p WHERE p.question_id=q.question_id AND p.state='published'

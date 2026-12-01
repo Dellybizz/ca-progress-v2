@@ -11,7 +11,7 @@ export type QuestionVersion={
  difficulty:string;title:string;marks_half:number;content:string;
 };
 export async function latestQuestions() {
- return (await db().prepare(`SELECT v.* FROM question_versions v WHERE v.revision=
+ return (await db().prepare(`SELECT v.* FROM question_versions v WHERE json_extract(v.content,'$.structuredBank') IS NULL AND v.revision=
  (SELECT MAX(r.revision) FROM question_versions r WHERE r.question_id=v.question_id)
  ORDER BY v.created_at DESC`).all<QuestionVersion>()).results??[];
 }
@@ -22,7 +22,7 @@ export async function practiceQuestions(level:string,subject:string,chapter:stri
  v.source_page,v.source_number,r.id AS resource_id,r.category AS source_category,
  json_extract(v.content,'$.questionType') AS question_type,json_extract(v.content,'$.topic') AS topic
  FROM question_versions v LEFT JOIN curated_resources r ON r.id=v.resource_id AND r.state='published' AND r.paper_key=v.source_paper_key
- WHERE v.state='published' AND v.level=?1 AND (?2='' OR v.subject=?2 COLLATE NOCASE)
+ WHERE v.state='published' AND json_extract(v.content,'$.structuredBank') IS NULL AND v.level=?1 AND (?2='' OR v.subject=?2 COLLATE NOCASE)
  AND (?3='' OR v.chapter=?3 COLLATE NOCASE) AND (?4='' OR r.category=?4)
  AND (?5='' OR json_extract(v.content,'$.questionType')=?5)
  AND (?6='' OR json_extract(v.content,'$.topic')=?6 COLLATE NOCASE)
@@ -35,13 +35,13 @@ export async function practiceQuestions(level:string,subject:string,chapter:stri
 }
 export async function questionFacets(level:string) {
  return (await db().prepare(`SELECT DISTINCT subject,chapter,json_extract(content,'$.topic') AS topic
- FROM question_versions v WHERE state='published' AND level=?
+ FROM question_versions v WHERE state='published' AND json_extract(v.content,'$.structuredBank') IS NULL AND level=?
  AND revision=(SELECT MAX(r.revision) FROM question_versions r WHERE r.question_id=v.question_id AND r.state='published')
  ORDER BY subject,chapter`).bind(level).all<{subject:string;chapter:string;topic:string|null}>()).results??[];
 }
 // Test builders and graders can pin this exact immutable question and rubric.
 export async function publishedQuestion(id:string,revision:number) {
- const row=await db().prepare("SELECT * FROM question_versions WHERE question_id=? AND revision=? AND state='published'").bind(id,revision).first<QuestionVersion>();
+ const row=await db().prepare("SELECT * FROM question_versions WHERE question_id=? AND revision=? AND state='published' AND json_extract(content,'$.structuredBank') IS NULL").bind(id,revision).first<QuestionVersion>();
  return row?{...row,body:JSON.parse(row.content) as Content}:null;
 }
 export async function saveQuestion(form:FormData,actor:string) {
@@ -58,7 +58,7 @@ export async function saveQuestion(form:FormData,actor:string) {
  const row=await db().prepare(`INSERT INTO question_versions
  (question_id,revision,state,resource_id,source_page,source_number,source_paper_key,level,subject,chapter,scheme,applicability,difficulty,title,marks_half,content,actor_id,created_at)
  SELECT ?,?,'draft',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?
- ${id?'WHERE ?=(SELECT MAX(revision) FROM question_versions WHERE question_id=?)':''} RETURNING question_id`)
+ ${id ? "WHERE ?=(SELECT MAX(revision) FROM question_versions WHERE question_id=? HAVING count(json_extract(content,'$.structuredBank'))=0)" : ''} RETURNING question_id`)
  .bind(id||crypto.randomUUID(),id?revision+1:1,resourceId||null,page,sourceNumber,resource?.paper_key??null,level,
  field(form.get('subject'),'subject'),field(form.get('chapter'),'chapter'),field(form.get('scheme'),'scheme'),
  field(form.get('applicability'),'applicability',240,true),difficulty,field(form.get('title'),'title'),marksHalf,JSON.stringify(content),
@@ -67,7 +67,7 @@ export async function saveQuestion(form:FormData,actor:string) {
 }
 export async function publishQuestion(id:string,revision:number,actor:string) {
  const row=await db().prepare(`UPDATE question_versions SET state='published',published_at=?,actor_id=?
- WHERE question_id=? AND revision=? AND state='draft' AND revision=(SELECT MAX(r.revision)
+ WHERE question_id=? AND revision=? AND state='draft' AND json_extract(content,'$.structuredBank') IS NULL AND revision=(SELECT MAX(r.revision)
  FROM question_versions r WHERE r.question_id=question_versions.question_id)
  AND (resource_id IS NULL OR EXISTS(SELECT 1 FROM curated_resources r WHERE r.id=resource_id AND r.state='published' AND r.paper_key=source_paper_key))
  RETURNING question_id`).bind(new Date().toISOString(),actor,id,revision).first();
