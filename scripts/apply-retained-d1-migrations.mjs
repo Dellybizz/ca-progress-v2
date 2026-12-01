@@ -136,7 +136,7 @@ const mobileDeletionLedger = query("SELECT version FROM _ca_schema_migrations WH
 for (const row of mobileDeletionLedger?.[0]?.results ?? []) applied.add(String(row.version));
 const mobileReleaseLedger = query("SELECT version FROM _ca_schema_migrations WHERE version IN ('0063','0064','0065','0066','0067','0068','0069','0070','0071','0072','0073','0074','0075','0076','0077','0078','0079','0080','0081','0082','0083','0084','0085','0086','0087','0088','0089','0090','0091','0092','0093','0094','0095','0096','0097','0098','0099','0100','0101','0102','0103','0104','0105','0106','0107','0108');");
 for (const row of mobileReleaseLedger?.[0]?.results ?? []) applied.add(String(row.version));
-const academicLedger = query("SELECT version FROM _ca_schema_migrations WHERE version BETWEEN '0109' AND '0113';");
+const academicLedger = query("SELECT version FROM _ca_schema_migrations WHERE version IN ('0109','0110','0111','0112','0113');");
 for (const row of academicLedger?.[0]?.results ?? []) applied.add(String(row.version));
 if (migrations.some(([version]) => version >= "0109" && !applied.has(version))) {
   const checkpoint = JSON.parse(wrangler(["d1","time-travel","info",database,`--config=${config}`,"--json"], { capture: true }));
