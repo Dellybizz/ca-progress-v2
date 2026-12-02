@@ -40,3 +40,9 @@ Live anonymous smoke checks verified the Question Bank, subject filtering, an em
 Implemented the [Practice player and written answer workspace](PRACTICE-PLAYER.md). Additive migration 0119 passed local fixture migration and foreign-key checks. The player retains pinned questions and occurrences, separates submissions and reveal from self-reported completion, and reuses Notes autosave and private file transfers.
 
 Local verification used synthetic questions. Production rollout, authenticated Notes persistence and full private upload browser checks remain pending under REL-009.
+
+### Phase 2.03 production rollout
+
+Owner-authorized [release run 46868369777](https://github.com/Dellybizz/ca-progress-v2/actions/runs/46868369777) deployed commit `95ab67c00faca2d4b32401ddbcf0d8bbe446a73a` as build `VK0GgvNOinIDUnhv-WBpK`. CI passed 1,563 tests with one skip and zero failures. Migration 0119 is present and foreign-key checks returned zero violations across all three new player tables.
+
+Live checks returned HTTP 200 for Practice, Question Bank, Tests & Mocks, legacy Test Centre and health. The new session route showed its sign-in gate and the player write endpoint returned HTTP 401 for an unauthenticated request. Signed-in Notes autosave, private upload and camera verification remain pending under REL-009.
