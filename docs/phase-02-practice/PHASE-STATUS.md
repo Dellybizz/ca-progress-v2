@@ -78,3 +78,7 @@ Implemented [Practice Performance, revision scheduling and Mistake Book](PRACTIC
 ## Phase 2.08 - Practice integration and visual verification
 
 Implemented the integration fixes and recorded the [Phase 2 completion report](PHASE-2-COMPLETION-REPORT.md). The cloud build and signed-in release checks remain open under REL-014.
+
+## Phase 2 production status
+
+Phases 2.01–2.08 are live. [Production release 46933689587](https://github.com/Dellybizz/ca-progress-v2/actions/runs/46933689587) deployed `1799cb5` as build `4-lzwj_6Vre-Og3Rd-n93`. CI recorded 1,564 passing tests, one skip and zero failures. The production smoke checks passed. Signed-in verification and installed-device checks remain open under REL-014.
