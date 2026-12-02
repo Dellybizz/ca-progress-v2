@@ -31,6 +31,7 @@ export function BankFilters({ filters, facets, signedIn }: { filters: Filters; f
   const series = [...new Set(facets.series.filter(item => (!scope.paper || item.paperId === scope.paper) &&
     (!attempt || item.attemptId === attempt)).map(item => item.number))];
   return <form action="/practice/question-bank" className={styles.filters}>
+    {filters.category && <input type="hidden" name="category" value={filters.category}/>}
     <div className={styles.search}><Icon name="search" size={18}/><input name="q" aria-label="Search questions" defaultValue={filters.q}
       maxLength={120} placeholder="Search topics, questions, provisions…"/><button type="submit">Search</button></div>
     <fieldset className={styles.chips}><legend className={styles.srOnly}>Question sources</legend>

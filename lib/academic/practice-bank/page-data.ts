@@ -11,7 +11,7 @@ export async function practiceOwner(context: Awaited<ReturnType<typeof getStuden
   return context.userId && !await isCurrentGuestTestUser(context.userId) ? context.userId : null;
 }
 
-export async function getBankPage(params: SearchParams) {
+export async function getBankContext(params:SearchParams) {
   const context = await getStudentContext();
   const service = createPracticeBank({ db: getD1RuntimeDatabase() });
   const facets = await service.facets();
@@ -23,8 +23,13 @@ export async function getBankPage(params: SearchParams) {
     filters.target = facets.attempts.find(item => (item.month === context.selection?.attemptKey || item.profileKey === context.selection?.attemptKey) &&
       item.schemeId.split(".")[0] === context.selection?.level)?.id ?? "";
   }
-  const sessionId = typeof params.session === "string" && /^[a-f0-9-]{36}$/i.test(params.session) ? params.session : null;
   const owner = await practiceOwner(context);
+  return {service,facets,filters,owner};
+}
+
+export async function getBankPage(params: SearchParams) {
+  const {service,facets,filters,owner}=await getBankContext(params);
+  const sessionId = typeof params.session === "string" && /^[a-f0-9-]{36}$/i.test(params.session) ? params.session : null;
   const [results, session, latestSession] = await Promise.all([
     service.search(filters, owner),
     owner && sessionId ? service.session(owner, sessionId) : null,

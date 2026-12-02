@@ -7,12 +7,14 @@ import { createQuestionBank } from "../lib/academic/question-bank/service.mjs";
 import { createQuestionIntelligence } from "../lib/academic/intelligence/service.mjs";
 import { createApplicabilityService } from "../lib/academic/applicability/service.mjs";
 import { createPracticeBank } from "../lib/academic/practice-bank/service.mjs";
+import { readStudentInsights } from "../lib/academic/intelligence/student-insights.mjs";
 import { parseFilters } from "../lib/academic/practice-bank/filters.mjs";
 import { example } from "./fixtures/phase-1-06/questions.mjs";
 
 const staff={ id:"staff",capabilities:["academic.read","academic.edit","academic.publish"] };
 const scope="intermediate.new-scheme:";
 const target=scope+"2026-09";
+const topic="fixture.depreciation.topic";
 function setup(t) {
   const sql=new DatabaseSync(":memory:");
   t.after(()=>sql.close());
@@ -22,7 +24,16 @@ function setup(t) {
     "0109_academic_repository_foundation","0110_document_repository","0111_ingestion_review","0112_universal_question_bank","0117_answer_repository","0114_question_intelligence","0115_syllabus_applicability","0116_student_activity","0118_practice_selection","0119_practice_player"]) {
     sql.exec(readFileSync(new URL(`../d1/migrations/${id}.sql`,import.meta.url),"utf8"));
   }
-  for(const {sql:statement,params} of taxonomySeed()) sql.prepare(statement).run(...params);
+  for(const {sql:statement,params} of taxonomySeed()) {
+    if (statement.startsWith("UPDATE cp_taxonomy_revisions")) {
+      sql.prepare("INSERT INTO cp_taxonomy_nodes(id,kind) VALUES (?,'topic')").run(topic);
+      sql.prepare(`INSERT INTO cp_taxonomy_memberships(revision_id,node_id,kind_rank,parent_id,parent_rank,label,ordinal)
+        SELECT m.revision_id,n.id,n.kind_rank,m.node_id,m.kind_rank,'Fixture depreciation topic',99
+        FROM cp_taxonomy_memberships m CROSS JOIN cp_taxonomy_nodes n WHERE m.revision_id=? AND m.node_id=? AND n.id=?`)
+        .run(example("mcq").taxonomyRevisionId,example("mcq").chapterId,topic);
+    }
+    sql.prepare(statement).run(...params);
+  }
   const db={
     prepare(statement) {
       const query=sql.prepare(statement);
@@ -67,7 +78,7 @@ test("published question discovery combines filters, pins occurrences, and isola
   assert.equal((await catalogue.search(parseFilters({q:"DRAFT_ONLY_147"}))).count,0);
   const published = [];
   for (let i=0;i<14;i++) {
-    const definition = { ...example("mcq"), title: `Fixture depreciation ${i}` };
+    const definition = { ...example("mcq"), title: `Fixture depreciation ${i}`,academicLinks:i===0||i===1?[{nodeId:topic,primary:true}]:[] };
     const pin = await bank.saveQuestion(staff,definition);
     await bank.publishQuestion(staff,pin.id,pin.revision,"Fixture checked");
     published.push({ pin, definition });
@@ -161,5 +172,55 @@ test("published question discovery combines filters, pins occurrences, and isola
   assert.equal((await catalogue.session("alice",deduplicated)).questions.length,13);
   assert.equal(await catalogue.createSession("alice",parseFilters({q:"nothing matches"}),10,crypto.randomUUID()),null);
   assert.equal((await catalogue.facets()).nodes.some(node=>node.id===definition.chapterId),true);
+  const starter=await catalogue.categoryCounts(parseFilters({target}),"alice");
+  assert.equal(Object.keys(starter).length,13);
+  assert.equal(starter["most-repeated"],0,"one PYQ plus an RTP is not an exam repeat");
+  assert.equal(starter["latest-pyqs"],1);
+  assert.equal(starter.hard,1);
+  assert.equal(starter.hot,1);
+  assert.equal(starter["important-topics"],1);
+  assert.equal(starter["due-for-revision"],1);
+  assert.equal((await catalogue.categoryCounts(parseFilters({target}),"bob"))["due-for-revision"],0);
+  assert.equal((await catalogue.categoryCounts(parseFilters({target}))).unattempted,0);
+  assert.equal((await catalogue.search(parseFilters({category:"latest-pyqs",source:"MTP"}),"alice")).count,0);
+  const scoredDetails=await readStudentInsights(db,other.id,other.revision,target);
+  assert.equal(scoredDetails.scores.difficulty.category,"hard");
+  assert.ok(scoredDetails.scores.difficulty.contributions.some(row=>row.key==="reasoning"));
+  assert.equal(scoredDetails.metrics.pyqAppearances,1);
+  assert.equal(scoredDetails.metrics.rtpAppearances,1);
+  assert.equal(scoredDetails.metrics.mtpAppearances,0);
+  assert.equal(scoredDetails.relations.find(row=>row.kind==="exact_repeat").id,pin.id);
+  assert.doesNotMatch(JSON.stringify(scoredDetails),/PRIVATE_SOLUTION|Fixture rubric|answerId|optionKey/);
+  assert.equal((await readStudentInsights(db,other.id,other.revision)).scores.difficulty,null);
+  original(sql,"earlier-exam","PYQ","2025-09");
+  await bank.addOccurrence(staff,pin.id,pin.revision,{candidate:definition,fileId:"earlier-exam-file",
+    originalNumber:"2(a)",occurrenceKey:"2(a)",page:1,marksHalf:4,evidence:"Reviewed"});
+  const repeated=await catalogue.search(parseFilters({category:"most-repeated",q:"capital"}),"alice");
+  assert.equal(repeated.count,0);
+  const repeatedFilters=parseFilters({category:"most-repeated",format:"mcq"});
+  assert.equal((await catalogue.search(repeatedFilters,"alice")).count,2);
+  const examPractice=await catalogue.createSession("alice",repeatedFilters,10,crypto.randomUUID());
+  assert.equal((await catalogue.session("alice",examPractice)).questions.length,1,"exact repeats are deduplicated when starting");
+  for (const [index,entry] of [pin,other].entries()) {
+    event.run("verified-s"+index,"verified-s"+index,"submission",id,entry.id,entry.revision,null,"{}");
+    event.run("verified-e"+index,"verified-e"+index,"evaluation",id,entry.id,entry.revision,"verified-s"+index,
+      '{"outcome":"incorrect","confidence":"verified","method":"objective_key"}');
+  }
+  assert.equal((await catalogue.categoryCounts(parseFilters({}),"alice"))["weak-topics"],2);
+  assert.equal((await catalogue.categoryCounts(parseFilters({}),"bob"))["weak-topics"],0);
+  assert.equal((await catalogue.categoryCounts(parseFilters({}),"alice"))["previously-incorrect"],2);
+  const amendment=await applicability.registerAmendment(staff,{scopeNodeIds:[topic],attemptIds:[target],
+    taxonomyRevisionId:definition.taxonomyRevisionId,paperId:"intermediate.new-scheme.p1",provision:"Fixture provision",title:"Fixture amendment",
+    officialUrl:"https://example.org/notice",effectiveDate:"2026-06-01"});
+  await applicability.reviewAmendment(staff,amendment,"approved","Academic review");
+  await applicability.detectAffected(staff,amendment);
+  await applicability.reviewCandidate(staff,amendment,other,"affected","Revision required");
+  const amended=await catalogue.search(parseFilters({target,category:"amendments"}),"alice");
+  assert.equal(amended.count,1);
+  assert.equal(amended.eligibleCount,0);
+  assert.equal((await readStudentInsights(db,other.id,other.revision,target)).scores.priority,null);
+  const highMarks=await bank.saveQuestion(staff,example("multi-part"));
+  await bank.publishQuestion(staff,highMarks.id,highMarks.revision,"Checked marks");
+  assert.deepEqual((await catalogue.search(parseFilters({category:"high-marks"}),"alice")).questions.map(row=>row.id),[highMarks.id]);
   assert.deepEqual(sql.prepare("PRAGMA foreign_key_check").all(),[]);
 });

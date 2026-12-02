@@ -23,3 +23,7 @@ Prefer a verified complete practice answer, require current backing-file rights 
 ## Phase 2.03 Practice workspace
 
 Store optional timers, current position and self-reported completion on existing owned Practice selections through additive player state. Reuse private Notes and resource records for written work. Keep objective submission, verified evaluation and explicit reveal separate so completion cannot inflate accuracy or bypass the existing strict Test embargo.
+
+## Phase 2.05 Smart Practice
+
+Use the central question selection query for Smart Practice category discovery and launch. Keep actual examination repeats distinct from supplementary papers. Restrict learner-facing insights to reviewed public question versions, applicability and approved score contributions. Derive personal signals from owned Practice activity and surface insufficient evidence.

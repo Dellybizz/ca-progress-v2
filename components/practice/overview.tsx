@@ -42,7 +42,7 @@ export function PracticeOverview({ model }: { model: Awaited<ReturnType<typeof g
     </section>
     <section aria-labelledby="practice-quick"><h2 id="practice-quick">Quick practice</h2>
       <div className={styles.quickGrid}>
-        <Link className={styles.tile} href="/resources/practice?view=pyq"><Icon name="sparkles" size={20}/>Exam intelligence</Link>
+        <Link className={styles.tile} href="/practice/smart"><Icon name="sparkles" size={20}/>Smart Practice</Link>
         <Link className={styles.tile} href={practiceHref("bookmarks")}><Icon name="book" size={20}/>Saved questions</Link>
         <Link className={styles.tile} href={practiceHref("revision")}><Icon name="target" size={20}/>Revision due</Link>
       </div>

@@ -1,16 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { QuestionBank } from "@/components/practice/question-bank";
+import { SmartPractice } from "@/components/practice/smart";
 import { practiceDestinations, practiceHref, questionHref } from "@/components/practice/destinations";
 import { Icon } from "@/components/ui/icon";
 import { getPracticeCollection } from "@/lib/academic/practice-overview";
 import styles from "@/components/practice/practice.module.css";
 
 const entryLinks = {
-  smart: [
-    { href: "/resources/practice?view=pyq", label: "Exam intelligence", description: "Explore question frequency and patterns" },
-    { href: "/practice/revision", label: "Review due questions", description: "Open your personal revision list" },
-  ],
   tests: [
     { href: "/tests/centre", label: "Test Centre", description: "Open your tests and mocks" },
     { href: "/tests", label: "Test archive", description: "Review your recorded attempts and files" },
@@ -27,7 +24,8 @@ export default async function PracticeSection({ params, searchParams }: {
   if (section === "question-bank") {
     return <QuestionBank params={await searchParams}/>;
   }
-  if (section === "tests" || section === "smart") {
+  if (section === "smart") return <SmartPractice params={await searchParams}/>;
+  if (section === "tests") {
     return <section className={styles.overview}><header className={styles.heading}><div><h1>{destination.label}</h1><p>{destination.description}</p></div></header>
       <div className={styles.workspaceGrid}>{entryLinks[section].map(item => <Link className={styles.tile} key={item.href} href={item.href}>
         <Icon name={destination.icon} size={20}/><strong>{item.label}</strong><small>{item.description}</small>

@@ -5,7 +5,7 @@ export type PlayerItem = {
   done:number|null; skipped:number|null; noteId:string|null; submitted:number; revealed:number;
 };
 export type PlayerModel = {
-  session:{id:string;state:string;currentOrdinal:number|null;timerStartedMs:number|null;elapsedMs:number};
+  session:{id:string;state:string;targetAttemptId:string|null;currentOrdinal:number|null;timerStartedMs:number|null;elapsedMs:number};
   items:Pick<PlayerItem,"ordinal"|"done"|"skipped"|"submitted"|"revealed">[];
   item:PlayerItem; question:AcademicQuestion|null;
   instructions:string[];

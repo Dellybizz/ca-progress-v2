@@ -18,4 +18,5 @@ export function createPracticeBank(options: { db: D1DatabaseLike }): {
   createSession(userId: string, filters: Filters, count: number, requestKey: string): Promise<string | null>;
   session(userId: string, id: string): Promise<{ id: string; target: string | null; questions: { id: string; revision: number; title: string; ordinal: number }[] } | null>;
   latestOpenSession(userId:string):Promise<{id:string;ordinal:number|null}|null>;
+  categoryCounts(filters:Filters,userId?:string|null):Promise<Record<string,number>>;
 };

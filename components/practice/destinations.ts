@@ -14,3 +14,5 @@ export const practiceDestinations = [
 export const practiceHref = (slug: string) => slug ? `/practice/${slug}` : "/practice";
 export const questionHref = (id: string, revision: number) =>
   `/resources/practice?${new URLSearchParams({ question: id, revision: String(revision) })}`;
+export const insightsHref=(id:string,revision:number,target:string)=>
+  `/practice/insights/${encodeURIComponent(id)}?${new URLSearchParams({revision:String(revision),target})}`;

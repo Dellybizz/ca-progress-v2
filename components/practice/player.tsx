@@ -11,6 +11,7 @@ import { browserTransferApi, fileHash, runQueuedUpload, type QueuedUpload } from
 import type { AcademicPart } from "@/lib/academic/question-bank/server.mjs";
 import type { PlayerModel, PracticeAnswer, SelfAssessment, SolutionStatus } from "@/lib/academic/practice-player/service.mjs";
 import { AssessmentCard, SolutionPanel, SolutionUnavailable } from "./solution";
+import { insightsHref } from "./destinations";
 import styles from "./player.module.css";
 
 const methods = [
@@ -220,6 +221,7 @@ export function PracticePlayer({model,owner,bookmarked}:{model:PlayerModel;owner
           {model.instructions.length>0&&<details className={styles.scenario}><summary>Original instructions</summary>
             {model.instructions.map((line,index)=><p key={index}>{line}</p>)}</details>}
           <h2>{question.title}</h2>
+          <Link href={insightsHref(item.questionId,item.revision,session.targetAttemptId??"")}>Question Insights</Link>
           {showSharedScenarios(question.parts).map(part=><Part key={part.key} part={part} selected={selected} answer={answer} locked={!active||busy||Boolean(item.submitted)}
             choose={(part,option)=>{setBusy(true);void action("select",{part,option}).then(()=>setSelected(value=>({...value,[part]:option}))).catch(error=>setMessage(error.message)).finally(()=>setBusy(false));}}/>)}
           <div className={styles.actions}>

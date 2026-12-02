@@ -58,3 +58,7 @@ Implemented [solution reveal, personal-work comparison and optional self-assessm
 [Release run 46875763124](https://github.com/Dellybizz/ca-progress-v2/actions/runs/46875763124) deployed commit `750b192` as build `ah3slZrsbfS0Q0RQPZeDl`. It passed 1,564 tests with zero failures and one skip. Migration 0120 is present and the assessment table returned no foreign-key violations. An explicit retained-migration ledger entry corrected the first run's pre-deployment test failure.
 
 The release includes the eligible count, explicit Independent Practice submit action and recovery link for the latest owned active session. Fixture checks covered owner isolation and the native POST redirect. Live checks passed for the Question Bank, Test Centre, health and guest POST sign-in redirect. Signed-in live player and private-file verification remain pending under REL-010.
+
+## Phase 2.05 - Smart Practice and Question Insights
+
+Implemented the [Smart Practice categories and reviewed Question Insights](SMART-PRACTICE.md). Twenty-three focused tests and desktop/mobile Chromium checks passed. Signed-in staging checks remain open under REL-011. Phase 2.05 has not been deployed.
