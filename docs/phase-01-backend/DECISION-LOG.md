@@ -6,3 +6,8 @@
 - Use separately assigned ChatGPT preparation tasks for branded selectable-text question and answer PDFs. Accept delayed answers. Use original ICAI material as reference subject to recorded rights. Production OCR of those originals is optional for this workflow. Preserve existing OCR capabilities.
 - Use a shared filename family and explicit repository IDs, source relations, answer origin, coverage and version history. Hold ambiguous sources, labels and unsupported intake paths for review.
 - The final authenticated security audit is deferred to final public release. Continue ordinary regression checks and fix actual vulnerabilities as discovered. Record requirements and evidence in the website-wide [release checklist](../release/PRE-RELEASE-CHECKLIST.md).
+
+## R2 · Prepared PDF extraction
+
+- Version the prepared document independently of its reference, pin an explicit page manifest to each job, and use native extraction for the prepared pages only.
+- Keep extraction review and question publication independent. Reuse existing question bank, classification and applicability actions. Require approved page and label evidence for prepared occurrence registration and keep earlier verified occurrences when editions change.

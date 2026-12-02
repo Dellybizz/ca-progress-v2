@@ -7,3 +7,7 @@
 | Final public-release security audit | Deferred and outstanding | See the checklist for dependencies and evidence required before acceptance. |
 
 R1 scope is documentation only. No new database, ingestion, content, UI or production changes.
+
+## R2 follow-up · Rewritten PDF ingestion
+
+Implementation and targeted local verification complete. Production deployment awaits owner authorization. See [prepared ingestion](../academic-content/PREPARED-PDF-INGESTION.md). No database migration is needed. Hosted and authenticated end-to-end release verification remains outstanding.

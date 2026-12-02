@@ -354,3 +354,124 @@ test("parses OCR split labels without starting questions from numbered instructi
   assert.ok(paper.questions.flatMap(q => q.blocks).some(block => block.text === "(a) Trade payables 12,500"));
   assert.ok(paper.questions.every(q => q.confidence === "needs-review"));
 });
+
+import { edgeExtractor } from "../lib/academic/ingestion/edge-extractor.mjs";
+import { preparedDocument, confirmedBoundaries } from "../lib/academic/ingestion/prepared.mjs";
+
+function rewrittenPdf(pages, attachment = false) {
+  const objects = ["", "<< /Type /Pages /Kids [" + pages.map((_,i) => (4+i*2)+" 0 R").join(" ") + "] /Count " + pages.length + " >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"];
+  for (const [i,lines] of pages.entries()) {
+    const stream = "BT /F1 12 Tf 40 760 Td " + lines.map((line,index) =>
+      (index ? "0 -20 Td " : "") + "(" + line.replace(/[\\()]/g, "\\$&") + ") Tj").join(" ") + " ET";
+    objects.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents " + (5+i*2) + " 0 R >>");
+    objects.push("<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream");
+  }
+  objects[0] = "<< /Type /Catalog /Pages 2 0 R" + (attachment ? " /Names << /EmbeddedFiles << /Names [(original.pdf) " + (objects.length+1) + " 0 R] >> >>" : "") + " >>";
+  if (attachment) {
+    const embedded = rewrittenPdf([["Question 99 Embedded original (99 marks)"]]).toString("ascii");
+    objects.push("<< /Type /Filespec /F (original.pdf) /EF << /F " + (objects.length+2) + " 0 R >> >>");
+    objects.push("<< /Type /EmbeddedFile /Length " + embedded.length + " >>\nstream\n" + embedded + "\nendstream");
+  }
+  let pdf = "%PDF-1.4\n";
+  const offsets = objects.map((object,index) => {
+    const offset = pdf.length;
+    pdf += (index+1) + " 0 obj\n" + object + "\nendobj\n";
+    return offset;
+  });
+  const xref = pdf.length;
+  return Buffer.from(pdf + "xref\n0 " + (objects.length+1) + "\n0000000000 65535 f \n"
+    + offsets.map(value => String(value).padStart(10,"0") + " 00000 n \n").join("")
+    + "trailer\n<< /Size " + (objects.length+1) + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF\n");
+}
+const preparedInput = {
+  filename:"CP-INT-NS-P01-AA-2026-05-PYQ-QP.pdf", schemeId:"intermediate.new-scheme",
+  paperId:"intermediate.new-scheme.p1", attemptId:"intermediate.new-scheme:2026-05",
+  taxonomyRevisionId:"intermediate.new-scheme.bos-2026-05.r1", sourceType:"PYQ",
+  originalDesignation:"Synthetic May 2026", paperLabel:"Paper 1", seriesStatus:"not-stated",
+  kind:"question-paper", officialUrl:"https://www.icai.org/example-reference",
+};
+const selection = { confirmed:true, pageCount:4, ranges:[
+  {from:1,to:1,role:"cover"}, {from:2,to:3,role:"questions"}, {from:4,to:4,role:"original"},
+]};
+test("R2 validates names, independent answer identity and exhaustive nonoverlapping boundaries", () => {
+  const input = preparedDocument(preparedInput);
+  assert.equal(preparedDocument({...input,filename:input.filename.replace("-QP","-V02-QP")}).identityKey,input.identityKey);
+  const answer = preparedDocument({...input,filename:input.filename.replace("-QP","-CP-PART01-ANS"),kind:"answer"});
+  assert.notEqual(answer.identityKey,input.identityKey);
+  assert.throws(()=>preparedDocument({...input,paperId:"intermediate.new-scheme.p2"}),/metadata disagree/);
+  assert.deepEqual(confirmedBoundaries(selection,input.kind,4).extraction,[2,3]);
+  assert.throws(()=>confirmedBoundaries({...selection,confirmed:false},input.kind,4),/Confirm/);
+  assert.throws(()=>confirmedBoundaries({...selection,ranges:[...selection.ranges,{from:3,to:4,role:"original"}]},input.kind,4),/exactly once/);
+});
+test("R2 native prepared ingestion excludes cover, appended and embedded originals and blocks pages missing text", async t => {
+  const {db,repository} = await connections(t);
+  const input = preparedDocument(preparedInput);
+  const id = await repository.discover(actor,input);
+  await repository.setRights(actor,id,{state:"authorized",expectedGeneration:0,evidence:"Synthetic fixture"});
+  const pages = [["CA PROGRESS","Question 98 Cover"],["CA PROGRESS","Read all instructions.","Question 1 Calculate (6 marks)","(a) First part (4 marks)","(i) Sum = 90,000","Particulars   Amount","Equipment   90,000"],
+    ["continued 1 April 2026","Case Scenario 1","Shared background","Question 2 Choose (2 marks)","(A) First","(B) Second"],
+    ["Question 99 Appended original (99 marks)"]];
+  const bytes = rewrittenPdf(pages,true);
+  const file = await repository.importFile(actor,id,{filename:input.filename,pageCount:4,bytes});
+  assert.equal(await repository.importFile(actor,id,{filename:input.filename,pageCount:4,bytes}),file);
+  const service = createIngestionService({db,repository,extractor:edgeExtractor});
+  await assert.rejects(service.enqueue(actor,file),/Confirm/);
+  const job = await service.enqueue(actor,file,{boundaries:selection});
+  assert.equal(await service.enqueue(actor,file,{boundaries:selection}),job);
+  await drain(service);
+  const review = await service.getReview(actor,job);
+  assert.deepEqual(review.draft.pages.map(page=>page.page),[2,3]);
+  assert.deepEqual(review.draft.paper.questions.map(question=>question.label),["1","1(a)","1(a)(i)","2"]);
+  assert.deepEqual(review.draft.paper.questions.at(-1).options.map(option=>option.label),["A","B"]);
+  assert.match(JSON.stringify(review.draft.paper),/90,000.*1 April 2026/);
+  assert.doesNotMatch(JSON.stringify(review.draft.paper),/Appended original|Embedded original|CA PROGRESS|Question 98/);
+  assert.equal(review.draft.sources.paper.official_url,input.officialUrl);
+  assert.equal(review.draft.sources.answer,undefined);
+  const resolutions=Object.fromEntries(review.issues.map(x=>[x.id,"Verified fixture layout"]));
+  await service.decide(actor,job,{expectedRevision:0,action:"approved",evidence:"Verified fixture",resolutions});
+  assert.equal((await service.status(actor,job)).state,"complete");
+
+  const bank = createQuestionBank({db});
+  const draft = await service.approvedHandoff(actor,job);
+  const item = draft.data.paper.questions.find(q=>q.label==="2");
+  const taxonomy = taxonomySeed().find(x=>x.params.includes("intermediate.new-scheme.p1") && x.params.includes("paper"));
+  assert.ok(taxonomy);
+  const chapter = await db.prepare(`WITH RECURSIVE children(id) AS (
+    SELECT node_id FROM cp_taxonomy_memberships WHERE parent_id=?
+    UNION ALL SELECT m.node_id FROM cp_taxonomy_memberships m JOIN children c ON c.id=m.parent_id)
+    SELECT c.id FROM children c JOIN cp_taxonomy_nodes n ON n.id=c.id WHERE n.kind='chapter' LIMIT 1`)
+    .bind(input.paperId).first();
+  const candidate = { taxonomyRevisionId:input.taxonomyRevisionId, chapterId:chapter.id,
+    title:"Synthetic MCQ",format:"mcq",parts:[{key:"root",label:"2",format:"mcq",marksHalf:item.marksHalf,
+      blocks:item.blocks.map(({type,text})=>({type,text})),
+      options:item.options.map(({label,blocks})=>({key:label,label,blocks:blocks.map(({type,text})=>({type,text}))}))}]};
+  const pin = await bank.saveQuestion(actor,candidate);
+  await bank.publishQuestion(actor,pin.id,pin.revision,"Synthetic review");
+  const occurrence = {candidate,fileId:file,originalNumber:"2",occurrenceKey:"fixture:2",page:3,marksHalf:4,evidence:"Fixture"};
+  await bank.addOccurrence(actor,pin.id,pin.revision,occurrence);
+  await assert.rejects(bank.addOccurrence(actor,pin.id,pin.revision,{...occurrence,occurrenceKey:"alternate-key"}),/occurrence must be new/);
+  const official = await repository.discover(actor,{...input,identityKey:"legacy:official-fixture"});
+  await repository.setRights(actor,official,{state:"authorized",expectedGeneration:0,evidence:"Synthetic reference"});
+  const officialFile = await repository.importFile(actor,official,{filename:"official.pdf",pageCount:1,bytes:rewrittenPdf([["Question 2 Official fixture"]])});
+  await assert.rejects(bank.addOccurrence(actor,pin.id,pin.revision,{...occurrence,fileId:officialFile,page:1}),/occurrence must be new/);
+  const counts = await db.prepare("SELECT count(*) AS n FROM cp_question_occurrences WHERE question_id=?").bind(pin.id).first();
+  assert.equal(counts.n,1);
+
+  const corrected = rewrittenPdf([pages[0],pages[1],[],pages[3]]);
+  await assert.rejects(repository.importFile(actor,id,{filename:input.filename,pageCount:4,bytes:corrected}),/new filename edition/);
+  const version = await repository.importFile(actor,id,{filename:input.filename.replace("-QP","-V02-QP"),pageCount:4,bytes:corrected});
+  assert.notEqual(version,file);
+  assert.equal((await repository.metadata(actor,id)).files.length,2);
+  assert.equal(await service.approvedHandoff(actor,job),null);
+  const retry = await service.enqueue(actor,version,{boundaries:selection});
+  await drain(service);
+  const incomplete = await service.getReview(actor,retry);
+  assert.ok(incomplete.issues.some(issue=>issue.code==="blank-extraction"&&issue.key===3&&issue.blocking));
+  await assert.rejects(service.decide(actor,retry,{expectedRevision:0,action:"approved",evidence:"Fixture"}),/Resolve/);
+
+  const reference = await repository.discover(actor,{...input,identityKey:"reference:fixture",kind:"reference"});
+  await repository.setRights(actor,reference,{state:"authorized",expectedGeneration:0,evidence:"Synthetic reference"});
+  const referenceFile = await repository.importFile(actor,reference,{filename:"original.pdf",pageCount:1,bytes:rewrittenPdf([pages[3]])});
+  await assert.rejects(service.enqueue(actor,referenceFile),/authorized academic PDF/);
+});

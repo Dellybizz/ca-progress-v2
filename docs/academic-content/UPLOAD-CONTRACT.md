@@ -14,3 +14,5 @@ Record the stable document family and repository document identity, kind, course
 - Compare identity metadata and file checksum before any write. Retry identical bytes under the same document and role where supported. A conflicting checksum under a different source identity requires review. Corrections get a new immutable file/version and retain the preceding artifact and its lineage. Never write a storage object by filename or replace an existing object in place.
 
 Inspect the file for corruption, unsafe payloads and text extraction fidelity before submission. Record reproduction and adaptation evidence and use link-only treatment where hosting rights are unavailable. Restrict drafts and originals using the existing access controls. A publisher must select the reviewed version and record the approval evidence. Apply the [release checklist](../release/PRE-RELEASE-CHECKLIST.md) at final public release.
+
+For the implemented R2 workflow, including prepared registration, upload, boundaries, status and review, see [Prepared PDF ingestion](PREPARED-PDF-INGESTION.md).

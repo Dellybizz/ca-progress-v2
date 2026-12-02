@@ -6,6 +6,8 @@ import { createDocumentRepository } from "@/lib/academic/repository/service.mjs"
 import { createQuestionBank } from "@/lib/academic/question-bank/service.mjs";
 import { createQuestionIntelligence } from "@/lib/academic/intelligence/service.mjs";
 import { createApplicabilityService } from "@/lib/academic/applicability/service.mjs";
+import { edgeExtractor } from "@/lib/academic/ingestion/edge-extractor.mjs";
+import { preparedDocument } from "@/lib/academic/ingestion/prepared.mjs";
 import { boundedBytes } from "@/lib/resources/inspection";
 
 const capabilities = ["academic.read", "academic.edit", "academic.publish"];
@@ -36,6 +38,21 @@ export async function GET(request) {
       return score ? response(score) : response({ error: "Score unavailable." }, 404);
     }
     const jobId = params.get("job");
+    if (jobId && params.has("handoff")) {
+      const handoff = await ingestion.approvedHandoff(actor,jobId);
+      return handoff ? response(handoff) : response({ error: "Approved handoff unavailable." },404);
+    }
+    if (jobId && params.has("status")) {
+      const job = await ingestion.status(actor,jobId);
+      return job ? response(job) : response({ error: "Job unavailable." }, 404);
+    }
+    if (documentId && params.get("file") && params.has("boundaries")) {
+      const { document } = await repository.metadata(actor,documentId);
+      if (!document.identity_key.startsWith("prepared:")) return response({error:"Prepared document required."},400);
+      const file = await repository.retrieve(actor,documentId,{fileId:params.get("file")});
+      if (!file.body) return response({error:"PDF unavailable."},404);
+      return response(await edgeExtractor.suggestBoundaries(await boundedBytes(file.body,12 * 1024 * 1024)));
+    }
     if (documentId && params.has("file")) {
       const file = await repository.retrieve(actor, documentId, { fileId: params.get("file") });
       if (!file.body) return response(file);
@@ -67,8 +84,16 @@ export async function POST(request) {
       const documentId = new URL(request.url).searchParams.get("document");
       const filename = request.headers.get("x-ca-filename");
       if (!documentId || !filename) return response({ error: "Document and filename required." }, 400);
+      const { document } = await repository.metadata(actor, documentId);
+      if (document.identity_key.startsWith("prepared:")) {
+        const checked = preparedDocument({ filename, schemeId: document.scheme_node_id, paperId: document.paper_node_id,
+          attemptId: document.attempt_id, sourceType: document.source_type, seriesNumber: document.series_number,
+          seriesStatus: document.series_status, kind: document.document_kind });
+        if (checked.identityKey !== document.identity_key) return response({ error: "Prepared filename does not match document." },400);
+      }
       const bytes = await boundedBytes(request.body, 12 * 1024 * 1024);
-      return response({ fileId: await repository.importFile(actor, documentId, { filename, bytes }) });
+      const pageCount = document.identity_key.startsWith("prepared:") ? (await edgeExtractor.inspect(bytes)).pageCount : null;
+      return response({ fileId: await repository.importFile(actor, documentId, { filename, bytes, pageCount }), pageCount });
     }
 
     const bytes = await boundedBytes(request.body, 700_000);
@@ -86,7 +111,10 @@ export async function POST(request) {
       case "amendment-candidate-review": await applicability.reviewCandidate(actor, id, input.question, input.state, input.notes); break;
       case "amendment-detect": await applicability.detectAffected(actor, id); break;
       case "applicability-decision": return response({ decisionId: await applicability.decide(actor, pin, input) });
-      case "discover": return response({ documentId: await repository.discover(actor, input) });
+      case "prepared-discover": return response({ documentId: await repository.discover(actor, preparedDocument(input)) });
+      case "discover":
+        if (input?.identityKey?.startsWith("prepared:")) return response({ error: "Use prepared-discover." },400);
+        return response({ documentId: await repository.discover(actor, input) });
       case "rights": await repository.setRights(actor, id, input); break;
       case "document-stage": await repository.transition(actor, id, input); break;
       case "link": await repository.linkDocuments(actor, id, input.targetId, input.relationship); break;
