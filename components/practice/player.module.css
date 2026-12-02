@@ -15,6 +15,14 @@
 .split{display:grid;gap:12px;min-width:0;align-items:start}
 .split[data-notes="true"]{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
 .split[data-expanded="true"][data-notes="true"]{grid-template-columns:1fr}
+.split[data-compare="true"]{grid-template-columns:repeat(2,minmax(0,1fr));background:var(--color-bg-subtle);padding:9px;border-radius:12px}
+.split[data-compare="true"] .question{grid-column:1/-1;background:var(--color-surface)}
+.split[data-compare="true"] .workspace{background:var(--color-surface)}
+.split[data-compare="true"] .workspace>h2{padding:10px;border-radius:8px;background:var(--color-brand-soft);font-size:1rem}
+.split[data-compare="true"] .methods{grid-template-columns:repeat(2,minmax(0,1fr))}
+.split[data-compare="true"][data-expanded="true"]{grid-template-columns:minmax(0,1fr)}
+.comparisonUploads .file img{width:min(100%,260px);height:auto;max-height:280px;object-fit:contain}
+.comparisonPdf{width:100%;min-height:300px;border:1px solid var(--color-border);border-radius:8px}
 .question,.workspace,.work,.answer,.scenario,.notice{border:1px solid var(--color-border);border-radius:12px;padding:clamp(10px,1.8vw,16px);min-width:0}
 .question,.workspace,.work,.part,.answer{display:grid;gap:10px}
 .player [hidden]{display:none}
@@ -42,4 +50,5 @@
 .hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .work :global(.note-studio.is-compact){min-width:0;max-width:100%}
 @media(max-width:1000px){.split[data-notes="true"]{grid-template-columns:1fr}}
+@media(max-width:790px){.split[data-compare="true"]{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.option{grid-template-columns:auto auto minmax(0,1fr)}.correct{grid-column:3}.methods button{font-size:.75rem;padding:5px}.player{gap:12px}}

@@ -11,8 +11,20 @@ export type PlayerModel = {
   instructions:string[];
   attachments:{id:string;title:string;mimeType:string}[];
 };
-export type PracticeAnswer = { blocks:AcademicBlock[];keys:{partKey:string;optionKey:string}[];referenceOnly:boolean };
+export type AssessmentRating = "fully_correct"|"mostly_correct"|"partially_correct"|"incorrect";
+export type SelfAssessment = { rating:AssessmentRating|null;marksHalf:number|null;confidence:number|null };
+export type SolutionStatus = "locked"|"outdated"|"unavailable";
+export type PracticeAnswer = {
+  id:string;
+  blocks:AcademicBlock[];keys:{partKey:string;optionKey:string}[];
+  rubric:{partKey:string;criterion:string;marksHalf:number;ordinal:number}[];
+  origin:"official"|"official-reference"|"ca-progress";
+  version:number;coverage:"partial"|"complete"|null;referenceOnly:boolean;
+  reference:{href:string;page:number;documentVersion:number}|null;
+};
 export function createPracticePlayer(options:{db:D1DatabaseLike;now?:()=>number}):{
   read(owner:string,sessionId:string,ordinal?:number|null):Promise<PlayerModel|null>;
-  command(owner:string,sessionId:string,ordinal:number,input:Record<string,unknown>):Promise<{answer?:PracticeAnswer}>;
+  command(owner:string,sessionId:string,ordinal:number,input:Record<string,unknown>):Promise<{
+    answer?:PracticeAnswer;solutionStatus?:SolutionStatus;assessment?:SelfAssessment|null;revisionRequested?:boolean;
+  }>;
 };

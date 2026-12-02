@@ -9,7 +9,8 @@ import { StructuredBlocks } from "@/components/questions/structured-question";
 import { NoteEditor, type NoteEditorProps } from "@/components/resources/note-editor";
 import { browserTransferApi, fileHash, runQueuedUpload, type QueuedUpload } from "@/lib/resources/transfer-client";
 import type { AcademicPart } from "@/lib/academic/question-bank/server.mjs";
-import type { PlayerModel, PracticeAnswer } from "@/lib/academic/practice-player/service.mjs";
+import type { PlayerModel, PracticeAnswer, SelfAssessment, SolutionStatus } from "@/lib/academic/practice-player/service.mjs";
+import { AssessmentCard, SolutionPanel, SolutionUnavailable } from "./solution";
 import styles from "./player.module.css";
 
 const methods = [
@@ -60,12 +61,13 @@ function hasParts(parts:AcademicPart[],condition:(part:AcademicPart)=>boolean):b
   return parts.some(part=>condition(part)||hasParts(part.children,condition));
 }
 
-function Handwritten({ action, files, owner, locked, onBusy }: {
-  action:Action;files:PlayerModel["attachments"];owner:string;locked:boolean;onBusy:(busy:boolean)=>void;
+function Handwritten({ action, files, owner, locked, onBusy, compare }: {
+  action:Action;files:PlayerModel["attachments"];owner:string;locked:boolean;onBusy:(busy:boolean)=>void;compare:boolean;
 }) {
   const [pending,setPending]=useState<Pending[]>([]);
   const [running,setRunning]=useState(false);
   const [error,setError]=useState("");
+  const [pdf,setPdf]=useState<string|null>(null);
   const update=(id:string,values:Partial<Pending>)=>setPending(old=>old.map(item=>item.row.id===id?{...item,...values}:item));
   async function upload(item:Pending) {
     const { row,file }=item;
@@ -116,8 +118,13 @@ function Handwritten({ action, files, owner, locked, onBusy }: {
         <button disabled={running} onClick={()=>setPending(old=>old.filter(value=>value.row.id!==item.row.id))}>Remove</button></>
         : <progress aria-label={`Uploading ${item.file.name}`} value={item.progress} max={100}/>}</div>)}
     {files.length>0&&<ol className={styles.fileList}>{files.map((file,index)=><li className={styles.file} key={file.id}>
-      {file.mimeType.startsWith("image/")&&<Image width={76} height={60} unoptimized alt="" src={`/api/v1/resources/${file.id}/access?download=0`}/>}
+      {file.mimeType.startsWith("image/")&&<Image width={76} height={60} unoptimized alt=""
+        src={`/api/resources/${file.id}/access?preview=1`}/>}
       <Link href={`/resources/${file.id}/view`} target="_blank" rel="noopener noreferrer">{file.title}<span className={styles.hidden}> (open preview)</span></Link>
+      {compare&&file.mimeType==="application/pdf"&&<button type="button" aria-expanded={pdf===file.id}
+        onClick={()=>setPdf(pdf===file.id?null:file.id)}>{pdf===file.id?"Close PDF preview":"Preview PDF here"}</button>}
+      {compare&&pdf===file.id&&<iframe className={styles.comparisonPdf} title={`Private preview of ${file.title}`}
+        src={`/api/resources/${file.id}/access?preview=1`}/>}
       {!locked&&<div className={styles.actions}><button disabled={!index||running} aria-label={`Move ${file.title} earlier`} onClick={()=>void move(index,-1)}>↑</button>
         <button disabled={index===files.length-1||running} aria-label={`Move ${file.title} later`} onClick={()=>void move(index,1)}>↓</button>
         <button disabled={running} onClick={()=>{void action("detach",{resourceId:file.id}).catch(error=>setError(error.message));}}>Remove</button></div>}
@@ -136,6 +143,9 @@ export function PracticePlayer({model,owner,bookmarked}:{model:PlayerModel;owner
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
   const [answer,setAnswer]=useState<PracticeAnswer|null>(null);
+  const [assessment,setAssessment]=useState<SelfAssessment|null>(null);
+  const [solutionStatus,setSolutionStatus]=useState<SolutionStatus|null>(null);
+  const [compare,setCompare]=useState(false);
   const [selected,setSelected]=useState(item.selections);
   const [clock,setClock]=useState(()=>Date.now());
   const active=session.state==="active";
@@ -164,7 +174,12 @@ export function PracticePlayer({model,owner,bookmarked}:{model:PlayerModel;owner
     setBusy(true);setMessage("");
     try {
       const result=await action(name,values);
-      if(name==="reveal"&&result.answer)setAnswer(result.answer as PracticeAnswer);
+      if(name==="reveal"){
+        setAnswer((result.answer as PracticeAnswer|undefined)??null);
+        setAssessment((result.assessment as SelfAssessment|undefined)??null);
+        setSolutionStatus((result.solutionStatus as SolutionStatus|undefined)??null);
+        if(!result.answer)setCompare(false);
+      }
       if(name==="note"&&result.mode==="ready"&&result.canManage)setNote(result as NoteEditorProps);
       if(name==="submit")setMessage("Response submitted.");
       if(name==="done")setMessage("Marked as done. No score recorded.");
@@ -185,13 +200,20 @@ export function PracticePlayer({model,owner,bookmarked}:{model:PlayerModel;owner
   const time=`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")}`;
   const objective=question&&hasParts(question.parts,part=>part.options.length>0);
   const written=question&&hasParts(question.parts,part=>!part.children.length&&!part.options.length);
+  const solution=question&&answer&&<SolutionPanel question={question} answer={answer} compare={compare} onCompare={()=>{
+    setCompare(value=>!value);
+    if(!compare){
+      setExpanded(false);
+      if(method==="done")setMethod("notes");
+    }
+  }}/>;
   return <div className={styles.player}>
     <header className={styles.header}><div><Link href="/practice/question-bank">Question Bank</Link><h1><Icon name="book" size={21}/> Practice Session</h1></div>
       <div className={styles.actions}><button disabled={busy||!active} aria-pressed={bookmarked} onClick={()=>void run("bookmark",{active:!bookmarked})}><Icon name="book" size={16}/>{bookmarked?"Saved":"Save"}</button>
         <button disabled={busy||!active} onClick={()=>void run("timer",{active:!session.timerStartedMs})}>{session.timerStartedMs?`Pause timer · ${time}`:seconds?`Resume timer · ${time}`:"Start timer"}</button></div></header>
     <div className={styles.progress}><span>Question {item.ordinal} of {items.length}</span><span>{progress} completed</span></div>
     <progress aria-label="Practice completion" value={progress} max={items.length}/>
-    <div className={styles.split} data-notes={Boolean(written&&method==="notes"&&note)} data-expanded={expanded}>
+    <div className={styles.split} data-notes={Boolean(written&&method==="notes"&&note)} data-expanded={expanded} data-compare={compare}>
       <section className={styles.question} aria-label="Question">
         {question?<><div className={styles.meta}><span>{question.subject}{description&&` · ${description}`}</span>
           {question.marksHalf!==null&&<strong>{question.marksHalf/2} marks</strong>}</div>
@@ -205,12 +227,14 @@ export function PracticePlayer({model,owner,bookmarked}:{model:PlayerModel;owner
             <button className={!written?styles.primary:undefined} disabled={busy} onClick={()=>void run("reveal")}>{answer?"Show answer again":"View answer"}</button>
             <button disabled={busy||!active} onClick={()=>void run("done")}>{item.done?"Marked as done":"Mark as done"}</button>
           </div>
-          {answer&&<div className={styles.answer}><h3>Model answer</h3>{answer.referenceOnly?<p>A verified official reference exists. This solution is not available as on-page text.</p>:<StructuredBlocks blocks={answer.blocks}/>}</div>}
+          {!compare&&solution}
+          {solutionStatus&&<SolutionUnavailable status={solutionStatus} canContinue={!busy&&!dirty&&!uploading}
+            onContinue={()=>item.ordinal<items.length?go(item.ordinal+1):router.push("/practice/question-bank")}/>}
         </>:<p>This pinned question revision is currently unavailable. Use the palette to continue.</p>}
       </section>
-      {written&&<section className={styles.workspace} aria-label="Answer workspace">
-        <h2>Choose your answering method</h2>
-        <div className={styles.methods}>{methods.map(entry=><button type="button" key={entry.id} aria-pressed={method===entry.id} onClick={()=>setMethod(entry.id)}>
+      {(written||compare||note||model.attachments.length>0)&&<section className={styles.workspace} aria-label={compare?"Your personal work":"Answer workspace"} hidden={!written&&!compare}>
+        <h2>{compare?"Your Practice Notes and working":"Choose your answering method"}</h2>
+        <div className={styles.methods}>{methods.filter(entry=>!compare||entry.id!=="done").map(entry=><button type="button" key={entry.id} aria-pressed={method===entry.id} onClick={()=>setMethod(entry.id)}>
           <Icon name={entry.icon} size={20}/>{entry.label}
         </button>)}</div>
         <div hidden={method!=="notes"} className={styles.work}>
@@ -218,11 +242,16 @@ export function PracticePlayer({model,owner,bookmarked}:{model:PlayerModel;owner
           {note?<NoteEditor {...note} compact onDirtyChange={setDirty}/>:<><p>Open the existing rich-text editor for your answer and workings.</p>
             <button disabled={busy||(!active&&!item.noteId)} onClick={()=>void run("note")}>{item.noteId?"Open linked note":"Open Notes editor"}</button></>}
         </div>
-        <div hidden={method!=="upload"}><Handwritten action={action} files={model.attachments} owner={owner} locked={!active} onBusy={setUploading}/></div>
-        {method==="done"&&<div className={styles.work}><h3>Self-reported completion</h3><p>Complete this question without an answer or upload.</p>
+        <div hidden={method!=="upload"} className={compare?styles.comparisonUploads:undefined}><Handwritten action={action} files={model.attachments} owner={owner} locked={!active} onBusy={setUploading} compare={compare}/></div>
+        {!compare&&method==="done"&&<div className={styles.work}><h3>Self-reported completion</h3><p>Complete this question without an answer or upload.</p>
           <button className={styles.primary} disabled={busy||!active||Boolean(item.done)} onClick={()=>void run("done")}>{item.done?"Marked as done":"Mark as done"}</button></div>}
       </section>}
+      {compare&&solution}
     </div>
+    {answer&&question&&<AssessmentCard key={answer.id} initial={assessment} maxHalf={question.marksHalf} save={async(values)=>{
+      setBusy(true);
+      try{await action("assess",{...values,answerId:answer.id});}finally{setBusy(false);}
+    }}/>}
     {message&&<p className={styles.notice} role="status">{message}</p>}
     <nav className={styles.palette} aria-label="Question palette">{items.map(row=><button type="button" key={row.ordinal}
       aria-current={item.ordinal===row.ordinal?"step":undefined} data-complete={Boolean(row.done||row.submitted)}

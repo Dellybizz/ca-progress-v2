@@ -61,7 +61,7 @@ export async function POST(request:Request) {
     return reply(result);
   } catch (error) {
     const message=error instanceof Error ? error.message : "";
-    const known=/^(A verified answer|This Practice session|Select an option|Invalid option|This response|Attach an owned|Attachment order)/.test(message);
+    const known=/^(A verified answer|This Practice session|Select an option|Invalid option|Invalid self-assessment|This response|Attach an owned|Attachment order)/.test(message);
     return reply({error:known?message:"Practice action could not be saved."},409);
   }
 }

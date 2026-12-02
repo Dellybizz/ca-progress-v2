@@ -15,6 +15,19 @@ const publishedQuestion = `
   AND b.reviewer_id IS NOT NULL
 `;
 
+async function getRequestedRevisions(user: string) {
+  const { results } = await getD1RuntimeDatabase().prepare(`
+    SELECT q.question_id AS id,q.revision,q.title,q.subject,q.chapter,z.due_at_ms AS dueAt
+    FROM cp_question_revision_queue z JOIN question_versions q ON q.question_id=z.question_id
+    JOIN cp_question_bank_versions b ON (b.question_id,b.revision)=(q.question_id,q.revision)
+    WHERE z.user_id=? AND z.state='scheduled' AND z.due_at_ms<=? AND q.state='published' AND b.reviewer_id IS NOT NULL
+      AND q.revision=(SELECT max(v.revision) FROM question_versions v
+        JOIN cp_question_bank_versions bv ON (bv.question_id,bv.revision)=(v.question_id,v.revision)
+        WHERE v.question_id=q.question_id AND v.state='published' AND bv.reviewer_id IS NOT NULL)
+    ORDER BY z.due_at_ms,q.question_id`).bind(user,Date.now()).all<QuestionRow & {dueAt:number}>();
+  return results ?? [];
+}
+
 export async function getPracticeOverview() {
   const context = await getStudentContext();
   const catalog = context.selection ? await getAcademicCatalog(selectionForAcademicQuery(context)) : null;
@@ -35,7 +48,7 @@ export async function getPracticeOverview() {
 async function readOverview(user: string, timezone: string) {
   const db = getD1RuntimeDatabase();
   const analytics = createStudentAnalytics({ db });
-  const [activity, resume] = await Promise.all([
+  const [activity, resume, requested] = await Promise.all([
     analytics.readActivity({ id: user }, { mode: "practice", timezone }),
     db.prepare(`SELECT q.question_id AS id,q.revision,q.title,q.subject,q.chapter,s.id AS sessionId,i.ordinal,
       (SELECT COUNT(*) FROM cp_practice_session_items x WHERE x.user_id=s.user_id AND x.session_id=s.id) AS total,
@@ -50,9 +63,10 @@ async function readOverview(user: string, timezone: string) {
           AND e.kind='practice_started' AND v.event_id IS NULL)
       AND NOT EXISTS (SELECT 1 FROM cp_question_attempts a WHERE a.user_id=s.user_id AND a.item_id=i.id AND a.kind='response')
       ORDER BY s.created_at DESC,s.id DESC,i.ordinal LIMIT 1`).bind(user).first<QuestionRow & { total: number; completed: number; sessionId: string; ordinal: number }>(),
+    getRequestedRevisions(user),
   ]);
   return { completed: activity.practice.uniqueQuestionsAttempted, accuracy: activity.practice.mcqAccuracy,
-    revisionDue: new Set(activity.questions.filter(item => item.status === "needs_revision").map(item => item.questionId)).size,
+    revisionDue: new Set([...requested.map(item => item.id), ...activity.questions.filter(item => item.status === "needs_revision").map(item => item.questionId)]).size,
     streak: activity.practiceStreak, resume };
 }
 
@@ -80,7 +94,10 @@ export async function getPracticeCollection(view: "revision" | "notes" | "bookma
       ORDER BY a.created_at DESC,a.question_id LIMIT 50`).bind(user).all<QuestionRow>();
     return { guest: false, notes: [], questions: results ?? [] };
   }
-  const { questions } = await analytics.readActivity({ id: user }, { mode: "practice" });
+  const [{ questions }, requested] = await Promise.all([
+    analytics.readActivity({ id: user }, { mode: "practice" }),
+    view === "revision" ? getRequestedRevisions(user) : [],
+  ]);
   const items = view === "revision"
     ? questions.filter(item => item.status === "needs_revision").sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0))
     : questions.filter(item => item.lastAttemptAt !== null).sort((a, b) => (b.lastAttemptAt ?? 0) - (a.lastAttemptAt ?? 0));
@@ -90,5 +107,14 @@ export async function getPracticeCollection(view: "revision" | "notes" | "bookma
     JOIN cp_question_bank_versions b ON (b.question_id,b.revision)=(q.question_id,q.revision)
     WHERE q.question_id=? AND q.revision=? AND q.state='published' AND b.reviewer_id IS NOT NULL
   `).bind(item.questionId, item.revision))) : [];
-  return { guest: false, notes: [], questions: results.flatMap(result => result.results ?? []) };
+  const published = results.flatMap(result => result.results ?? []);
+  if (view === "history") return { guest: false, notes: [], questions: published };
+  const due = [...published.map(row=>({...row,dueAt:selected.find(item=>item.questionId===row.id&&item.revision===row.revision)?.dueAt??0})), ...requested];
+  due.sort((a,b)=>a.dueAt-b.dueAt||b.revision-a.revision);
+  const seen = new Set<string>();
+  return { guest: false, notes: [], questions: due.filter(row=>{
+    if(seen.has(row.id)) return false;
+    seen.add(row.id);
+    return true;
+  }).slice(0,30) };
 }

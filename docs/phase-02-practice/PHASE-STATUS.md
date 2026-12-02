@@ -46,3 +46,9 @@ Local verification used synthetic questions. Production rollout, authenticated N
 Owner-authorized [release run 46868369777](https://github.com/Dellybizz/ca-progress-v2/actions/runs/46868369777) deployed commit `95ab67c00faca2d4b32401ddbcf0d8bbe446a73a` as build `VK0GgvNOinIDUnhv-WBpK`. CI passed 1,563 tests with one skip and zero failures. Migration 0119 is present and foreign-key checks returned zero violations across all three new player tables.
 
 Live checks returned HTTP 200 for Practice, Question Bank, Tests & Mocks, legacy Test Centre and health. The new session route showed its sign-in gate and the player write endpoint returned HTTP 401 for an unauthenticated request. Signed-in Notes autosave, private upload and camera verification remain pending under REL-009.
+
+The native session-save POST fix was built and deployed by [release run 46871146494](https://github.com/Dellybizz/ca-progress-v2/actions/runs/46871146494) at `149f0cc`.
+
+## Phase 2.04 - Verified solutions and optional self-assessment
+
+Implemented [solution reveal, personal-work comparison and optional self-assessment](SOLUTIONS-AND-SELF-ASSESSMENT.md). Local verification passed 21 focused tests with one Cloudflare-compatible integration case skipped. Chromium fixture checks passed at 1440px and 390px in light and dark themes. Migration 0120 and the changes are prepared for deployment. Signed-in staging and production verification remain pending under REL-010.

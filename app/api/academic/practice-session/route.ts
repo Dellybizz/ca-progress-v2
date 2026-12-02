@@ -26,6 +26,12 @@ export async function POST(request: Request) {
   try {
     if (!request.body || !request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded")) return error("save");
     const form = new URLSearchParams(new TextDecoder().decode(await boundedBytes(request.body, 4096)));
+    if (form.get("mode") === "independent") {
+      params.target = "";
+      delete params.applicability;
+      delete params.difficulty;
+      delete params.priority;
+    }
     const filters = parseFilters(params);
     if (form.get("verified") === "1") filters.answer = "verified";
     const id = await createPracticeBank({ db: getD1RuntimeDatabase() })

@@ -19,7 +19,7 @@ function setup(t) {
   sql.exec("PRAGMA foreign_keys=ON");
   for(const id of ["0001_phase2_platform","0002_phase2_billing_mentor_catalog","0099_curated_resource_library",
     "0100_question_bank","0101_test_centre","0105_centre_revision","0107_curated_archive_controls","0108_resource_ai_usage",
-    "0109_academic_repository_foundation","0110_document_repository","0111_ingestion_review","0112_universal_question_bank","0117_answer_repository","0114_question_intelligence","0115_syllabus_applicability","0116_student_activity","0118_practice_selection"]) {
+    "0109_academic_repository_foundation","0110_document_repository","0111_ingestion_review","0112_universal_question_bank","0117_answer_repository","0114_question_intelligence","0115_syllabus_applicability","0116_student_activity","0118_practice_selection","0119_practice_player"]) {
     sql.exec(readFileSync(new URL(`../d1/migrations/${id}.sql`,import.meta.url),"utf8"));
   }
   for(const {sql:statement,params} of taxonomySeed()) sql.prepare(statement).run(...params);
@@ -134,6 +134,9 @@ test("published question discovery combines filters, pins occurrences, and isola
   assert.equal(replay,id);
   assert.equal(await catalogue.createSession("alice",filtered,10,nonce),id);
   assert.equal(await catalogue.session("bob",id),null);
+  assert.equal((await catalogue.latestOpenSession("alice")).id,id);
+  assert.equal((await catalogue.latestOpenSession("alice")).ordinal,null);
+  assert.equal(await catalogue.latestOpenSession("bob"),null);
   assert.deepEqual((await catalogue.session("alice",id)).questions.map(item=>[item.id,item.revision,item.occurrenceId]),[[pin.id,pin.revision,occurrence]]);
   sql.prepare("INSERT INTO cp_question_revision_queue(user_id,question_id,due_at_ms,state) VALUES (?,?,0,'scheduled')").run("alice",pin.id);
   const event = sql.prepare(`INSERT INTO cp_student_activity(event_id,user_id,request_key,mode,kind,session_id,
@@ -145,6 +148,10 @@ test("published question discovery combines filters, pins occurrences, and isola
     assert.equal((await catalogue.search(parseFilters({activity}),"bob")).count,0);
   }
   await applicability.decide(staff,mock.pin,{attemptId:target,expectedGeneration:1,status:"outside_syllabus",evidenceUrl:"https://example.org/proof",notes:"Fixture"});
+  const blocked = await catalogue.search(parseFilters({target,source:"MTP"}),"alice");
+  assert.equal(blocked.count,1);
+  assert.equal(blocked.eligibleCount,0);
+  assert.equal((await catalogue.search(parseFilters({source:"MTP"}),"alice")).eligibleCount,1);
   assert.equal(await catalogue.createSession("alice",parseFilters({target,source:"MTP"}),10,crypto.randomUUID()),null);
   assert.ok(await catalogue.createSession("alice",parseFilters({source:"MTP"}),10,crypto.randomUUID()));
   const duplicate = await scored.candidate(staff,pin,other,1);

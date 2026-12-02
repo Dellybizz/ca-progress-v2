@@ -25,9 +25,10 @@ export async function getBankPage(params: SearchParams) {
   }
   const sessionId = typeof params.session === "string" && /^[a-f0-9-]{36}$/i.test(params.session) ? params.session : null;
   const owner = await practiceOwner(context);
-  const [results, session] = await Promise.all([
+  const [results, session, latestSession] = await Promise.all([
     service.search(filters, owner),
     owner && sessionId ? service.session(owner, sessionId) : null,
+    owner ? service.latestOpenSession(owner) : null,
   ]);
-  return { canSave: Boolean(owner), facets, filters, results, session, sessionMissing: Boolean(sessionId && !session) };
+  return { canSave: Boolean(owner), facets, filters, results, session, latestSession, sessionMissing: Boolean(sessionId && !session) };
 }

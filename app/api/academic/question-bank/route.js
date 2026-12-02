@@ -2,6 +2,7 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { resolveAnswerReference } from "@/lib/academic/answers/reference.mjs";
 import { createDocumentRepository } from "@/lib/academic/repository/service.mjs";
 import { getQuestionBankContext } from "@/lib/academic/question-bank/server.mjs";
+import { createPracticePlayer } from "@/lib/academic/practice-player/service.mjs";
 
 export async function GET(request) {
   const { actor, bank, db } = await getQuestionBankContext();
@@ -10,8 +11,14 @@ export async function GET(request) {
   const item = params.get("item");
   const answer = params.get("answer") === "1";
   const practiceItem = params.get("practiceItem");
+  const playerSession = params.get("playerSession");
+  const pin = params.get("answerId");
+  const playerPdf = answer && playerSession && params.has("pdf") && pin;
+  const getPlayerPdfAnswer = () => createPracticePlayer({db}).answerForPdf(actor?.id,playerSession,Number(params.get("ordinal")),pin);
   let result;
-  if (attempt && item) {
+  if (playerSession) {
+    if (playerPdf && !attempt && !item && !practiceItem) result = await getPlayerPdfAnswer();
+  } else if (attempt && item) {
     result = answer ? await bank.getReleasedTestAnswer(actor, attempt, item) : await bank.getTestQuestion(actor, attempt, item);
   } else if (answer && practiceItem) {
     result = await bank.getPracticeAnswer(actor, practiceItem, params.get("answerId"));
@@ -19,7 +26,6 @@ export async function GET(request) {
     result = await bank.getQuestion(params.get("question"), Number(params.get("revision")));
   }
   if (answer && result) {
-    const pin = params.get("answerId");
     if (pin && pin !== result.id) result = null;
     else {
       const ref = await resolveAnswerReference(db,result);
@@ -33,7 +39,8 @@ export async function GET(request) {
             await file.body?.cancel();
             return new Response(null,{status:404,headers:{"Cache-Control":"private, no-store"}});
           }
-          const current=attempt && item ? await bank.getReleasedTestAnswer(actor,attempt,item) : await bank.getPracticeAnswer(actor,practiceItem,pin);
+          const current=playerPdf ? await getPlayerPdfAnswer()
+            : attempt && item ? await bank.getReleasedTestAnswer(actor,attempt,item) : await bank.getPracticeAnswer(actor,practiceItem,pin);
           if (current?.id!==pin) {
             await file.body.cancel();
             return new Response(null,{status:404,headers:{"Cache-Control":"private, no-store"}});

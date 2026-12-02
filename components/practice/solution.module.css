@@ -1,0 +1,44 @@
+.card {
+  display: grid; gap: 11px; min-width: 0; padding: clamp(12px, 2vw, 20px);
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px;
+  color: var(--color-text);
+}
+.card h3, .card p { margin: 0; }
+.heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.heading h3, .source, .unavailable p { display: flex; align-items: center; gap: 7px; }
+.heading h3 svg, .source svg, .unavailable svg { color: var(--color-success); flex: none; }
+.meta, .pdf small { color: var(--color-text-soft); font-size: .82rem; }
+.source { color: var(--color-text); font-size: .82rem; font-weight: 650; }
+.caution { background: var(--color-warning-soft); color: var(--color-text); border-radius: 8px; padding: 8px 10px; }
+.steps, .unavailable { display: grid; gap: 12px; padding-block-start: 11px; border-top: 1px solid var(--color-border); min-width: 0; }
+.steps:empty { display: none; }
+.block { display: grid; min-width: 0; gap: 6px; overflow-wrap: anywhere; }
+.block > p:has(:global(.katex)) { overflow-x: auto; text-align: center; padding-block: 9px; }
+.block table { width: 100%; min-width: 225px; border-collapse: collapse; font-size: .86rem; }
+.block td, .block th { padding: 8px; border-bottom: 1px solid var(--color-border); }
+.block th { text-align: start; font-weight: 700; }
+.block :is(td,th):last-child { text-align: end; }
+.correct { padding: 10px; border-radius: 8px; background: var(--color-success-soft); }
+.correct strong { display: block; margin-bottom: 5px; }
+.final { border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface-muted); padding: 11px; }
+.final > span { color: var(--color-text-soft); font-size: .82rem; }
+.final > div { display: flex; gap: 10px 20px; flex-wrap: wrap; margin-top: 6px; font-weight: 720; }
+.final > div > div { flex: 1 1 175px; overflow-wrap: anywhere; }
+.pdf { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; min-width: 0; padding: 10px; border: 1px solid var(--color-border); border-radius: 9px; }
+.pdf > div { flex: 1 1 120px; }
+.pdf small { display: block; }
+.pdf a { display: inline-flex; align-items: center; gap: 4px; font-weight: 650; font-size: .86rem; min-height: 32px; }
+.rubric { padding: 9px 10px; border: 1px solid var(--color-border); border-radius: 8px; }
+.rubric summary { cursor: pointer; font-weight: 650; }
+.rubric ul { padding: 0; margin: 6px 0 0; list-style: none; }
+.rubric li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--color-border); }
+.rubric strong { flex: none; }
+.assessment { display: grid; min-width: 0; gap: 8px; border: 0; padding: 0; margin: 0; }
+.assessment legend { font-weight: 680; padding: 0; margin-bottom: 6px; }
+.radio { display: flex; align-items: center; min-height: 27px; gap: 7px; }
+.radio input { accent-color: var(--color-brand); }
+.fields { display: flex; flex-wrap: wrap; gap: 10px; }
+.fields label { flex: 1 1 125px; display: grid; gap: 4px; min-width: 0; font-size: .85rem; }
+.fields input, .fields select { min-height: 39px; width: 100%; border: 1px solid var(--color-border); border-radius: 8px; padding: 6px 8px; background: var(--color-surface); color: var(--color-text); font: inherit; }
+.card .continue { min-height: 44px; width: 100%; }
+@media (max-width: 520px) { .card .radio { min-height: 38px; } }

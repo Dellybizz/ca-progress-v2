@@ -21,7 +21,7 @@ function retainedParams(params: SearchParams, target: string, paper: string) {
 }
 
 export async function QuestionBank({ params }: { params: SearchParams }) {
-  const { canSave, facets, filters, results, session, sessionMissing } = await getBankPage(params);
+  const { canSave, facets, filters, results, session, latestSession, sessionMissing } = await getBankPage(params);
   const selection = retainedParams(params, filters.target, filters.paper);
   const currentHref = bankHref(selection);
   const requestKey = crypto.randomUUID();
@@ -92,11 +92,15 @@ export async function QuestionBank({ params }: { params: SearchParams }) {
           <div className={styles.selection}><h3>Your practice selection</h3><strong>{focused ?? "All subjects"}</strong>
             <small>{sourceSummary} · {orderLabel[filters.order]}</small>
             <small>{target ? `Target ${monthLabel(target.month)}` : "Independent practice"}{filters.difficulty ? ` · ${filters.difficulty}` : ""}</small>
-            <small>{results.count} matching {results.count === 1 ? "question" : "questions"} before session eligibility</small>
+            <small>{results.eligibleCount} eligible {results.eligibleCount === 1 ? "question" : "questions"} of {results.count} matching</small>
           </div>
-          {canSave ? <button className={styles.apply} disabled={!results.count}>Save practice session</button> :
+          {canSave ? <button type="submit" className={styles.apply} disabled={!results.eligibleCount}>Start practice session</button> :
             <Link className={styles.apply} href={`/login?next=${encodeURIComponent(currentHref)}`}>Sign in to save a session</Link>}
+          {canSave && filters.target && results.count > 0 && results.eligibleCount === 0 &&
+            <><p role="status">No matching questions are eligible for this target attempt.</p>
+              <button type="submit" className={styles.apply} name="mode" value="independent">Start independent practice</button></>}
         </form>
+        {latestSession && <p><Link href={`/practice/session/${latestSession.id}`}>{latestSession.ordinal ? "Resume practice session" : "Open saved practice session"}</Link></p>}
       </section>
     </div>
   </div>;
