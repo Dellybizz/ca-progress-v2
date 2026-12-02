@@ -4,6 +4,8 @@ import { hasAdminCapability } from "@/lib/authorization/capabilities.mjs";
 import { academicIngestion } from "@/lib/academic/ingestion/runtime.mjs";
 import { createDocumentRepository } from "@/lib/academic/repository/service.mjs";
 import { createQuestionBank } from "@/lib/academic/question-bank/service.mjs";
+import { createQuestionIntelligence } from "@/lib/academic/intelligence/service.mjs";
+import { createApplicabilityService } from "@/lib/academic/applicability/service.mjs";
 import { boundedBytes } from "@/lib/resources/inspection";
 
 const capabilities = ["academic.read", "academic.edit", "academic.publish"];
@@ -17,14 +19,22 @@ async function context(permission) {
     actor, ingestion: academicIngestion(env),
     repository: createDocumentRepository({ db: env.DB, bucket: env.USER_RESOURCES_R2 }),
     bank: createQuestionBank({ db: env.DB }),
+    intelligence: createQuestionIntelligence({ db: env.DB }),
+    applicability: createApplicabilityService({ db: env.DB }),
   };
 }
 
 export async function GET(request) {
   try {
-    const { actor, ingestion, repository } = await context("academic.read");
+    const { actor, ingestion, repository, intelligence, applicability } = await context("academic.read");
     const params = new URL(request.url).searchParams;
     const documentId = params.get("document");
+    if (params.has("classification-reviews")) return response({ reviews: await intelligence.reviewQueue(actor) });
+    if (params.has("amendment-reviews")) return response({ reviews: await applicability.queue(actor, { amendmentId: params.get("amendment-reviews") }) });
+    if (params.has("score")) {
+      const score = await intelligence.explain(actor, params.get("score"));
+      return score ? response(score) : response({ error: "Score unavailable." }, 404);
+    }
     const jobId = params.get("job");
     if (documentId && params.has("file")) {
       const file = await repository.retrieve(actor, documentId, { fileId: params.get("file") });
@@ -51,7 +61,7 @@ export async function POST(request) {
   if ((origin && origin !== new URL(request.url).origin) || request.headers.get("sec-fetch-site") === "cross-site"
     || request.headers.get("x-ca-academic-editor") !== "1") return response({ error: "Invalid request." }, 403);
   try {
-    const { actor, ingestion, repository, bank } = await context("academic.edit");
+    const { actor, ingestion, repository, bank, intelligence, applicability } = await context("academic.edit");
     if (!request.body) return response({ error: "Request body required." }, 400);
     if (request.headers.get("content-type") === "application/pdf") {
       const documentId = new URL(request.url).searchParams.get("document");
@@ -63,7 +73,19 @@ export async function POST(request) {
 
     const bytes = await boundedBytes(request.body, 700_000);
     const { action, id, revision, input } = JSON.parse(new TextDecoder().decode(bytes));
+    const pin = { id, revision };
     switch (action) {
+      case "classification-rule": await intelligence.registerRule(actor, revision, input?.settings); break;
+      case "classification-candidate": return response(await intelligence.candidate(actor, pin, input.other, input.ruleRevision));
+      case "classification-review": await intelligence.reviewCandidate(actor, id, input.state, input.evidence); break;
+      case "classification-coverage": await intelligence.recordCoverage(actor, id, input.fileId, input.evidence); break;
+      case "classification-score": return response(await intelligence.calculate(actor, pin, input));
+      case "syllabus-pin": return response({ generation: await applicability.pinAttempt(actor, input) });
+      case "amendment": return response({ amendmentId: await applicability.registerAmendment(actor, input) });
+      case "amendment-review": await applicability.reviewAmendment(actor, id, input.state, input.notes); break;
+      case "amendment-candidate-review": await applicability.reviewCandidate(actor, id, input.question, input.state, input.notes); break;
+      case "amendment-detect": await applicability.detectAffected(actor, id); break;
+      case "applicability-decision": return response({ decisionId: await applicability.decide(actor, pin, input) });
       case "discover": return response({ documentId: await repository.discover(actor, input) });
       case "rights": await repository.setRights(actor, id, input); break;
       case "document-stage": await repository.transition(actor, id, input); break;

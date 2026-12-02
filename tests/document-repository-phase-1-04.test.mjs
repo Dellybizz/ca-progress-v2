@@ -121,9 +121,9 @@ function splitMigration(sql) {
   return statements;
 }
 
-async function move(repository, id, stage, releaseFileId, actor = staff) {
+async function move(repository, id, stage, releaseFileId, actor = staff, editionReview) {
   const { document } = await repository.metadata(staff, id);
-  await repository.transition(actor, id, { stage, releaseFileId, evidence: "Fixture review evidence",
+  await repository.transition(actor, id, { stage, releaseFileId, editionReview, evidence: "Fixture review evidence",
     expectedGeneration: document.generation });
 }
 
@@ -177,7 +177,14 @@ test("gates an edition on independent rights, academic review and a pinned relea
   await move(repository, id, "under-review");
   await move(repository, id, "verified");
   await assert.rejects(move(repository, id, "approved", file, editor), { status: 403 });
-  await move(repository, id, "approved", file);
+  await assert.rejects(move(repository, id, "approved", file), /complete rendered visual audit/);
+  const { files } = await repository.metadata(staff, id);
+  const editionFile = files.find(entry => entry.id === file);
+  const checks = Object.fromEntries(["academicStructure","spacingAndMargins","pagination","cover","cornerWatermark",
+    "backgroundWatermark","originalLink","attribution","publicationRights"].map(check => [check,true]));
+  const review = {sha256:editionFile.sha256,renderedPages:editionFile.page_count,auditReference:"fixture report",checks};
+  await assert.rejects(move(repository, id, "approved", file, staff, {...review,sha256:"wrong"}), /exact file/);
+  await move(repository, id, "approved", file, staff, review);
   await assert.rejects(repository.retrieve(student, id), { status: 404 });
   await move(repository, id, "published");
   assert.equal((await repository.retrieve(student, id)).filename, "sample.pdf");

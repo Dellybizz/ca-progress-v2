@@ -4,7 +4,7 @@ import {notFound} from 'next/navigation';
 import {getStudentContext} from '@/lib/academic/student-context';
 import {resourceCategories,resourceLevels} from '@/lib/resources/curated-types';
 import {getCuratedResource,listCuratedResources} from '@/lib/resources/curated-service';
-import {practiceQuestions,publishedQuestion,questionFacets,structuredPracticeQuestions} from '@/lib/questions/service';
+import {practiceQuestions,publishedQuestion,questionFacets,structuredPracticeQuestions,legacyPracticeSolution} from '@/lib/questions/service';
 import {questionTypes} from '@/lib/questions/content';
 import {QuestionBlocks} from '@/components/questions/blocks';
 import {PyqIntelligence} from '@/components/tests/pyq-intelligence';
@@ -38,7 +38,10 @@ export default async function ChapterPractice({searchParams}:{searchParams:Promi
    </main>;
   }
   const resource=question.resource_id?await getCuratedResource(question.resource_id):null;
-  const reveal=value('solution')==='1';
+  const requested=value('solution')==='1';
+  const viewer=requested?await getStudentContext():null;
+  const solution=viewer?.userId?await legacyPracticeSolution(id,revision,viewer.userId):null;
+  const reveal=Boolean(solution);
   const href=`/resources/practice?question=${id}&revision=${revision}`;
   return <main className={styles.bank}>
    <Link href={`/resources/practice?${new URLSearchParams({level:question.level,subject:question.subject,chapter:question.chapter})}`}>Back to chapter practice</Link>
@@ -47,13 +50,14 @@ export default async function ChapterPractice({searchParams}:{searchParams:Promi
    {question.resource_id&&<p>{resource&&resource.paper_key===question.source_paper_key&&
     <Link href={`/resources/library/${resource.id}?page=${question.source_page}`}>{resource.title}</Link>}{' / '}Source page {question.source_page}, question {question.source_number}</p>}
    <QuestionBlocks blocks={question.body.caseStudy}/>
-   {question.body.parts.map(part=><section key={part.label} className={styles.card}>
-    <h2>{part.label} / {part.rubric.reduce((sum,step)=>sum+step.marks,0)} marks</h2>
+   {question.body.parts.map((part,index)=><section key={part.label} className={styles.card}>
+    <h2>{part.label}</h2>
     {part.choice&&<p>Choose one from {part.choice}</p>}
     <QuestionBlocks blocks={part.prompt}/>
-    {reveal&&<><h3>Worked solution</h3><QuestionBlocks blocks={part.solution}/><h3>Marking scheme</h3>
-     <ul>{part.rubric.map((step,index)=><li key={index}>{step.criterion} / {step.marks}</li>)}</ul></>}
+    {solution&&<><h3>Worked solution</h3><QuestionBlocks blocks={solution.parts[index].solution}/><h3>Marking scheme</h3>
+     <ul>{solution.parts[index].rubric.map((step,index)=><li key={index}>{step.criterion} / {step.marks}</li>)}</ul></>}
    </section>)}
+   {requested&&!reveal&&<p>Solution unavailable. Sign in and finish any open strict test before revealing it.</p>}
    <Link href={reveal?href:href+'&solution=1'} prefetch={false}>{reveal?'Hide worked solution':'Show worked solution'}</Link>
   </main>;
  }

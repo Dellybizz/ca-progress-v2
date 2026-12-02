@@ -2,6 +2,7 @@ import 'server-only';
 import {getD1RuntimeDatabase as db} from '@/lib/data/d1/client';
 import {getCuratedResource} from '@/lib/resources/curated-service';
 import {resourceLevels} from '@/lib/resources/curated-types';
+import {noOpenStrictTestSql} from '@/lib/academic/assessment/answer-embargo.mjs';
 import {field,validateContent,type Content} from './content';
 
 export type QuestionVersion={
@@ -43,6 +44,15 @@ export async function questionFacets(level:string) {
 export async function publishedQuestion(id:string,revision:number) {
  const row=await db().prepare("SELECT * FROM question_versions WHERE question_id=? AND revision=? AND state='published' AND json_extract(content,'$.structuredBank') IS NULL").bind(id,revision).first<QuestionVersion>();
  return row?{...row,body:JSON.parse(row.content) as Content}:null;
+}
+export async function canReadStudentSolutions(userId:string) {
+ const gate=await db().prepare(`SELECT ${noOpenStrictTestSql} AS allowed`).bind(userId).first<{allowed:number}>();
+ return gate?.allowed===1;
+}
+export async function legacyPracticeSolution(id:string,revision:number,userId:string) {
+ const row=await db().prepare(`SELECT content FROM question_versions WHERE question_id=? AND revision=? AND state='published'
+   AND json_extract(content,'$.structuredBank') IS NULL AND ${noOpenStrictTestSql}`).bind(id,revision,userId).first<{content:string}>();
+ return row?JSON.parse(row.content) as Content:null;
 }
 export async function saveQuestion(form:FormData,actor:string) {
  const id=field(form.get('id'),'question ID',36,true), revision=Number(form.get('revision'));

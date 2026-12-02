@@ -136,3 +136,12 @@ export async function saveArchiveCoverage(input: ResourceMetadata, actor: string
     status=excluded.status,updated_by=excluded.updated_by,updated_at=excluded.updated_at`)
     .bind(level,subject,year,session,category,scheme,kind,status,actor,nextVersion()).run();
 }
+
+export async function getPublishedOfficialOriginal(id:string) {
+  const result=await db().prepare(`SELECT d.official_url FROM cp_source_documents d
+    JOIN curated_resources r ON r.id=d.curated_resource_id
+    WHERE r.id=? AND r.state='published' AND d.document_kind='question-paper'
+    AND d.rights_state IN ('link-only','authorized') AND d.official_url IS NOT NULL
+    ORDER BY d.id LIMIT 2`).bind(id).all<{official_url:string}>();
+  return result.results?.length===1?result.results[0].official_url:null;
+}

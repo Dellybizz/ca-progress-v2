@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
+import { mkdtempSync,readFileSync,rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { backup,DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
+import { createQuestionBank } from "../lib/academic/question-bank/service.mjs";
+import { createQuestionIntelligence } from "../lib/academic/intelligence/service.mjs";
+import { createApplicabilityService } from "../lib/academic/applicability/service.mjs";
 import { taxonomySeed } from "../d1/seeds/phase-1-03-taxonomy.mjs";
 import { createDocumentRepository } from "../lib/academic/repository/service.mjs";
 import { createIngestionService } from "../lib/academic/ingestion/service.mjs";
@@ -16,8 +21,8 @@ const actor = { id: "fixture-staff", capabilities: ["academic.read", "academic.e
 const labels = ["1", "2", "2(a)", "2(a)(i)"];
 
 const migrationSql = ["0001_phase2_platform", "0002_phase2_billing_mentor_catalog", "0099_curated_resource_library",
-  "0100_question_bank", "0101_test_centre", "0105_centre_revision", "0107_curated_archive_controls",
-  "0108_resource_ai_usage", "0109_academic_repository_foundation", "0110_document_repository", "0111_ingestion_review"]
+  "0100_question_bank", "0101_test_centre", "0102_centre_self_evaluation", "0105_centre_revision", "0107_curated_archive_controls",
+  "0108_resource_ai_usage", "0109_academic_repository_foundation", "0110_document_repository", "0111_ingestion_review", "0112_universal_question_bank", "0114_question_intelligence", "0115_syllabus_applicability"]
   .map(name => readFileSync(new URL(`../d1/migrations/${name}.sql`, import.meta.url), "utf8"));
 
 async function connections(t) {
@@ -79,12 +84,16 @@ print(json.dumps(batch))
       objects.set(key, bytes);
       return {};
     },
+    async head(key) {
+      const bytes=objects.get(key);
+      return bytes ? {size:bytes.byteLength,checksums:{sha256:await crypto.subtle.digest("SHA-256",bytes)}} : null;
+    },
     async get(key) {
       const bytes = objects.get(key);
       return bytes ? { size: bytes.byteLength, body: new Blob([bytes]).stream() } : null;
     },
   };
-  return { sql, db, repository: createDocumentRepository({ db, bucket }) };
+  return { sql, db, objects, repository: createDocumentRepository({ db, bucket }) };
 }
 
 async function register(repository, role) {
@@ -219,4 +228,111 @@ with fitz.open(stream=sys.stdin.buffer.read(), filetype="pdf") as source:
   assert.match(page.lines.map(line => line.text).join(" "), /18,000/);
   const issues = validateExtraction({ paper: parsePages([page]), pages: [page], mappings: [] }, { expectedPages: 1 });
   assert.ok(issues.some(issue => issue.code === "ocr-review"));
+});
+
+test("Phase 1.12 Law RTP/MTP across import, recovered review, bank, classification and amendment eligibility", async t=>{
+  const {sql,db,objects,repository}=await connections(t);
+  const extractor=createLocalExtractor();
+  const service=createIngestionService({db,repository,extractor});
+  const bank=createQuestionBank({db});
+  const intelligence=createQuestionIntelligence({db});
+  const applicability=createApplicabilityService({db});
+  const base=schemeId=>"intermediate.new-scheme"+schemeId;
+  const taxonomyRevisionId=base(".bos-2026-05.r1");
+  const imports=[];
+  async function load(sourceType,filename,attempt,answer=false,seriesNumber=null) {
+    const bytes=readFileSync(new URL("./fixtures/phase-1-12/"+filename,import.meta.url));
+    const id=await repository.discover(actor,{identityKey:"pilot112:"+filename,schemeId:base(""),paperId:base(".p2"),
+      taxonomyRevisionId,attemptId:base(":"+attempt),sourceType,kind:answer?"answer":"question-paper",
+      originalDesignation:"Synthetic pilot "+attempt,paperLabel:"Paper 2 - Corporate and Other Laws",
+      seriesStatus:seriesNumber?"verified":"not-stated",seriesNumber,seriesDesignation:seriesNumber?"Series II":null});
+    await repository.setRights(actor,id,{state:"authorized",expectedGeneration:0,evidence:"Project-authored fixture authorised for isolated QA"});
+    const input={filename,bytes,pageCount:1};
+    const file=await repository.importFile(actor,id,input);
+    assert.equal(await repository.importFile(actor,id,input),file);
+    await assert.rejects(repository.retrieve(null,id,{fileId:file}),{status:404});
+    imports.push({id,file,bytes});
+    return {id,file};
+  }
+  await intelligence.registerRule(actor,1);
+  const pins=[];
+  for(const [type,paperName,answerName,attempt,number] of [
+    ["RTP","law-rtp.pdf","law-suggested-answers.pdf","2026-09",null],
+    ["MTP","law-mtp-series-2.pdf","law-mtp-suggested-answers.pdf","2027-01",2],
+  ]) {
+    const paper=await load(type,paperName,attempt,false,number);
+    const answer=await load("SA",answerName,attempt,true,number);
+    await repository.linkDocuments(actor,answer.id,paper.id,"suggested_answer_to");
+    const id=await service.enqueue(actor,paper.file,{answerFileId:answer.file,expectedQuestionLabels:["1","2","2(a)"],expectedMarksHalf:12});
+    await drain(service);
+    const review=await service.getReview(actor,id);
+    assert.deepEqual(review.draft.paper.questions.map(q=>[q.label,q.parent,q.marksHalf]),
+      [["1",null,4],["2",null,8],["2(a)","2",8]]);
+    assert.equal(review.draft.mappings.length,3);
+    const extracted=review.draft.paper.questions[0];
+    const scenario=await bank.saveScenario(actor,{content:review.draft.paper.scenarios[0].blocks.map(({type,text})=>({type,text}))});
+    const input={title:"Fictional filing limit "+type,format:"case-mcq",taxonomyRevisionId,
+      chapterId:base(".p2.part-ii.c1"),parts:[{key:"root",label:extracted.printedLabel,format:"case-mcq",
+        marksHalf:4,blocks:extracted.blocks.map(({type,text})=>({type,text})),scenario,
+        options:extracted.options.map(o=>({key:o.label,label:o.label,blocks:o.blocks.map(({type,text})=>({type,text}))}))}]};
+    assert.equal(input.parts[0].options[1].blocks[0].text,number?"20 days":"15 days");
+    const resolutions=Object.fromEntries(review.issues.map(issue=>[issue.id,"Compared with both synthetic originals"]));
+    await service.decide(actor,id,{expectedRevision:0,action:"approved",evidence:"Fixture content and source pins checked",resolutions});
+    const pin=await bank.saveQuestion(actor,input);
+    await bank.publishQuestion(actor,pin.id,pin.revision,"Manually mapped from fixture handoff; reviewed source wording and keyed option");
+    await bank.addOccurrence(actor,pin.id,pin.revision,{candidate:input,fileId:paper.file,originalNumber:"1",
+      occurrenceKey:"section-a:1",page:1,marksHalf:4,evidence:"Reviewed against fixture page 1"});
+    const answerId=await bank.saveAnswer(actor,pin.id,pin.revision,{origin:"official",source:{fileId:answer.file,page:1,originalNumber:"1"},
+      blocks:review.draft.mappings[0].blocks.map(({type,text})=>({type,text})),keys:[{partKey:"root",optionKey:"B"}]});
+    await bank.publishAnswer(actor,answerId,"Matched fixture answer and source");
+    const question=await bank.getQuestion(pin.id,pin.revision);
+    assert.equal(question.occurrences[0].attemptId,base(":"+attempt));
+    assert.equal(question.occurrences[0].page,1);
+    assert.doesNotMatch(JSON.stringify(question),/correctOption|answerId|solution|rubric/i);
+    pins.push({...pin,answerId});
+  }
+  const match=await intelligence.candidate(actor,pins[0],pins[1],1);
+  assert.equal(match.kind,"numeric_variant");
+  assert.equal((await intelligence.metrics(actor,pins[0])).variantCount,0);
+  await intelligence.reviewCandidate(actor,match.id,"verified","Same fictional provision, deliberately changed days");
+  assert.equal((await intelligence.metrics(actor,pins[0])).variantCount,1);
+  const attemptId=base(":2026-09");
+  await applicability.pinAttempt(actor,{attemptId,taxonomyRevisionId,expectedGeneration:0,notes:"Synthetic syllabus"});
+  await applicability.decide(actor,pins[0],{attemptId,expectedGeneration:1,status:"applicable",answerId:pins[0].answerId,
+    evidenceUrl:"https://example.org/fictional-fixture",notes:"Before amendment"});
+  assert.equal((await applicability.selectCurrent(attemptId))[0].id,pins[0].id);
+  const priority=await intelligence.calculate(actor,pins[0],{attemptId,ruleRevision:1,kind:"priority",
+    observations:{syllabusImportance:70,amendmentRelevance:10,evidence:"Synthetic QA only"}});
+  assert.equal((await applicability.evaluate(pins[0],attemptId)).status,"applicable");
+  assert.equal(priority.status,"provisional");
+  assert.equal(priority.inputs.eligibility,"applicable");
+  const amendment=await applicability.registerAmendment(actor,{taxonomyRevisionId,paperId:base(".p2"),
+    scopeNodeIds:[base(".p2.part-ii.c1")],attemptIds:[attemptId],title:"Fixture filing change",provision:"Fixture Rule 7",
+    officialUrl:"https://example.org/fictional-fixture",effectiveDate:"2026-08-01"});
+  await applicability.reviewAmendment(actor,amendment,"approved","Synthetic rule scope");
+  await applicability.detectAffected(actor,amendment);
+  assert.equal((await applicability.queue(actor,{amendmentId:amendment})).length,2);
+  assert.deepEqual(await applicability.selectCurrent(attemptId),[]);
+  const revised=await intelligence.calculate(actor,pins[0],{attemptId,ruleRevision:1,kind:"priority",
+    observations:{syllabusImportance:70,amendmentRelevance:10,evidence:"Synthetic QA only"}});
+  assert.equal(revised.status,"ineligible");
+  assert.ok((await intelligence.filter(actor,{attemptId,ruleRevision:1,amendmentSensitive:true})).some(row=>row.id===pins[0].id));
+  if(sql) {
+    const dir=mkdtempSync(join(tmpdir(),"ca-pilot-restore-"));
+    t.after(()=>rmSync(dir,{recursive:true,force:true}));
+    const path=join(dir,"backup.sqlite");
+    await backup(sql,path);
+    const restored=new DatabaseSync(path);
+    try {
+      assert.equal(restored.prepare("PRAGMA integrity_check").get().integrity_check,"ok");
+      assert.deepEqual(restored.prepare("PRAGMA foreign_key_check").all(),[]);
+      const manifest=restored.prepare("SELECT object_key,sha256 FROM cp_document_files ORDER BY id").all();
+      const recovered=new Map(manifest.map(entry=>[entry.object_key,objects.get(entry.object_key).slice()]));
+      assert.equal(recovered.size,imports.length);
+      for(const entry of manifest) {
+        const digest=await crypto.subtle.digest("SHA-256",recovered.get(entry.object_key));
+        assert.equal(Buffer.from(digest).toString("hex"),entry.sha256);
+      }
+    } finally { restored.close(); }
+  }
 });

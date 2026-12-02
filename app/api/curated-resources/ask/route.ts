@@ -5,6 +5,7 @@ import {getPlanFeatureAccessForUser} from '@/lib/billing/feature-access';
 import {getD1RuntimeDatabase} from '@/lib/data/d1/client';
 import {getCuratedResource} from '@/lib/resources/curated-service';
 import {askPdf,readPdfEvidence} from '@/lib/resources/resource-ai';
+import {canReadStudentSolutions} from '@/lib/questions/service';
 import {boundedBytes} from '@/lib/resources/inspection';
 
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}});
@@ -29,6 +30,7 @@ export async function POST(request:Request){
  const key=input.kind==='paper'?resource?.paper_key:resource?.answer_key;
  if(!resource||!key)return reply({error:'Published PDF unavailable.'},404);
  try{
+  if(!await canReadStudentSolutions(user.id))return reply({error:'Ask this PDF is unavailable during an open strict test.'},403);
   const day=new Date().toISOString().slice(0,10);
   const usage=await getD1RuntimeDatabase().prepare(`INSERT INTO resource_ai_daily_usage(user_id,day,requests)
    VALUES(?,?,1) ON CONFLICT(user_id,day) DO UPDATE SET requests=requests+1
@@ -42,6 +44,7 @@ export async function POST(request:Request){
   if(!result)return reply({error:'There isn’t enough supporting text in these pages to answer.'},422);
   const current=await getCuratedResource(resource.id);
   if(key!==(input.kind==='paper'?current?.paper_key:current?.answer_key))return reply({error:'This PDF changed. Reopen it and try again.'},409);
+  if(!await canReadStudentSolutions(user.id))return reply({error:'Ask this PDF is unavailable during an open strict test.'},403);
   return reply({...result,document:resource.title});
  }catch{return reply({error:'Ask this PDF is temporarily unavailable. Try again later.'},503);}
 }

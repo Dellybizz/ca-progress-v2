@@ -30,7 +30,7 @@ test('test centre resumes saved attempts, enforces ownership and deadlines, and 
    './centre-live-mocks':{liveMock:async()=>null},
    '@/lib/billing/service':{getEntitlementForUser:async user=>({tier:user==='student'?'basic':'free',planId:'active'})},
    'server-only':{},'@/lib/data/d1/client':{getD1RuntimeDatabase:()=>db},
-   '@/lib/questions/service':{publishedQuestion:async(id,revision)=>id===questionId&&revision===1?question:null},
+   '@/lib/questions/service':{canReadStudentSolutions:async()=>true,publishedQuestion:async(id,revision)=>id===questionId&&revision===1?question:null},
    '@/lib/questions/content':{field:input=>String(input??'')},'@/lib/resources/curated-types':{resourceLevels:['intermediate']},
   };
   const centre={};new Function('require','exports',outputText)(name=>modules[name],centre);

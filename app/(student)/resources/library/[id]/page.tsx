@@ -2,8 +2,10 @@ import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {getServerAppRole} from '@/lib/authorization/server';
 import {hasAdminCapability} from '@/lib/authorization/capabilities.mjs';
-import {getCuratedResource} from '@/lib/resources/curated-service';
+import {getPublishedOfficialOriginal,getCuratedResource} from '@/lib/resources/curated-service';
 import {PdfPreview} from '@/components/resources/pdf-preview';
+
+import {vettedOriginalPdf} from '@/lib/resources/official-original.mjs';
 
 export const dynamic = 'force-dynamic';
 export default async function CuratedResourcePreview({params,searchParams}: {
@@ -17,6 +19,7 @@ export default async function CuratedResourcePreview({params,searchParams}: {
   const entry = await getCuratedResource(id,preview);
   if (!entry || (kind === 'answer' && !entry.has_answer)) notFound();
   const source = `/api/curated-resources/${entry.id}/${kind === 'answer' ? 'answer' : 'paper'}${preview ? '?draft=1' : ''}`;
+  const hasOriginal=!preview&&kind!=='answer'&&Boolean(vettedOriginalPdf(await getPublishedOfficialOriginal(id)));
   return <PdfPreview resourceAi={preview ? undefined : {id:entry.id,kind:kind==='answer'?'answer':'paper'}} initialPage={Math.max(1,Math.min(300,Math.floor(Number(page)||1)))} source={source} title={entry.title} close={<Link href={preview ? '/admin/resources/library' : '/resources?tab=icai'}>Close reader</Link>}
-    actions={<a href={source}>Open original PDF</a>}/>;
+    actions={hasOriginal?<a href={`/api/curated-resources/${entry.id}/original`}>View Original PDF</a>:<a href={source}>Open this PDF</a>}/>;
 }

@@ -1,6 +1,6 @@
 import 'server-only';
 import {getD1RuntimeDatabase as db} from '@/lib/data/d1/client';
-import {publishedQuestion} from '@/lib/questions/service';
+import {canReadStudentSolutions,publishedQuestion} from '@/lib/questions/service';
 import {field} from '@/lib/questions/content';
 import {resourceLevels} from '@/lib/resources/curated-types';
 
@@ -128,7 +128,7 @@ export async function attemptView(user:string,id:string){
  const locked=JSON.parse(attempt.locked_questions) as string[];
  const live=await liveMock(test.id);
  const resultsPending=!!live&&live.published_at===null;
- const allowed=!resultsPending&&(attempt.submitted_at!==null||attempt.mode==='practice') && await centreReviewAccess(user);
+ const allowed=!resultsPending&&(attempt.submitted_at!==null||attempt.mode==='practice') && await centreReviewAccess(user) && await canReadStudentSolutions(user);
  const marks=allowed?(await db().prepare('SELECT question_id,awards FROM centre_self_marks WHERE attempt_id=? AND user_id=?')
   .bind(id,user).all<{question_id:string;awards:string}>()).results??[]:[];
  const scripts=await db().prepare('SELECT id,mime FROM centre_scripts WHERE attempt_id=? AND user_id=?').bind(id,user).all<{id:string;mime:string}>();
@@ -193,7 +193,7 @@ export async function writeAttempt(user:string,id:string,input:{revision:number;
 export async function saveCentreSelfMarks(user:string,id:string,questionId:string,awards:unknown){
  const attempt=await ownedAttempt(user,id);
  if(!attempt||!reviewUnlocked(attempt.submitted_at!==null,attempt.mode,JSON.parse(attempt.locked_questions),questionId)
-    ||!await centreReviewAccess(user))throw Error('Invalid self-evaluation access.');
+    ||!await centreReviewAccess(user)||!await canReadStudentSolutions(user))throw Error('Invalid self-evaluation access.');
  const test=await getTest(attempt.test_id);
  if(!test)throw Error('Test unavailable.');
  const entry=(await testItems(test)).find(({item})=>item.id===questionId);
