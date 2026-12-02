@@ -336,3 +336,21 @@ test("Phase 1.12 Law RTP/MTP across import, recovered review, bank, classificati
     } finally { restored.close(); }
   }
 });
+
+test("parses OCR split labels without starting questions from numbered instructions or table rows", () => {
+  const page = (number, lines) => ({
+    page: number, method: "ocr", graphics: [],
+    lines: lines.map(text => ({ text })),
+  });
+  const paper = parsePages([
+    page(1, ["PART - II 70 Marks", "1. Answer any five questions.", "2. Show all workings."]),
+    page(2, ["(2)", "Code", "1. (a) Calculate depreciation.", "(i) Use the supplied balances."]),
+    page(3, ["(3)", "Code", "(b) Explain the adjustment.", "(c) State the disclosure."]),
+    page(4, ["(4)", "Code", "2. Prepare the balance sheet.", "Liabilities", "3. Current liabilities", "(a) Trade payables 12,500"]),
+  ]);
+  assert.deepEqual(paper.questions.map(q => q.label), ["1", "1(a)", "1(b)", "1(c)", "2"]);
+  assert.equal(paper.questions[1].printedLabel, "1. (a)");
+  assert.equal(paper.questions[1].parent, "1");
+  assert.ok(paper.questions.flatMap(q => q.blocks).some(block => block.text === "(a) Trade payables 12,500"));
+  assert.ok(paper.questions.every(q => q.confidence === "needs-review"));
+});

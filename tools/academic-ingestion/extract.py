@@ -1,6 +1,7 @@
 """Extract a bounded PDF page or page count. Input is authorized PDF bytes on stdin."""
 import io
 import json
+import os
 import subprocess
 import sys
 
@@ -40,7 +41,8 @@ def extract(data, page_number):
         if (sum(char.isalnum() for char in native) < 16 and page.get_image_info()) or "\ufffd" in native:
             png = page.get_pixmap(dpi=180).tobytes("png")
             output = subprocess.run(["tesseract", "stdin", "stdout", "--psm", "6"],
-                                    input=png, capture_output=True, timeout=45, check=True)
+                                    input=png, capture_output=True, timeout=45, check=True,
+                                    env={**os.environ, "OMP_THREAD_LIMIT": "1"})
             lines = [{"y": None, "text": line} for line in output.stdout.decode().splitlines() if line.strip()]
             method = "ocr"
         else:
