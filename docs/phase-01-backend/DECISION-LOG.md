@@ -27,3 +27,11 @@ Store optional timers, current position and self-reported completion on existing
 ## Phase 2.05 Smart Practice
 
 Use the central question selection query for Smart Practice category discovery and launch. Keep actual examination repeats distinct from supplementary papers. Restrict learner-facing insights to reviewed public question versions, applicability and approved score contributions. Derive personal signals from owned Practice activity and surface insufficient evidence.
+
+## Phase 2.06 Personal Practice workspace
+
+Reuse owned Practice item and session state, the Notes editor and the Resource transfer queue. Scope incomplete device uploads by owner and Practice item. Keep the activity summary tied to actual saved state and recheck answer access when reviewing historical sessions.
+
+### Phase 2.07 Practice metrics
+
+Use existing student activity and private Practice records as the source. Retain written mistake evidence on the existing assessment row and keep manual dates in the existing revision queue. See [metric definitions](../phase-02-practice/PRACTICE-PERFORMANCE.md).

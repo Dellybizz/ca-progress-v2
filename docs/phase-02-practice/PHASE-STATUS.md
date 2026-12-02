@@ -66,3 +66,11 @@ Implemented the [Smart Practice categories and reviewed Question Insights](SMART
 ### Phase 2.05 production rollout
 
 [Release run 46884698606](https://github.com/Dellybizz/ca-progress-v2/actions/runs/46884698606) deployed commit `e32a82f`, build `XEgz4s6beRX-nZ6a1Bzrt`. CI passed lint, the Worker checks and 1,564 tests with zero failures and one skip. The preceding release stopped before deployment because the new route needed an entry in the mobile decision registry. Production GETs returned HTTP 200 for Smart Practice with all 13 categories, the Question Bank and a linked published Question Insights page. Signed-in staging verification remains under REL-011.
+
+## Phase 2.06 - Personal Practice workspace
+
+Implemented [My Practice Notes, private work and session persistence](PERSONAL-WORKSPACE.md). Local SQL, transfer, offline sync and Chromium fixture checks cover the updated paths. Production deployment and signed-in staging checks are pending.
+
+## Phase 2.07 - Revision, Mistake Book and Practice Performance
+
+Implemented [Practice Performance, revision scheduling and Mistake Book](PRACTICE-PERFORMANCE.md). Signed-in staging checks remain open under REL-013.

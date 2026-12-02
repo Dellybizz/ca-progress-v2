@@ -25,5 +25,7 @@ test("workspace exposes all destinations while keeping both existing Test entry 
   const section = await readFile(new URL("../app/(student)/practice/[section]/page.tsx", import.meta.url), "utf8");
   assert.match(section, /href: "\/tests"/);
   assert.match(section, /href: "\/tests\/centre"/);
-  assert.match(section, /hre[f].*\/notes\//);
+  assert.match(section, /<PracticeNotes /);
+  const workspace = await readFile(new URL("../components/practice/personal-workspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /href=.*\/notes\//);
 });

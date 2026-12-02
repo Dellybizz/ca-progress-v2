@@ -10,6 +10,7 @@ export type PlayerModel = {
   item:PlayerItem; question:AcademicQuestion|null;
   instructions:string[];
   attachments:{id:string;title:string;mimeType:string}[];
+  activity:{viewed:number;evaluated:number;assessed:number;revisionRequested:number};
 };
 export type AssessmentRating = "fully_correct"|"mostly_correct"|"partially_correct"|"incorrect";
 export type SelfAssessment = { rating:AssessmentRating|null;marksHalf:number|null;confidence:number|null };

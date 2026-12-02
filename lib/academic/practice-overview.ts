@@ -8,7 +8,6 @@ import { loadAttemptOptions } from "@/lib/auth/server";
 import { getProgressDashboardSummary } from "@/lib/progress/service";
 
 type QuestionRow = { id: string; revision: number; title: string; subject: string; chapter: string };
-type NoteRow = { id: string; title: string; questionTitle: string | null };
 const publishedQuestion = `
   JOIN question_versions q ON (q.question_id,q.revision)=(i.question_id,i.question_revision)
   JOIN cp_question_bank_versions b ON (b.question_id,b.revision)=(q.question_id,q.revision)
@@ -70,20 +69,12 @@ async function readOverview(user: string, timezone: string) {
     streak: activity.practiceStreak, resume };
 }
 
-export async function getPracticeCollection(view: "revision" | "notes" | "bookmarks" | "history", questionId: string | null = null) {
+export async function getPracticeCollection(view: "revision" | "bookmarks") {
   const context = await getStudentContext();
-  if (!context.userId) return { guest: true, notes: [], questions: [] };
+  if (!context.userId) return { guest: true, questions: [] };
   const user = context.userId;
   const db = getD1RuntimeDatabase();
   const analytics = createStudentAnalytics({ db });
-  if (view === "notes") {
-    const { results } = await db.prepare(`SELECT n.id,n.title,MIN(q.title) AS questionTitle
-      FROM cp_question_note_links l JOIN notes n ON (n.id,n.user_id)=(l.note_id,l.user_id)
-      LEFT JOIN question_versions q ON q.question_id=l.question_id AND q.state='published'
-      WHERE l.user_id=? AND (? IS NULL OR l.question_id=?)
-      GROUP BY n.id,n.title ORDER BY MAX(n.updated_at) DESC LIMIT 50`).bind(user, questionId, questionId).all<NoteRow>();
-    return { guest: false, notes: results ?? [], questions: [] };
-  }
   if (view === "bookmarks") {
     const { results } = await db.prepare(`SELECT q.question_id AS id,q.revision,q.title,q.subject,q.chapter
       FROM cp_question_bookmarks a JOIN question_versions q ON q.question_id=a.question_id AND q.state='published'
@@ -92,15 +83,13 @@ export async function getPracticeCollection(view: "revision" | "notes" | "bookma
         JOIN cp_question_bank_versions bv ON (bv.question_id,bv.revision)=(v.question_id,v.revision)
         WHERE v.question_id=q.question_id AND v.state='published' AND bv.reviewer_id IS NOT NULL)
       ORDER BY a.created_at DESC,a.question_id LIMIT 50`).bind(user).all<QuestionRow>();
-    return { guest: false, notes: [], questions: results ?? [] };
+    return { guest: false, questions: results ?? [] };
   }
   const [{ questions }, requested] = await Promise.all([
     analytics.readActivity({ id: user }, { mode: "practice" }),
-    view === "revision" ? getRequestedRevisions(user) : [],
+    getRequestedRevisions(user),
   ]);
-  const items = view === "revision"
-    ? questions.filter(item => item.status === "needs_revision").sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0))
-    : questions.filter(item => item.lastAttemptAt !== null).sort((a, b) => (b.lastAttemptAt ?? 0) - (a.lastAttemptAt ?? 0));
+  const items = questions.filter(item => item.status === "needs_revision").sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0));
   const selected = items.slice(0, 30);
   const results = selected.length ? await db.batch<QuestionRow>(selected.map(item => db.prepare(`
     SELECT q.question_id AS id,q.revision,q.title,q.subject,q.chapter FROM question_versions q
@@ -108,11 +97,10 @@ export async function getPracticeCollection(view: "revision" | "notes" | "bookma
     WHERE q.question_id=? AND q.revision=? AND q.state='published' AND b.reviewer_id IS NOT NULL
   `).bind(item.questionId, item.revision))) : [];
   const published = results.flatMap(result => result.results ?? []);
-  if (view === "history") return { guest: false, notes: [], questions: published };
   const due = [...published.map(row=>({...row,dueAt:selected.find(item=>item.questionId===row.id&&item.revision===row.revision)?.dueAt??0})), ...requested];
   due.sort((a,b)=>a.dueAt-b.dueAt||b.revision-a.revision);
   const seen = new Set<string>();
-  return { guest: false, notes: [], questions: due.filter(row=>{
+  return { guest: false, questions: due.filter(row=>{
     if(seen.has(row.id)) return false;
     seen.add(row.id);
     return true;

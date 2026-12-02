@@ -6,6 +6,7 @@ import { taxonomySeed } from "../d1/seeds/phase-1-03-taxonomy.mjs";
 import { createQuestionBank } from "../lib/academic/question-bank/service.mjs";
 import { createPracticeBank } from "../lib/academic/practice-bank/service.mjs";
 import { createPracticePlayer, gradeObjective } from "../lib/academic/practice-player/service.mjs";
+import { readWorkspace } from "../lib/academic/practice-player/workspace-data.mjs";
 import { createStudentAnalytics } from "../lib/academic/student-data/service.mjs";
 import { createApplicabilityService } from "../lib/academic/applicability/service.mjs";
 import { parseFilters } from "../lib/academic/practice-bank/filters.mjs";
@@ -19,7 +20,7 @@ function setup(t) {
   sql.exec("PRAGMA foreign_keys=ON");
   for(const id of ["0001_phase2_platform","0002_phase2_billing_mentor_catalog","0095_resource_workspace","0096_resource_workspace_lifecycle","0097_resource_transfers_previews","0099_curated_resource_library",
     "0100_question_bank","0101_test_centre","0102_centre_self_evaluation","0105_centre_revision","0107_curated_archive_controls","0108_resource_ai_usage",
-    "0109_academic_repository_foundation","0110_document_repository","0111_ingestion_review","0112_universal_question_bank","0117_answer_repository","0114_question_intelligence","0115_syllabus_applicability","0116_student_activity","0118_practice_selection","0119_practice_player","0120_practice_self_assessment"]) {
+    "0109_academic_repository_foundation","0110_document_repository","0111_ingestion_review","0112_universal_question_bank","0117_answer_repository","0114_question_intelligence","0115_syllabus_applicability","0116_student_activity","0118_practice_selection","0119_practice_player","0120_practice_self_assessment","0121_practice_mistake_evidence"]) {
     sql.exec(readFileSync(new URL(`../d1/migrations/${id}.sql`,import.meta.url),"utf8"));
   }
   for(const {sql:statement,params} of taxonomySeed()) sql.prepare(statement).run(...params);
@@ -100,6 +101,8 @@ test("the owned player handles all pinned formats and separates writing, complet
   assert.equal(before.item.occurrenceId,occurrence);
   await assert.rejects(player.command("bob",sessionId,at,{action:"done",requestKey:crypto.randomUUID()}),/unavailable/);
   await act(at,"open");
+  await act(at,"open");
+  assert.equal(sql.prepare("SELECT count(*) AS n FROM cp_student_activity WHERE user_id='alice' AND item_key=? AND kind='view'").get(before.item.id).n,1);
   assert.equal((await player.read("alice",sessionId)).item.ordinal,at);
   await act(written,"open");
   await act(written,"skip");
@@ -152,8 +155,45 @@ test("the owned player handles all pinned formats and separates writing, complet
   await act(written,"detach",{resourceId:pdf});
   assert.deepEqual((await player.read("alice",sessionId,written)).attachments.map(value=>value.id),[file]);
   assert.equal((await player.read("alice",sessionId,written)).item.done,1);
+  const {readPracticeReport}=await import("../lib/academic/student-data/practice-report.mjs");
+  const report=await readPracticeReport(db,"alice",{now:clock});
+  assert.equal(report.totals.completed,2);
+  assert.equal(report.totals.submitted,1);
+  assert.equal(report.totals.evaluated,1);
+  assert.equal(report.totals.handwritten,1);
+  assert.equal(report.totals.first,1);
+  assert.equal(report.totals.repeat,null);
+  assert.equal(report.totals.activeMs,4500);
+  assert.deepEqual(report.breakdown,[1,0,1]);
+  const writtenView=await player.read("alice",sessionId,written);
+  const noteId=crypto.randomUUID();
+  sql.prepare(`INSERT INTO notes(id,user_id,owner_label,title,body_html,body_text,visibility,moderation_status)
+    VALUES (?,'alice','Student','Saved reasoning','<p>Working</p>','Working','private','draft')`).run(noteId);
+  sql.prepare("INSERT INTO cp_question_note_links VALUES (?,'alice',?)").run(noteId,writtenView.item.questionId);
+  sql.prepare("UPDATE cp_practice_player_items SET note_id=? WHERE item_id=? AND user_id='alice'").run(noteId,writtenView.item.id);
+  const work=(await readWorkspace(db,"alice","notes")).notes;
+  assert.deepEqual(work.map(value=>[value.noteId,value.excerpt,value.attachments,value.sessionId]),[[noteId,"Working",1,sessionId]]);
+  assert.deepEqual((await readWorkspace(db,"bob","notes")).notes,[]);
+  await act(written,"timer",{active:true});
+  clock+=1500;
+  await act(written,"pause");
+  await act(written,"pause");
+  const paused=await player.read("alice",sessionId);
+  assert.equal(paused.item.ordinal,written);
+  assert.equal(paused.session.state,"paused");
+  assert.equal(paused.session.elapsedMs,6000);
+  assert.equal(paused.session.timerStartedMs,null);
+  assert.equal((await readWorkspace(db,"alice","history")).sessions[0].completed,2);
+  assert.deepEqual((await readWorkspace(db,"bob","history")).sessions,[]);
+  await assert.rejects(act(written,"done"),/read-only/);
+  await act(written,"resume");
+  assert.equal((await player.read("alice",sessionId)).session.state,"active");
+  assert.equal((await player.read("alice",sessionId)).item.noteId,noteId);
+  await act(at,"finish");
   await act(at,"finish");
   assert.equal((await player.read("alice",sessionId,at)).session.state,"completed");
+  assert.equal((await player.read("alice",sessionId,at)).item.revealed,1);
+  assert.equal((await readWorkspace(db,"alice","history")).sessions[0].state,"completed");
   await assert.rejects(act(written,"done"),/read-only/);
   assert.deepEqual(sql.prepare("PRAGMA foreign_key_check").all(),[]);
 });
@@ -215,6 +255,25 @@ test("solution versions, PDF pins and private assessment respect owner and exam 
   assert.equal(await bank.getPracticeAnswer({id:"alice"},item.id,full),null);
   assert.equal(sql.prepare("SELECT count(*) AS n FROM cp_question_revision_queue WHERE user_id='alice'").get().n,1);
   assert.equal((await createStudentAnalytics({db}).readActivity({id:"alice"})).practice.evaluated,0);
+  const {readPracticeReport}=await import("../lib/academic/student-data/practice-report.mjs");
+  await action("assess",{...values,rating:"partially_correct"});
+  await action("assess",{...values,rating:"fully_correct"});
+  const report=await readPracticeReport(db,"alice");
+  assert.equal(report.totals.self,1);
+  assert.equal(report.totals.evaluated,0);
+  assert.equal(report.totals.completed,0);
+  assert.equal(report.mistakes[0].self,1);
+  assert.equal(report.mistakes[0].objective,0);
+  assert.equal(report.revisions.length,1);
+  await action("reschedule-revision",{days:3});
+  const rescheduled=(await readPracticeReport(db,"alice")).revisions[0];
+  assert.equal(rescheduled.manual,true);
+  assert.ok(rescheduled.dueAt>report.revisions[0].dueAt);
+  await action("complete-revision",{dueAt:rescheduled.dueAt});
+  const reviewed=await readPracticeReport(db,"alice");
+  assert.equal(reviewed.totals.reviewed,1);
+  assert.equal(reviewed.revisions.length,0);
+  assert.equal((await readPracticeReport(db,"bob")).mistakes.length,0);
   sql.exec(`INSERT INTO centre_tests(id,title,level,kind,duration,items,actor_id,published_at)
     VALUES ('strict','Strict','intermediate','mock',30,'[]','staff','v1');
     INSERT INTO centre_attempts(id,user_id,test_id,deadline) VALUES ('strict-attempt','alice','strict',1);`);
