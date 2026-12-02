@@ -14,3 +14,9 @@
 Focused navigation, Practice, strict Test and analytics checks passed (14 tests). Type checking and lint passed during development. Actual Practice components were rendered with labelled synthetic data and captured in Chromium at 1440, 768 and 390 pixels in light and dark themes. All six viewport checks passed without document-level horizontal overflow. Compare these frames with the owner references for hierarchy, panel composition, spacing, progress rows and responsive navigation. Production can be verified via the GitHub Actions release and guest/route smoke; the synthetic visual fixture does not verify a production student account.
 
 Phase 2.02 remains a separate owner-assigned package.
+
+## Production verification
+
+Release commit `8075d832b6afbe0bf15b86e87422dd7f87f422d1` passed [GitHub Actions run 46858544622](https://github.com/Dellybizz/ca-progress-v2/actions/runs/46858544622). The two Practice routes were added to the existing route inventory and mobile adaptation map after those gates exposed missing entries. Production build `INJW2pt3-RHYyEOMLj_2e` returned HTTP 200 for Practice, its question and test destinations, the legacy Test pages and health. CI reported 1,560 passing tests, one skipped and zero failures. Type check, lint, Worker build and the production smoke step passed.
+
+Live guest-session captures were reviewed at desktop and mobile widths in both themes. The four metrics, blue empty/resume panel, workspace cards, quick actions and subject rows follow the visual hierarchy of the references. The desktop section rail becomes locally scrollable section navigation on mobile. The existing application shell and bottom-tab layout are retained. Where student activity or rankings are unavailable, the UI shows measured zeroes, unavailable values or available shortcuts. No authenticated student-specific production evidence is claimed. Final cross-account validation is tracked as REL-007.
