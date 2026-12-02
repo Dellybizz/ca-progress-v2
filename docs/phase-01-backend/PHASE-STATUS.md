@@ -11,3 +11,7 @@ R1 scope is documentation only. No new database, ingestion, content, UI or produ
 ## R2 follow-up · Rewritten PDF ingestion
 
 Implementation and targeted local verification complete. Production deployment awaits owner authorization. See [prepared ingestion](../academic-content/PREPARED-PDF-INGESTION.md). No database migration is needed. Hosted and authenticated end-to-end release verification remains outstanding.
+
+## R3 follow-up · Answer repository and coverage
+
+Implemented behind migration 0117 and verified locally with synthetic PDF, SQLite and focused academic regression fixtures. See the [prepared answer workflow](../academic-content/PREPARED-ANSWER-WORKFLOW.md). Hosted and authenticated release verification remains outstanding. No deployment in this package.

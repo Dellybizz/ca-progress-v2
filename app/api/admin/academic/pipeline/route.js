@@ -8,6 +8,8 @@ import { createQuestionIntelligence } from "@/lib/academic/intelligence/service.
 import { createApplicabilityService } from "@/lib/academic/applicability/service.mjs";
 import { edgeExtractor } from "@/lib/academic/ingestion/edge-extractor.mjs";
 import { preparedDocument } from "@/lib/academic/ingestion/prepared.mjs";
+import { createAnswerWorkflow } from "@/lib/academic/answers/service.mjs";
+import { createAnswerCoverage } from "@/lib/academic/answers/coverage.mjs";
 import { boundedBytes } from "@/lib/resources/inspection";
 
 const capabilities = ["academic.read", "academic.edit", "academic.publish"];
@@ -17,9 +19,12 @@ async function context(permission) {
   const admin = await requireAdminCapability(permission);
   const actor = { id: admin.user.id, capabilities: capabilities.filter(capability => hasAdminCapability(admin.role, capability)) };
   const { env } = getCloudflareContext();
+  const ingestion = academicIngestion(env);
+  const repository = createDocumentRepository({ db: env.DB, bucket: env.USER_RESOURCES_R2 });
   return {
-    actor, ingestion: academicIngestion(env),
-    repository: createDocumentRepository({ db: env.DB, bucket: env.USER_RESOURCES_R2 }),
+    actor, ingestion, repository,
+    answers: createAnswerWorkflow({db:env.DB,ingestion,repository}),
+    coverage: createAnswerCoverage({db:env.DB}),
     bank: createQuestionBank({ db: env.DB }),
     intelligence: createQuestionIntelligence({ db: env.DB }),
     applicability: createApplicabilityService({ db: env.DB }),
@@ -28,9 +33,16 @@ async function context(permission) {
 
 export async function GET(request) {
   try {
-    const { actor, ingestion, repository, intelligence, applicability } = await context("academic.read");
+    const { actor, ingestion, repository, intelligence, applicability, answers, coverage, bank } = await context("academic.read");
     const params = new URL(request.url).searchParams;
     const documentId = params.get("document");
+    if (params.has("answer-coverage")) {
+      const [rows,[totals]] = await Promise.all([coverage.list(actor,params,true),coverage.list(actor,params,true,true)]);
+      return response({rows,totals});
+    }
+    if (params.has("answer-queue")) return response({rows:await coverage.list(actor,params)});
+    if (params.has("answer-matches")) return response(await answers.matches(actor,params.get("answer-matches")));
+    if (params.has("question-review")) return response(await bank.getQuestionForReview(actor,params.get("question-review"),Number(params.get("revision"))));
     if (params.has("classification-reviews")) return response({ reviews: await intelligence.reviewQueue(actor) });
     if (params.has("amendment-reviews")) return response({ reviews: await applicability.queue(actor, { amendmentId: params.get("amendment-reviews") }) });
     if (params.has("score")) {
@@ -78,7 +90,7 @@ export async function POST(request) {
   if ((origin && origin !== new URL(request.url).origin) || request.headers.get("sec-fetch-site") === "cross-site"
     || request.headers.get("x-ca-academic-editor") !== "1") return response({ error: "Invalid request." }, 403);
   try {
-    const { actor, ingestion, repository, bank, intelligence, applicability } = await context("academic.edit");
+    const { actor, ingestion, repository, bank, intelligence, applicability, answers, coverage } = await context("academic.edit");
     if (!request.body) return response({ error: "Request body required." }, 400);
     if (request.headers.get("content-type") === "application/pdf") {
       const documentId = new URL(request.url).searchParams.get("document");
@@ -124,6 +136,8 @@ export async function POST(request) {
       case "question": return response(await bank.saveQuestion(actor, input));
       case "publish-question": await bank.publishQuestion(actor, id, revision, input.evidence); break;
       case "occurrence": return response({ occurrenceId: await bank.addOccurrence(actor, id, revision, input) });
+      case "answer-from-pdf": return response(await answers.register(actor,input));
+      case "answer-task": await coverage.update(actor,input); break;
       case "answer": return response({ answerId: await bank.saveAnswer(actor, id, revision, input) });
       case "publish-answer": await bank.publishAnswer(actor, id, input.evidence); break;
       default: return response({ error: "Unsupported academic action." }, 400);

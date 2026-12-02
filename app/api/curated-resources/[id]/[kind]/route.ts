@@ -1,7 +1,9 @@
-import {getServerAppRole} from '@/lib/authorization/server';
+import {getAdminActor,getServerAppRole} from '@/lib/authorization/server';
 import {hasAdminCapability} from '@/lib/authorization/capabilities.mjs';
 import {getCuratedResource,getCuratedRevisionFile} from '@/lib/resources/curated-service';
 import {mediaRange} from '@/lib/resources/media-kind';
+import {getD1RuntimeDatabase} from '@/lib/data/d1/client';
+import {noOpenStrictTestSql} from '@/lib/academic/assessment/answer-embargo.mjs';
 import {getResourceR2Bucket} from '@/lib/resources/r2';
 
 export const dynamic = 'force-dynamic';
@@ -12,6 +14,12 @@ export async function GET(request: Request, {params}: {params: Promise<{id: stri
   const preview = query.get('draft') === '1' || revision !== null;
   if (!['paper', 'answer'].includes(kind) || (preview && !hasAdminCapability(await getServerAppRole(), 'resources.configure'))) {
     return new Response(null, {status: 404});
+  }
+  if (kind === 'answer' && !preview) {
+    const actor = await getAdminActor();
+    if (actor && !await getD1RuntimeDatabase().prepare("SELECT 1 WHERE " + noOpenStrictTestSql).bind(actor.user.id).first()) {
+      return new Response(null,{status:404,headers:{'Cache-Control':'private, no-store'}});
+    }
   }
   const row = revision === null ? await getCuratedResource(id, preview) : null;
   const key = revision === null ? (kind === 'answer' ? row?.answer_key : row?.paper_key)

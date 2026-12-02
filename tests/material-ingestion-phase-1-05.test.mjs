@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import {createAnswerWorkflow} from "../lib/academic/answers/service.mjs";
+import {createAnswerCoverage} from "../lib/academic/answers/coverage.mjs";
+import {resolveAnswerReference} from "../lib/academic/answers/reference.mjs";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync,readFileSync,rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -22,7 +25,7 @@ const labels = ["1", "2", "2(a)", "2(a)(i)"];
 
 const migrationSql = ["0001_phase2_platform", "0002_phase2_billing_mentor_catalog", "0099_curated_resource_library",
   "0100_question_bank", "0101_test_centre", "0102_centre_self_evaluation", "0105_centre_revision", "0107_curated_archive_controls",
-  "0108_resource_ai_usage", "0109_academic_repository_foundation", "0110_document_repository", "0111_ingestion_review", "0112_universal_question_bank", "0114_question_intelligence", "0115_syllabus_applicability"]
+  "0108_resource_ai_usage", "0109_academic_repository_foundation", "0110_document_repository", "0111_ingestion_review", "0112_universal_question_bank", "0114_question_intelligence", "0115_syllabus_applicability", "0117_answer_repository"]
   .map(name => readFileSync(new URL(`../d1/migrations/${name}.sql`, import.meta.url), "utf8"));
 
 async function connections(t) {
@@ -474,4 +477,94 @@ test("R2 native prepared ingestion excludes cover, appended and embedded origina
   await repository.setRights(actor,reference,{state:"authorized",expectedGeneration:0,evidence:"Synthetic reference"});
   const referenceFile = await repository.importFile(actor,reference,{filename:"original.pdf",pageCount:1,bytes:rewrittenPdf([pages[3]])});
   await assert.rejects(service.enqueue(actor,referenceFile),/authorized academic PDF/);
+});
+
+test("R3 independently uploaded answers match only the verified family, create one draft and update coverage", async t => {
+  const {db,repository} = await connections(t);
+  const ingestion = createIngestionService({db,repository,extractor:edgeExtractor});
+  const answers=createAnswerWorkflow({db,repository,ingestion});
+  const coverage=createAnswerCoverage({db});
+  const bank=createQuestionBank({db});
+  async function prepare(metadata,lines,role) {
+    const info=preparedDocument(metadata);
+    const doc=await repository.discover(actor,info);
+    await repository.setRights(actor,doc,{state:"authorized",expectedGeneration:0,evidence:"Synthetic"});
+    const file=await repository.importFile(actor,doc,{filename:info.filename,pageCount:1,bytes:rewrittenPdf([lines])});
+    const job=await ingestion.enqueue(actor,file,{boundaries:{confirmed:true,pageCount:1,ranges:[{from:1,to:1,role}]}});
+    await drain(ingestion);
+    const review=await ingestion.getReview(actor,job);
+    await ingestion.decide(actor,job,{expectedRevision:0,action:"approved",evidence:"Synthetic pages reviewed",
+      resolutions:Object.fromEntries(review.issues.map(issue=>[issue.id,"Synthetic fixture checked"]))});
+    return {doc,file,job};
+  }
+  const ansInput={...preparedInput,filename:preparedInput.filename.replace("-QP","-CP-ANS"),kind:"answer"};
+  const answer=await prepare(ansInput,["Answer 2 Explanation for the fixture"],"answers");
+  assert.equal((await answers.matches(actor,answer.job)).matched[0].status,"missing-question");
+  const paper=await prepare(preparedInput,["Question 2 Explain the fixture (2 marks)"],"questions");
+  const chapter=await db.prepare("SELECT id FROM cp_taxonomy_nodes WHERE kind='chapter' AND id LIKE 'intermediate.new-scheme.p1.%' LIMIT 1").bind().first();
+  const candidate={taxonomyRevisionId:preparedInput.taxonomyRevisionId,chapterId:chapter.id,title:"Fixture",format:"descriptive",
+    parts:[{key:"root",label:"2",format:"descriptive",marksHalf:4,blocks:[{type:"text",text:"Explain the fixture"}]}]};
+  const q=await bank.saveQuestion(actor,candidate);
+  await bank.publishQuestion(actor,q.id,q.revision,"Synthetic");
+  assert.equal((await coverage.list(actor,new URLSearchParams()))[0].answer_status,"missing");
+  const occurrenceId=await bank.addOccurrence(actor,q.id,q.revision,{candidate,fileId:paper.file,originalNumber:"2",occurrenceKey:"fixture:2",page:1,marksHalf:4,evidence:"Synthetic"});
+  assert.equal((await answers.matches(actor,answer.job)).matched[0].occurrenceId,occurrenceId);
+  const wrong={...ansInput,filename:"CP-INT-NS-P01-AA-2026-05-MTP-S02-CP-ANS.pdf",sourceType:"MTP",seriesStatus:"verified",seriesNumber:2};
+  const unrelated=await prepare(wrong,["Answer 2 Unrelated series"],"answers");
+  assert.equal((await answers.matches(actor,unrelated.job)).matched[0].status,"missing-question");
+  const partialPdf=await prepare({...ansInput,filename:ansInput.filename.replace("-ANS","-PART01-ANS")},["Answer 2(a) Partial fixture"],"answers");
+  assert.ok((await answers.matches(actor,partialPdf.job)).matched.every(row=>row.status!=="matched"));
+  const payload={jobId:answer.job,occurrenceId,labels:["2"],coverage:"complete",blocks:[{type:"explanation",text:"Verified solution"}],
+    rubric:[{partKey:"root",criterion:"Explains the fixture",marksHalf:4}]};
+  assert.equal(await coverage.list(actor,new URLSearchParams("number=2")).then(rows=>rows.length),1);
+  await assert.rejects(answers.register(actor,{...payload,jobId:unrelated.job}),/unique academic match/);
+  const partial = await prepare({...ansInput,filename:ansInput.filename.replace("-ANS","-PART02-ANS")},["Answer 2 Partial explanation"],"answers");
+  const partialAnswer=await answers.register(actor,{...payload,jobId:partial.job,coverage:"partial"});
+  await bank.publishAnswer(actor,partialAnswer.answerId,"Partial synthetic verifier");
+  assert.equal((await coverage.list(actor,new URLSearchParams()))[0].answer_status,"partially-answered");
+  const first=await answers.register(actor,payload);
+  assert.deepEqual(await answers.register(actor,payload),first);
+  assert.equal((await coverage.list(actor,new URLSearchParams()))[0].answer_status,"partially-answered");
+  const draft=await bank.getAnswerForReview(actor,first.answerId);
+  assert.equal(await resolveAnswerReference(db,draft),null);
+  await bank.publishAnswer(actor,first.answerId,"Synthetic verifier");
+  assert.deepEqual(await coverage.list(actor,new URLSearchParams()),[]);
+  const total=await coverage.list(actor,new URLSearchParams("group=attempt"),true);
+  assert.deepEqual(total.map(x=>[x.answer_status,x.occurrences,x.master_questions]),[["verified-ca-progress",1,1]]);
+  assert.equal(await resolveAnswerReference(db,draft),null);
+  for(const stage of ["under-review","verified","approved","published"]){
+    const current=(await repository.metadata(actor,answer.doc)).document;
+    await repository.transition(actor,answer.doc,{stage,evidence:"Synthetic",expectedGeneration:current.generation,releaseFileId:answer.file});
+  }
+  const reference=await resolveAnswerReference(db,draft);
+  assert.equal(reference.documentId,answer.doc);
+  assert.equal(reference.page,1);
+  assert.equal(reference.fileId,answer.file);
+  const init = async (label,answerId) => {
+    await db.batch([
+      db.prepare("INSERT OR IGNORE INTO cp_test_templates VALUES ('r3-template',1,'Exam',30,'{}')").bind(),
+      db.prepare("INSERT INTO centre_tests(id,title,level,kind,duration,items,actor_id,published_at) VALUES (?,'Exam','intermediate','mock',30,'[]','staff','v1')").bind(label),
+      db.prepare("INSERT INTO cp_test_papers(test_id,template_id,template_revision) VALUES (?,'r3-template',1)").bind(label),
+      db.prepare("INSERT INTO cp_test_paper_items VALUES (?,'q',1,?,?,?,4)").bind(label,q.id,q.revision,answerId),
+    ]);
+  };
+  const freeze=label=>db.prepare("UPDATE cp_test_papers SET state='frozen' WHERE test_id=?").bind(label).run();
+  await init("partial-test",partialAnswer.answerId);
+  await assert.rejects(async()=>freeze("partial-test"),/verified complete/);
+  await init("complete-test",first.answerId);
+  await freeze("complete-test");
+
+  const file2=await repository.importFile(actor,answer.doc,{filename:ansInput.filename.replace("-ANS","-V02-ANS"),
+    pageCount:1,bytes:rewrittenPdf([["Answer 2 Corrected explanation"]])});
+  const job2=await ingestion.enqueue(actor,file2,{boundaries:{confirmed:true,pageCount:1,ranges:[{from:1,to:1,role:"answers"}]}});
+  await drain(ingestion);
+  const extracted2=await ingestion.getReview(actor,job2);
+  await ingestion.decide(actor,job2,{expectedRevision:0,action:"approved",evidence:"Reviewed corrected PDF",
+    resolutions:Object.fromEntries(extracted2.issues.map(issue=>[issue.id,"Verified"]))});
+  const second=await answers.register(actor,{...payload,jobId:job2,blocks:[{type:"explanation",text:"Corrected solution"}]});
+  assert.notEqual(second.answerId,first.answerId);
+  await bank.publishAnswer(actor,second.answerId,"Verified correction");
+  assert.equal((await db.prepare("SELECT answer_id FROM cp_test_paper_items WHERE test_id='complete-test'").bind().first()).answer_id,first.answerId);
+  assert.equal((await bank.getAnswerForReview(actor,first.answerId)).blocks[0].text,"Verified solution");
+  assert.equal(await resolveAnswerReference(db,draft),null);
 });

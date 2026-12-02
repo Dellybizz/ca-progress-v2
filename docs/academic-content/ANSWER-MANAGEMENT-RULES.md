@@ -12,3 +12,5 @@ Question and answer PDFs are separate artifacts. They may arrive in either order
 Pin question ID and revision, part keys and applicable occurrence IDs. Track covered parts, omissions, alternatives, marks and applicability. A partial answer remains partial even when the filename includes `ANS`. Keep question source type and original source/series metadata intact when linking the answer. Preserve historical answer versions, review evidence and prior assessment pins. Corrections use a new edition and repeat review. Do not overwrite official, independently authored or historical alternatives.
 
 Release answers only through authorized practice or post-test access rules. Strict Tests must embargo answer bodies, hints, links, attachments and answer-bearing metadata until allowed by server state. PDF links, originals, corrections, previews, caches and alternate endpoints must respect the same boundaries.
+
+See the [implemented prepared answer workflow](PREPARED-ANSWER-WORKFLOW.md) for queue retrieval, matching, verification and versioned references.

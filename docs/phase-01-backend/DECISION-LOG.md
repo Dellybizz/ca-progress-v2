@@ -11,3 +11,7 @@
 
 - Version the prepared document independently of its reference, pin an explicit page manifest to each job, and use native extraction for the prepared pages only.
 - Keep extraction review and question publication independent. Reuse existing question bank, classification and applicability actions. Require approved page and label evidence for prepared occurrence registration and keep earlier verified occurrences when editions change.
+
+## R3 · Prepared answer repository
+
+Store immutable answer artifact pins beside the shared versioned answer repository. Infer safe candidate associations from verified prepared families and occurrence labels, keep uncertain cases for review, and derive coverage from verified published content. Leave frozen answer IDs intact and apply eligibility checks only to new freezes.
