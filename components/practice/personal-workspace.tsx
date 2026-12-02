@@ -39,7 +39,7 @@ export function PracticeNotes({notes,question}:{notes:PracticeNoteCard[];questio
         <p className={styles.meta}>{[note.marksHalf!=null?`${note.marksHalf/2} marks`:null,note.noteId?"Typed work":null,
           note.attachments?`${note.attachments} private ${note.attachments===1?"file":"files"}`:null].filter(Boolean).join(" · ")}</p>
         <div className={styles.cardFooter}><small>{note.noteId?`Edited ${date(note.updated)}`:`Session from ${date(note.updated)}`}</small><div>
-          {note.noteId&&<Link href={`/notes/${encodeURIComponent(note.noteId)}`}>Continue editing</Link>}
+          {note.noteId&&<Link href={`/notes/${encodeURIComponent(note.noteId)}?from=practice`}>Continue editing</Link>}
           {href&&<Link href={href}>Open question <Icon name="chevron" size={14}/></Link>}
         </div></div>
       </article>;

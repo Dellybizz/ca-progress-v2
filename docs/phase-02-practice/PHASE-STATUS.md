@@ -74,3 +74,7 @@ Implemented [My Practice Notes, private work and session persistence](PERSONAL-W
 ## Phase 2.07 - Revision, Mistake Book and Practice Performance
 
 Implemented [Practice Performance, revision scheduling and Mistake Book](PRACTICE-PERFORMANCE.md). Signed-in staging checks remain open under REL-013.
+
+## Phase 2.08 - Practice integration and visual verification
+
+Implemented the integration fixes and recorded the [Phase 2 completion report](PHASE-2-COMPLETION-REPORT.md). The cloud build and signed-in release checks remain open under REL-014.

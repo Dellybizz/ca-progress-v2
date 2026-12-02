@@ -3,7 +3,7 @@ import type { AcademicBlock, AcademicPart } from '@/lib/academic/question-bank/s
 
 export function StructuredBlocks({ blocks }: { blocks: AcademicBlock[] }) {
  return blocks.map((block, index) => {
-  if (block.type === 'table') return <div key={index} style={{overflowX:'auto'}}><table>
+  if (block.type === 'table') return <div key={index} tabIndex={0} role="region" aria-label={block.caption || 'Question table'} style={{overflowX:'auto'}}><table>
    {block.caption && <caption>{block.caption}</caption>}
    <tbody>{block.rows?.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex}>{cell}</td>)}</tr>)}</tbody>
   </table></div>;

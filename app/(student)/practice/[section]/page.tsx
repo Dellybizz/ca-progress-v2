@@ -6,7 +6,8 @@ import { PracticeHistory, PracticeNotes } from "@/components/practice/personal-w
 import { getPersonalPractice } from "@/lib/academic/practice-player/workspace";
 import { getPracticeReport } from "@/lib/academic/student-data/practice-report-page";
 import { MistakeBook,Performance,RevisionPlan } from "@/components/practice/performance";
-import { practiceDestinations, practiceHref, questionHref } from "@/components/practice/destinations";
+import { practiceDestinations, practiceHref } from "@/components/practice/destinations";
+import { PracticeBookmarks } from "@/components/practice/bookmarks";
 import { Icon } from "@/components/ui/icon";
 import { getPracticeCollection } from "@/lib/academic/practice-overview";
 import styles from "@/components/practice/practice.module.css";
@@ -52,14 +53,5 @@ export default async function PracticeSection({ params, searchParams }: {
   }
   if (section !== "bookmarks") notFound();
   const collection = await getPracticeCollection(section).catch(() => null);
-  return <section className={styles.overview}><header className={styles.heading}><div><h1>{destination.label}</h1><p>{destination.description}</p></div>
-    {section==="bookmarks"&&collection&&!collection.guest&&<Link className={styles.attempt} href="/practice/question-bank?bookmarked=1">Practise bookmarked questions</Link>}
-  </header>
-    {!collection ? <div className={styles.empty}><p role="status">This list is temporarily unavailable.</p><Link href={practiceHref(section)}>Try again</Link></div>
-      : collection.guest ? <div className={styles.empty}><p>Sign in to see your private practice activity.</p><Link href={`/login?next=${encodeURIComponent(practiceHref(section))}`}>Sign in</Link></div>
-      : collection.questions.length ? <div className={styles.rows}>
-        {collection.questions.map(question => <Link key={`${question.id}:${question.revision}`} href={questionHref(question.id, question.revision)}><Icon name={destination.icon} size={17}/><span>{question.title}<small>{question.subject} · {question.chapter}</small></span><Icon name="chevron" size={14}/></Link>)}
-      </div> : <div className={styles.empty}><p>No saved questions yet.</p>
-        <Link href={practiceHref("question-bank")}>Browse questions <Icon name="arrow" size={15}/></Link></div>}
-  </section>;
+  return <PracticeBookmarks collection={collection}/>;
 }

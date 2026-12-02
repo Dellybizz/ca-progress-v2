@@ -41,7 +41,7 @@ function Part({ part, selected, choose, locked, answer }: {
 }) {
   return <section className={styles.part}>
     {part.scenario&&<div className={styles.scenario}><StructuredBlocks blocks={part.scenario}/></div>}
-    <div className={styles.partTitle}><strong>{part.label}</strong>{part.marksHalf!==null&&<span>{part.marksHalf/2} marks</span>}</div>
+    <div className={styles.partTitle}><strong>{part.label}</strong>{part.marksHalf!=null&&<span>{part.marksHalf/2} marks</span>}</div>
     {part.choiceGroup&&<p>Choose one from {part.choiceGroup}.</p>}
     <StructuredBlocks blocks={part.blocks}/>
     {part.options.length>0&&<fieldset className={styles.options} disabled={locked}>
@@ -173,9 +173,11 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
   const [clock,setClock]=useState(()=>Date.now());
   const active=session.state==="active";
   const opening=useRef<string|null>(null);
+  const questionHeading=useRef<HTMLHeadingElement>(null);
   const [opened,setOpened]=useState(false);
   const path=`/practice/session/${session.id}`;
   const action:Action=async(name,values={})=>{
+    if(!navigator.onLine) throw new Error("You're offline. Reconnect and try this action again.");
     const response=await fetch("/api/academic/practice-player",{method:"POST",headers:{"Content-Type":"application/json","x-ca-practice-player":"1"},
       body:JSON.stringify({sessionId:session.id,ordinal:item.ordinal,action:name,requestKey:crypto.randomUUID(),...values})});
     const result=await response.json();
@@ -197,6 +199,18 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
     const timer=setInterval(()=>setClock(Date.now()),1000);
     return ()=>clearInterval(timer);
   },[session.timerStartedMs]);
+  useEffect(()=>{
+    if(!dirty&&!uploading)return;
+    const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="";};
+    window.addEventListener("beforeunload",warn);
+    return ()=>window.removeEventListener("beforeunload",warn);
+  },[dirty,uploading]);
+  const protectNavigation=(event:{preventDefault():void})=>{
+    if(!dirty&&!uploading)return;
+    event.preventDefault();
+    setMessage("Wait for your work to save before leaving this question.");
+    questionHeading.current?.focus();
+  };
   const run=async(name:string,values:Record<string,unknown>={})=>{
     setBusy(true);setMessage("");
     try {
@@ -249,27 +263,28 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
     }
   }}/>;
   return <div className={styles.player}>
-    <header className={styles.header}><div><Link href="/practice/question-bank">Question Bank</Link><h1><Icon name="book" size={21}/> Practice Session</h1></div>
+    <header className={styles.header}><div><Link href="/practice/question-bank" onNavigate={protectNavigation}>Question Bank</Link><h1><Icon name="book" size={21}/> Practice Session</h1></div>
       <div className={styles.actions}><button disabled={busy||!active} aria-pressed={bookmarked} onClick={()=>void run("bookmark",{active:!bookmarked})}><Icon name="book" size={16}/>{bookmarked?"Saved":"Save"}</button>
         {active&&<button disabled={busy||dirty||uploading} onClick={()=>void run("pause")}>Pause session</button>}
         {session.state==="paused"&&<button className={styles.primary} disabled={busy||dirty} onClick={()=>void run("resume")}>Resume session</button>}
         <button disabled={busy||!active} onClick={()=>void run("timer",{active:!session.timerStartedMs})}>{session.timerStartedMs?`Pause timer · ${time}`:seconds?`Resume timer · ${time}`:"Start timer"}</button></div></header>
     <div className={styles.progress}><span>Question {item.ordinal} of {items.length}</span><span>{progress} completed</span></div>
     <progress aria-label="Practice completion" value={progress} max={items.length}/>
-    <div className={styles.split} data-notes={Boolean(written&&method==="notes"&&note)} data-expanded={expanded} data-compare={compare}>
+    {message&&<p className={styles.notice} role="status">{message}</p>}
+    <div className={styles.split} data-notes={Boolean(written&&method!=="done")} data-expanded={expanded&&method==="notes"} data-compare={compare}>
       <section className={styles.question} aria-label="Question">
         {question?<><div className={styles.meta}><span>{question.subject}{description&&` · ${description}`}</span>
-          {question.marksHalf!==null&&<strong>{question.marksHalf/2} marks</strong>}</div>
+          {question.marksHalf!=null&&<strong>{question.marksHalf/2} marks</strong>}</div>
           {model.instructions.length>0&&<details className={styles.scenario}><summary>Original instructions</summary>
             {model.instructions.map((line,index)=><p key={index}>{line}</p>)}</details>}
-          <h2>{question.title}</h2>
-          <Link href={insightsHref(item.questionId,item.revision,session.targetAttemptId??"")}>Question Insights</Link>
+          <h2 ref={questionHeading} tabIndex={-1}>{question.title}</h2>
+          <Link href={insightsHref(item.questionId,item.revision,session.targetAttemptId??"")} onNavigate={protectNavigation}>Question Insights</Link>
           {showSharedScenarios(question.parts).map(part=><Part key={part.key} part={part} selected={selected} answer={answer} locked={!active||busy||Boolean(item.submitted)}
             choose={(part,option)=>{setBusy(true);void action("select",{part,option}).then(()=>setSelected(value=>({...value,[part]:option}))).catch(error=>setMessage(error.message)).finally(()=>setBusy(false));}}/>)}
           <div className={styles.actions}>
             {objective&&<button className={styles.primary} disabled={busy||!active||Boolean(item.submitted)||!Object.keys(selected).length} onClick={()=>void run("submit")}>{item.submitted?"Submitted":"Submit response"}</button>}
             <button className={!written?styles.primary:undefined} disabled={busy} onClick={()=>void run("reveal")}>{answer?"Show answer again":"View answer"}</button>
-            <button disabled={busy||!active} onClick={()=>void run("done")}>{item.done?"Marked as done":"Mark as done"}</button>
+            {!written&&<button disabled={busy||!active||Boolean(item.done)} onClick={()=>void run("done")}>{item.done?"Marked as done":"Mark as done"}</button>}
           </div>
           {!compare&&solution}
           {solutionStatus&&<SolutionUnavailable status={solutionStatus} canContinue={!busy&&!dirty&&!uploading}
@@ -279,7 +294,7 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
       {hasPersonalWork&&<section className={styles.workspace} aria-label={compare?"Your personal work":"Answer workspace"}>
         <h2>{compare?"Your Practice Notes and working":"Choose your answering method"}</h2>
         <div className={styles.methods}>{methods.filter(entry=>!compare||entry.id!=="done").map(entry=><button type="button" key={entry.id} aria-pressed={method===entry.id} onClick={()=>setMethod(entry.id)}>
-          <Icon name={entry.icon} size={20}/>{entry.label}
+          <Icon name={entry.icon} size={20}/>{entry.id==="done"&&item.done?"Marked as done":entry.label}
         </button>)}</div>
         <div hidden={method!=="notes"} className={styles.work}>
           <div className={styles.header}><h3>Practice Notes</h3>{note&&<button aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?"Restore split view":"Expand editor"}</button>}</div>
@@ -296,13 +311,6 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
       setBusy(true);
       try{await action("assess",{...values,answerId:answer.id});}finally{setBusy(false);}
     }}/>}
-    {message&&<p className={styles.notice} role="status">{message}</p>}
-    <section className={styles.activity} aria-labelledby="question-activity">
-      <h2 id="question-activity">Question Activity</h2>
-      <p>{question?.subject} · Question {item.ordinal}</p>
-      {records.length?<ol>{records.map(([,label,detail])=><li key={String(label)}><strong>{String(label)}</strong><small>{String(detail)}</small></li>)}</ol>:
-        <p>No activity has been saved for this question yet.</p>}
-    </section>
     <nav className={styles.palette} aria-label="Question palette">{items.map(row=><button type="button" key={row.ordinal}
       aria-current={item.ordinal===row.ordinal?"step":undefined} data-complete={Boolean(row.done||row.submitted)}
       aria-label={`Question ${row.ordinal}${row.done||row.submitted?", completed":row.skipped?", skipped":""}`} onClick={()=>go(row.ordinal)}>{row.ordinal}</button>)}</nav>
@@ -313,6 +321,12 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
           active&&<button className={styles.primary} disabled={busy||dirty||uploading} onClick={()=>void run("finish")}>Finish session</button>}
       </div>
     </footer>
+    <section className={styles.activity} aria-labelledby="question-activity">
+      <h2 id="question-activity">Question Activity</h2>
+      <p>{question?.subject} · Question {item.ordinal}</p>
+      {records.length?<ol>{records.map(([,label,detail])=><li key={String(label)}><strong>{String(label)}</strong><small>{String(detail)}</small></li>)}</ol>:
+        <p>No activity has been saved for this question yet.</p>}
+    </section>
     {!active&&<p role="status">{session.state==="paused"?"Session paused. Work is saved.":"Completed session · Review your saved work."} <Link href="/practice/history">Practice History</Link></p>}
   </div>;
 }

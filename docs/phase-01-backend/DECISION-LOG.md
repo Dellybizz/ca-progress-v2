@@ -35,3 +35,7 @@ Reuse owned Practice item and session state, the Notes editor and the Resource t
 ### Phase 2.07 Practice metrics
 
 Use existing student activity and private Practice records as the source. Retain written mistake evidence on the existing assessment row and keep manual dates in the existing revision queue. See [metric definitions](../phase-02-practice/PRACTICE-PERFORMANCE.md).
+
+### Phase 2.08 Practice integration
+
+Keep written work on the existing Notes and private attachment paths. Use compact native disclosure navigation and stack the question workspace at smaller widths. See the [verification report](../phase-02-practice/PHASE-2-COMPLETION-REPORT.md).

@@ -8,7 +8,7 @@
 .header a,.meta,.progress,.partTitle span{color:var(--color-text-soft);font-size:.8rem}
 .player progress{width:100%;height:6px;accent-color:var(--color-brand)}
 .actions,.palette{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
-.player button,.button{font:inherit;font-size:.83rem;min-height:38px;display:inline-flex;justify-content:center;align-items:center;gap:5px;padding:6px 10px;background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-border);border-radius:9px;cursor:pointer}
+.player button,.button{font:inherit;font-size:.83rem;min-height:44px;display:inline-flex;justify-content:center;align-items:center;gap:5px;padding:6px 10px;background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-border);border-radius:9px;cursor:pointer}
 .player button:disabled{opacity:.56;cursor:default}
 .player button:focus-visible,.button:focus-within,.option:focus-within{outline:2px solid var(--color-focus);outline-offset:2px}
 .player .primary{background:#244a7b;color:#fff;border-color:#244a7b}
