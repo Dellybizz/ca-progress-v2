@@ -61,4 +61,8 @@ The release includes the eligible count, explicit Independent Practice submit ac
 
 ## Phase 2.05 - Smart Practice and Question Insights
 
-Implemented the [Smart Practice categories and reviewed Question Insights](SMART-PRACTICE.md). Twenty-three focused tests and desktop/mobile Chromium checks passed. Signed-in staging checks remain open under REL-011. Phase 2.05 has not been deployed.
+Implemented the [Smart Practice categories and reviewed Question Insights](SMART-PRACTICE.md). Twenty-three focused tests and desktop/mobile Chromium checks passed. Signed-in staging checks remain open under REL-011. Production rollout verified below.
+
+### Phase 2.05 production rollout
+
+[Release run 46884698606](https://github.com/Dellybizz/ca-progress-v2/actions/runs/46884698606) deployed commit `e32a82f`, build `XEgz4s6beRX-nZ6a1Bzrt`. CI passed lint, the Worker checks and 1,564 tests with zero failures and one skip. The preceding release stopped before deployment because the new route needed an entry in the mobile decision registry. Production GETs returned HTTP 200 for Smart Practice with all 13 categories, the Question Bank and a linked published Question Insights page. Signed-in staging verification remains under REL-011.
