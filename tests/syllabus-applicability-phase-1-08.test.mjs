@@ -14,7 +14,7 @@ function fixture(t) {
   sql.exec("PRAGMA foreign_keys=ON");
   for (const id of ["0001_phase2_platform","0002_phase2_billing_mentor_catalog","0099_curated_resource_library",
     "0100_question_bank","0101_test_centre","0102_centre_self_evaluation","0105_centre_revision","0107_curated_archive_controls","0108_resource_ai_usage",
-    "0109_academic_repository_foundation","0110_document_repository","0111_ingestion_review","0112_universal_question_bank",
+    "0109_academic_repository_foundation","0110_document_repository","0111_ingestion_review","0112_universal_question_bank","0117_answer_repository",
     "0114_question_intelligence","0115_syllabus_applicability"]) {
     sql.exec(readFileSync(new URL(`../d1/migrations/${id}.sql`,import.meta.url),"utf8"));
   }

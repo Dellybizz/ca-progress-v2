@@ -11,7 +11,8 @@ export const staff={id:"fixture-reviewer",capabilities:["academic.edit","academi
 export async function questionWithAnswer(bank,{input=example("practical"),answer="Original worked answer."}={}) {
   const pin=await bank.saveQuestion(staff,input);
   await bank.publishQuestion(staff,pin.id,pin.revision,"Fixture question checked");
-  const answerId=await bank.saveAnswer(staff,pin.id,pin.revision,{origin:"ca-progress",blocks:[{type:"working-note",text:answer}]});
+  const answerId=await bank.saveAnswer(staff,pin.id,pin.revision,{origin:"ca-progress",blocks:[{type:"working-note",text:answer}],
+    rubric:input.parts.filter(part=>!input.parts.some(child=>child.parentKey===part.key)).map(part=>({partKey:part.key,criterion:"Verified fixture working",marksHalf:part.marksHalf}))});
   await bank.publishAnswer(staff,answerId,"Fixture answer checked");
   return {...pin,answerId};
 }

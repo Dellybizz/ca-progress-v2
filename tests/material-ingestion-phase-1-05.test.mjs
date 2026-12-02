@@ -509,6 +509,12 @@ test("R3 independently uploaded answers match only the verified family, create o
   assert.equal((await coverage.list(actor,new URLSearchParams()))[0].answer_status,"missing");
   const occurrenceId=await bank.addOccurrence(actor,q.id,q.revision,{candidate,fileId:paper.file,originalNumber:"2",occurrenceKey:"fixture:2",page:1,marksHalf:4,evidence:"Synthetic"});
   assert.equal((await answers.matches(actor,answer.job)).matched[0].occurrenceId,occurrenceId);
+  const intelligence=createQuestionIntelligence({db});
+  const applicability=createApplicabilityService({db});
+  await intelligence.registerRule(actor,1);
+  const initialMetrics=await intelligence.metrics(actor,q);
+  assert.equal(initialMetrics.totalVerifiedOccurrences,1);
+  assert.equal(initialMetrics.exactRepeatCount,0);
   const wrong={...ansInput,filename:"CP-INT-NS-P01-AA-2026-05-MTP-S02-CP-ANS.pdf",sourceType:"MTP",seriesStatus:"verified",seriesNumber:2};
   const unrelated=await prepare(wrong,["Answer 2 Unrelated series"],"answers");
   assert.equal((await answers.matches(actor,unrelated.job)).matched[0].status,"missing-question");
@@ -528,6 +534,19 @@ test("R3 independently uploaded answers match only the verified family, create o
   const draft=await bank.getAnswerForReview(actor,first.answerId);
   assert.equal(await resolveAnswerReference(db,draft),null);
   await bank.publishAnswer(actor,first.answerId,"Synthetic verifier");
+  await applicability.pinAttempt(actor,{attemptId:preparedInput.attemptId,taxonomyRevisionId:preparedInput.taxonomyRevisionId,
+    expectedGeneration:0,notes:"Synthetic R4 syllabus"});
+  await applicability.decide(actor,q,{attemptId:preparedInput.attemptId,expectedGeneration:1,status:"applicable",answerId:first.answerId,
+    evidenceUrl:"https://example.org/synthetic-r4",notes:"Synthetic R4 eligibility"});
+  assert.equal((await applicability.evaluate(q,preparedInput.attemptId)).status,"applicable");
+  const difficulty=await intelligence.calculate(actor,q,{attemptId:preparedInput.attemptId,ruleRevision:1,kind:"difficulty",
+    observations:{factors:{},evidence:"Synthetic PDF review"}});
+  assert.ok(difficulty.id);
+  const priority=await intelligence.calculate(actor,q,{attemptId:preparedInput.attemptId,ruleRevision:1,kind:"priority",
+    observations:{syllabusImportance:70,amendmentRelevance:10,evidence:"Synthetic PDF review"}});
+  assert.ok(priority.id);
+
+
   assert.deepEqual(await coverage.list(actor,new URLSearchParams()),[]);
   const total=await coverage.list(actor,new URLSearchParams("group=attempt"),true);
   assert.deepEqual(total.map(x=>[x.answer_status,x.occurrences,x.master_questions]),[["verified-ca-progress",1,1]]);
@@ -561,10 +580,18 @@ test("R3 independently uploaded answers match only the verified family, create o
   const extracted2=await ingestion.getReview(actor,job2);
   await ingestion.decide(actor,job2,{expectedRevision:0,action:"approved",evidence:"Reviewed corrected PDF",
     resolutions:Object.fromEntries(extracted2.issues.map(issue=>[issue.id,"Verified"]))});
-  const second=await answers.register(actor,{...payload,jobId:job2,blocks:[{type:"explanation",text:"Corrected solution"}]});
+  const second=await answers.register(actor,{...payload,jobId:job2,coverage:"partial",blocks:[{type:"explanation",text:"Corrected partial"}]});
   assert.notEqual(second.answerId,first.answerId);
   await bank.publishAnswer(actor,second.answerId,"Verified correction");
   assert.equal((await db.prepare("SELECT answer_id FROM cp_test_paper_items WHERE test_id='complete-test'").bind().first()).answer_id,first.answerId);
   assert.equal((await bank.getAnswerForReview(actor,first.answerId)).blocks[0].text,"Verified solution");
   assert.equal(await resolveAnswerReference(db,draft),null);
+  await db.prepare("INSERT INTO app_users(user_id) VALUES('r4-pilot-student')").bind().run();
+  const student={id:"r4-pilot-student"};
+  assert.equal((await bank.revealQuestionInPractice(student,q.id,q.revision)).id,first.answerId);
+  const rights=(await repository.metadata(actor,answer.doc)).document;
+  await repository.setRights(actor,answer.doc,{state:"pending",expectedGeneration:rights.generation,evidence:"Synthetic rights withdrawal"});
+  assert.equal((await bank.revealQuestionInPractice(student,q.id,q.revision)).id,partialAnswer.answerId);
+  await assert.rejects(repository.importFile(actor,paper.doc,{filename:"CP-INT-NS-P01-AA-2026-05-PYQ-V02-QP.pdf",bytes:Buffer.from("%PDF-1.4\npartial")}),/Invalid PDF/);
+  assert.equal((await repository.metadata(actor,paper.doc)).document.current_original_id,paper.file);
 });

@@ -37,10 +37,14 @@ CREATE TRIGGER cp_r3_test_freeze_answer_eligibility BEFORE UPDATE OF state ON cp
 WHEN NEW.state='frozen' AND OLD.state='draft' AND EXISTS(
   SELECT 1 FROM cp_test_paper_items i
   JOIN cp_question_bank_versions q ON (q.question_id,q.revision)=(i.question_id,i.question_revision)
+  JOIN cp_answer_versions answer ON answer.id=i.answer_id
   LEFT JOIN cp_answer_provenance p ON p.answer_id=i.answer_id
   LEFT JOIN cp_answer_artifacts a ON a.answer_id=i.answer_id
   WHERE i.test_id=OLD.test_id AND (
     p.reviewer_id IS NULL OR p.origin NOT IN ('official','ca-progress') OR a.coverage='partial'
+    OR (coalesce(a.file_id,answer.official_file_id) IS NOT NULL AND NOT EXISTS(
+      SELECT 1 FROM cp_document_files f JOIN cp_source_documents d ON d.id=f.document_id
+      WHERE f.id=coalesce(a.file_id,answer.official_file_id) AND d.rights_state='authorized'))
     OR EXISTS(SELECT 1 FROM cp_question_bank_parts b
       WHERE (b.question_id,b.revision)=(i.question_id,i.question_revision)
         AND NOT EXISTS(SELECT 1 FROM cp_question_parts child WHERE (child.question_id,child.revision)=(b.question_id,b.revision) AND child.parent_key=b.part_key)
