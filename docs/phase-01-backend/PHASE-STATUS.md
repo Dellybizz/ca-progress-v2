@@ -15,3 +15,7 @@ Implementation and targeted local verification complete. Production deployment a
 ## R3 follow-up · Answer repository and coverage
 
 Implemented behind migration 0117 and verified locally with synthetic PDF, SQLite and focused academic regression fixtures. See the [prepared answer workflow](../academic-content/PREPARED-ANSWER-WORKFLOW.md). Hosted and authenticated release verification remains outstanding. No deployment in this package.
+
+## R4 follow-up: Integrated backend verification
+
+The synthetic prepared-PDF lifecycle and targeted regressions passed. The full suite did not complete cleanly, and Windows denied writes in the Worker build. Deployment and Phase 2 readiness remain pending. See the [revised Phase 1 completion report](REVISED-PHASE-1-COMPLETION-REPORT.md) for the evidence, corrections, hosted release gates and real-material verification still due.

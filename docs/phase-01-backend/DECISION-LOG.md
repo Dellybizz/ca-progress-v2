@@ -15,3 +15,7 @@
 ## R3 · Prepared answer repository
 
 Store immutable answer artifact pins beside the shared versioned answer repository. Infer safe candidate associations from verified prepared families and occurrence labels, keep uncertain cases for review, and derive coverage from verified published content. Leave frozen answer IDs intact and apply eligibility checks only to new freezes.
+
+## R4: Integrated answer resolution and release evidence
+
+Prefer a verified complete practice answer, require current backing-file rights for prepared answers, and match against the source edition tied to the occurrence. Apply eligibility changes to new freezes while retaining historical pins. The final signed-in audit stays deferred. Require a passing build and candidate verification before deployment or a Phase 2 readiness decision.
