@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import ChapterPractice from "../../resources/practice/page";
+import { QuestionBank } from "@/components/practice/question-bank";
 import { practiceDestinations, practiceHref, questionHref } from "@/components/practice/destinations";
 import { Icon } from "@/components/ui/icon";
 import { getPracticeCollection } from "@/lib/academic/practice-overview";
@@ -25,7 +25,7 @@ export default async function PracticeSection({ params, searchParams }: {
   const destination = practiceDestinations.find(item => item.slug === section);
   if (!destination || !destination.slug) notFound();
   if (section === "question-bank") {
-    return <ChapterPractice searchParams={searchParams}/>;
+    return <QuestionBank params={await searchParams}/>;
   }
   if (section === "tests" || section === "smart") {
     return <section className={styles.overview}><header className={styles.heading}><div><h1>{destination.label}</h1><p>{destination.description}</p></div></header>
