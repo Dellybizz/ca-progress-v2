@@ -2,7 +2,7 @@ name: Release CA Progress V2
 on:
   push:
     branches: [release/current-project-state]
-    paths: [.github/workflows/release-current-website.yml, 'app/**', 'components/**', 'lib/**', 'd1/**', 'scripts/**', 'tests/**', wrangler.jsonc, package.json, package-lock.json]
+    paths: [.github/workflows/release-current-website.yml, 'app/**', 'components/**', 'config/**', 'lib/**', 'd1/**', 'scripts/**', 'tests/**', wrangler.jsonc, package.json, package-lock.json]
 permissions:
   contents: read
 concurrency:
