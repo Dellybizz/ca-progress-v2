@@ -33,6 +33,7 @@ export default async function ChapterPractice({searchParams}:{searchParams:Promi
     <p>{structured.subject} / {structured.chapter}</p>
     <StructuredParts parts={structured.parts}/>
     <PracticeReveal id={structured.id} revision={structured.revision}/>
+    <Link href={`/practice/notes?question=${encodeURIComponent(structured.id)}`}>Notes for this question</Link>
     {structured.occurrences.length>0&&<h2>Original occurrences</h2>}
     {structured.occurrences.map(item=><p key={item.id}>{[item.sourceType,item.attemptId?.split(':').at(-1),`Question ${item.originalNumber}`,`PDF page ${item.page}`].filter(Boolean).join(' · ')}</p>)}
    </main>;

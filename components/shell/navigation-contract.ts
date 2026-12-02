@@ -90,10 +90,10 @@ export const shellNavigation: Record<ShellArea, readonly ShellNavSection[]> = {
           icon: "target",
         },
         {
-          label: "Tests",
-          description: "Track test preparation",
-          href: "/tests",
-          icon: "tests",
+          label: "Practice",
+          description: "Find questions, revise and open Tests & Mocks",
+          href: "/practice",
+          icon: "book",
         },
       ],
     },
@@ -355,6 +355,8 @@ export function routeIsActive(
   pathname: string,
 ) {
   if (item.exact) return pathname === item.href;
+  if (item.href === "/practice" && (/^\/tests(?:\/|$)/.test(pathname) || pathname === "/resources/practice"))
+    return true;
   if (
     item.href === "/progress" &&
     /^\/subjects\/[^/]+\/progress(?:\/|$)/.test(pathname)
