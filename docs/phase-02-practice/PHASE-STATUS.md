@@ -28,3 +28,9 @@ Implemented the [Question Bank and session selection](QUESTION-BANK.md) under th
 Migration 0118 was exercised locally. It adds an immutable optional occurrence pin and an owner-scoped idempotency key, while leaving previous sessions valid. Phase 2.02 has no production deployment or migration. The signed-in journey and deployed migration checks are tracked under REL-008. Phase 2.03 remains outside this package.
 
 Verification passed 21 focused tests, route type generation, TypeScript, targeted ESLint and the Git whitespace check. Local captures were reviewed at 1440px and 390px in light and dark themes. The visual pass tightened the disclosure header and kept advanced filters collapsed on initial results so the builder and results stay within reach. Captures use synthetic data from the integration fixture. Existing hosted tests and authentication were not exercised in this package.
+
+### Phase 2.02 production rollout
+
+The owner authorized deployment after local acceptance. [Release run 46864429382](https://github.com/Dellybizz/ca-progress-v2/actions/runs/46864429382) deployed commit `ebdb527173d796feb4209849713b9d0a5e140e28` as build `hO1cV8wbhbWPhW21GAtlk`. CI passed 1,561 tests, with zero failures and one skip. Production migration 0118 is present and its two affected Practice tables reported zero foreign-key violations.
+
+Live anonymous smoke checks verified the Question Bank, subject filtering, an empty search, unavailable saved-selection handling, Practice Tests & Mocks, the legacy Test Centre and health. The live catalogue returned one matching published question. Signed-in saved-session and cross-account staging checks under REL-008 remain deferred. Phase 2.03 has not started.
