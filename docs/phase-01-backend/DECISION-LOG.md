@@ -1,0 +1,8 @@
+# Academic backend decision log
+
+## R1 · Permanent content policy
+
+- The owner confirmed all original Phase 1 packages are approved and the backend is deployed. R1 records operating rules as a follow-up and does not reopen Phase 1.
+- Use separately assigned ChatGPT preparation tasks for branded selectable-text question and answer PDFs. Accept delayed answers. Use original ICAI material as reference subject to recorded rights. Production OCR of those originals is optional for this workflow. Preserve existing OCR capabilities.
+- Use a shared filename family and explicit repository IDs, source relations, answer origin, coverage and version history. Hold ambiguous sources, labels and unsupported intake paths for review.
+- The final authenticated security audit is deferred to final public release. Continue ordinary regression checks and fix actual vulnerabilities as discovered. Record requirements and evidence in the website-wide [release checklist](../release/PRE-RELEASE-CHECKLIST.md).

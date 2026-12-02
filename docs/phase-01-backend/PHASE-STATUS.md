@@ -1,0 +1,9 @@
+# Academic backend phase status
+
+| Package | Status | Evidence |
+|---|---|---|
+| Original Phase 1 packages | Owner-approved and backend deployed | Owner confirmation in R1. [Academic backend release and verification](https://github.com/Dellybizz/ca-progress-v2/actions/runs/46820877216). |
+| R1 · Permanent content rules | Documentation complete | [Content rules](../academic-content/CONTENT-CREATION-RULES.md), [filenames](../academic-content/PDF-NAMING-CONVENTIONS.md), [upload contract](../academic-content/UPLOAD-CONTRACT.md), [answers](../academic-content/ANSWER-MANAGEMENT-RULES.md), and [release checklist](../release/PRE-RELEASE-CHECKLIST.md). |
+| Final public-release security audit | Deferred and outstanding | See the checklist for dependencies and evidence required before acceptance. |
+
+R1 scope is documentation only. No new database, ingestion, content, UI or production changes.

@@ -18,3 +18,5 @@ Source types are defined in [source-types.json](taxonomy/source-types.json). A s
 Store the original exam attempt, document publication date, syllabus version, and source-backed statutory applicability date separately. Publication and applicability dates use ISO calendar dates when explicitly known; unknown values are null. Do not derive any date by taking the first day of an attempt month. Version mappings describe which edition was used. Question eligibility requires its own review.
 
 Search aliases point to canonical nodes under a scoped catalogue. Aliases aid lookup, never change the official label or auto-merge similarly named chapters across papers. Use the linked topic set and primary membership constraint for reporting. Shared concepts may be attached to multiple question versions.
+
+For public artifact filenames and document families, see [PDF naming conventions](../academic-content/PDF-NAMING-CONVENTIONS.md).
