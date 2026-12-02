@@ -52,3 +52,9 @@ The native session-save POST fix was built and deployed by [release run 46871146
 ## Phase 2.04 - Verified solutions and optional self-assessment
 
 Implemented [solution reveal, personal-work comparison and optional self-assessment](SOLUTIONS-AND-SELF-ASSESSMENT.md). Local verification passed 21 focused tests with one Cloudflare-compatible integration case skipped. Chromium fixture checks passed at 1440px and 390px in light and dark themes. Migration 0120 and the changes are prepared for deployment. Signed-in staging and production verification remain pending under REL-010.
+
+### Phase 2.04 production rollout
+
+[Release run 46875763124](https://github.com/Dellybizz/ca-progress-v2/actions/runs/46875763124) deployed commit `750b192` as build `ah3slZrsbfS0Q0RQPZeDl`. It passed 1,564 tests with zero failures and one skip. Migration 0120 is present and the assessment table returned no foreign-key violations. An explicit retained-migration ledger entry corrected the first run's pre-deployment test failure.
+
+The release includes the eligible count, explicit Independent Practice submit action and recovery link for the latest owned active session. Fixture checks covered owner isolation and the native POST redirect. Live checks passed for the Question Bank, Test Centre, health and guest POST sign-in redirect. Signed-in live player and private-file verification remain pending under REL-010.
