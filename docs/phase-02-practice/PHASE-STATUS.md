@@ -33,4 +33,10 @@ Verification passed 21 focused tests, route type generation, TypeScript, targete
 
 The owner authorized deployment after local acceptance. [Release run 46864429382](https://github.com/Dellybizz/ca-progress-v2/actions/runs/46864429382) deployed commit `ebdb527173d796feb4209849713b9d0a5e140e28` as build `hO1cV8wbhbWPhW21GAtlk`. CI passed 1,561 tests, with zero failures and one skip. Production migration 0118 is present and its two affected Practice tables reported zero foreign-key violations.
 
-Live anonymous smoke checks verified the Question Bank, subject filtering, an empty search, unavailable saved-selection handling, Practice Tests & Mocks, the legacy Test Centre and health. The live catalogue returned one matching published question. Signed-in saved-session and cross-account staging checks under REL-008 remain deferred. Phase 2.03 has not started.
+Live anonymous smoke checks verified the Question Bank, subject filtering, an empty search, unavailable saved-selection handling, Practice Tests & Mocks, the legacy Test Centre and health. The live catalogue returned one matching published question. Signed-in saved-session and cross-account staging checks under REL-008 remain deferred.
+
+## Phase 2.03 — Universal question player
+
+Implemented the [Practice player and written answer workspace](PRACTICE-PLAYER.md). Additive migration 0119 passed local fixture migration and foreign-key checks. The player retains pinned questions and occurrences, separates submissions and reveal from self-reported completion, and reuses Notes autosave and private file transfers.
+
+Local verification used synthetic questions. Production rollout, authenticated Notes persistence and full private upload browser checks remain pending under REL-009.

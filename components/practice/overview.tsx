@@ -28,7 +28,9 @@ export function PracticeOverview({ model }: { model: Awaited<ReturnType<typeof g
         !context.userId ? "Sign in to see your progress and pick up where you left off." :
           data ? "Choose a subject or find a question to get started." : "Your activity is temporarily unavailable."}</p>
       {data?.resume && <><progress value={data.resume.completed} max={data.resume.total} aria-label="Session progress"/><small>{data.resume.completed} of {data.resume.total} questions completed</small></>}
-      <Link href={data?.resume ? questionHref(data.resume.id, data.resume.revision) :
+      <Link href={data?.resume ? (/^[a-f0-9-]{36}$/i.test(data.resume.sessionId)
+        ? `/practice/session/${data.resume.sessionId}?question=${data.resume.ordinal}`
+        : questionHref(data.resume.id, data.resume.revision)) :
         context.userId ? practiceHref("question-bank") : "/login?next=%2Fpractice"}>
         {data?.resume ? "Resume practice" : context.userId ? "Browse questions" : "Sign in"} <Icon name="arrow" size={16}/>
       </Link>

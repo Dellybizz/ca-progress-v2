@@ -97,4 +97,4 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          npx --no-install wrangler d1 execute ca-progress-v2-phase4-shadow --remote --config wrangler.jsonc --json --command "SELECT COUNT(*) AS migrations FROM _ca_schema_migrations WHERE version BETWEEN '0109' AND '0118'; SELECT COUNT(*) AS nodes FROM cp_taxonomy_nodes;" | node --input-type=module -e "import fs from 'node:fs';const [ledger,taxonomy]=JSON.parse(fs.readFileSync(0,'utf8'));if(ledger.results?.[0]?.migrations!==10||taxonomy.results?.[0]?.nodes<168)process.exit(1);"
+          npx --no-install wrangler d1 execute ca-progress-v2-phase4-shadow --remote --config wrangler.jsonc --json --command "SELECT COUNT(*) AS migrations FROM _ca_schema_migrations WHERE version BETWEEN '0109' AND '0119'; SELECT COUNT(*) AS nodes FROM cp_taxonomy_nodes;" | node --input-type=module -e "import fs from 'node:fs';const [ledger,taxonomy]=JSON.parse(fs.readFileSync(0,'utf8'));if(ledger.results?.[0]?.migrations!==11||taxonomy.results?.[0]?.nodes<168)process.exit(1);"

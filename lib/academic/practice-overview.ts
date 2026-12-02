@@ -37,7 +37,7 @@ async function readOverview(user: string, timezone: string) {
   const analytics = createStudentAnalytics({ db });
   const [activity, resume] = await Promise.all([
     analytics.readActivity({ id: user }, { mode: "practice", timezone }),
-    db.prepare(`SELECT q.question_id AS id,q.revision,q.title,q.subject,q.chapter,
+    db.prepare(`SELECT q.question_id AS id,q.revision,q.title,q.subject,q.chapter,s.id AS sessionId,i.ordinal,
       (SELECT COUNT(*) FROM cp_practice_session_items x WHERE x.user_id=s.user_id AND x.session_id=s.id) AS total,
       (SELECT COUNT(DISTINCT a.item_id) FROM cp_question_attempts a JOIN cp_practice_session_items x
        ON (x.id,x.user_id)=(a.item_id,a.user_id) WHERE x.user_id=s.user_id AND x.session_id=s.id AND a.kind='response') AS completed
@@ -49,7 +49,7 @@ async function readOverview(user: string, timezone: string) {
         WHERE e.user_id=s.user_id AND e.session_id=s.id AND e.mode='practice'
           AND e.kind='practice_started' AND v.event_id IS NULL)
       AND NOT EXISTS (SELECT 1 FROM cp_question_attempts a WHERE a.user_id=s.user_id AND a.item_id=i.id AND a.kind='response')
-      ORDER BY s.created_at DESC,s.id DESC,i.ordinal LIMIT 1`).bind(user).first<QuestionRow & { total: number; completed: number }>(),
+      ORDER BY s.created_at DESC,s.id DESC,i.ordinal LIMIT 1`).bind(user).first<QuestionRow & { total: number; completed: number; sessionId: string; ordinal: number }>(),
   ]);
   return { completed: activity.practice.uniqueQuestionsAttempted, accuracy: activity.practice.mcqAccuracy,
     revisionDue: new Set(activity.questions.filter(item => item.status === "needs_revision").map(item => item.questionId)).size,

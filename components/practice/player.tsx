@@ -1,0 +1,239 @@
+"use client";
+
+import Link from "next/link";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Icon } from "@/components/ui/icon";
+import { StructuredBlocks } from "@/components/questions/structured-question";
+import { NoteEditor, type NoteEditorProps } from "@/components/resources/note-editor";
+import { browserTransferApi, fileHash, runQueuedUpload, type QueuedUpload } from "@/lib/resources/transfer-client";
+import type { AcademicPart } from "@/lib/academic/question-bank/server.mjs";
+import type { PlayerModel, PracticeAnswer } from "@/lib/academic/practice-player/service.mjs";
+import styles from "./player.module.css";
+
+const methods = [
+  {id:"notes",label:"Type in Notes",icon:"notes"},
+  {id:"upload",label:"Write & Upload",icon:"arrow"},
+  {id:"done",label:"Just Mark Done",icon:"checklist"},
+] as const;
+type Method=typeof methods[number]["id"];
+type Action=(action:string,input?:Record<string,unknown>)=>Promise<Record<string,unknown>>;
+type Pending={file:File;row:QueuedUpload;progress:number;error?:string};
+const accepted=new Set(["image/jpeg","image/png","image/webp","application/pdf"]);
+
+function showSharedScenarios(parts:AcademicPart[]) {
+  const seen=new Set<string>();
+  function visit(part:AcademicPart):AcademicPart {
+    const key=part.scenario?JSON.stringify(part.scenario):null;
+    const scenario=key&&seen.has(key)?null:part.scenario;
+    if(key) seen.add(key);
+    return {...part,scenario,children:part.children.map(visit)};
+  }
+  return parts.map(visit);
+}
+
+function Part({ part, selected, choose, locked, answer }: {
+  part:AcademicPart;selected:Record<string,string>;choose:(part:string,option:string)=>void;locked:boolean;answer:PracticeAnswer|null;
+}) {
+  return <section className={styles.part}>
+    {part.scenario&&<div className={styles.scenario}><StructuredBlocks blocks={part.scenario}/></div>}
+    <div className={styles.partTitle}><strong>{part.label}</strong>{part.marksHalf!==null&&<span>{part.marksHalf/2} marks</span>}</div>
+    {part.choiceGroup&&<p>Choose one from {part.choiceGroup}.</p>}
+    <StructuredBlocks blocks={part.blocks}/>
+    {part.options.length>0&&<fieldset className={styles.options} disabled={locked}>
+      <legend className={styles.hidden}>Options for {part.label}</legend>
+      {part.options.map(option=>{
+        const correct=answer?.keys.some(key=>key.partKey===part.key&&key.optionKey===option.key);
+        return <label className={styles.option} key={option.key} data-correct={correct||undefined}>
+          <input type="radio" name={part.key} checked={selected[part.key]===option.key} onChange={()=>choose(part.key,option.key)}/>
+          <span className={styles.letter}>{option.label}</span><div><StructuredBlocks blocks={option.blocks}/></div>
+          {correct&&<strong className={styles.correct}>Correct option</strong>}
+        </label>;
+      })}
+    </fieldset>}
+    {part.children.map(child=><Part key={child.key} part={child} selected={selected} choose={choose} locked={locked} answer={answer}/>)}
+  </section>;
+}
+
+function hasParts(parts:AcademicPart[],condition:(part:AcademicPart)=>boolean):boolean {
+  return parts.some(part=>condition(part)||hasParts(part.children,condition));
+}
+
+function Handwritten({ action, files, owner, locked, onBusy }: {
+  action:Action;files:PlayerModel["attachments"];owner:string;locked:boolean;onBusy:(busy:boolean)=>void;
+}) {
+  const [pending,setPending]=useState<Pending[]>([]);
+  const [running,setRunning]=useState(false);
+  const [error,setError]=useState("");
+  const update=(id:string,values:Partial<Pending>)=>setPending(old=>old.map(item=>item.row.id===id?{...item,...values}:item));
+  async function upload(item:Pending) {
+    const { row,file }=item;
+    const controller=new AbortController();
+    try {
+      if(!row.resourceId) await runQueuedUpload(row,file,{
+        api:browserTransferApi,signal:controller.signal,save:async()=>{},
+        onProgress:progress=>update(row.id,{progress,error:undefined}),
+      });
+      if(!row.resourceId) throw new Error("Missing upload receipt");
+      await action("attach",{resourceId:row.resourceId});
+      setPending(old=>old.filter(value=>value.row.id!==row.id));
+    } catch(error) {
+      update(row.id,{error:error instanceof Error?error.message:"Upload failed. Retry to continue."});
+    }
+  }
+  async function add(list:FileList|null) {
+    if(!list||running||locked) return;
+    setError("");setRunning(true);onBusy(true);
+    try {
+      for(const file of Array.from(list).slice(0,Math.max(0,20-files.length-pending.length))) {
+        if(!accepted.has(file.type)||file.size<=0) {setError("Choose a JPEG, PNG, WebP or PDF file.");continue;}
+        const row:QueuedUpload={id:crypto.randomUUID(),owner,descriptor:{filename:file.name,mimeType:file.type,sizeBytes:file.size,title:file.name.slice(0,160),visibility:"private"},
+          sha256:await fileHash(file),state:"queued",progress:0,createdAt:new Date().toISOString()};
+        const item={file,row,progress:0};setPending(old=>[...old,item]);await upload(item);
+      }
+    } catch {setError("One of the selected files could not be read.");}
+    finally {setRunning(false);onBusy(false);}
+  }
+  async function retry(item:Pending){setRunning(true);onBusy(true);try{await upload(item);}finally{setRunning(false);onBusy(false);}}
+  async function move(index:number,delta:number){
+    const ordered=files.map(file=>file.id);const next=index+delta;
+    if(next<0||next>=ordered.length)return;
+    [ordered[index],ordered[next]]=[ordered[next],ordered[index]];
+    try {await action("reorder",{resources:ordered});}catch(error){setError((error as Error).message);}
+  }
+  return <div className={styles.work}>
+    <h3>Handwritten working</h3><p>Add photos or PDFs of your working. Uploading is optional.</p>
+    {!locked&&<div className={styles.actions}>
+      <label className={styles.button}><Icon name="arrow" size={17}/> Choose files<input className={styles.hidden} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple disabled={running}
+        onChange={event=>{void add(event.currentTarget.files);event.currentTarget.value="";}}/></label>
+      <label className={styles.button}>Capture photo<input className={styles.hidden} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" disabled={running}
+        onChange={event=>{void add(event.currentTarget.files);event.currentTarget.value="";}}/></label>
+    </div>}
+    {error&&<p role="alert">{error}</p>}
+    {pending.map(item=><div key={item.row.id} className={styles.file}><span>{item.file.name}</span>
+      {item.error?<><small role="status">{item.error}</small><button disabled={running||locked} onClick={()=>void retry(item)}>Retry</button>
+        <button disabled={running} onClick={()=>setPending(old=>old.filter(value=>value.row.id!==item.row.id))}>Remove</button></>
+        : <progress aria-label={`Uploading ${item.file.name}`} value={item.progress} max={100}/>}</div>)}
+    {files.length>0&&<ol className={styles.fileList}>{files.map((file,index)=><li className={styles.file} key={file.id}>
+      {file.mimeType.startsWith("image/")&&<Image width={76} height={60} unoptimized alt="" src={`/api/v1/resources/${file.id}/access?download=0`}/>}
+      <Link href={`/resources/${file.id}/view`} target="_blank" rel="noopener noreferrer">{file.title}<span className={styles.hidden}> (open preview)</span></Link>
+      {!locked&&<div className={styles.actions}><button disabled={!index||running} aria-label={`Move ${file.title} earlier`} onClick={()=>void move(index,-1)}>↑</button>
+        <button disabled={index===files.length-1||running} aria-label={`Move ${file.title} later`} onClick={()=>void move(index,1)}>↓</button>
+        <button disabled={running} onClick={()=>{void action("detach",{resourceId:file.id}).catch(error=>setError(error.message));}}>Remove</button></div>}
+    </li>)}</ol>}
+  </div>;
+}
+
+export function PracticePlayer({model,owner,bookmarked}:{model:PlayerModel;owner:string;bookmarked:boolean}) {
+  const router=useRouter();
+  const {session,item,items,question}=model;
+  const [method,setMethod]=useState<Method>("notes");
+  const [note,setNote]=useState<NoteEditorProps|null>(null);
+  const [expanded,setExpanded]=useState(false);
+  const [dirty,setDirty]=useState(false);
+  const [uploading,setUploading]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState("");
+  const [answer,setAnswer]=useState<PracticeAnswer|null>(null);
+  const [selected,setSelected]=useState(item.selections);
+  const [clock,setClock]=useState(()=>Date.now());
+  const active=session.state==="active";
+  const opening=useRef(crypto.randomUUID());
+  const started=useRef(false);
+  const path=`/practice/session/${session.id}`;
+  const action:Action=async(name,values={})=>{
+    const response=await fetch("/api/academic/practice-player",{method:"POST",headers:{"Content-Type":"application/json","x-ca-practice-player":"1"},
+      body:JSON.stringify({sessionId:session.id,ordinal:item.ordinal,action:name,requestKey:crypto.randomUUID(),...values})});
+    const result=await response.json();
+    if(!response.ok) throw new Error(result.error??"Try again.");
+    if(!["open","reveal","note","select"].includes(name)) router.refresh();
+    return result;
+  };
+  useEffect(()=>{
+    if(started.current||!active)return;started.current=true;
+    void fetch("/api/academic/practice-player",{method:"POST",headers:{"Content-Type":"application/json","x-ca-practice-player":"1"},
+      body:JSON.stringify({sessionId:session.id,ordinal:item.ordinal,action:"open",requestKey:opening.current})}).catch(()=>{});
+  },[active,session.id,item.ordinal]);
+  useEffect(()=>{
+    if(!session.timerStartedMs)return;
+    const timer=setInterval(()=>setClock(Date.now()),1000);
+    return ()=>clearInterval(timer);
+  },[session.timerStartedMs]);
+  const run=async(name:string,values:Record<string,unknown>={})=>{
+    setBusy(true);setMessage("");
+    try {
+      const result=await action(name,values);
+      if(name==="reveal"&&result.answer)setAnswer(result.answer as PracticeAnswer);
+      if(name==="note"&&result.mode==="ready"&&result.canManage)setNote(result as NoteEditorProps);
+      if(name==="submit")setMessage("Response submitted.");
+      if(name==="done")setMessage("Marked as done. No score recorded.");
+      return true;
+    }catch(error){setMessage((error as Error).message);return false;}
+    finally{setBusy(false);}
+  };
+  const go=(ordinal:number)=>{
+    if(ordinal<1||ordinal>items.length)return;
+    if(dirty||uploading||busy){setMessage("Wait for your work to save before moving to another question.");return;}
+    router.push(`${path}?question=${ordinal}`);
+  };
+  let description:ReactNode=null;
+  const source=item.occurrenceId?question?.occurrences.find(entry=>entry.id===item.occurrenceId):question?.occurrences[0];
+  if(source)description=[source.sourceType,source.attemptId?.split(":").at(-1),`Question ${source.originalNumber}`,`Source page ${source.page}`].filter(Boolean).join(" · ");
+  const progress=items.filter(entry=>entry.done||entry.submitted).length;
+  const seconds=Math.floor((session.elapsedMs+(session.timerStartedMs?Math.max(0,clock-session.timerStartedMs):0))/1000);
+  const time=`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")}`;
+  const objective=question&&hasParts(question.parts,part=>part.options.length>0);
+  const written=question&&hasParts(question.parts,part=>!part.children.length&&!part.options.length);
+  return <div className={styles.player}>
+    <header className={styles.header}><div><Link href="/practice/question-bank">Question Bank</Link><h1><Icon name="book" size={21}/> Practice Session</h1></div>
+      <div className={styles.actions}><button disabled={busy||!active} aria-pressed={bookmarked} onClick={()=>void run("bookmark",{active:!bookmarked})}><Icon name="book" size={16}/>{bookmarked?"Saved":"Save"}</button>
+        <button disabled={busy||!active} onClick={()=>void run("timer",{active:!session.timerStartedMs})}>{session.timerStartedMs?`Pause timer · ${time}`:seconds?`Resume timer · ${time}`:"Start timer"}</button></div></header>
+    <div className={styles.progress}><span>Question {item.ordinal} of {items.length}</span><span>{progress} completed</span></div>
+    <progress aria-label="Practice completion" value={progress} max={items.length}/>
+    <div className={styles.split} data-notes={Boolean(written&&method==="notes"&&note)} data-expanded={expanded}>
+      <section className={styles.question} aria-label="Question">
+        {question?<><div className={styles.meta}><span>{question.subject}{description&&` · ${description}`}</span>
+          {question.marksHalf!==null&&<strong>{question.marksHalf/2} marks</strong>}</div>
+          {model.instructions.length>0&&<details className={styles.scenario}><summary>Original instructions</summary>
+            {model.instructions.map((line,index)=><p key={index}>{line}</p>)}</details>}
+          <h2>{question.title}</h2>
+          {showSharedScenarios(question.parts).map(part=><Part key={part.key} part={part} selected={selected} answer={answer} locked={!active||busy||Boolean(item.submitted)}
+            choose={(part,option)=>{setBusy(true);void action("select",{part,option}).then(()=>setSelected(value=>({...value,[part]:option}))).catch(error=>setMessage(error.message)).finally(()=>setBusy(false));}}/>)}
+          <div className={styles.actions}>
+            {objective&&<button className={styles.primary} disabled={busy||!active||Boolean(item.submitted)||!Object.keys(selected).length} onClick={()=>void run("submit")}>{item.submitted?"Submitted":"Submit response"}</button>}
+            <button className={!written?styles.primary:undefined} disabled={busy} onClick={()=>void run("reveal")}>{answer?"Show answer again":"View answer"}</button>
+            <button disabled={busy||!active} onClick={()=>void run("done")}>{item.done?"Marked as done":"Mark as done"}</button>
+          </div>
+          {answer&&<div className={styles.answer}><h3>Model answer</h3>{answer.referenceOnly?<p>A verified official reference exists. This solution is not available as on-page text.</p>:<StructuredBlocks blocks={answer.blocks}/>}</div>}
+        </>:<p>This pinned question revision is currently unavailable. Use the palette to continue.</p>}
+      </section>
+      {written&&<section className={styles.workspace} aria-label="Answer workspace">
+        <h2>Choose your answering method</h2>
+        <div className={styles.methods}>{methods.map(entry=><button type="button" key={entry.id} aria-pressed={method===entry.id} onClick={()=>setMethod(entry.id)}>
+          <Icon name={entry.icon} size={20}/>{entry.label}
+        </button>)}</div>
+        <div hidden={method!=="notes"} className={styles.work}>
+          <div className={styles.header}><h3>Practice Notes</h3>{note&&<button aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?"Restore split view":"Expand editor"}</button>}</div>
+          {note?<NoteEditor {...note} compact onDirtyChange={setDirty}/>:<><p>Open the existing rich-text editor for your answer and workings.</p>
+            <button disabled={busy||(!active&&!item.noteId)} onClick={()=>void run("note")}>{item.noteId?"Open linked note":"Open Notes editor"}</button></>}
+        </div>
+        <div hidden={method!=="upload"}><Handwritten action={action} files={model.attachments} owner={owner} locked={!active} onBusy={setUploading}/></div>
+        {method==="done"&&<div className={styles.work}><h3>Self-reported completion</h3><p>Complete this question without an answer or upload.</p>
+          <button className={styles.primary} disabled={busy||!active||Boolean(item.done)} onClick={()=>void run("done")}>{item.done?"Marked as done":"Mark as done"}</button></div>}
+      </section>}
+    </div>
+    {message&&<p className={styles.notice} role="status">{message}</p>}
+    <nav className={styles.palette} aria-label="Question palette">{items.map(row=><button type="button" key={row.ordinal}
+      aria-current={item.ordinal===row.ordinal?"step":undefined} data-complete={Boolean(row.done||row.submitted)}
+      aria-label={`Question ${row.ordinal}${row.done||row.submitted?", completed":row.skipped?", skipped":""}`} onClick={()=>go(row.ordinal)}>{row.ordinal}</button>)}</nav>
+    <footer className={styles.footer}><button onClick={()=>go(item.ordinal-1)} disabled={item.ordinal<=1}>Previous</button>
+      <div className={styles.actions}>
+        {active&&<button disabled={busy||uploading||dirty} onClick={()=>{void run("skip").then(saved=>{if(saved&&item.ordinal<items.length)go(item.ordinal+1);});}}>Skip</button>}
+        {item.ordinal<items.length?<button className={styles.primary} onClick={()=>go(item.ordinal+1)}>Next</button>:
+          active&&<button className={styles.primary} disabled={busy||dirty||uploading} onClick={()=>void run("finish")}>Finish session</button>}
+      </div>
+    </footer>
+    {!active&&<p role="status">This session is complete or paused.</p>}
+  </div>;
+}

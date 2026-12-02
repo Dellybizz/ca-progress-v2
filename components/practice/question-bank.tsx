@@ -67,6 +67,7 @@ export async function QuestionBank({ params }: { params: SearchParams }) {
       ? "No eligible questions match this selection. Adjust your filters or choose independent practice."
       : "Your selection could not be saved. Try again."}</p>}
     {session && <section className={styles.panel} aria-labelledby="practice-saved"><h2 id="practice-saved">Practice selection saved</h2>
+      <Link className={styles.apply} href={`/practice/session/${session.id}`}>Open Practice Session</Link>
       <p>{session.questions.length} {session.questions.length === 1 ? "question" : "questions"} saved in order.</p>
       <ol>{session.questions.map(question => <li key={question.ordinal}><Link href={questionHref(question.id, question.revision)}>{question.title}</Link></li>)}</ol>
     </section>}

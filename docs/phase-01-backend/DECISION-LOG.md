@@ -19,3 +19,7 @@ Store immutable answer artifact pins beside the shared versioned answer reposito
 ## R4: Integrated answer resolution and release evidence
 
 Prefer a verified complete practice answer, require current backing-file rights for prepared answers, and match against the source edition tied to the occurrence. Apply eligibility changes to new freezes while retaining historical pins. The final signed-in audit stays deferred. Require a passing build and candidate verification before deployment or a Phase 2 readiness decision.
+
+## Phase 2.03 Practice workspace
+
+Store optional timers, current position and self-reported completion on existing owned Practice selections through additive player state. Reuse private Notes and resource records for written work. Keep objective submission, verified evaluation and explicit reveal separate so completion cannot inflate accuracy or bypass the existing strict Test embargo.
