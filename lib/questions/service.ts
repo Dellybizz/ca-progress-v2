@@ -73,3 +73,21 @@ export async function publishQuestion(id:string,revision:number,actor:string) {
  RETURNING question_id`).bind(new Date().toISOString(),actor,id,revision).first();
  if(!row) throw Error('The draft changed or its source PDF still needs review and publication.');
 }
+
+/** Search only independently reviewed, published structured versions. */
+export async function structuredPracticeQuestions(level:string,subject:string,chapter:string,source:string,kind:string,topic:string,search:string) {
+ return (await db().prepare(`SELECT q.question_id,q.revision,q.title,q.subject,q.chapter,b.format
+ FROM cp_public_question_headers q JOIN cp_question_bank_versions b ON (b.question_id,b.revision)=(q.question_id,q.revision)
+ WHERE b.reviewer_id IS NOT NULL AND q.level=?1 AND (?2='' OR q.subject=?2 COLLATE NOCASE)
+ AND (?3='' OR q.chapter=?3 COLLATE NOCASE) AND (?5='' OR b.format=?5)
+ AND (?7='' OR instr(lower(q.title||' '||q.subject||' '||q.chapter),lower(?7))>0)
+ AND (?4='' OR EXISTS(SELECT 1 FROM cp_question_occurrences o JOIN cp_document_files f ON f.id=o.original_file_id
+  JOIN cp_source_documents d ON d.id=f.document_id WHERE o.question_id=q.question_id AND o.question_revision=q.revision
+  AND o.verification_state='verified' AND d.rights_state='authorized' AND d.source_type=?4 COLLATE NOCASE))
+ AND (?6='' OR EXISTS(SELECT 1 FROM cp_question_academic_links l JOIN cp_taxonomy_memberships m
+  ON (m.revision_id,m.node_id)=(l.taxonomy_revision_id,l.node_id) WHERE l.question_id=q.question_id
+  AND l.question_revision=q.revision AND m.label=?6 COLLATE NOCASE))
+ AND q.revision=(SELECT max(v.revision) FROM cp_public_question_headers v WHERE v.question_id=q.question_id)
+ ORDER BY q.subject,q.chapter,q.title LIMIT 100`).bind(level,subject,chapter,source,kind,topic,search)
+ .all<{question_id:string;revision:number;title:string;subject:string;chapter:string;format:string}>()).results??[];
+}

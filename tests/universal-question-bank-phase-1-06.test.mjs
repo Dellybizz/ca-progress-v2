@@ -165,6 +165,9 @@ test("answer provenance, review and practice versus released test access are enf
   sql.exec("INSERT INTO cp_question_attempts(id,item_id,user_id,request_key,kind) VALUES ('reveal','item','student','one','reveal')");
   assert.equal((await bank.getPracticeAnswer(student,"item",answer)).keys[0].optionKey,"b");
   assert.equal(await bank.getPracticeAnswer({id:"other"},"item"),null);
+  assert.equal((await bank.revealQuestionInPractice(student,id,revision)).id,answer);
+  assert.equal((await bank.revealQuestionInPractice(student,id,revision)).id,answer);
+  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM cp_question_attempts WHERE request_key LIKE 'standalone:%'").get().n,1);
   sql.exec(`INSERT INTO cp_test_templates VALUES ('template',1,'Exam',30,'{}');
     INSERT INTO centre_tests(id,title,level,kind,duration,items,actor_id,published_at) VALUES ('test','Test','intermediate','mock',30,'[]','staff','v1');
     INSERT INTO cp_test_papers(test_id,template_id,template_revision) VALUES ('test','template',1);`);
@@ -173,6 +176,7 @@ test("answer provenance, review and practice versus released test access are enf
     INSERT INTO centre_attempts(id,user_id,test_id,deadline) VALUES ('attempt','student','test',9999999999999);`);
   assert.equal(await bank.getPracticeAnswer(student,"item"),null);
   assert.equal(await bank.getReleasedTestAnswer(student,"attempt","q"),null);
+  assert.equal(await bank.revealQuestionInPractice(student,id,revision),null);
   assert.equal(await bank.getTestQuestion({id:"other"},"attempt","q"),null);
   assert.doesNotMatch(JSON.stringify(await bank.getTestQuestion(student,"attempt","q")),/EXACT ANSWER|rubric/);
   sql.exec("UPDATE centre_attempts SET submitted_at=1 WHERE id='attempt'");

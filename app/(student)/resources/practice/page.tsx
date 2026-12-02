@@ -4,10 +4,13 @@ import {notFound} from 'next/navigation';
 import {getStudentContext} from '@/lib/academic/student-context';
 import {resourceCategories,resourceLevels} from '@/lib/resources/curated-types';
 import {getCuratedResource,listCuratedResources} from '@/lib/resources/curated-service';
-import {practiceQuestions,publishedQuestion,questionFacets} from '@/lib/questions/service';
+import {practiceQuestions,publishedQuestion,questionFacets,structuredPracticeQuestions} from '@/lib/questions/service';
 import {questionTypes} from '@/lib/questions/content';
 import {QuestionBlocks} from '@/components/questions/blocks';
 import {PyqIntelligence} from '@/components/tests/pyq-intelligence';
+import {getQuestionBankContext} from '@/lib/academic/question-bank/server.mjs';
+import {StructuredParts} from '@/components/questions/structured-question';
+import {PracticeReveal} from '@/components/questions/practice-reveal';
 import styles from '@/components/questions/question-bank.module.css';
 
 export const dynamic='force-dynamic';
@@ -20,7 +23,20 @@ export default async function ChapterPractice({searchParams}:{searchParams:Promi
  if(id){
   if(!/^[a-f0-9-]{36}$/i.test(id)||!Number.isSafeInteger(revision)||revision<1) notFound();
   const question=await publishedQuestion(id,revision);
-  if(!question) notFound();
+  if(!question) {
+   const {bank}=await getQuestionBankContext();
+   const structured=await bank.getQuestion(id,revision);
+   if(!structured) notFound();
+   return <main className={styles.bank}>
+    <Link href={`/resources/practice?${new URLSearchParams({level:structured.level,subject:structured.subject,chapter:structured.chapter})}`}>Back to chapter practice</Link>
+    <h1>{structured.title}</h1>
+    <p>{structured.subject} / {structured.chapter}</p>
+    <StructuredParts parts={structured.parts}/>
+    <PracticeReveal id={structured.id} revision={structured.revision}/>
+    {structured.occurrences.length>0&&<h2>Original occurrences</h2>}
+    {structured.occurrences.map(item=><p key={item.id}>{[item.sourceType,item.attemptId?.split(':').at(-1),`Question ${item.originalNumber}`,`PDF page ${item.page}`].filter(Boolean).join(' · ')}</p>)}
+   </main>;
+  }
   const resource=question.resource_id?await getCuratedResource(question.resource_id):null;
   const reveal=value('solution')==='1';
   const href=`/resources/practice?question=${id}&revision=${revision}`;
@@ -68,7 +84,10 @@ export default async function ChapterPractice({searchParams}:{searchParams:Promi
    </article>)}
   </main>;
  }
- const [questions,facets]=await Promise.all([practiceQuestions(level,subject,chapter,source,kind,topic,search),questionFacets(level)]);
+ const [questions,facets,structured]=await Promise.all([
+  practiceQuestions(level,subject,chapter,source,kind,topic,search),questionFacets(level),
+  structuredPracticeQuestions(level,subject,chapter,source,kind,topic,search),
+ ]);
  return <main className={styles.bank}>
   <nav className={styles.row} aria-label="Resource tools"><Link href="/resources?tab=icai">Official Library</Link><Link href={`/resources/practice?view=revision&level=${level}`}>Revision Hub</Link></nav><h1>Question Bank</h1>
   <Link href={`/resources/practice?view=pyq&level=${level}`}>Exam Intelligence</Link>
@@ -78,14 +97,18 @@ export default async function ChapterPractice({searchParams}:{searchParams:Promi
   <form className={styles.form}>
    <input type="hidden" name="level" value={level}/>
    <label className={styles.full}>Find questions<input type="search" name="q" maxLength={240} defaultValue={search} placeholder="For example, questions about borrowing costs"/></label>
-   <label>Subject<select name="subject" defaultValue={subject}><option value="">All subjects</option>{[...new Set(facets.map(item=>item.subject))].map(item=><option key={item}>{item}</option>)}</select></label>
-   <label>Chapter<select name="chapter" defaultValue={chapter}><option value="">All chapters</option>{[...new Set(facets.map(item=>item.chapter))].sort().map(item=><option key={item}>{item}</option>)}</select></label>
+   <label>Subject<select name="subject" defaultValue={subject}><option value="">All subjects</option>{[...new Set([...facets,...structured].map(item=>item.subject))].map(item=><option key={item}>{item}</option>)}</select></label>
+   <label>Chapter<select name="chapter" defaultValue={chapter}><option value="">All chapters</option>{[...new Set([...facets,...structured].map(item=>item.chapter))].sort().map(item=><option key={item}>{item}</option>)}</select></label>
    <label>Topic<select name="topic" defaultValue={topic}><option value="">All topics</option>{[...new Set(facets.flatMap(item=>item.topic?[item.topic]:[]))].sort().map(item=><option key={item}>{item}</option>)}</select></label>
    <label>Source<select name="source" defaultValue={source}><option value="">All sources</option>{Object.entries(resourceCategories).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
    <label>Question type<select name="type" defaultValue={kind}><option value="">All types</option>{questionTypes.map(type=><option key={type}>{type}</option>)}</select></label>
    <button>Apply filters</button>
   </form>
-  {questions.length===0&&<p>No published questions match these filters.</p>}
+  {questions.length===0&&structured.length===0&&<p>No published questions match these filters.</p>}
+  {structured.map(question=><article key={question.question_id} className={styles.card}>
+   <h2><Link href={`/resources/practice?question=${question.question_id}&revision=${question.revision}`}>{question.title}</Link></h2>
+   <p>{[question.subject,question.chapter,question.format].join(' · ')}</p>
+  </article>)}
   {questions.map(question=><article key={question.question_id} className={styles.card}>
    <h2><Link href={`/resources/practice?question=${question.question_id}&revision=${question.revision}`}>{question.title}</Link></h2>
    <p>{[question.source_category && resourceCategories[question.source_category as keyof typeof resourceCategories],question.question_type,question.subject,question.chapter,question.topic,question.scheme,question.applicability,question.marks_half/2+' marks'].filter(Boolean).join(' · ')}</p>

@@ -1,6 +1,7 @@
 // OpenNext generates this module during `opennextjs-cloudflare build`.
 // @ts-expect-error The generated worker does not exist before the Cloudflare build step.
 import openNextWorker from "./.open-next/worker.js";
+import { runScheduledAcademicIngestion } from "./lib/academic/ingestion/runtime.mjs";
 import { CommunityChannelCoordinator } from "./community-coordinator";
 
 export { CommunityChannelCoordinator };
@@ -9,7 +10,7 @@ type ServiceBinding = { fetch(request: Request): Promise<Response> };
 type QueueBinding = { send(body: BackgroundJob, options?: { delaySeconds?: number }): Promise<void> };
 type D1Statement = { bind(...values: unknown[]): D1Statement; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results?: T[] }>; run<T = Record<string, unknown>>(): Promise<{ success?: boolean; results?: T[] }> };
 type D1Database = { prepare(query: string): D1Statement };
-type WorkerEnv = { COMMUNITY_COORDINATORS?: { idFromName(name: string): unknown; get(id: unknown): ServiceBinding }; ICAI_SYNC_SERVICE?: ServiceBinding; BACKGROUND_JOBS?: QueueBinding; DB?: D1Database; ICAI_SYNC_ENABLED?: string; ICAI_SYNC_USER_AGENT?: string };
+type WorkerEnv = { COMMUNITY_COORDINATORS?: { idFromName(name: string): unknown; get(id: unknown): ServiceBinding }; ICAI_SYNC_SERVICE?: ServiceBinding; BACKGROUND_JOBS?: QueueBinding; DB?: D1Database; USER_RESOURCES_R2?: unknown; ICAI_SYNC_ENABLED?: string; ICAI_SYNC_USER_AGENT?: string };
 type WorkerContext = { waitUntil(promise: Promise<unknown>): void };
 type ScheduledController = { scheduledTime: number; cron: string };
 type QueueMessage<T> = { id: string; attempts: number; body: T; ack(): void; retry(options?: { delaySeconds?: number }): void };
@@ -348,6 +349,10 @@ async function handleRequest(request: Request, env: WorkerEnv, ctx: WorkerContex
 const worker = {
   fetch(request: Request, env: WorkerEnv, ctx: WorkerContext) { return handleRequest(request, env, ctx); },
   scheduled(controller: ScheduledController, env: WorkerEnv, ctx: WorkerContext) {
+    if (controller.cron === "*/5 * * * *") {
+      ctx.waitUntil(runScheduledAcademicIngestion(env));
+      return;
+    }
     if (!env.BACKGROUND_JOBS) throw new Error("BACKGROUND_JOBS queue binding is required in the production runtime.");
     const jobs: BackgroundJob[] = controller.cron === "0 * * * *"
       ? [
