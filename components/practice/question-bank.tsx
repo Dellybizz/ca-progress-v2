@@ -1,11 +1,6 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { getStudentContext } from "@/lib/academic/student-context";
-import { getD1RuntimeDatabase } from "@/lib/data/d1/client";
-import { getBankPage, practiceOwner } from "@/lib/academic/practice-bank/page-data";
-import { createPracticeBank } from "@/lib/academic/practice-bank/service.mjs";
-import { parseFilters } from "@/lib/academic/practice-bank/filters.mjs";
+import { getBankPage } from "@/lib/academic/practice-bank/page-data";
 import { bankHref, type SearchParams } from "@/lib/academic/practice-bank/urls";
 import { questionHref } from "./destinations";
 import { BankFilters } from "./bank-filters";
@@ -30,21 +25,6 @@ export async function QuestionBank({ params }: { params: SearchParams }) {
   const selection = retainedParams(params, filters.target, filters.paper);
   const currentHref = bankHref(selection);
   const requestKey = crypto.randomUUID();
-  async function prepare(form: FormData) {
-    "use server";
-    const owner = await practiceOwner(await getStudentContext());
-    if (!owner) redirect("/login?next=" + encodeURIComponent(currentHref));
-    const query = parseFilters(selection);
-    if (form.get("verified") === "1") query.answer = "verified";
-    let id: string | null = null;
-    try {
-      id = await createPracticeBank({ db: getD1RuntimeDatabase() }).createSession(owner, query, Number(form.get("count")), requestKey);
-    } catch (error) {
-      console.error("Practice selection could not be saved", { type: error instanceof Error ? error.name : "unknown" });
-      redirect(bankHref(selection, { error: "save" }));
-    }
-    redirect(id ? bankHref(selection, { session: id }) : bankHref(selection, { error: "empty" }));
-  }
   const papersByGroup = new Map<string, typeof facets.nodes>();
   const seen = new Set<string>();
   for (const paper of facets.nodes.filter(item => item.kind === "paper")) {
@@ -63,9 +43,6 @@ export async function QuestionBank({ params }: { params: SearchParams }) {
       <Icon name="layers" size={24}/></header>
     <BankFilters key={currentHref} filters={filters} facets={facets} signedIn={canSave}/>
     {sessionMissing && <p role="status" className={styles.notice}>This saved selection is unavailable.</p>}
-    {params.error && <p role="alert" className={styles.notice}>{params.error === "empty"
-      ? "No eligible questions match this selection. Adjust your filters or choose independent practice."
-      : "Your selection could not be saved. Try again."}</p>}
     {session && <section className={styles.panel} aria-labelledby="practice-saved"><h2 id="practice-saved">Practice selection saved</h2>
       <Link className={styles.apply} href={`/practice/session/${session.id}`}>Open Practice Session</Link>
       <p>{session.questions.length} {session.questions.length === 1 ? "question" : "questions"} saved in order.</p>
@@ -102,7 +79,14 @@ export async function QuestionBank({ params }: { params: SearchParams }) {
       </section>
       <section className={styles.panel} aria-labelledby="custom-practice">
         <h2 id="custom-practice"><Icon name="settings" size={19}/> Custom Practice</h2>
-        <form action={prepare} className={styles.builder}>
+        {params.error && <div role="alert" className={styles.notice}>
+          {params.error === "empty" ? <>
+            <p>No eligible questions match this selection.</p>
+            {filters.target && <Link href={bankHref(selection, { target: "" }) + "#custom-practice"}>Switch to independent practice</Link>}
+          </> : <p>Your selection could not be saved. Try again.</p>}
+        </div>}
+        <form method="post" action={currentHref.replace("/practice/question-bank", "/api/academic/practice-session")} className={styles.builder}>
+          <input type="hidden" name="requestKey" value={requestKey}/>
           <label>Number of questions<select name="count" defaultValue="20">{[1,10,20,30,50].map(count => <option key={count}>{count}</option>)}</select></label>
           <label className={styles.check}><input type="checkbox" name="verified" value="1" defaultChecked={filters.answer === "verified"}/> Only questions with verified answers</label>
           <div className={styles.selection}><h3>Your practice selection</h3><strong>{focused ?? "All subjects"}</strong>
