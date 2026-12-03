@@ -2,7 +2,6 @@ import 'server-only';
 import {getD1RuntimeDatabase as database} from '@/lib/data/d1/client';
 import {optionalUser} from '@/lib/auth/server';
 import {noOpenStrictTestSql} from '@/lib/academic/assessment/answer-embargo.mjs';
-import {examIntelligence} from '@/lib/tests/centre-intelligence';
 import {listCuratedResources} from './curated-service';
 import {vettedOriginalPdf} from './official-original.mjs';
 import {paperRows, preparedAnswerLinks, safeSource, sortMonth, type Material, type PdfLink} from './material-rows';
@@ -91,45 +90,4 @@ export async function academicCatalogue(){
    chapters:r.chapter?[r.chapter]:[],topics:[],paper:pdf(r.id,false,'paper',source?'/api/curated-resources/'+encodeURIComponent(r.id)+'/original':null),
    answers:r.has_answer&&access?[pdf(r.id,false,'answer')]:[]};
  })],[...(relations.results??[]),...preparedAnswerLinks(registered.results??[])]);
-}
-
-export async function academicWeightage(level:string,subject:string){
- const {results=[]}=await database().prepare(`WITH tagged AS (
-  SELECT o.id,p.label AS subject,q.chapter,o.marks_half AS marks,
-    (SELECT m.label FROM cp_question_academic_links t JOIN cp_taxonomy_memberships m
-      ON (m.revision_id,m.node_id)=(t.taxonomy_revision_id,t.node_id)
-      WHERE (t.question_id,t.question_revision)=(q.question_id,q.revision) AND t.relation='topic' AND t.is_primary=1
-      ORDER BY t.node_id LIMIT 1) AS topic
-  FROM cp_question_occurrences o JOIN cp_occurrence_verifications v ON v.occurrence_id=o.id
-  JOIN question_versions q ON (q.question_id,q.revision)=(o.question_id,o.question_revision)
-  JOIN cp_document_files f ON f.id=o.original_file_id
-  JOIN cp_source_documents d ON d.id=f.document_id
-  JOIN cp_document_repository_state s ON s.document_id=d.id AND s.current_original_id=f.id
-  JOIN cp_taxonomy_memberships p ON (p.revision_id,p.node_id)=(d.taxonomy_revision_id,d.paper_node_id)
-  WHERE q.state='published' AND o.verification_state='verified' AND o.marks_half>0
-    AND d.source_type='PYQ' AND d.document_kind IN ('question-paper','combined') AND s.stage='published'
-    AND d.rights_state IN ('authorized','link-only')
-    AND (?1='all' OR substr(d.scheme_node_id,1,instr(d.scheme_node_id,'.')-1)=?1)
-    AND (?2='' OR p.label=?2)
- )
- SELECT subject,chapter,topic,sum(marks) AS marks,count(*) AS occurrences
- FROM tagged GROUP BY subject,chapter,topic ORDER BY subject,sum(marks) DESC,chapter,topic`)
- .bind(level,subject).all<{subject:string;chapter:string;topic:string|null;marks:number;occurrences:number}>();
- const canonicalSubjects=new Set(results.map(row=>row.subject));
- const levels=level==='all'?['foundation','intermediate','final']:[level];
- const archives=await Promise.all(levels.map(scope=>examIntelligence(scope,'pyq',new Date().getUTCFullYear())));
- const older=new Map<string,(typeof results)[number]>();
- for(const archive of archives){
-  const papers=new Map(archive.papers.map(row=>[row.id,row]));
-  for(const evidence of archive.evidence){
-   const name=papers.get(evidence.resource_id)?.subject;
-   if(!name||canonicalSubjects.has(name)||(subject&&name!==subject)||!(evidence.marks_half>0))continue;
-   const key=JSON.stringify([name,evidence.chapter]);
-   const row=older.get(key)??{subject:name,chapter:evidence.chapter,topic:null,marks:0,occurrences:0};
-   row.marks+=evidence.marks_half;
-   row.occurrences++;
-   older.set(key,row);
-  }
- }
- return [...results,...older.values()];
 }

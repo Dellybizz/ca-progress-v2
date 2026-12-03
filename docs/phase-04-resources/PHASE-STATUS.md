@@ -21,3 +21,14 @@ Desktop and mobile screenshots rendered the implemented catalogue with registere
 [Authorised upload procedure](MANUAL-MATERIAL-REGISTRATION.md). Published official, CA Progress, and partial answer PDFs now attach to the matching published paper via the validated document family. Extraction, academic review, structured answer resolution, and frozen Test pins continue through the existing services. No database migration.
 
 Phase 4.02 local verification passed 29 focused checks, including an authorised HTTP route fixture, real synthetic PDF ingestion and the Cloudflare-compatible database fixture. TypeScript and changed-file lint passed. The broader local suite expects imported workflow and generated native files supplied by the release workflow. Hosted staff upload and public pairing verification remain pending under REL-024.
+
+## My Study Files restoration
+
+The original personal and shared file workspace is available at `/my-study-files`, alongside the published academic catalogue at `/resources`. The workspace uses the existing Notes, folders, uploads, sharing, Trash and offline snapshot records. Legacy file-workspace query links redirect to the renamed route with their state preserved. The academic catalogue and existing document viewer URLs retain their own routes. No migration is required.
+## Phase 4.03 — Chapter and topic weightage
+
+The [calculation contract](ACADEMIC-WEIGHTAGE.md) documents historical scope, denominators, mark integrity, and remaining evidence gaps. The Resources weightage page adds coverage, drill-down, an attempt matrix, a trend, and pinned source references. No database migration.
+
+Phase 4.02 deployed in [production run 47127463522](https://github.com/Dellybizz/ca-progress-v2/actions/runs/47127463522). CI recorded 1,583 passes, one skip and zero failures. Hosted staff submission with a permitted paper remains tracked under REL-024.
+
+Phase 4.03 verification passed 22 focused tests including a cross-check against a native-text synthetic PDF and its verified original occurrence. TypeScript and targeted lint passed. Production source reconciliation remains tracked under REL-025.

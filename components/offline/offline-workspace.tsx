@@ -20,7 +20,7 @@ import type { StudyReadyModel } from "@/lib/study/types";
 import type { PlannerReadyModel } from "@/lib/planner/types";
 import type { ResourceLibraryReady } from "@/lib/resources/types";
 import type { AcademicCatalog } from "@/lib/academic/types";
-const KINDS = ["dashboard", "syllabus", "progress", "study", "planner", "notes"];
+const KINDS = ["dashboard", "syllabus", "progress", "study", "planner", "notes", "my-study-files"];
 
 export function OfflineWorkspace() {
   const [context, setContext] = useState<StudentContextContract | null>(null);
@@ -42,9 +42,10 @@ export function OfflineWorkspace() {
         }
       }
       const selected = KINDS.includes(location.pathname.split("/")[1]) ? location.pathname.split("/")[1] : kind;
-      const model = await projectedSnapshot(identity.userId, identity.contextKey, selected);
+      const snapshot = selected === "my-study-files" ? "resources" : selected;
+      const model = await projectedSnapshot(identity.userId, identity.contextKey, snapshot);
       const snapshots = await getOfflineSnapshots(identity.userId);
-      if (!cancelled) { setKind(selected); setContext(previous => previous?.contextKey === identity.contextKey ? previous : identity.context as StudentContextContract); setData(model); setError(null); setSavedAt(snapshots.find(row => row.kind === `${identity.contextKey}:${selected}`)?.savedAt ?? ""); }
+      if (!cancelled) { setKind(selected); setContext(previous => previous?.contextKey === identity.contextKey ? previous : identity.context as StudentContextContract); setData(model); setError(null); setSavedAt(snapshots.find(row => row.kind === `${identity.contextKey}:${snapshot}`)?.savedAt ?? ""); }
     }
     const update = () => void load().catch(() => { if (!cancelled) setError("Offline data could not be opened. Your browser may have blocked or removed local storage."); });
     update();
@@ -56,7 +57,7 @@ export function OfflineWorkspace() {
   if (!OFFLINE_ENABLED) return <main className="offline-workspace"><h1>Offline access is not enabled yet</h1><a href="/dashboard">Open dashboard</a></main>;
   return <main className="offline-workspace"><h1>Study on this device</h1><p>Cached data may be out of date. Pending edits remain here until synchronization succeeds.</p>{error ? <p role="alert">{error} <a href="/dashboard">Open dashboard</a></p> : null}
     {context ? <StudentContextProvider value={context}><OfflineRuntime/><OfflineControls/>
-      <nav aria-label="Saved student screens" className="phase11-header-links">{KINDS.map(name => <a key={name} href={`/${name}`}>{name[0].toUpperCase() + name.slice(1)}</a>)}</nav>
+      <nav aria-label="Saved student screens" className="phase11-header-links">{KINDS.map(name => <a key={name} href={`/${name}`}>{name === "my-study-files" ? "My Study Files" : name[0].toUpperCase() + name.slice(1)}</a>)}</nav>
       <p role="status">{savedAt ? `Snapshot saved ${new Date(savedAt).toLocaleString()}` : "This screen has not been saved yet. Open it online first."}</p>
       {data ? <div key={`${context.contextKey}:${kind}`}>
         {kind === "dashboard" ? <StudentDashboard model={data as DashboardPageModel}/> : null}
@@ -64,7 +65,7 @@ export function OfflineWorkspace() {
         {kind === "progress" ? <ProgressPage model={data as ProgressPageModel}/> : null}
         {kind === "study" && (data as StudyReadyModel).mode === "ready" ? <StudyTimer model={data as StudyReadyModel}/> : null}
         {kind === "planner" && (data as PlannerReadyModel).mode === "ready" ? <PlannerClient model={data as PlannerReadyModel}/> : null}
-        {kind === "notes" && (data as ResourceLibraryReady).mode === "ready" ? <><ResourceLibrary model={data as ResourceLibraryReady} initialTab="my"/>{(data as ResourceLibraryReady).myNotes.find(note => note.id === location.pathname.split("/")[2]) ? <NoteEditor note={(data as ResourceLibraryReady).myNotes.find(note => note.id === location.pathname.split("/")[2])} subjects={(data as ResourceLibraryReady).subjects} availableUploads={(data as ResourceLibraryReady).myUploads}/> : null}</> : null}
+        {(kind === "notes" || kind === "my-study-files") && (data as ResourceLibraryReady).mode === "ready" ? <><ResourceLibrary model={data as ResourceLibraryReady} initialTab="my"/>{kind === "notes" && (data as ResourceLibraryReady).myNotes.find(note => note.id === location.pathname.split("/")[2]) ? <NoteEditor note={(data as ResourceLibraryReady).myNotes.find(note => note.id === location.pathname.split("/")[2])} subjects={(data as ResourceLibraryReady).subjects} availableUploads={(data as ResourceLibraryReady).myUploads}/> : null}</> : null}
       </div> : null}
     </StudentContextProvider> : null}
   </main>;

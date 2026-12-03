@@ -1,7 +1,7 @@
 /* Cache only public build assets and the data-free offline shell. Private HTML,
    RSC payloads, API responses, avatars and file download URLs never enter Cache API. */
 const BASE = "ca-progress-shell-v5";
-const ROUTES = new Set(["/offline", "/dashboard", "/syllabus", "/progress", "/study", "/planner", "/notes"]);
+const ROUTES = new Set(["/offline", "/dashboard", "/syllabus", "/progress", "/study", "/planner", "/notes", "/my-study-files"]);
 const blocked = url => /[?&](?:[^=]*(?:token|signature|credential)|expires)=/i.test(url.search);
 self.addEventListener("install", event => event.waitUntil((async () => {
   const cache = await caches.open(BASE);

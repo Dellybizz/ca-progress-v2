@@ -16,7 +16,7 @@ test('legacy resource destinations retain academic and community context without
   const params={subjectId:'s&1',chapterId:'c1',communityMessageId:'message1',tab:'my',type:'rtp'};
   const official=new URL(compiled.resourceDestination(params,'icai'),'https://test.example');
   assert.equal(official.pathname,'/resources');assert.equal(official.searchParams.get('subject'),'s&1');assert.equal(official.searchParams.get('tab'),'icai');assert.equal(official.searchParams.has('communityMessageId'),false);
-  const own=new URL(compiled.resourceDestination(params,'my'),'https://test.example');assert.equal(own.searchParams.get('communityMessageId'),'message1');assert.equal(own.searchParams.get('chapterId'),'c1');
+  const own=new URL(compiled.resourceDestination(params,'my'),'https://test.example');assert.equal(own.pathname,'/my-study-files');assert.equal(own.searchParams.get('communityMessageId'),'message1');assert.equal(own.searchParams.get('chapterId'),'c1');
   assert.equal(compiled.resourceTab(['icai']),'my');assert.equal(compiled.resourceTab('shared'),'shared');
 });
 test('combined note/file pagination sorts the full collection before slicing and never creates empty out-of-range pages',()=>{
@@ -31,9 +31,12 @@ test('combined note/file pagination sorts the full collection before slicing and
 test('Resources and Notes have separate destinations and active routes',()=>{
   const knowledge=compiled.shellNavigation.student.find(s=>s.label==='Knowledge').items;
   assert.equal(knowledge.filter(x=>x.href==='/resources').length,1);assert.equal(knowledge.filter(x=>x.href==='/notes').length,1);assert.equal(knowledge.some(x=>x.href==='/resources/icai'),false);
+  assert.equal(knowledge.filter(x=>x.href==='/my-study-files'&&x.label==='My Study Files').length,1);
+  assert.equal(compiled.routeIsActive({href:'/resources'},'/my-study-files'),false);
+  assert.equal(compiled.routeIsActive({href:'/my-study-files'},'/my-study-files'),true);
   assert.equal(compiled.routeIsActive({href:'/resources'},'/notes/n1'),false);
   assert.equal(compiled.routeIsActive({href:'/notes'},'/notes/n1'),true);
-  const html=renderToStaticMarkup(React.createElement(compiled.ResourceHubTabs,{tab:'icai',params:{}}));assert.equal((html.match(/aria-current="page"/g)||[]).length,1);assert.match(html,/Resource Library/);
+  const html=renderToStaticMarkup(React.createElement(compiled.ResourceHubTabs,{tab:'icai',params:{}}));assert.equal((html.match(/aria-current="page"/g)||[]).length,1);assert.match(html,/Resource Library/);assert.match(html,/\/my-study-files\?tab=icai/);
 });
 test('embedded ICAI browser keeps source provenance, search and filter entry without a second page heading',()=>{
   const resources=Array.from({length:30},(_,i)=>({id:String(i),title:`Material ${i}`,summary:null,type:'rtp',status:'current',officialUrl:'https://icai.org/material',sourceUrl:'https://icai.org',sourceName:'ICAI',firstSeenAt:'2026-01-01',lastVerifiedAt:'2026-10-14',levelCodes:['intermediate'],attemptKeys:['2027-01'],subjects:[]}));

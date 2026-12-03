@@ -1,0 +1,24 @@
+.page{width:min(100%,1180px);margin:auto;padding:14px clamp(10px,2vw,24px);display:grid;gap:12px;color:var(--color-text);min-width:0}
+.page h1,.page h2,.page header p{margin:5px 0}.page h1{font-size:1.35rem}.page h2{font-size:1.05rem}
+.panel,.filters{border:1px solid var(--color-border);border-radius:10px;background:var(--color-surface);padding:12px;min-width:0}
+.filters{display:flex;gap:9px;flex-wrap:wrap;align-items:end}
+.filters label{display:grid;gap:4px;font-size:.8rem;color:var(--color-text-soft);min-width:0}
+.filters select,.filters input,.filters button{border:1px solid var(--color-border);border-radius:6px;background:var(--color-surface);color:var(--color-text);padding:5px 7px;max-width:100%;font:inherit}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.metrics div{padding:8px;border-radius:7px;background:var(--color-surface-muted);display:grid;gap:5px}
+.metrics small,.note{color:var(--color-text-soft);font-size:.8rem}
+.distribution{padding:9px;margin-top:6px;border:1px solid var(--color-border);border-radius:7px}
+.distribution summary{cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:5px;font-size:.85rem}
+.distribution progress,.distribution small{grid-column:1/-1}
+.distribution progress{width:100%;height:7px;accent-color:var(--color-brand)}
+.scroll{overflow:auto}.scroll table{width:100%;border-collapse:separate;border-spacing:3px;font-size:.83rem}
+.scroll th,.scroll td{padding:7px;white-space:nowrap;text-align:left}
+.scroll td{border-radius:5px;background:var(--color-surface-muted)}
+.scroll td[data-intensity='1']{background:color-mix(in srgb,var(--color-brand) 10%,var(--color-surface))}
+.scroll td[data-intensity='2']{background:color-mix(in srgb,var(--color-brand) 20%,var(--color-surface))}
+.scroll td[data-intensity='3']{background:color-mix(in srgb,var(--color-brand) 31%,var(--color-surface))}
+.chart{display:flex;align-items:end;gap:8px;overflow:auto;padding-top:12px}
+.chart>div{display:grid;min-width:65px;flex:1;text-align:center;gap:4px}
+.bar{background:var(--color-brand);border-radius:5px 5px 0 0}
+.bar[data-partial='true']{opacity:.45}
+@media(max-width:600px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.filters select,.filters input{width:100%}}

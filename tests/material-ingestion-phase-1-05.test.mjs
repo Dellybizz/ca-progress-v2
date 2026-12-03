@@ -1,3 +1,4 @@
+import {analyseWeightage} from "../lib/resources/weightage-metrics.ts";
 import {preparedAnswerLinks} from "../lib/resources/material-rows.ts";
 import assert from "node:assert/strict";
 import {createAnswerWorkflow} from "../lib/academic/answers/service.mjs";
@@ -454,6 +455,13 @@ test("R2 native prepared ingestion excludes cover, appended and embedded origina
   await bank.publishQuestion(actor,pin.id,pin.revision,"Synthetic review");
   const occurrence = {candidate,fileId:file,originalNumber:"2",occurrenceKey:"fixture:2",page:3,marksHalf:4,evidence:"Fixture"};
   await bank.addOccurrence(actor,pin.id,pin.revision,occurrence);
+  const verified=await db.prepare("SELECT id,original_number AS label,marks_half AS marks,pdf_page AS page FROM cp_question_occurrences WHERE question_id=? AND verification_state='verified'").bind(pin.id).first();
+  const weightage=analyseWeightage([{id,attemptId:input.attemptId,label:"May 2026",month:"2026-05",series:null,href:null,
+    available:true,expected:true,reviewed:false,attemptable:null,structure:draft.data.paper.questions,
+    entries:[{...verified,questionId:pin.id,revision:pin.revision,chapter:"Fixture chapter",topics:[],applicability:null}]}]);
+  assert.equal(weightage.total,4,"Only the two marks printed on the verified selectable-text source question contribute");
+  assert.equal(weightage.complete,0,"Unmapped parts and excluded originals do not establish complete coverage");
+
   await assert.rejects(bank.addOccurrence(actor,pin.id,pin.revision,{...occurrence,occurrenceKey:"alternate-key"}),/occurrence must be new/);
   const official = await repository.discover(actor,{...input,identityKey:"legacy:official-fixture"});
   await repository.setRights(actor,official,{state:"authorized",expectedGeneration:0,evidence:"Synthetic reference"});

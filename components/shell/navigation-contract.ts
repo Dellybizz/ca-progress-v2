@@ -120,9 +120,15 @@ export const shellNavigation: Record<ShellArea, readonly ShellNavSection[]> = {
         },
         {
           label: "Resources",
-          description: "Files, saved notes and official material",
+          description: "Browse academic material and past papers",
           href: "/resources",
           icon: "book",
+        },
+        {
+          label: "My Study Files",
+          description: "Manage uploads, notes, folders and shared files",
+          href: "/my-study-files",
+          icon: "notes",
         },
       ],
     },
