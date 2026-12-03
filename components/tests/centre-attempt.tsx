@@ -67,15 +67,6 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
  useEffect(()=>{
   if(attempt.submitted){retain();return;}
   clock.current={serverAt:attempt.serverAt,monotonicAt:performance.now()};
-  try{
-   const raw=sessionStorage.getItem(draftKey);
-   if(raw&&attempt.mode==='exam'){
-    const draft:unknown=JSON.parse(raw);
-    if(hasRecoveredDraft(draft,revision.current)){
-     latest.current=draft.answers;setAnswers(draft.answers);setDirty(true);
-    }else{conflictRef.current=true;setConflict(true);}
-   }
-  }catch{/* Storage access is optional. */}
   let mounted=true, probing=false, expiryRequested=false;
   async function synchronise(){
    if(probing||finished.current)return;
@@ -107,7 +98,20 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
   };
   const timer=setInterval(tick,1000);
   const probe=setInterval(()=>void synchronise(),20000);
-  tick();void synchronise();
+  tick();
+  queueMicrotask(()=>{
+   if(!mounted)return;
+   try{
+    const raw=sessionStorage.getItem(draftKey);
+    if(raw&&attempt.mode==='exam'){
+     const draft:unknown=JSON.parse(raw);
+     if(hasRecoveredDraft(draft,revision.current)){
+      latest.current=draft.answers;setAnswers(draft.answers);setDirty(true);
+     }else{conflictRef.current=true;setConflict(true);}
+    }
+   }catch{/* Storage access is optional. */}
+   void synchronise();
+  });
   const protect=(event:BeforeUnloadEvent)=>{
    if(!finished.current&&latest.current!==persisted.current){event.preventDefault();event.returnValue='';}
   };
@@ -165,7 +169,7 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
    </section>:
    <section className={integrity.panel} aria-label="Examination status">
     <div className={integrity.timer}><Icon name="lock" size={17}/><span>Time remaining</span>
-      <strong role="timer">{seconds===undefined?'Checking…':`${Math.floor(seconds/3600)}:${String(Math.floor(seconds/60)%60).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`}</strong>
+      <strong role="timer">{seconds===undefined?'Checking.':`${Math.floor(seconds/3600)}:${String(Math.floor(seconds/60)%60).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`}</strong>
       <progress aria-label="Remaining examination time" max={Math.max(1,attempt.startedAt?(attempt.deadline-attempt.startedAt)/1000:attempt.duration*60)} value={seconds??0}/>
       <small>Server-controlled deadline</small>
     </div>
@@ -216,3 +220,4 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
   <p role="status">{message}</p>
  </div>;
 }
+
