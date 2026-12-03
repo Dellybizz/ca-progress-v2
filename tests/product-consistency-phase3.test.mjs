@@ -25,11 +25,12 @@ test("subject deep links fail closed outside the current subject set",()=>{
 
 test("Published resource browsing stays separate from the private study workspace",()=>{
   const page=read("app/(student)/resources/page.tsx");
-  const library=read("components/resources/curated-library.tsx");
-  assert.match(page,/initialLevel=\{param\(params\.level\) \?\? selection\?\.level\}/);
-  assert.match(page,/getResourceLibraryModel\(\{includeOfficial:false,metadataOnly:true\}\)/);
+  const library=read("components/resources/academic-catalogue.tsx");
+  assert.match(page,/defaultLevel=\{level\}/);
+  assert.match(page,/academicCatalogue\(\)/);
+  assert.doesNotMatch(page,/getResourceLibraryModel|OfflineSnapshot/);
   assert.doesNotMatch(page,/getIcaiPublicCatalog/);
-  assert.match(library,/item\.level === level/);
+  assert.match(library,/filterMaterials\(materials/);
   assert.doesNotMatch(library,/study-context|setStudyContext/);
 });
 

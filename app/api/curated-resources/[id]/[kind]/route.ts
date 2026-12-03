@@ -1,3 +1,6 @@
+import {academicAnswerAccess,academicDocument,protectedDocument} from '@/lib/resources/academic-catalogue';
+import {safeSource} from '@/lib/resources/material-rows';
+import {createDocumentRepository} from '@/lib/academic/repository/service.mjs';
 import {getAdminActor,getServerAppRole} from '@/lib/authorization/server';
 import {hasAdminCapability} from '@/lib/authorization/capabilities.mjs';
 import {getCuratedResource,getCuratedRevisionFile} from '@/lib/resources/curated-service';
@@ -10,6 +13,34 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: Request, {params}: {params: Promise<{id: string; kind: string}>}) {
   const {id, kind} = await params;
   const query = new URL(request.url).searchParams;
+  const missing = () => new Response(null,{status:404,headers:{'Cache-Control':'private, no-store'}});
+  if(query.get('repository')==='1'){
+    if(kind!=='paper') return missing();
+    const doc=await academicDocument(id);
+    if(!doc||(protectedDocument(doc.kind)&&!await academicAnswerAccess()))return missing();
+    if(doc.rights==='link-only'){
+      const official=safeSource(doc.official);
+      return official&&!query.has('download')?new Response(null,{status:302,headers:{Location:official,'Cache-Control':'private, no-store'}}):missing();
+    }
+    try{
+      const file=await createDocumentRepository({db:getD1RuntimeDatabase(),bucket:getResourceR2Bucket()}).retrieve(null,id);
+      if(!('body' in file))return missing();
+      if(file.contentType!=='application/pdf'||(await academicDocument(id))?.generation!==doc.generation||
+        (protectedDocument(doc.kind)&&!await academicAnswerAccess())){
+        await file.body.cancel();
+        return missing();
+      }
+      const filename=encodeURIComponent(file.filename).replace(/['()]/g,char=>'%'+char.charCodeAt(0).toString(16));
+      return new Response(file.body,{headers:{
+        'Content-Type':'application/pdf','Content-Length':String(file.size),'Cache-Control':'private, no-store',
+        'Content-Security-Policy':'sandbox','X-Content-Type-Options':'nosniff',
+        'Content-Disposition':`${query.get('download')==='1'?'attachment':'inline'}; filename*=UTF-8''${filename}`,
+      }});
+    }catch(error){
+      if(error instanceof Error&&'status' in error&&error.status===404)return missing();
+      return new Response(null,{status:503,headers:{'Cache-Control':'private, no-store'}});
+    }
+  }
   const revision = query.get('revision');
   const preview = query.get('draft') === '1' || revision !== null;
   if (!['paper', 'answer'].includes(kind) || (preview && !hasAdminCapability(await getServerAppRole(), 'resources.configure'))) {
@@ -47,6 +78,7 @@ export async function GET(request: Request, {params}: {params: Promise<{id: stri
   const file = await bucket.get(key,range ? {range} : undefined);
   if (!file) return new Response(null,{status:404});
   headers.set('Content-Length',String(range?.length ?? info.size));
+  if(query.get('download')==='1') headers.set('Content-Disposition', `attachment; filename="CA-Progress-${kind}.pdf"`);
   if (range) headers.set('Content-Range',`bytes ${range.offset}-${range.offset+range.length-1}/${info.size}`);
   return new Response(file.body,{status:range ? 206 : 200,headers});
 }

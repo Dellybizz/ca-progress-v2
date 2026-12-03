@@ -20,7 +20,7 @@ import type { StudyReadyModel } from "@/lib/study/types";
 import type { PlannerReadyModel } from "@/lib/planner/types";
 import type { ResourceLibraryReady } from "@/lib/resources/types";
 import type { AcademicCatalog } from "@/lib/academic/types";
-const KINDS = ["dashboard", "syllabus", "progress", "study", "planner", "notes", "resources"];
+const KINDS = ["dashboard", "syllabus", "progress", "study", "planner", "notes"];
 
 export function OfflineWorkspace() {
   const [context, setContext] = useState<StudentContextContract | null>(null);
@@ -64,7 +64,7 @@ export function OfflineWorkspace() {
         {kind === "progress" ? <ProgressPage model={data as ProgressPageModel}/> : null}
         {kind === "study" && (data as StudyReadyModel).mode === "ready" ? <StudyTimer model={data as StudyReadyModel}/> : null}
         {kind === "planner" && (data as PlannerReadyModel).mode === "ready" ? <PlannerClient model={data as PlannerReadyModel}/> : null}
-        {(kind === "notes" || kind === "resources") && (data as ResourceLibraryReady).mode === "ready" ? <><ResourceLibrary model={data as ResourceLibraryReady} initialTab="my"/>{kind === "notes" && (data as ResourceLibraryReady).myNotes.find(note => note.id === location.pathname.split("/")[2]) ? <NoteEditor note={(data as ResourceLibraryReady).myNotes.find(note => note.id === location.pathname.split("/")[2])} subjects={(data as ResourceLibraryReady).subjects} availableUploads={(data as ResourceLibraryReady).myUploads}/> : null}</> : null}
+        {kind === "notes" && (data as ResourceLibraryReady).mode === "ready" ? <><ResourceLibrary model={data as ResourceLibraryReady} initialTab="my"/>{(data as ResourceLibraryReady).myNotes.find(note => note.id === location.pathname.split("/")[2]) ? <NoteEditor note={(data as ResourceLibraryReady).myNotes.find(note => note.id === location.pathname.split("/")[2])} subjects={(data as ResourceLibraryReady).subjects} availableUploads={(data as ResourceLibraryReady).myUploads}/> : null}</> : null}
       </div> : null}
     </StudentContextProvider> : null}
   </main>;

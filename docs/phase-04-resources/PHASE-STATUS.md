@@ -1,0 +1,17 @@
+# Phase 4.01 — Simple Academic Resource Library
+
+The Resources entry is a read-only academic catalogue. It uses published registered documents and the existing published curated archive, preferring an explicitly reconciled repository record over a matching legacy record. Papers and answer files appear together only when the repository declares a matching relationship or the curated record already has a separate answer file. An unmatched published answer remains available in Suggested Answers. Missing files display as unavailable.
+
+The catalogue uses the existing global navigation and palette. Desktop shows categories and filters on the left. Mobile keeps the same controls and compact rows in one column. Course, group, subject, source, attempt, MTP series, chapter and topic filters use recorded metadata. Chapter and topic filters are shown where metadata exists. Search uses public catalogue metadata. Date sorting uses registered attempt month or publication month and resolves ties by title and ID.
+
+The existing reader now opens approved repository PDFs as well as curated PDFs. Downloads use the same release and access checks. Link-only records go to the registered source. Unpublished records, revision previews and strict-exam embargoes retain their existing access boundaries. Resource browsing no longer renders the personal workspace or creates an offline Resource snapshot. Notes, private file routes, existing offline Notes, storage, question extraction, Practice and Tests retain their own infrastructure.
+
+Chapter & Topic Weightage aggregates recorded PYQ occurrence marks and verified primary topics. Chapters without a primary topic are shown explicitly. For subjects without repository evidence, the view uses the existing linked PYQ archive calculation at chapter level. Percentages describe the tagged evidence available for that subject. The catalogue does not fill gaps with inferred exams, answers or weightage.
+
+No database migration. No new data capture or PDF generation. Existing uploads and publication workflows continue to register manually prepared files.
+
+## Verification
+
+The focused catalogue, publication, storage, Chapter Hub and existing interface regressions passed. Local PDF-route tests exercise an approved file, attachment disposition, original links, unpublished records and the active-exam answer gate. A read-only check against production metadata confirmed 12 published legacy 2025–2026 PYQs in Advanced Accounting and Corporate and Other Laws, with no separately registered answer PDFs for those papers. The existing September 2026 Advanced Accounting PDF returned HTTP 206 and the PDF file signature. No new-repository documents were published in the sampled production state.
+
+Desktop and mobile screenshots rendered the implemented catalogue with registered published metadata. Compared with the supplied reference, the subject tab order follows the Intermediate curriculum, and filters with no metadata are omitted to keep mobile listings compact. Production checks of this candidate are pending under REL-023.

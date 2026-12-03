@@ -55,3 +55,7 @@ Keep frozen exam, faculty and Practice evidence in their existing repositories. 
 ## Phase 3.08 - Exam expiry and presentation
 
 Use frozen paper item marks when finalising an expired attempt. Preserve legacy item scoring and previously persisted results. Keep the responsive question palette and answer workspace in the existing Test Centre player. For paper modes, present observable file and mode status. Treat the hosted student journey and exact release build as separate evidence gates under REL-022.
+
+## Phase 4.01 — Academic material catalogue
+
+Use published repository and curated records to serve the Resources catalogue. Pair explicit answer references, route documents through the existing viewer and access boundaries, and derive weightage from existing tagged evidence. Keep private uploads and Notes infrastructure separate from the Resources listing.

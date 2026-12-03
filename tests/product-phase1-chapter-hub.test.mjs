@@ -42,9 +42,8 @@ test("Product Phase 1 destinations consume and validate Chapter Hub academic con
   assert.match(progressPage, /initialChapterId=\{initialChapterId\}/);
   assert.match(progressTracker, /model\.chapters\.find\(\(chapter\) => chapter\.id === initialChapterId\)/);
   assert.match(notesRoute, /getResourceLibraryModel/);
-  assert.match(resourcesRoute, /initialAcademicContext=/);
-  assert.match(resourcesRoute, /subjectId:param\(params\.subjectId\)/);
-  assert.match(resourcesRoute, /chapterId:param\(params\.chapterId\)/);
+  assert.match(resourcesRoute, /AcademicCatalogue/);
+  assert.doesNotMatch(resourcesRoute, /initialAcademicContext|ResourceCollections/);
   assert.match(library, /function resolveAcademicContext/);
   assert.match(library, /model\.subjects\.find\(\(item\) => item\.id === context\.subjectId\)/);
   assert.match(library, /subject\.chapters\.some\(\(chapter\) => chapter\.id === context\.chapterId\)/);
