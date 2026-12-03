@@ -149,7 +149,7 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
   }catch(error){setMessage(error instanceof Error?error.message:"Unable to save self-assessment.");}
  }
  const disabled=attempt.submitted||seconds===0||busy||conflict;
- return <>
+ return <div className={integrity.workspace}>
   <h1>{attempt.title}</h1><p>{attempt.mode==='exam'?'Exam mode':'Practice mode'}</p>
   {attempt.instructions&&<details className={styles.card}><summary>Original examination instructions</summary><p style={{whiteSpace:"pre-wrap"}}>{attempt.instructions}</p></details>}
   {attempt.submitted?
@@ -214,5 +214,5 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
   </section>}
   {!attempt.submitted&&<button type="button" disabled={busy||uploading} onClick={()=>void submit()}>{seconds===0?'Submit saved answers':'Submit test'}</button>}
   <p role="status">{message}</p>
- </>;
+ </div>;
 }
