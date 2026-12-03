@@ -25,16 +25,16 @@ export function AcademicPublicationUpload(){
     }
   }
 
-  return <details className="rounded-xl border border-[var(--border)] p-4">
-    <summary className="cursor-pointer font-semibold">Publish academic material</summary>
-    <form className="mt-3 space-y-3" onSubmit={publish}>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid min-w-0 gap-1 text-sm">Prepared PDF <input name="pdf" type="file" accept=".pdf,application/pdf" required disabled={pending}/></label>
-        <label className="grid min-w-0 gap-1 text-sm">Academic submission JSON <input name="submission" type="file" accept=".json,application/json" required disabled={pending}/></label>
+  return <details className="academic-publication-panel">
+    <summary className="academic-publication-heading">Publish academic material</summary>
+    <form className="academic-publication-form" onSubmit={publish}>
+      <div className="academic-publication-grid">
+        <label className="academic-publication-field">Prepared PDF <input name="pdf" type="file" accept=".pdf,application/pdf" required disabled={pending}/></label>
+        <label className="academic-publication-field">Academic submission JSON <input name="submission" type="file" accept=".json,application/json" required disabled={pending}/></label>
       </div>
-      <label className="flex items-start gap-2 text-sm"><input type="checkbox" required disabled={pending}/> I have verified this PDF, its academic metadata and publication rights.</label>
+      <label className="academic-publication-confirm"><input type="checkbox" required disabled={pending}/> I have verified this PDF, its academic metadata and publication rights.</label>
       <button className="ui-button" disabled={pending}>{pending?"Publishing…":"Publish and queue processing"}</button>
-      <p className="break-words text-sm" role="status">{message}</p>
+      <p className="academic-publication-message" role="status">{message}</p>
     </form>
   </details>;
 }

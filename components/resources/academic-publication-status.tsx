@@ -2,7 +2,7 @@
 
 import {useState,type FormEvent} from "react";
 
-type Issue = {label?:string;page?:number;cause?:string;code?:string;key?:string|number};
+type Issue = {feature?:string;label?:string;page?:number;cause?:string;code?:string;key?:string|number};
 type Job = {
   fileId:string;
   state:string;
@@ -18,6 +18,7 @@ type Job = {
     readiness?:{
       practice:number;
       weightage:boolean;
+      weightageNote?:string;
       timedPaper:string;
       gradedTest:string;
     };
@@ -52,36 +53,36 @@ export function AcademicPublicationStatus({canRetry}:{canRetry:boolean}){
       setBusy(false);
     }
   }
-  return <details className="rounded-xl border border-[var(--border)] p-4">
-    <summary className="cursor-pointer font-semibold">Academic publication status</summary>
-    <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={load}>
-      <label className="grid min-w-0 flex-1 gap-1 text-sm">
+  return <details className="academic-publication-panel">
+    <summary className="academic-publication-heading">Academic publication status</summary>
+    <form className="academic-publication-form academic-publication-search" onSubmit={load}>
+      <label className="academic-publication-field">
         Academic document ID
-        <input className="w-full rounded-lg border border-[var(--border)] bg-transparent px-3 py-2"
+        <input className="academic-publication-input"
           required value={documentId} onChange={event=>{setDocumentId(event.target.value);setJobs([]);setMessage("");}} disabled={busy}/>
       </label>
       <button className="ui-button" disabled={busy}>Check status</button>
       {canRetry&&jobs.some(job=>["failed","waiting","blocked"].includes(job.state))&&
         <button type="button" className="ui-button" onClick={()=>void load(undefined,true)} disabled={busy}>Retry processing</button>}
     </form>
-    <p role="status" className="mt-2 text-sm">{busy?"Loading publication status…":message}</p>
-    {jobs.map(({fileId,state,report})=><article key={fileId} className="mt-3 space-y-3 rounded-lg border border-[var(--border)] p-3 text-sm">
+    <p role="status" className="academic-publication-message">{busy?"Loading publication status…":message}</p>
+    {jobs.map(({fileId,state,report})=><article data-state={state} key={fileId} className="academic-publication-record">
       <header>
-        <h3 className="font-semibold">{states[state]??state}</h3>
-        <p className="break-all opacity-70">PDF version {fileId}</p>
+        <h3>{states[state]??state}</h3>
+        <p className="academic-publication-version">PDF version {fileId}</p>
       </header>
-      {state!=="withdrawn"&&report.readiness&&<dl className="grid gap-2 sm:grid-cols-2">
-        <div><dt className="font-medium">Practice</dt><dd>{report.readiness.practice} questions indexed</dd></div>
-        <div><dt className="font-medium">Weightage</dt><dd>{report.readiness.weightage?"Paper coverage verified":"Paper coverage unverified"}</dd></div>
-        <div><dt className="font-medium">Original timed paper</dt><dd>{report.readiness.timedPaper}</dd></div>
-        <div><dt className="font-medium">Graded Test</dt><dd>{report.readiness.gradedTest}</dd></div>
+      {state!=="withdrawn"&&report.readiness&&<dl className="academic-publication-grid">
+        <div><dt>Practice</dt><dd>{report.readiness.practice} {report.readiness.practice===1?"question":"questions"} indexed</dd></div>
+        <div><dt>Weightage</dt><dd>{report.readiness.weightage?"Paper coverage verified":report.readiness.weightageNote??"Paper coverage unverified"}</dd></div>
+        <div><dt>Original timed paper</dt><dd>{report.readiness.timedPaper}</dd></div>
+        <div><dt>Graded Test</dt><dd>{report.readiness.gradedTest}</dd></div>
       </dl>}
-      {Boolean(report.answers)&&<p>{report.answers} answers linked</p>}
+      {Boolean(report.answers)&&<p>{report.answers} {report.answers===1?"answer":"answers"} linked</p>}
       {report.waiting?.length? <p>Awaiting question matches for {report.waiting.join(", ")}</p>:null}
       {report.cause||report.code||report.action?<p>{report.cause??report.code??report.action}</p>:null}
-      {report.issues?.length?<ul className="list-disc space-y-1 pl-5">
+      {report.issues?.length?<ul className="academic-publication-issues">
         {report.issues.map((issue,index)=><li key={index}>
-          {[issue.page&&"Page "+issue.page,issue.label&&"Question "+issue.label,issue.cause??issue.code,issue.key].filter(Boolean).join(" · ")}
+          {[issue.page&&"Page "+issue.page,issue.label&&"Question "+issue.label,issue.feature,issue.cause??issue.code,issue.key].filter(Boolean).join(" · ")}
         </li>)}
       </ul>:null}
     </article>)}
