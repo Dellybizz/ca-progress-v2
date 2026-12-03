@@ -51,3 +51,7 @@ Local verification passed all 28 focused tests, including the Cloudflare-compati
 ## Phase 3.07 - Scheduled examinations and standings
 
 [Scheduling, entry and standings](LIVE-MOCKS.md). Hosted verification remains open under REL-021.
+
+## Phase 3.08 - Integration and visual refinement
+
+The integration branch fixes frozen marks at expiry, refines the exam player and improves results accessibility. [Implementation and verification report](PHASE-3-COMPLETION-REPORT.md). The release remains pending under REL-022.

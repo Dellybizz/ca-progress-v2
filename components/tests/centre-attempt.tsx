@@ -27,6 +27,9 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
  const [dirty,setDirty]=useState(false),[conflict,setConflict]=useState(false);
  const [cursor,setCursor]=useState(0),[visited,setVisited]=useState(new Set([0])),[review,setReview]=useState(new Set<number>());
  const [confirm,setConfirm]=useState(false);
+ const [paletteOpen,setPaletteOpen]=useState(false);
+ const [advancing,setAdvancing]=useState(false);
+ const advancePending=useRef(false);
  const [preview,setPreview]=useState<string|null>(null);
  const conflictRef=useRef(false);
  const clock=useRef<{serverAt:number;monotonicAt:number}|null>(null);
@@ -164,20 +167,38 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
   }catch(error){setMessage(error instanceof Error?error.message:"Unable to reorder pages.");}
   finally{setUploading(false);}
  }
+ async function saveAndAdvance(){
+  if(advancePending.current)return;
+  advancePending.current=true;
+  setAdvancing(true);
+  clearTimeout(pending.current);
+  try{
+   const snapshot=latest.current;
+   if(!await write('save',snapshot)||latest.current!==snapshot)return;
+   if(cursor===attempt.questions.length-1)setConfirm(true);
+   else navigate(cursor+1);
+  }finally{
+   advancePending.current=false;setAdvancing(false);
+  }
+ }
  const disabled=attempt.submitted||seconds===0||busy||conflict;
+ const paperOnly=attempt.answeringMode==='handwritten'||attempt.answeringMode==='self-assessment';
  const focused=attempt.mode==='exam'&&!attempt.submitted;
  const answered=(id:string)=>Object.keys(answers).some(key=>(key===id||key.startsWith(id+':'))&&answers[key]?.trim());
  const count=attempt.questions.filter(q=>answered(q.id)).length;
+ const responseSummary=paperOnly
+  ?attempt.answeringMode==='handwritten'?`${files.length} answer files saved`:'Paper self-assessment'
+  :`${count} of ${attempt.questions.length} answered`;
  function navigate(index:number){
   if(index<0||index>=attempt.questions.length)return;
-  setCursor(index);setVisited(current=>new Set([...current,index]));
+  setCursor(index);setPaletteOpen(false);setVisited(current=>new Set([...current,index]));
  }
  function clearResponse(id:string){
   latest.current=Object.fromEntries(Object.entries(latest.current).filter(([key])=>key!==id&&!key.startsWith(id+':')));
   setAnswers(latest.current);retain(latest.current);setDirty(true);
   clearTimeout(pending.current);pending.current=setTimeout(()=>void write('save'),500);
  }
- return <div className={integrity.workspace}>
+ return <div className={integrity.workspace} data-focused={focused}>
   <h1>{attempt.title}</h1><p>{attempt.mode==='exam'?'Exam mode':'Practice mode'}</p>
   {attempt.instructions&&<details className={styles.card}><summary>Original examination instructions</summary><p style={{whiteSpace:"pre-wrap"}}>{attempt.instructions}</p></details>}
   {attempt.submitted?
@@ -203,16 +224,20 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
     </div>
     {conflict?<button type="button" onClick={()=>{retain();window.location.reload();}}>Load saved server responses</button>:
     <button disabled={disabled||connection!=='connected'} onClick={()=>void write('save')}>Save answers</button>}
+    {focused&&<button type="button" id="exam-submit" className={integrity.finish} disabled={busy||uploading} onClick={()=>{setConfirm(true);requestAnimationFrame(()=>document.getElementById('exam-submission-heading')?.focus());}}>Submit test</button>}
    </section>}
   <div className={focused?integrity.paperLayout:undefined}>
-  <aside className={integrity.palette}><h2>Question palette</h2>
+  <aside className={integrity.palette} data-expanded={paletteOpen}><h2>Question palette</h2>
+   {focused&&<button type="button" className={integrity.paletteToggle} aria-expanded={paletteOpen} aria-controls="exam-palette" onClick={()=>setPaletteOpen(value=>!value)}>Question palette <span>{responseSummary}</span></button>}
+   <div className={integrity.paletteContent} id="exam-palette">
    <nav className={integrity.navigator} aria-label="Examination questions">{attempt.questions.map((q,index)=>{
-    const state=review.has(index)?"Review":answered(q.id)?"Answered":visited.has(index)?"Unanswered":"Not visited";
+    const state=review.has(index)?"Review":answered(q.id)?"Answered":visited.has(index)?paperOnly?"Visited":"Unanswered":"Not visited";
     return focused?<button type="button" key={q.id} data-state={state} aria-current={cursor===index?"step":undefined}
-      aria-label={`Question ${q.originalNumber??index+1}, ${state}`} onClick={()=>navigate(index)}>{q.originalNumber??index+1}</button>:
+      aria-label={`Question ${q.originalNumber??index+1}, ${state}`} disabled={advancing} onClick={()=>navigate(index)}>{q.originalNumber??index+1}</button>:
      <a key={q.id} href={'#question-'+q.id}>{q.originalNumber??index+1}</a>;
-   })}</nav><p>{count} of {attempt.questions.length} answered</p>
-   <progress aria-label="Questions answered" value={count} max={Math.max(attempt.questions.length,1)}/>
+   })}</nav><p>{responseSummary}</p>
+   {!paperOnly&&<progress aria-label="Questions answered" value={count} max={Math.max(attempt.questions.length,1)}/>}
+   </div>
   </aside>
   <div className={integrity.questions}>{attempt.questions.map((q,index)=>(!focused||index===cursor)&&<section key={q.id} className={styles.card} id={'question-'+q.id}>
    <h2>{q.originalNumber??`${index+1}.`} {q.title}</h2><p>{q.marks} marks</p><QuestionBlocks blocks={q.caseStudy}/>
@@ -228,11 +253,11 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
 
    {q.parts.map(part=><div key={part.label} className={focused&&!q.options?integrity.writtenWorkspace:undefined}><div><h3>{part.label}{part.choice?' / Choose one from '+part.choice:''}</h3>
     <QuestionBlocks blocks={part.prompt}/></div>
-    {!q.options&&(attempt.mode==='exam'?<ExamResponseEditor label={`Answer ${part.label}`} disabled={disabled||q.locked} value={answers[q.id+':'+part.label]??''} onChange={value=>change(q.id+':'+part.label,value)}/>:
+    {!q.options&&(!attempt.answeringMode||attempt.answeringMode==="digital")&&(attempt.mode==='exam'?<ExamResponseEditor label={`Answer ${part.label}`} disabled={disabled||q.locked} value={answers[q.id+':'+part.label]??''} onChange={value=>change(q.id+':'+part.label,value)}/>:
       <label className={styles.full}>Answer {part.label}<textarea className={styles.simpleText} maxLength={4000} disabled={disabled||q.locked} value={answers[q.id+':'+part.label]??''} onChange={e=>change(q.id+':'+part.label,e.target.value)}/></label>)}
    </div>)}
-   {q.options&&<fieldset disabled={disabled||q.locked} className={integrity.options}><legend>Select one answer</legend>
-    {q.options.map((option,i)=><div key={i}><label><input type="radio" name={q.id} checked={answers[q.id]===String(i)} onChange={()=>change(q.id,String(i))}/> {option}
+   {q.options&&<fieldset disabled={disabled||q.locked||paperOnly} className={integrity.options}><legend>{paperOnly?"Answer options":"Select one answer"}</legend>
+    {q.options.map((option,i)=><div key={i}><label>{paperOnly?<span>{String.fromCharCode(65+i)}.</span>:<input type="radio" name={q.id} checked={answers[q.id]===String(i)} onChange={()=>change(q.id,String(i))}/>} {option}
       {q.structured?.[0]?.options[i]&&<StructuredBlocks blocks={q.structured[0].options[i].blocks}/>}</label></div>)}
    </fieldset>}
    {attempt.mode==='practice'&&attempt.reviewAllowed&&!attempt.submitted&&!q.locked&&
@@ -246,11 +271,11 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
     <CentreAiFeedback attemptId={attempt.id} questionId={q.id} parts={q.review.parts}/>}
   </section>)}
   {focused&&<div className={integrity.actions}>
-   <button type="button" disabled={cursor===0} onClick={()=>navigate(cursor-1)}>Previous</button>
+   <button type="button" disabled={advancing||cursor===0} onClick={()=>navigate(cursor-1)}>Previous</button>
    <button type="button" disabled={disabled} aria-pressed={review.has(cursor)} onClick={()=>setReview(current=>{const next=new Set(current);if(next.has(cursor))next.delete(cursor);else next.add(cursor);return next;})}>Mark for Review</button>
    {attempt.questions[cursor]&&<button type="button" disabled={disabled||!answered(attempt.questions[cursor].id)} onClick={()=>clearResponse(attempt.questions[cursor].id)}>Clear response</button>}
-   <button type="button" className={integrity.primary} disabled={disabled} onClick={async()=>{clearTimeout(pending.current);if(await write('save')){if(cursor===attempt.questions.length-1)setConfirm(true);else navigate(cursor+1);}}}>{cursor===attempt.questions.length-1?"Save & finish":"Save & next"}</button>
-   <button type="button" disabled={cursor>=attempt.questions.length-1} onClick={()=>navigate(cursor+1)}>Next</button>
+   <button type="button" className={integrity.primary} disabled={disabled||advancing} onClick={()=>void saveAndAdvance()}>{cursor===attempt.questions.length-1?"Save & finish":"Save & next"}</button>
+   <button type="button" disabled={advancing||cursor>=attempt.questions.length-1} onClick={()=>navigate(cursor+1)}>Next</button>
   </div>}
   </div></div>
   {(!attempt.answeringMode||attempt.answeringMode==="handwritten")&&<section className={styles.card}><h2>Handwritten answer sheets</h2>
@@ -274,11 +299,11 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
     <button disabled={disabled||uploading||files.length>=5}>{uploading?'Uploading...':'Upload answer sheet'}</button>
    </form>}
   </section>}
-  {!attempt.submitted&&<div className={integrity.actions}>
+  {!attempt.submitted&&(!focused||confirm)&&<div className={integrity.actions}>
    {!confirm?<button type="button" className={integrity.primary} disabled={busy||uploading} onClick={()=>setConfirm(true)}>Finish examination</button>:
-    <section className={integrity.confirm} aria-label="Confirm submission"><h2>Submit your examination?</h2>
+    <section className={integrity.confirm} aria-label="Confirm submission"><h2 id="exam-submission-heading" tabIndex={-1}>Submit your examination?</h2>
      <p>{count} answered � {attempt.questions.length-count} unanswered � {review.size} marked for review. Submission locks your responses.</p>
-     <button type="button" disabled={busy} onClick={()=>setConfirm(false)}>Return to questions</button>
+     <button type="button" disabled={busy} onClick={()=>{setConfirm(false);document.getElementById('exam-submit')?.focus();}}>Return to questions</button>
      <button type="button" className={integrity.primary} disabled={busy||uploading||conflict} onClick={()=>void submit()}>{seconds===0?'Finalise saved responses':'Confirm submission'}</button>
     </section>}
   </div>}

@@ -30,3 +30,32 @@
 @media(max-width:730px){.paperLayout{display:flex;flex-direction:column}.palette{position:static;width:100%;order:2}.questions{width:100%}}
 @media(max-width:900px){.writtenWorkspace{grid-template-columns:minmax(0,1fr)}}
 .workspace{--surface:var(--color-surface);--border:var(--color-border);--bg:var(--color-bg-subtle);--muted:var(--color-text-soft);color:var(--color-text)}
+.workspace[data-focused=true] .panel{
+ display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,1.45fr) auto auto;gap:10px;
+ align-items:center;padding:10px;box-shadow:0 4px 14px rgb(20 40 70 / 7%);
+}
+.workspace[data-focused=true] .timer{
+ grid-template-columns:auto 1fr auto;justify-items:start;align-items:center;
+ border:0;border-radius:8px;background:var(--color-bg-subtle);padding:8px 10px;column-gap:8px;
+}
+.workspace[data-focused=true] .timer strong{font-size:1.35rem;white-space:nowrap}
+.workspace[data-focused=true] .timer progress{grid-column:1/-1}
+.workspace[data-focused=true] .timer small{grid-column:1/-1;font-size:.75rem}
+.workspace[data-focused=true] .palette{top:118px}
+.panel .finish{background:#23477a;color:white;border-color:#23477a}
+.paletteToggle{display:none}
+@media(max-width:900px){
+ .workspace[data-focused=true] .panel{grid-template-columns:minmax(0,1fr) auto}
+ .workspace[data-focused=true] .status{grid-column:1;grid-row:2}
+ .workspace[data-focused=true] .status p{display:none}
+ .workspace[data-focused=true] .panel button:not(.finish){grid-row:2;grid-column:2}
+ .workspace[data-focused=true] .finish{grid-row:1;grid-column:2}
+}
+@media(max-width:730px){
+ .workspace[data-focused=true] .palette{order:0;position:static}
+ .workspace[data-focused=true] .palette h2{display:none}
+ .paletteToggle{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:44px;text-align:left;background:var(--color-bg-subtle);color:var(--color-text);border:1px solid var(--color-border);border-radius:7px;padding:6px 10px}
+ .paletteToggle span{font-size:.78rem;color:var(--color-text-soft)}
+ .palette[data-expanded=false] .paletteContent{display:none}
+ .workspace[data-focused=true] .timer>span{font-size:.65rem}
+}

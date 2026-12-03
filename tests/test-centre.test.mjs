@@ -25,7 +25,7 @@ test('test centre resumes saved attempts, enforces ownership and deadlines, and 
   sqlite.exec(readFileSync(new URL('../d1/migrations/0106_centre_live_mocks.sql',import.meta.url),'utf8'));
   sqlite.exec(`CREATE TABLE cp_test_papers(test_id,template_id,template_revision,state);
     CREATE TABLE cp_test_templates(id,revision,blueprint);
-    CREATE TABLE cp_test_paper_items(test_id,question_id,question_revision,answer_id);
+    CREATE TABLE cp_test_paper_items(test_id,question_id,question_revision,answer_id,marks_half);
     CREATE TABLE cp_answer_keys(answer_id,question_id,question_revision,part_key,option_key);
     CREATE TABLE cp_mcq_options(question_id,revision,part_key,option_key,ordinal);
     CREATE TABLE question_versions(question_id,revision,marks_half);

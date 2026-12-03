@@ -80,7 +80,7 @@ export async function ExamResult({result,user}:{result:Result;user:string}){
     })}
    </section>
    <section className={styles.panel}><h2>Question-wise marks</h2>
-    <div className={styles.scroll}><table><thead><tr><th>Question</th><th>Topic</th><th>Evaluation</th><th>Marks</th></tr></thead><tbody>
+    <div className={styles.scroll} tabIndex={0} role="region" aria-label="Question-wise marks table"><table><thead><tr><th>Question</th><th>Topic</th><th>Evaluation</th><th>Marks</th></tr></thead><tbody>
     {lines.map(line=><tr key={line.key}><th scope="row"><a href={'#question-'+line.questionId}>{line.label}</a></th><td>{line.title}</td>
      <td>{labels[line.method]}</td><td>{marks(line.awarded)} / {marks(line.maximum)}</td></tr>)}
     </tbody></table></div>

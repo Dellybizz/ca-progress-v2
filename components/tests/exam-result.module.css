@@ -46,3 +46,13 @@
 .historyCard header,.historyCard footer{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .historyCard header div{display:grid;gap:4px}
 .historyCard footer{border-top:1px solid var(--color-border);padding-top:10px;margin-top:10px}
+.result a:focus-visible,.result button:focus-visible,.answer summary:focus-visible,.scroll:focus-visible{
+ outline:2px solid var(--color-focus);outline-offset:2px;
+}
+.resultNav a,.historyCard footer a{display:inline-flex;align-items:center;min-height:40px}
+.cohort input,.cohort select{min-height:40px;background:var(--color-bg-subtle);color:var(--color-text)}
+@media(max-width:480px){
+ .historyCard header,.historyCard footer{flex-wrap:wrap}
+ .historyCard header div{min-width:0}
+ .historyCard footer a{margin-inline-start:auto}
+}

@@ -51,3 +51,7 @@ Use existing frozen paper triggers and exact half-mark selection. Require acknow
 ## Phases 3.05–3.06 — Examination evidence
 
 Keep frozen exam, faculty and Practice evidence in their existing repositories. Append owned exam evaluation revisions keyed to pinned questions and answers, and derive analytics from the latest released revision per attempt. Reuse the revision queue for requested exam questions. Keep self-assessment outside independently evaluated totals.
+
+## Phase 3.08 - Exam expiry and presentation
+
+Use frozen paper item marks when finalising an expired attempt. Preserve legacy item scoring and previously persisted results. Keep the responsive question palette and answer workspace in the existing Test Centre player. For paper modes, present observable file and mode status. Treat the hosted student journey and exact release build as separate evidence gates under REL-022.

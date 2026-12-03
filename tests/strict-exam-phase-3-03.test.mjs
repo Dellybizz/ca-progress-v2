@@ -11,13 +11,13 @@ test("server expiry is owner scoped, computes pinned scores and closes exactly o
     CREATE TABLE centre_attempts(id TEXT PRIMARY KEY,user_id,test_id,mode,deadline,submitted_at,score_half,revision DEFAULT 0,answers,locked_questions DEFAULT '[]');
     CREATE TABLE centre_tests(id PRIMARY KEY,items,duration);
     CREATE TABLE question_versions(question_id,revision,marks_half);
-    CREATE TABLE cp_test_paper_items(test_id,question_id,question_revision,answer_id);
+    CREATE TABLE cp_test_paper_items(test_id,question_id,question_revision,answer_id,marks_half);
     CREATE TABLE cp_answer_keys(answer_id,question_id,question_revision,part_key,option_key);
     CREATE TABLE cp_mcq_options(question_id,revision,part_key,option_key,ordinal);
     INSERT INTO centre_tests VALUES('legacy','[{"id":"q","revision":1,"options":["A","B"],"correct":1}]',10),
       ('prepared','[{"id":"q","revision":1,"options":[]}]',10);
     INSERT INTO question_versions VALUES('q',1,8),('q',2,50);
-    INSERT INTO cp_test_paper_items VALUES('prepared','q',1,'key');
+    INSERT INTO cp_test_paper_items VALUES('prepared','q',1,'key',6);
     INSERT INTO cp_answer_keys VALUES('key','q',1,'root','b');
     INSERT INTO cp_mcq_options VALUES('q',1,'root','a',1),('q',1,'root','b',2);
   `);
@@ -35,7 +35,7 @@ test("server expiry is owner scoped, computes pinned scores and closes exactly o
   await finalizeExpiredExams(db);
   await finalizeExpiredExams(db);
   assert.deepEqual(sql.prepare("SELECT id,submitted_at,score_half,close_reason,revision FROM centre_attempts ORDER BY id").all().map(row=>Object.values(row)),[
-    ["active",null,null,null,0],["expired",100,8,"expired",1],["foreign",100,8,"expired",1]
+    ["active",null,null,null,0],["expired",100,6,"expired",1],["foreign",100,8,"expired",1]
   ]);
   assert.throws(()=>sql.exec("UPDATE centre_attempts SET submitted_at=NULL WHERE id='expired'"),/locked/);
 });
