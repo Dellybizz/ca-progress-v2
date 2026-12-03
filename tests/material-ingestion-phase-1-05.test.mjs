@@ -662,12 +662,12 @@ test("Phase 4.05 schedules from publication and indexes an exact native-text pap
  const ingestion=createIngestionService({db,repository,extractor:edgeExtractor,now:()=>now});
  const publication=academicPublication({db,repository,ingestion,now:()=>now});
  const chapter=await db.prepare("SELECT id FROM cp_taxonomy_nodes WHERE kind='chapter' AND id LIKE 'intermediate.new-scheme.p1.%' LIMIT 1").bind().first();
- async function upload(input,lines,role,items){
+ async function upload(input,lines,role,items,extras={}){
   const info=preparedDocument(input);
   const bytes=rewrittenPdf([lines]);
   const hash=Buffer.from(await crypto.subtle.digest("SHA-256",bytes)).toString("hex");
   const deps={repository,publication,inspect:bytes=>edgeExtractor.inspect(bytes)};
-  const manifest={version:1,identityKey:info.identityKey,sha256:hash,provenance:"historical",
+  const manifest={...extras,version:1,identityKey:info.identityKey,sha256:hash,provenance:input.sourceType==="RTP"?"academic":"historical",
    boundaries:{confirmed:true,pageCount:1,ranges:[{from:1,to:1,role}]},items,reviewEvidence:"Fixture verified by the staff test identity"};
   const submission={document:input,manifest,rightsEvidence:"Original synthetic fixture"};
   const payload={filename:info.filename,bytes,submission};
@@ -734,6 +734,54 @@ test("Phase 4.05 schedules from publication and indexes an exact native-text pap
  assert.equal(revisedAnswer.state,"indexed",JSON.stringify(revisedAnswer.report));
  assert.equal(revisedAnswer.report.answers,1);
  assert.deepEqual(await coverage.list(actor,new URLSearchParams()),[]);
+ const intelligence=createQuestionIntelligence({db});
+ await intelligence.registerRule(actor,1);
+ const scenario=[{key:"receipts",heading:"Case scenario A",page:1,blocks:[{type:"text",text:"The entity records three receipts."}]}];
+ const casePaper=await upload({...preparedInput,sourceType:"RTP",filename:preparedInput.filename.replace("-PYQ","-RTP")},
+  ["General instructions","Section A","Case scenario A","The entity records three receipts.",
+   "Question 1 Identify the count (2 marks)","(A) Two","(B) Three"],"questions",[
+  {label:"1",page:1,marksHalf:4,chapterId:chapter.id,format:"case-mcq",
+   relationships:[{id:original.id,revision:2,ruleRevision:1,kind:"concept_related",evidence:"Verified synthetic relationship"}],
+   assessment:{attemptId:preparedInput.attemptId,ruleRevision:1,evidence:"Verified synthetic factors",
+    difficulty:{category:"easy",factors:{conceptComplexity:10,reasoning:10,solvingSteps:10,solvingTime:10,traps:10}},
+    priority:{category:"standard",syllabusImportance:10,amendmentRelevance:10}},
+   parts:[{key:"root",label:"1",format:"case-mcq",scenarioKey:"receipts",marksHalf:4,blocks:[{type:"text",text:"Identify the count"}],
+    options:[{key:"a",label:"A",blocks:[{type:"text",text:"Two"}]},{key:"b",label:"B",blocks:[{type:"text",text:"Three"}]}]}]},
+ ],{scenarios:scenario,paper:{durationMinutes:10,offeredMarksHalf:4,attemptableMarksHalf:4,
+  instructions:[{type:"instruction",text:"General instructions"}],sections:[{heading:"Section A",page:1}],questionOrder:["1"]}});
+ const caseStatus=(await publication.status(actor,casePaper.id))[0];
+ assert.equal(caseStatus.state,"indexed",JSON.stringify(caseStatus.report));
+ assert.match(caseStatus.report.readiness.paperStructure,/verified/);
+ const casePin=await db.prepare("SELECT master_id AS id,revision FROM cp_publication_items WHERE file_id=?").bind(casePaper.fileId).first();
+ assert.ok(await db.prepare("SELECT 1 FROM cp_question_parts WHERE question_id=? AND scenario_id IS NOT NULL").bind(casePin.id).first());
+ assert.ok(await db.prepare("SELECT 1 FROM cp_intelligence_relationships WHERE state='verified' AND kind='concept_related'").bind().first());
+ assert.ok(await db.prepare("SELECT 1 FROM cp_intelligence_score_runs WHERE question_id=? AND score_kind='difficulty' AND category='easy'").bind(casePin.id).first());
+ const caseQuestionFile=(await repository.metadata(actor,casePaper.id)).files.find(file=>file.id===casePaper.fileId);
+ const caseAnswer=await upload({...preparedInput,sourceType:"RTP",kind:"answer",
+  filename:preparedInput.filename.replace("-PYQ-QP","-RTP-CP-ANS")},["Answer 1 Correct option: B"],"answers",[
+  {label:"1",labels:["1"],page:1,coverage:"complete",questionSha256:caseQuestionFile.sha256,
+   blocks:[{type:"explanation",text:"Correct option: B"}],keys:[{partKey:"root",optionKey:"b"}]},
+ ]);
+ const caseAnswerStatus=(await publication.status(actor,caseAnswer.id))[0];
+ assert.equal(caseAnswerStatus.state,"indexed",JSON.stringify(caseAnswerStatus.report));
+ assert.equal(caseAnswerStatus.report.answers,1);
+ const choicePaper=await upload({...preparedInput,sourceType:"RTP",
+  attemptId:preparedInput.attemptId.replace("2026-05","2026-01"),
+  filename:preparedInput.filename.replace("2026-05-PYQ","2026-01-RTP")},
+  ["Answer either alternative.","Question 1 Choose one (4 marks)",
+   "Question 1(a) Explain the first method (4 marks)","OR","Question 1(b) Explain the second method (4 marks)"],"questions",[
+  {label:"1",page:1,marksHalf:8,chapterId:chapter.id,format:"multi-part",parts:[
+   {key:"root",label:"1",format:"multi-part",marksHalf:8,blocks:[{type:"text",text:"Choose one"}]},
+   {key:"a",parentKey:"root",label:"1(a)",format:"descriptive",choiceGroup:"method",marksHalf:8,blocks:[{type:"text",text:"Explain the first method"}]},
+   {key:"b",parentKey:"root",label:"1(b)",format:"descriptive",choiceGroup:"method",marksHalf:8,blocks:[{type:"text",text:"Explain the second method"}]},
+  ]},
+ ],{paper:{durationMinutes:10,offeredMarksHalf:16,attemptableMarksHalf:8,instructions:[{type:"instruction",text:"Answer either alternative."}],
+  sections:[],questionOrder:["1"]}});
+ const choiceStatus=(await publication.status(actor,choicePaper.id))[0];
+ assert.equal(choiceStatus.state,"indexed",JSON.stringify(choiceStatus.report));
+ assert.equal(choiceStatus.report.indexed,1);
+ assert.equal(choiceStatus.report.readiness.weightage,false);
+ assert.match(choiceStatus.report.readiness.weightageNote,/Internal choices/);
  const {document}=await repository.metadata(actor,paper.id);
  await repository.transition(actor,paper.id,{stage:"archived",expectedGeneration:document.generation,evidence:"Fixture withdrawn"});
  assert.ok((await publication.status(actor,paper.id)).every(job=>job.state==="withdrawn"));

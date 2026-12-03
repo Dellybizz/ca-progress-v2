@@ -43,3 +43,10 @@ Manifest-backed academic publication, the durable processing queue, native
 question indexing, delayed answers and a staff status panel are implemented
 in the development branch. The full completion gate and production
 reconciliation remain open. See [the audit and evidence](PUBLICATION-AUDIT-4.05.md).
+
+
+The base staff publishing flow was released in GitHub Actions run 89.
+The external-intelligence follow-up validates supplied case scenarios,
+question structure, taxonomy references, difficulty factors and
+relationships. Automatic original Test freezing, comprehensive graphical
+asset verification and legacy reconciliation remain open.

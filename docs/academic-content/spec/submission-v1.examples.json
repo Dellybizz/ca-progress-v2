@@ -68,5 +68,272 @@
       },
       "reason": "Page 2 is unclassified; every page requires exactly one role."
     }
-  ]
+  ],
+  "structuredFieldExamples": {
+    "standardMcq": {
+      "label": "1",
+      "page": 2,
+      "format": "mcq",
+      "marksHalf": 4,
+      "chapterId": "intermediate.new-scheme.p1.chapter-id",
+      "parts": [
+        {
+          "key": "root",
+          "label": "1",
+          "format": "mcq",
+          "marksHalf": 4,
+          "blocks": [
+            {
+              "type": "text",
+              "text": "How many listed receipts are in scope?"
+            }
+          ],
+          "options": [
+            {
+              "key": "a",
+              "label": "A",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Two"
+                }
+              ]
+            },
+            {
+              "key": "b",
+              "label": "B",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Three"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "caseMcq": {
+      "scenarios": [
+        {
+          "key": "receipt-case",
+          "heading": "Case scenario A",
+          "page": 2,
+          "blocks": [
+            {
+              "type": "text",
+              "text": "The entity records three receipts."
+            }
+          ]
+        }
+      ],
+      "item": {
+        "label": "2",
+        "page": 2,
+        "format": "case-mcq",
+        "marksHalf": 4,
+        "chapterId": "intermediate.new-scheme.p1.chapter-id",
+        "parts": [
+          {
+            "key": "root",
+            "label": "2",
+            "format": "case-mcq",
+            "marksHalf": 4,
+            "blocks": [
+              {
+                "type": "text",
+                "text": "Identify the receipt count."
+              }
+            ],
+            "scenarioKey": "receipt-case",
+            "options": [
+              {
+                "key": "a",
+                "label": "A",
+                "blocks": [
+                  {
+                    "type": "text",
+                    "text": "Two"
+                  }
+                ]
+              },
+              {
+                "key": "b",
+                "label": "B",
+                "blocks": [
+                  {
+                    "type": "text",
+                    "text": "Three"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "practical": {
+      "label": "3",
+      "page": 2,
+      "format": "practical",
+      "marksHalf": 8,
+      "chapterId": "intermediate.new-scheme.p1.chapter-id",
+      "parts": [
+        {
+          "key": "root",
+          "label": "3",
+          "format": "practical",
+          "marksHalf": 8,
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Compute the carrying value."
+            },
+            {
+              "type": "table",
+              "rows": [
+                [
+                  "Cost",
+                  "5,000"
+                ],
+                [
+                  "Depreciation",
+                  "500"
+                ]
+              ]
+            },
+            {
+              "type": "formula",
+              "latex": "C = K - D",
+              "sourceText": "C = K - D"
+            }
+          ]
+        }
+      ]
+    },
+    "multipartWithChoice": {
+      "label": "4",
+      "page": 2,
+      "format": "multi-part",
+      "marksHalf": 4,
+      "chapterId": "intermediate.new-scheme.p1.chapter-id",
+      "parts": [
+        {
+          "key": "root",
+          "label": "4",
+          "format": "multi-part",
+          "marksHalf": 4,
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Answer either part."
+            }
+          ]
+        },
+        {
+          "key": "a",
+          "label": "4(a)",
+          "format": "descriptive",
+          "marksHalf": 4,
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Explain policy A."
+            }
+          ],
+          "parentKey": "root",
+          "choiceGroup": "pick-one"
+        },
+        {
+          "key": "b",
+          "label": "4(b)",
+          "format": "descriptive",
+          "marksHalf": 4,
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Explain policy B."
+            }
+          ],
+          "parentKey": "root",
+          "choiceGroup": "pick-one"
+        }
+      ]
+    },
+    "originalPaper": {
+      "durationMinutes": 10,
+      "offeredMarksHalf": 4,
+      "attemptableMarksHalf": 4,
+      "instructions": [
+        {
+          "type": "instruction",
+          "text": "Answer all questions."
+        }
+      ],
+      "sections": [
+        {
+          "heading": "Section A",
+          "page": 2
+        }
+      ],
+      "questionOrder": [
+        "1"
+      ]
+    },
+    "answerPdfItem": {
+      "label": "2",
+      "labels": [
+        "2"
+      ],
+      "page": 2,
+      "questionSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "coverage": "complete",
+      "blocks": [
+        {
+          "type": "explanation",
+          "text": "Correct option: B"
+        }
+      ],
+      "keys": [
+        {
+          "partKey": "root",
+          "optionKey": "b"
+        }
+      ]
+    },
+    "taxonomyLinks": [
+      {
+        "nodeId": "intermediate.new-scheme.p1.topic-id",
+        "primary": true
+      }
+    ],
+    "assessment": {
+      "attemptId": "intermediate.new-scheme:2026-05",
+      "ruleRevision": 1,
+      "evidence": "Replace with verified academic assessment evidence",
+      "difficulty": {
+        "category": "easy",
+        "factors": {
+          "conceptComplexity": 10,
+          "reasoning": 10,
+          "solvingSteps": 10,
+          "solvingTime": 10,
+          "traps": 10
+        }
+      },
+      "priority": {
+        "category": "standard",
+        "syllabusImportance": 10,
+        "amendmentRelevance": 10
+      }
+    },
+    "relationship": {
+      "id": "approved-existing-question-id",
+      "revision": 1,
+      "ruleRevision": 1,
+      "kind": "concept_related",
+      "evidence": "Replace with verified rationale"
+    }
+  },
+  "structuredExamplesNote": "Synthetic field examples. Use valid repository taxonomy and question IDs and verify the PDF. Internal choices require independently validated boundaries and marks."
 }

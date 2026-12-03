@@ -37,6 +37,26 @@ export async function GET(request) {
     const { actor, ingestion, repository, intelligence, applicability, answers, coverage, bank, db } = await context("academic.read");
     const params = new URL(request.url).searchParams;
     if (params.has("submission-spec")) return response(submissionSpec);
+    if(params.has("submission-taxonomy")){
+      const revision=params.get("submission-taxonomy");
+      const result=await db.prepare(`SELECT m.node_id AS id,m.label,m.parent_id AS parentId,n.kind
+        FROM cp_taxonomy_memberships m JOIN cp_taxonomy_nodes n ON n.id=m.node_id
+        JOIN cp_taxonomy_revisions r ON r.id=m.revision_id AND r.state='published'
+        WHERE m.revision_id=? ORDER BY m.parent_id,m.node_id`).bind(revision).all();
+      return response({revision,nodes:result.results});
+    }
+    if(params.has("submission-questions")){
+      const chapter=params.get("submission-questions");
+      const after=params.get("after")??"";
+      if(!chapter||chapter.length>160||after.length>100)return response({error:"Supply a valid chapter and cursor."},400);
+      const {results}=await db.prepare(`SELECT q.question_id AS id,q.revision,q.title,b.format,b.chapter_node_id AS chapterId
+        FROM cp_public_question_headers q JOIN cp_question_bank_versions b USING(question_id,revision)
+        WHERE b.chapter_node_id=? AND q.question_id>? AND NOT EXISTS(
+          SELECT 1 FROM cp_public_question_headers n WHERE n.question_id=q.question_id AND n.revision>q.revision)
+        ORDER BY q.question_id LIMIT 51`).bind(chapter,after).all();
+      const questions=results.slice(0,50);
+      return response({questions,next:results.length>50?questions.at(-1).id:null});
+    }
     const documentId = params.get("document");
     if(params.has("publication")&&documentId){
       const {academicPublication}=await import("@/lib/academic/publishing/service.mjs");

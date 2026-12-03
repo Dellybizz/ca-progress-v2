@@ -79,3 +79,35 @@ in `questionSha256` in each answer item.
 For objective answers, put `Correct option: <original label>` in the
 selectable text for the relevant answer subpart. The supplied option key
 must resolve to that original printed label on the pinned question.
+
+## External academic interpretation
+
+The preparer supplies the academic content, structure, taxonomy and
+verified assessments. The service checks supplied blocks, scenario
+headings, section positions and question order against the selectable PDF
+and reuses existing repository validators. For formulas, put the literal
+PDF text in `sourceText` and the reviewed display expression in `latex`.
+For shared case questions, supply `scenarios` with page and heading, then
+refer to the corresponding `scenarioKey` on each question part.
+
+Use `?submission-taxonomy=<published-revision-id>` to obtain taxonomy
+identifiers. Use `?submission-questions=<chapter-node-id>` and its returned
+`after` cursor to discover stable published question and revision IDs.
+Use the existing question review route with the returned pins to retrieve
+question structure. These requests require the existing academic read
+permission. The versioned schema and synthetic field examples are linked
+at the top of this document.
+
+Submit reviewed classification factors under `assessment` and stable
+question references under `relationships`. The supplied assessment and its
+evidence remain pinned in the manifest. Difficulty must reconcile with
+the approved rule revision. Dataset-dependent priority uses repository
+coverage and applicability. An exact repeat must match the existing
+content fingerprint. Other relationships require a cited academic rationale
+and a compatible verified question revision.
+
+The contract accepts equal-mark internal choices when the selected PDF
+contains a verifiable printed OR between the declared alternatives.
+Practice can use the verified multipart structure. Offered-mark weightage
+and original Test freezing remain separate eligibility gates. Ambiguous
+choice layouts and unverified graphical assets require academic review.

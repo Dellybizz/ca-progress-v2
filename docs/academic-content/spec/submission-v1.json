@@ -50,6 +50,75 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 2048
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/scenario"
+      }
+    },
+    "paper": {
+      "type": "object",
+      "required": [
+        "durationMinutes",
+        "offeredMarksHalf",
+        "attemptableMarksHalf",
+        "instructions",
+        "sections",
+        "questionOrder"
+      ],
+      "properties": {
+        "durationMinutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600
+        },
+        "offeredMarksHalf": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "attemptableMarksHalf": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "instructions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/block"
+          }
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "heading",
+              "page"
+            ],
+            "properties": {
+              "heading": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
+              },
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "questionOrder": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      }
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -137,12 +206,18 @@
             "minItems": 1
           },
           "minItems": 1
+        },
+        "sourceText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
         }
       }
     },
     "option": {
       "type": "object",
       "required": [
+        "key",
         "label",
         "blocks"
       ],
@@ -158,6 +233,11 @@
             "$ref": "#/$defs/block"
           },
           "minItems": 1
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
         }
       }
     },
@@ -213,6 +293,19 @@
           },
           "minItems": 2,
           "maxItems": 20
+        },
+        "scenarioKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "choiceGroup": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "independent": {
+          "type": "boolean"
         }
       }
     },
@@ -263,6 +356,34 @@
           },
           "minItems": 1,
           "maxItems": 60
+        },
+        "academicLinks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "nodeId"
+            ],
+            "properties": {
+              "nodeId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
+              },
+              "primary": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "relationships": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/relationship"
+          }
+        },
+        "assessment": {
+          "$ref": "#/$defs/assessment"
         }
       }
     },
@@ -361,6 +482,183 @@
                 "minLength": 1,
                 "maxLength": 100
               }
+            }
+          }
+        }
+      }
+    },
+    "scenario": {
+      "type": "object",
+      "required": [
+        "key",
+        "heading",
+        "page",
+        "blocks"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "heading": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/block"
+          }
+        }
+      }
+    },
+    "relationship": {
+      "type": "object",
+      "required": [
+        "id",
+        "revision",
+        "ruleRevision",
+        "kind",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ruleRevision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "kind": {
+          "enum": [
+            "exact_repeat",
+            "reworded_repeat",
+            "numeric_variant",
+            "structural_variant",
+            "concept_related"
+          ]
+        }
+      }
+    },
+    "assessment": {
+      "type": "object",
+      "required": [
+        "attemptId",
+        "ruleRevision",
+        "evidence",
+        "difficulty",
+        "priority"
+      ],
+      "properties": {
+        "attemptId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "ruleRevision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "difficulty": {
+          "type": "object",
+          "required": [
+            "category",
+            "factors"
+          ],
+          "properties": {
+            "category": {
+              "enum": [
+                "easy",
+                "medium",
+                "hard"
+              ]
+            },
+            "factors": {
+              "type": "object",
+              "required": [
+                "conceptComplexity",
+                "reasoning",
+                "solvingSteps",
+                "solvingTime",
+                "traps"
+              ],
+              "properties": {
+                "conceptComplexity": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "reasoning": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "solvingSteps": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "solvingTime": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "traps": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              }
+            }
+          }
+        },
+        "priority": {
+          "type": "object",
+          "required": [
+            "category",
+            "syllabusImportance",
+            "amendmentRelevance"
+          ],
+          "properties": {
+            "category": {
+              "enum": [
+                "standard",
+                "important",
+                "hot",
+                "very-high"
+              ]
+            },
+            "syllabusImportance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "amendmentRelevance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
             }
           }
         }
