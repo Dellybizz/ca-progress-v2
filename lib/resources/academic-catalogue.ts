@@ -5,14 +5,14 @@ import {noOpenStrictTestSql} from '@/lib/academic/assessment/answer-embargo.mjs'
 import {examIntelligence} from '@/lib/tests/centre-intelligence';
 import {listCuratedResources} from './curated-service';
 import {vettedOriginalPdf} from './official-original.mjs';
-import {paperRows, safeSource, sortMonth, type Material, type PdfLink} from './material-rows';
+import {paperRows, preparedAnswerLinks, safeSource, sortMonth, type Material, type PdfLink} from './material-rows';
 
 const published = `s.stage='published' AND (d.rights_state='link-only' AND d.official_url IS NOT NULL
  OR d.rights_state='authorized' AND f.document_id=d.id AND f.original_filename IS NOT NULL
  AND (f.role='original' OR f.role='edition' AND s.adaptation_allowed=1))`;
 const scope = `FROM cp_source_documents d JOIN cp_document_repository_state s ON s.document_id=d.id
  LEFT JOIN cp_document_files f ON f.id=s.approved_file_id`;
-type Registered = {id:string;title:string;paperLabel:string;subject:string;groupLabel:string|null;level:string;category:string;
+type Registered = {id:string;identity:string;paperId:string;schemeId:string;attemptId:string|null;title:string;paperLabel:string;subject:string;groupLabel:string|null;level:string;category:string;
  kind:string|null;attempt:string|null;month:string|null;series:number|null;seriesLabel:string|null;chapters:string;topics:string;
  official:string|null;rights:string;filename:string|null;generation:number;legacyId:string|null};
 const categories:Record<string,string>={PYQ:'pyq',RTP:'rtp',MTP:'mtp',SA:'answers',SM:'study',SU:'amendments'};
@@ -44,7 +44,8 @@ function pdf(id:string,repository:boolean,kind='paper',original?:string|null,vie
 export async function academicCatalogue(){
  const db=database();
  const [registered,relations,legacy,originals,access]=await Promise.all([
-  db.prepare(`SELECT d.id,d.original_designation AS title,d.original_paper_label AS paperLabel,p.label AS subject,
+  db.prepare(`SELECT d.id,d.identity_key AS identity,d.paper_node_id AS paperId,d.scheme_node_id AS schemeId,d.attempt_id AS attemptId,
+   d.original_designation AS title,d.original_paper_label AS paperLabel,p.label AS subject,
    g.label AS groupLabel,substr(d.scheme_node_id,1,instr(d.scheme_node_id,'.')-1) AS level,d.source_type AS category,
    d.document_kind AS kind, a.label AS attempt,coalesce(a.attempt_key,substr(d.publication_date,1,7)) AS month,
    d.series_number AS series,d.original_series_designation AS seriesLabel,d.official_url AS official,d.rights_state AS rights,
@@ -73,6 +74,10 @@ export async function academicCatalogue(){
   const answerOnly=r.kind==='answer'||r.category==='SA';
   const original=protectedDocument(r.kind)||answerOnly?null:safeSource(r.official);
   const link=pdf(r.id,true,'paper',original,r.rights==='link-only');
+  const provenance=r.identity.split(':')[3];
+  if(answerOnly&&r.identity.startsWith('prepared:')){
+   link.label=(provenance==='CP'?'CA Progress answer':'Suggested answer')+(/:PART\d+$/.test(r.identity)?' · Partial':'');
+  }
   return {id:r.id,title:r.kind==='combined'?r.title+' · Combined paper and answers':r.title,subject:r.subject,group:r.groupLabel??'',level:r.level,
    category:answerOnly?'answers':categories[r.category]??'study',attempt:r.attempt??'',month:r.month??'',series:r.series,
    seriesLabel:r.seriesLabel,chapters:JSON.parse(r.chapters),topics:JSON.parse(r.topics),
@@ -85,7 +90,7 @@ export async function academicCatalogue(){
    attempt:[r.session,r.year].filter(Boolean).join(' '),month:sortMonth(r.year,r.session),series:null,seriesLabel:null,
    chapters:r.chapter?[r.chapter]:[],topics:[],paper:pdf(r.id,false,'paper',source?'/api/curated-resources/'+encodeURIComponent(r.id)+'/original':null),
    answers:r.has_answer&&access?[pdf(r.id,false,'answer')]:[]};
- })],relations.results??[]);
+ })],[...(relations.results??[]),...preparedAnswerLinks(registered.results??[])]);
 }
 
 export async function academicWeightage(level:string,subject:string){

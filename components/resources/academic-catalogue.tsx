@@ -18,6 +18,7 @@ function Documents({links,kind}:{links:PdfLink[];kind:string}){
  if(!links.length)return <span className={styles.unavailable}>Unavailable</span>;
  return <div className={styles.documents}>{links.map((link,index)=><div className={styles.file} key={link.view}>
   <Link prefetch={false} className={styles.action} href={link.view} aria-label={`View ${kind} ${index+1} PDF`}>View PDF{links.length>1?' '+(index+1):''}</Link>
+  {link.label&&<small>{link.label}</small>}
   {link.download&&<a className={styles.icon} href={link.download} aria-label={`Download ${kind} ${index+1} PDF`} title="Download PDF"><Icon name="download" size={15}/></a>}
   {link.original&&<a className={styles.original} href={link.original} target="_blank" rel="noreferrer">Original</a>}
  </div>)}</div>;

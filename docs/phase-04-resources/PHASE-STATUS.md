@@ -15,3 +15,9 @@ No database migration. No new data capture or PDF generation. Existing uploads a
 The focused catalogue, publication, storage, Chapter Hub and existing interface regressions passed. Local PDF-route tests exercise an approved file, attachment disposition, original links, unpublished records and the active-exam answer gate. A read-only check against production metadata confirmed 12 published legacy 2025–2026 PYQs in Advanced Accounting and Corporate and Other Laws, with no separately registered answer PDFs for those papers. The existing September 2026 Advanced Accounting PDF returned HTTP 206 and the PDF file signature. No new-repository documents were published in the sampled production state.
 
 Desktop and mobile screenshots rendered the implemented catalogue with registered published metadata. Compared with the supplied reference, the subject tab order follows the Intermediate curriculum, and filters with no metadata are omitted to keep mobile listings compact. Production checks of this candidate are pending under REL-023.
+
+## Phase 4.02 — Manual registration
+
+[Authorised upload procedure](MANUAL-MATERIAL-REGISTRATION.md). Published official, CA Progress, and partial answer PDFs now attach to the matching published paper via the validated document family. Extraction, academic review, structured answer resolution, and frozen Test pins continue through the existing services. No database migration.
+
+Phase 4.02 local verification passed 29 focused checks, including an authorised HTTP route fixture, real synthetic PDF ingestion and the Cloudflare-compatible database fixture. TypeScript and changed-file lint passed. The broader local suite expects imported workflow and generated native files supplied by the release workflow. Hosted staff upload and public pairing verification remain pending under REL-024.

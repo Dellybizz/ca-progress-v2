@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {filterMaterials,paperRows,safeSource,sortMonth} from '../lib/resources/material-rows.ts';
+import {filterMaterials,paperRows,preparedAnswerLinks,safeSource,sortMonth} from '../lib/resources/material-rows.ts';
 const pdf = id=>({view:'/resources/library/'+id,download:'/download/'+id,original:null});
 const make=(id,values={})=>({id,title:'Advanced Accounting',subject:'Advanced Accounting',group:'Group 1',level:'intermediate',
  category:'pyq',attempt:'May 2026',month:'2026-05',series:null,seriesLabel:null,chapters:['Financial Statements'],topics:['Depreciation'],
@@ -57,4 +57,15 @@ test('the PDF route denies unpublished and embargoed documents and forces author
  assert.match((await open('paper','&download=1')).headers.get('content-disposition'),/^attachment/);
  assert.equal((await open('reference','&download=1')).status,404);
  assert.equal((await open('reference')).headers.get('location'),'https://resource.cdn.icai.org/paper.pdf');
+});
+
+test('canonical families pair independently published official, partial and CA Progress answers only in matching scope',()=>{
+ const family='prepared:INT-NS-P02-LAW-2026-05-MTP-S2';
+ const scope={paperId:'p2',schemeId:'new',attemptId:'2026-05',series:2};
+ const paper={...scope,id:'paper',identity:family+':QP',kind:'question-paper'};
+ const answer=(id,suffix,extra={})=>({...scope,id,identity:family+':ANS:'+suffix,kind:'answer',...extra});
+ const ready=[answer('official','OFFICIAL'),answer('partial','CP:PART1'),answer('draft','AI-DRAFT'),
+  answer('wrong-series','CP',{series:1}),answer('wrong-paper','CP',{paperId:'p1'})];
+ assert.deepEqual(preparedAnswerLinks(ready),[]);
+ assert.deepEqual(preparedAnswerLinks([paper,...ready]),[{paper:'paper',answer:'official'},{paper:'paper',answer:'partial'}]);
 });

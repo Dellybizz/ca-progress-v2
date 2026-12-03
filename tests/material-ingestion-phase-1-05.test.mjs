@@ -1,3 +1,4 @@
+import {preparedAnswerLinks} from "../lib/resources/material-rows.ts";
 import assert from "node:assert/strict";
 import {createAnswerWorkflow} from "../lib/academic/answers/service.mjs";
 import {createAnswerCoverage} from "../lib/academic/answers/coverage.mjs";
@@ -551,10 +552,24 @@ test("R3 independently uploaded answers match only the verified family, create o
   const total=await coverage.list(actor,new URLSearchParams("group=attempt"),true);
   assert.deepEqual(total.map(x=>[x.answer_status,x.occurrences,x.master_questions]),[["verified-ca-progress",1,1]]);
   assert.equal(await resolveAnswerReference(db,draft),null);
-  for(const stage of ["under-review","verified","approved","published"]){
-    const current=(await repository.metadata(actor,answer.doc)).document;
-    await repository.transition(actor,answer.doc,{stage,evidence:"Synthetic",expectedGeneration:current.generation,releaseFileId:answer.file});
-  }
+  const publishDocument=async ({doc,file})=>{
+    for(const stage of ["under-review","verified","approved","published"]){
+      const current=(await repository.metadata(actor,doc)).document;
+      await repository.transition(actor,doc,{stage,evidence:"Synthetic",expectedGeneration:current.generation,releaseFileId:file});
+    }
+  };
+  const catalogueLinks=async()=>preparedAnswerLinks((await db.prepare(`SELECT d.id,d.identity_key AS identity,
+    d.paper_node_id AS paperId,d.scheme_node_id AS schemeId,d.attempt_id AS attemptId,d.series_number AS series,
+    d.document_kind AS kind FROM cp_source_documents d JOIN cp_document_repository_state s ON s.document_id=d.id
+    WHERE s.stage='published'`).bind().all()).results);
+  await publishDocument(paper);
+  assert.deepEqual(await catalogueLinks(),[],"Uploaded or extracted answers are still private");
+  await assert.rejects(repository.retrieve(null,answer.doc),/unavailable/);
+  await publishDocument(answer);
+  assert.deepEqual(await catalogueLinks(),[{paper:paper.doc,answer:answer.doc}]);
+  const listedPdf=await repository.retrieve(null,answer.doc);
+  assert.equal(listedPdf.contentType,"application/pdf");
+  await listedPdf.body.cancel();
   const reference=await resolveAnswerReference(db,draft);
   assert.equal(reference.documentId,answer.doc);
   assert.equal(reference.page,1);
