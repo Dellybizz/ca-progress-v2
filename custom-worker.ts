@@ -354,7 +354,7 @@ const worker = {
       ctx.waitUntil(openNextWorker.fetch(new Request("https://internal.ca-progress/api/internal/background-jobs",{
         method:"POST",
         headers:{"x-ca-progress-internal":"ca-progress-v2-background-job","x-ca-academic-tick":"1"},
-      }),env,ctx).then(async response=>{
+      }),env,ctx).then(async (response:Response)=>{
         if(!response.ok)throw new Error("Academic processing tick failed ("+response.status+")");
         await response.body?.cancel();
       }));
