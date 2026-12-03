@@ -8,13 +8,18 @@ import { approvedEditionMatches,editionReviewEvidence,EDITION_CHECKS } from "../
 test("an unfinalized strict attempt embargoes answers even past deadline, without embargoing practice sessions",()=>{
  const db=new DatabaseSync(":memory:");
  try {
-  db.exec(`CREATE TABLE centre_attempts(user_id TEXT,mode TEXT,deadline INTEGER,submitted_at INTEGER);
-    INSERT INTO centre_attempts VALUES('learner','practice',1,NULL),('other','exam',1,NULL)`);
+  db.exec(`CREATE TABLE centre_attempts(user_id TEXT,mode TEXT,deadline INTEGER,submitted_at INTEGER,test_id TEXT);
+    CREATE TABLE centre_live_mocks(test_id TEXT,published_at INTEGER);
+    INSERT INTO centre_attempts VALUES('learner','practice',1,NULL,'practice'),('other','exam',1,NULL,'other')`);
   const gate=db.prepare(`SELECT ${noOpenStrictTestSql} AS allowed`);
   assert.equal(gate.get("learner").allowed,1);
-  db.exec("INSERT INTO centre_attempts VALUES('learner','exam',1,NULL)");
+  db.exec("INSERT INTO centre_attempts VALUES('learner','exam',1,NULL,'mock')");
   assert.equal(gate.get("learner").allowed,0);
   db.exec("UPDATE centre_attempts SET submitted_at=1 WHERE user_id='learner' AND mode='exam'");
+  assert.equal(gate.get("learner").allowed,1);
+  db.exec("INSERT INTO centre_live_mocks VALUES('mock',NULL)");
+  assert.equal(gate.get("learner").allowed,0);
+  db.exec("UPDATE centre_live_mocks SET published_at=1 WHERE test_id='mock'");
   assert.equal(gate.get("learner").allowed,1);
  } finally { db.close(); }
 });
@@ -37,3 +42,4 @@ test("an edition approval is bound to the exact file, visual audit, and declared
  assert.throws(()=>editionReviewEvidence(file,{...review,renderedPages:11},"fixture"),/visual audit/);
  assert.throws(()=>editionReviewEvidence(file,{...review,checks:{...checks,publicationRights:false}},"fixture"),/visual audit/);
 });
+
