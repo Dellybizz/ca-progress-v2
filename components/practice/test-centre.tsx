@@ -51,6 +51,7 @@ export function TestCentre({data,view,level,timezone}: {data:CentreData;view:str
         <Icon name={item.icon} size={21}/><strong>{item.label}</strong><small>{item.detail}</small>
       </Link>)}</div></section>}
     {Object.hasOwn(catalogueKinds,view)&&<section className={styles.list} aria-label="Published examinations">
+      <div className={styles.links}><Link href={`/practice/tests?view=custom&level=${level}&kind=${view==="multiple"?"multi-chapter":view==="mock"?"full-mock":view}`}>Configure this test type</Link></div>
       {!data.stats?<p className={styles.empty}><Link href={`/login?next=${encodeURIComponent(`${testCentreHref(view)}&level=${level}`)}`}>Sign in</Link> to browse published tests.</p>:
         !data.catalogue.length&&<p className={styles.empty}>No published tests match this type and level.</p>}
       {data.catalogue.map(test=><article className={styles.row} key={test.id}><Icon name="tests" size={19}/>

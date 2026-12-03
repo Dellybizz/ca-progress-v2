@@ -24,7 +24,7 @@ export default async function TestCentrePage({searchParams}:{searchParams:Promis
   if(!attempt)notFound();
   return <main className={styles.bank}><Link href="/tests/centre?mode=attempts">My Attempts</Link>
    <TestAttempt key={attempt.id+':'+attempt.submitted+':'+attempt.questions.filter(q=>q.locked).length} attempt={attempt}/>
-   {attempt.submitted&&<ExpertReviewSummary userId={user.id} attemptId={attempt.id} hasScripts={attempt.scripts.length>0} questions={attempt.questions}/>}
+   {attempt.submitted&&!attempt.answeringMode&&<ExpertReviewSummary userId={user.id} attemptId={attempt.id} hasScripts={attempt.scripts.length>0} questions={attempt.questions}/>}
   </main>;
  }
  const [data,context]=await Promise.all([centreDashboard(user.id),getStudentContext()]);

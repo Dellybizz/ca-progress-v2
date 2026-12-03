@@ -2,7 +2,8 @@ import {optionalUser} from '@/lib/auth/server';
 import {adminAuthorizationStatus,requireAdminCapability} from '@/lib/authorization/server';
 import {getD1RuntimeDatabase as db} from '@/lib/data/d1/client';
 import {getResourceR2Bucket} from '@/lib/resources/r2';
-import {expertReviewQuestions} from '@/lib/tests/centre-service';
+import {canReadStudentSolutions} from '@/lib/questions/service';
+import {expertReviewQuestions,ownedAttempt,preparedMode} from '@/lib/tests/centre-service';
 import {
  assignedExpertReview,claimExpertReview,deliverExpertReview,grantExpertCredits,
  ownedExpertReview,replyExpertFollowup,requestExpertFollowup,requestExpertReview,
@@ -21,6 +22,7 @@ export async function GET(request:Request){
  let key:string|null=null;
  let mime='application/pdf';
  if(uuid(attempt)){
+  if(!await canReadStudentSolutions(user.id))return json({error:'Review files are restricted during an active examination.'},403);
   const review=await ownedExpertReview(user.id,attempt);
   key=review?.checked_file??null;
  }else if(uuid(reviewId)&&uuid(script)){
@@ -50,6 +52,8 @@ export async function POST(request:Request){
   const form=await request.formData(),action=form.get('action'),id=form.get('id');
   if(!uuid(id))return json({error:'Invalid submission reference.'},400);
   if(action==='request'){
+   const attempt=await ownedAttempt(user.id,id);
+   if(attempt&&await preparedMode(attempt.test_id))return json({error:'Expert grading is unavailable for this prepared paper.'},409);
    const result=await requestExpertReview(user.id,id);
    return result?json({ok:true}):json({error:'A submitted attempt, a private answer sheet and one credit are required.'},409);
   }

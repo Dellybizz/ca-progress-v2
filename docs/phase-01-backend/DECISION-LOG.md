@@ -43,3 +43,7 @@ Keep written work on the existing Notes and private attachment paths. Use compac
 ### Phase 3.01 Test Centre entry
 
 Keep Practice as the student entry point and retain the existing exam and archive routes. Personal score aggregates use only released timed objective marks and their pinned denominators. See [Phase 3.01](../phase-03-tests/PHASE-STATUS.md).
+
+### Phase 3.02 examination snapshots
+
+Use existing frozen paper triggers and exact half-mark selection. Require acknowledgement before the existing server clock starts. Keep self-assessed marks separate from both objective scores and rubric-based revision evidence. See [Phase 3.02](../phase-03-tests/TEST-BUILDER.md).

@@ -1,0 +1,11 @@
+.builder{display:grid;gap:13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.builder fieldset,.paper{display:grid;gap:8px;min-width:0;border:1px solid var(--color-border);border-radius:10px;padding:12px;margin:0}
+.builder legend,.builder label{font-size:.86rem}.builder legend,.paper summary{font-weight:700}
+.builder label{display:grid;gap:4px;min-width:0}
+.builder label:has(input:is([type=radio],[type=checkbox])){display:flex;align-items:center;min-height:28px;gap:8px}
+.builder :is(input[type=number],select){min-height:44px;width:100%;min-width:0;padding:7px;border-radius:8px;border:1px solid var(--color-border);background:var(--color-bg-subtle);color:var(--color-text);font:inherit}
+.builder button{border:1px solid transparent;border-radius:10px;background:#23477a;color:white;min-height:44px;font:inherit;font-weight:700;padding:8px 13px;cursor:pointer}
+.builder button:disabled{opacity:.55;cursor:default}
+.paper{background:var(--color-bg-subtle)}.paper summary{cursor:pointer;min-height:36px}.paper summary svg{display:inline-block;vertical-align:middle;color:var(--color-brand)}
+.instructions{white-space:pre-wrap;overflow-wrap:anywhere}.rules{display:grid;gap:9px;margin:0;padding-inline-start:22px;font-size:.9rem}
+@media(max-width:480px){.grid{grid-template-columns:minmax(0,1fr)}}

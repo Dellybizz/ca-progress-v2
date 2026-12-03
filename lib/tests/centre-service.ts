@@ -7,6 +7,10 @@ import {resourceLevels} from '@/lib/resources/curated-types';
 import {getEntitlementForUser} from '@/lib/billing/service';
 import {liveMock} from './centre-live-mocks';
 import {reviewUnlocked,scoreSelfMarks} from './centre-self-evaluation';
+import {createQuestionBank} from '@/lib/academic/question-bank/service.mjs';
+import type {AcademicPart} from '@/lib/academic/question-bank/server.mjs';
+import type {Content} from '@/lib/questions/content';
+import {databaseClock,finalizeExpiredExams} from './strict-session.mjs';
 
 export async function centreReviewAccess(user:string){
  const plan=await getEntitlementForUser(user,'larger_test_archive',{fresh:true});
@@ -17,7 +21,7 @@ type Mode='exam'|'practice';
 type Item={id:string;revision:number; options?:string[]; correct?:number};
 export type Answers=Record<string,string>;
 type Test={id:string;title:string;level:string;kind:string;duration:number;items:string;owner_id:string|null};
-type Attempt={mode:Mode;locked_questions:string;id:string;test_id:string;deadline:number;answers:string;revision:number;submitted_at:number|null;score_half:number|null};
+type Attempt={mode:Mode;locked_questions:string;id:string;test_id:string;deadline:number;answers:string;revision:number;submitted_at:number|null;score_half:number|null;started_at_ms:number|null;close_reason:'submitted'|'expired'|null};
 const metadata='id,title,level,kind,duration';
 
 export async function publishedTestOptions(){
@@ -69,19 +73,62 @@ export async function centreDashboard(user:string){
 
 async function getTest(id:string){return db().prepare('SELECT * FROM centre_tests WHERE id=?').bind(id).first<Test>();}
 export async function ownedAttempt(user:string,id:string){
- return db().prepare('SELECT id,test_id,deadline,answers,revision,submitted_at,score_half,mode,locked_questions FROM centre_attempts WHERE id=? AND user_id=?').bind(id,user).first<Attempt>();
+ return db().prepare('SELECT id,test_id,deadline,answers,revision,submitted_at,score_half,mode,locked_questions,started_at_ms,close_reason FROM centre_attempts WHERE id=? AND user_id=?').bind(id,user).first<Attempt>();
 }
-async function testItems(test:Test){
+export async function examinationClock(user:string,id:string){
+ await finalizeExpiredExams(db(),user,id);
+ const attempt=await ownedAttempt(user,id);
+ return attempt?{serverAt:Date.now(),deadline:attempt.deadline,revision:attempt.revision,closed:attempt.submitted_at!==null}:null;
+}
+export async function preparedMode(testId:string){
+ return db().prepare(`SELECT json_extract(t.blueprint,'$.mode') AS mode,
+   json_extract(t.blueprint,'$.source.instructions') AS instructions,
+   json_extract(t.blueprint,'$.source.fileId') AS sourceFileId FROM cp_test_papers p
+   JOIN cp_test_templates t ON (t.id,t.revision)=(p.template_id,p.template_revision)
+   WHERE p.test_id=? AND p.state='frozen' AND json_extract(t.blueprint,'$.selectionVersion')=1`)
+  .bind(testId).first<{mode:'digital'|'handwritten'|'self-assessment';instructions:string|null;sourceFileId:string|null}>();
+}
+type PlayerItem={item:Item;question:{title:string;marks_half:number;body:Content};structured?:AcademicPart[];originalNumber?:string};
+async function testItems(test:Test, mode?: Awaited<ReturnType<typeof preparedMode>>):Promise<PlayerItem[]>{
+ const prepared=mode===undefined?await preparedMode(test.id):mode;
+ if(prepared){
+  const database=db();
+  const bank=createQuestionBank({db:database});
+  const saved=new Map((JSON.parse(test.items) as (Item&{originalNumber?:string})[]).map(item=>[item.id,item.originalNumber]));
+  const {results:pins=[]}=await database.prepare(`SELECT i.question_id AS id,i.question_revision AS revision,i.marks_half,
+     (SELECT option_key FROM cp_answer_keys k WHERE k.answer_id=i.answer_id) AS correct
+     FROM cp_test_paper_items i WHERE i.test_id=? ORDER BY i.ordinal`)
+    .bind(test.id).all<{id:string;revision:number;marks_half:number;correct:string|null}>();
+  return Promise.all(pins.map(async pin=>{
+   const question=await bank.getQuestion(pin.id,pin.revision);
+   if(!question)throw Error('A test question is unavailable.');
+   const structured=question.parts as AcademicPart[];
+   const item:Item={id:pin.id,revision:pin.revision};
+   if(prepared.mode==='digital'){
+    const options=structured[0]?.options??[];
+    const correct=options.findIndex(option=>option.key===pin.correct);
+    if(structured.length!==1||structured[0].children.length||correct<0||options.length>6)throw Error('Test unavailable in this examination player.');
+    item.options=options.map(option=>option.label);
+    item.correct=correct;
+   }
+   return {item,question:{title:question.title,marks_half:pin.marks_half,body:{caseStudy:[],parts:[]}},structured,originalNumber:saved.get(pin.id)};
+  }));
+ }
  return Promise.all((JSON.parse(test.items) as Item[]).map(async item=>{
   const question=await publishedQuestion(item.id,item.revision);
   if(!question)throw Error('A test question is unavailable.');
   return {item,question};
  }));
 }
-export async function beginTest(user:string,testId:string,mode:Mode='exam'){
+export async function beginTest(user:string,testId:string,mode:Mode='exam',acknowledged=false){
  if(mode==='practice'&&!await centreReviewAccess(user))throw Error('Invalid practice access.');
  const test=await getTest(testId);
  if(!test||(test.owner_id&&test.owner_id!==user))throw Error('Test unavailable.');
+ const prepared=await preparedMode(testId);
+ if(prepared&&(mode!=='exam'||!acknowledged))throw Error('Test unavailable without acknowledgement of the instructions.');
+ if(prepared?.sourceFileId&&!await db().prepare(`SELECT 1 FROM cp_document_files f JOIN cp_source_documents d ON d.id=f.document_id
+   WHERE f.id=? AND d.rights_state='authorized'`).bind(prepared.sourceFileId).first())throw Error('Test unavailable because the original source is restricted.');
+ if(prepared&&!(await testItems(test,prepared)).length)throw Error('Test unavailable.');
  const live=await liveMock(testId);
  if(live){
   if(mode!=='exam')throw Error('Invalid live mock mode.');
@@ -108,7 +155,11 @@ export async function beginTest(user:string,testId:string,mode:Mode='exam'){
   await writeAttempt(user,active.id,undefined,true);
  }
  const id=crypto.randomUUID();
- await db().prepare('INSERT OR IGNORE INTO centre_attempts(id,user_id,test_id,deadline,mode) VALUES(?,?,?,?,?)').bind(id,user,testId,Date.now()+test.duration*60000,mode).run();
+ await db().prepare(`INSERT OR IGNORE INTO centre_attempts(id,user_id,test_id,deadline,mode)
+   SELECT ?1,?2,?3,${databaseClock}+60000*(?4+CASE WHEN ?5='exam' THEN
+      COALESCE((SELECT extra_minutes FROM cp_strict_exam_accommodations WHERE user_id=?2 AND test_id=?3),0) ELSE 0 END),?5
+   WHERE ?6=0 OR NOT EXISTS(SELECT 1 FROM centre_attempts WHERE user_id=?2 AND test_id=?3)`)
+  .bind(id,user,testId,test.duration,mode,Number(Boolean(prepared))).run();
  const current=await db().prepare('SELECT id FROM centre_attempts WHERE user_id=? AND test_id=? AND mode=? AND submitted_at IS NULL').bind(user,testId,mode).first<{id:string}>();
  if(!current)throw Error('Attempt unavailable.');
  return current.id;
@@ -124,20 +175,28 @@ export async function attemptView(user:string,id:string){
  }
  const test=await getTest(attempt.test_id);
  if(!test)return null;
- const items=await testItems(test);
+ const prepared=await preparedMode(test.id);
+ const items=await testItems(test,prepared);
  const locked=JSON.parse(attempt.locked_questions) as string[];
  const live=await liveMock(test.id);
  const resultsPending=!!live&&live.published_at===null;
- const allowed=!resultsPending&&(attempt.submitted_at!==null||attempt.mode==='practice') && await centreReviewAccess(user) && await canReadStudentSolutions(user);
+ const allowed=!prepared&&!resultsPending&&(attempt.submitted_at!==null||attempt.mode==='practice') && await centreReviewAccess(user) && await canReadStudentSolutions(user);
  const marks=allowed?(await db().prepare('SELECT question_id,awards FROM centre_self_marks WHERE attempt_id=? AND user_id=?')
   .bind(id,user).all<{question_id:string;awards:string}>()).results??[]:[];
  const scripts=await db().prepare('SELECT id,mime FROM centre_scripts WHERE attempt_id=? AND user_id=?').bind(id,user).all<{id:string;mime:string}>();
+ const self=prepared?.mode==='self-assessment'&&attempt.submitted_at!==null
+  ?(await db().prepare('SELECT question_id,earned_half FROM centre_self_marks WHERE attempt_id=? AND user_id=?').bind(id,user)
+   .all<{question_id:string;earned_half:number}>()).results??[]:[];
  return {
-  id,title:test.title,testId:test.id,mode:attempt.mode,reviewAllowed:allowed,deadline:attempt.deadline,revision:attempt.revision,submitted:attempt.submitted_at!==null,
-  isLive:!!live,resultsPending,score:resultsPending||attempt.score_half===null?null:attempt.score_half/2,
+  id,title:test.title,testId:test.id,mode:attempt.mode,answeringMode:prepared?.mode,instructions:prepared?.instructions,reviewAllowed:allowed,deadline:attempt.deadline,revision:attempt.revision,submitted:attempt.submitted_at!==null,
+  startedAt:attempt.started_at_ms,serverAt:Date.now(),closeReason:attempt.close_reason,duration:test.duration,
+  evaluationState:attempt.submitted_at===null?'in_progress':attempt.score_half===null
+    ?'evaluation_pending':resultsPending?'evaluated':'results_released',
+  isLive:!!live,resultsPending,score:resultsPending||attempt.submitted_at===null||attempt.score_half===null?null:attempt.score_half/2,
   possible:items.reduce((n,{item,question})=>n+(item.options?question.marks_half:0),0)/2,
   answers:JSON.parse(attempt.answers) as Answers,scripts:scripts.results??[],
-  questions:items.map(({item,question})=>({id:item.id,title:question.title,marks:question.marks_half/2,options:item.options,
+  selfMarks:Object.fromEntries(self.map(row=>[row.question_id,row.earned_half/2])),
+  questions:items.map(({item,question,structured,originalNumber})=>({id:item.id,title:question.title,marks:question.marks_half/2,options:item.options,structured,originalNumber,
    locked:locked.includes(item.id),
    review:allowed&&reviewUnlocked(attempt.submitted_at!==null,attempt.mode,locked,item.id)?{
     correct:item.correct,parts:question.body.parts.map(({label,choice,solution,rubric})=>({label,choice,solution,rubric})),
@@ -153,9 +212,17 @@ export async function writeAttempt(user:string,id:string,input:{revision:number;
   if(!submit)throw Error('This attempt was already submitted.');
   return attempt.revision;
  }
+ if(attempt.mode==='exam'&&attempt.deadline<=Date.now()){
+  await finalizeExpiredExams(db(),user,id);
+  if(!submit)throw Error('Time expired. The server finalised your saved responses.');
+  const closed=await ownedAttempt(user,id);
+  if(closed?.submitted_at!=null)return closed.revision;
+  throw Error('Attempt unavailable.');
+ }
  const test=await getTest(attempt.test_id);
  if(!test)throw Error('Test unavailable.');
- const items=await testItems(test);
+ const prepared=await preparedMode(test.id);
+ const items=await testItems(test,prepared);
  const now=Date.now(),expired=attempt.deadline<=now;
  if(expired&&!submit)throw Error('Time expired. Submit your saved answers.');
  const locked=JSON.parse(attempt.locked_questions) as string[];
@@ -163,7 +230,6 @@ export async function writeAttempt(user:string,id:string,input:{revision:number;
  const previous=JSON.parse(attempt.answers) as Answers;
  let answers=previous;
  if(!expired&&input){
-  if(input.revision!==attempt.revision)throw Error('This attempt changed in another tab. Reload to continue.');
   if(!input.answers||typeof input.answers!=='object'||Array.isArray(input.answers))throw Error('Invalid answers.');
   const incoming=input.answers as Record<string,unknown>;
   answers={};
@@ -175,15 +241,22 @@ export async function writeAttempt(user:string,id:string,input:{revision:number;
     answers[key]=value;
    }
   }
+  if(input.revision!==attempt.revision){
+   if(!submit&&!lock&&JSON.stringify(answers)===JSON.stringify(previous))return attempt.revision;
+   throw Error('This attempt changed in another tab. Reload to continue.');
+  }
  }
  if(JSON.stringify(answers).length>700000)throw Error('Invalid answers: the combined response is too large.');
  if(lock&&!locked.includes(lock))locked.push(lock);
  const score=items.reduce((sum,{item,question})=>sum+(item.options&&answers[item.id]===String(item.correct)?question.marks_half:0),0);
- const row=await db().prepare(`UPDATE centre_attempts SET answers=?,locked_questions=?,revision=revision+1,submitted_at=?,score_half=?
+ const row=await db().prepare(`UPDATE centre_attempts SET answers=?,locked_questions=?,revision=revision+1,submitted_at=?,score_half=?,
+  close_reason=CASE WHEN mode='exam' AND ? IS NOT NULL THEN 'submitted' ELSE close_reason END
   WHERE id=? AND user_id=? AND revision=? AND submitted_at IS NULL
-  AND (?=1 OR deadline > CAST(unixepoch('subsec')*1000 AS INTEGER)) RETURNING revision`)
-  .bind(JSON.stringify(answers),JSON.stringify(locked),submit?now:null,submit?score:null,id,user,attempt.revision,Number(expired)).first<{revision:number}>();
+  AND ((mode<>'exam' AND ?=1) OR deadline > ${databaseClock}) RETURNING revision`)
+  .bind(JSON.stringify(answers),JSON.stringify(locked),submit?now:null,
+   submit&&(!prepared||prepared.mode==='digital')?score:null,submit?now:null,id,user,attempt.revision,Number(expired)).first<{revision:number}>();
  if(row)return row.revision;
+ if(attempt.mode==='exam')await finalizeExpiredExams(db(),user,id);
  const current=submit?await ownedAttempt(user,id):null;
  if(current?.submitted_at!=null)return current.revision;
  throw Error('This attempt changed in another tab. Reload to continue.');
@@ -206,6 +279,21 @@ export async function saveCentreSelfMarks(user:string,id:string,questionId:strin
   WHERE centre_self_marks.user_id=excluded.user_id`)
   .bind(id,user,questionId,JSON.stringify(awards),score.earned,score.maximum,Date.now()).run();
  return score;
+}
+
+export async function savePreparedSelfMark(user:string,id:string,questionId:string,marksHalf:unknown) {
+ if(typeof marksHalf!=='number'||!Number.isSafeInteger(marksHalf)||marksHalf<0)throw Error('Invalid self-assessed marks.');
+ const saved=await db().prepare(`INSERT INTO centre_self_marks(attempt_id,user_id,question_id,awards,earned_half,max_half,updated_at)
+   SELECT a.id,a.user_id,i.question_id,json_object('kind','prepared-self-assessment','marksHalf',?1),?1,i.marks_half,?2
+   FROM centre_attempts a JOIN cp_test_papers p ON p.test_id=a.test_id AND p.state='frozen'
+   JOIN cp_test_templates t ON (t.id,t.revision)=(p.template_id,p.template_revision)
+   JOIN cp_test_paper_items i ON i.test_id=p.test_id
+   WHERE a.id=?3 AND a.user_id=?4 AND a.submitted_at IS NOT NULL AND i.question_id=?5 AND i.marks_half>=?1
+   AND json_extract(t.blueprint,'$.selectionVersion')=1 AND json_extract(t.blueprint,'$.mode')='self-assessment'
+   ON CONFLICT(attempt_id,question_id) DO UPDATE SET awards=excluded.awards,earned_half=excluded.earned_half,updated_at=excluded.updated_at
+   WHERE centre_self_marks.user_id=excluded.user_id RETURNING earned_half`)
+   .bind(marksHalf,Date.now(),id,user,questionId).first();
+ if(!saved)throw Error('Invalid self-assessment for this submitted examination.');
 }
 
 export async function centreMistakes(user:string){

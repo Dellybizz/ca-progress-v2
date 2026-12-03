@@ -91,11 +91,23 @@ test("published question discovery combines filters, pins occurrences, and isola
     originalNumber:"1(a)",occurrenceKey:"1(a)",page:1,marksHalf:4,evidence:"Reviewed"});
   await bank.addOccurrence(staff,pin.id,pin.revision,{candidate:definition,fileId:"rtp-file",
     originalNumber:"1(b)",occurrenceKey:"1(b)",page:1,marksHalf:4,evidence:"Reviewed"});
-  const answerId = await bank.saveAnswer(staff,other.id,other.revision,{origin:"ca-progress",blocks:[{type:"paragraph",text:"PRIVATE_SOLUTION_839"}]});
+  const answerId = await bank.saveAnswer(staff,other.id,other.revision,{origin:"ca-progress",keys:[{partKey:"root",optionKey:"a"}],blocks:[{type:"paragraph",text:"PRIVATE_SOLUTION_839"}]});
   await bank.publishAnswer(staff,answerId,"Checked fixture");
   const applicability = createApplicabilityService({db});
   await applicability.pinAttempt(staff,{attemptId:target,taxonomyRevisionId:definition.taxonomyRevisionId,expectedGeneration:0,notes:"Fixture"});
   await applicability.decide(staff,other,{attemptId:target,expectedGeneration:1,status:"applicable",answerId,evidenceUrl:"https://example.org/proof",notes:"Fixture"});
+  const eligible=await catalogue.examinationCandidates(parseFilters({target}),"intermediate",true);
+  assert.deepEqual(eligible.map(({id,answerId})=>[id,answerId]),[[other.id,answerId]]);
+  assert.deepEqual(await catalogue.examinationVariants(eligible),[]);
+  assert.deepEqual(await catalogue.examinationCandidates(parseFilters({}),"intermediate",true),[]);
+  sql.prepare("INSERT INTO centre_tests(id,title,level,kind,duration,items,actor_id,published_at,owner_id) VALUES('builder','Fixture','intermediate','chapter',45,'[]','alice','2026','alice')").run();
+  sql.exec(`INSERT INTO cp_test_templates VALUES ('builder',1,'Fixture',45,'{"selectionVersion":1}');
+    INSERT INTO cp_test_papers(test_id,template_id,template_revision) VALUES('builder','builder',1)`);
+  sql.prepare("INSERT INTO cp_test_paper_items VALUES ('builder','1',1,?,?,?,4)").run(other.id,other.revision,answerId);
+  sql.exec("UPDATE cp_test_papers SET state='frozen' WHERE test_id='builder'");
+  assert.throws(()=>sql.exec("UPDATE cp_test_paper_items SET ordinal=2 WHERE test_id='builder'"),/immutable/i);
+  assert.throws(()=>sql.exec("UPDATE centre_tests SET duration=90 WHERE id='builder'"),/immutable/i);
+  assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM centre_attempts WHERE test_id='builder'").get().count,0);
   const mock = published[2];
   original(sql,"mock","MTP","2026-09",2);
   await bank.addOccurrence(staff,mock.pin.id,mock.pin.revision,{candidate:mock.definition,fileId:"mock-file",

@@ -2,7 +2,8 @@ import {getStudentContext} from '@/lib/academic/student-context';
 import {optionalUser} from '@/lib/auth/server';
 import {getD1RuntimeDatabase as db} from '@/lib/data/d1/client';
 import {getResourceR2Bucket} from '@/lib/resources/r2';
-import {beginChapterRevision,beginTest,ownedAttempt,saveCentreSelfMarks,writeAttempt} from '@/lib/tests/centre-service';
+import {databaseClock} from '@/lib/tests/strict-session.mjs';
+import {beginChapterRevision,beginTest,examinationClock,ownedAttempt,preparedMode,saveCentreSelfMarks,savePreparedSelfMark,writeAttempt} from '@/lib/tests/centre-service';
 
 const headers={'Cache-Control':'private, no-store'};
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers});
@@ -12,7 +13,13 @@ const mimeTypes={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'} a
 export async function GET(request:Request){
  const user=await optionalUser();
  if(!user)return json({error:'Sign in to view your answer sheet.'},401);
- const id=new URL(request.url).searchParams.get('file');
+ const params=new URL(request.url).searchParams;
+ const session=params.get('session');
+ if(session!==null){
+  const clock=uuid(session)?await examinationClock(user.id,session):null;
+  return clock?json(clock):json({error:'Attempt unavailable.'},404);
+ }
+ const id=params.get('file');
  if(!uuid(id))return json({error:'File unavailable.'},404);
  const row=await db().prepare('SELECT mime FROM centre_scripts WHERE id=? AND user_id=?').bind(id,user.id).first<{mime:keyof typeof mimeTypes}>();
  if(!row)return json({error:'File unavailable.'},404);
@@ -33,6 +40,8 @@ export async function POST(request:Request){
    if(!uuid(id)||typeof id!=='string'||!(file instanceof File)||file.size===0||file.size>8*1024*1024||!Object.hasOwn(mimeTypes,file.type))throw Error('Choose a PDF, JPEG or PNG up to 8 MB.');
    const attempt=await ownedAttempt(user.id,id);
    if(!attempt||attempt.submitted_at!==null||attempt.deadline<=Date.now())throw Error('This attempt is closed.');
+   const prepared=await preparedMode(attempt.test_id);
+   if(prepared&&prepared.mode!=='handwritten')throw Error('Invalid upload for this answering mode.');
    const first=new Uint8Array(await file.slice(0,8).arrayBuffer());
    const signature=file.type==='application/pdf'?[37,80,68,70,45]:file.type==='image/jpeg'?[255,216,255]:[137,80,78,71,13,10,26,10];
    if(!signature.every((value,index)=>value===first[index]))throw Error('The file contents do not match its type.');
@@ -40,9 +49,9 @@ export async function POST(request:Request){
    try {
     await bucket.put(key,file.stream(),{httpMetadata:{contentType:file.type}});
     const saved=await db().prepare(`INSERT INTO centre_scripts(id,attempt_id,user_id,mime) SELECT ?,id,user_id,?
-     FROM centre_attempts WHERE id=? AND user_id=? AND deadline>? AND submitted_at IS NULL
+     FROM centre_attempts WHERE id=? AND user_id=? AND deadline>${databaseClock} AND submitted_at IS NULL
      AND (SELECT COUNT(*) FROM centre_scripts WHERE attempt_id=? AND user_id=?)<5 RETURNING id`)
-     .bind(fileId,file.type,id,user.id,Date.now(),id,user.id).first();
+     .bind(fileId,file.type,id,user.id,id,user.id).first();
     if(!saved)throw Error('The attempt is closed or has five answer sheets.');
    }catch(error){
     const recorded=await db().prepare('SELECT id FROM centre_scripts WHERE id=? AND user_id=?').bind(fileId,user.id).first();
@@ -62,10 +71,15 @@ export async function POST(request:Request){
    return json({id:await beginChapterRevision(user.id,level,subject,chapter,scheme,questionId,revision)});
   }
   if(!uuid(body.id))throw Error('Invalid test or attempt.');
-  if(body.action==='start')return json({id:await beginTest(user.id,body.id,body.mode==='practice'?'practice':'exam')});
+  if(body.action==='start')return json({id:await beginTest(user.id,body.id,body.mode==='practice'?'practice':'exam',body.acknowledged===true)});
   if(body.action==='self-mark'){
    if(!uuid(body.questionId))throw Error('Invalid question.');
    return json(await saveCentreSelfMarks(user.id,body.id,body.questionId,body.awards));
+  }
+  if(body.action==='prepared-self-mark'){
+   if(!uuid(body.questionId))throw Error('Invalid question.');
+   await savePreparedSelfMark(user.id,body.id,body.questionId,body.marksHalf);
+   return json({saved:true});
   }
   if(body.action==='lock-question'){
    if(!uuid(body.questionId))throw Error('Invalid question.');

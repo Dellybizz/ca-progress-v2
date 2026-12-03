@@ -15,7 +15,7 @@ export async function revisionEvidence(userId:string,level:string) {
   JOIN centre_tests t ON t.id=a.test_id
   JOIN json_each(t.items) i ON json_extract(i.value,'$.id')=m.question_id
   JOIN question_versions q ON q.question_id=m.question_id AND q.revision=json_extract(i.value,'$.revision')
-  WHERE m.user_id=? AND q.level=? AND m.max_half>0
+  WHERE m.user_id=? AND q.level=? AND m.max_half>0 AND json_type(m.awards)='array'
  )
  SELECT ranked.*,r.id AS paper_id FROM ranked
  LEFT JOIN curated_resources r ON r.id=ranked.resource_id AND r.state='published' AND r.paper_key=ranked.source_paper_key

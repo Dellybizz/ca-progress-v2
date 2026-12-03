@@ -2,6 +2,7 @@
 // @ts-expect-error The generated worker does not exist before the Cloudflare build step.
 import openNextWorker from "./.open-next/worker.js";
 import { runScheduledAcademicIngestion } from "./lib/academic/ingestion/runtime.mjs";
+import { finalizeExpiredExams } from "./lib/tests/strict-session.mjs";
 import { CommunityChannelCoordinator } from "./community-coordinator";
 
 export { CommunityChannelCoordinator };
@@ -351,6 +352,7 @@ const worker = {
   scheduled(controller: ScheduledController, env: WorkerEnv, ctx: WorkerContext) {
     if (controller.cron === "*/5 * * * *") {
       ctx.waitUntil(runScheduledAcademicIngestion(env));
+      if(env.DB)ctx.waitUntil(finalizeExpiredExams(env.DB));
       return;
     }
     if (!env.BACKGROUND_JOBS) throw new Error("BACKGROUND_JOBS queue binding is required in the production runtime.");

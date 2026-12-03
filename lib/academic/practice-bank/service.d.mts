@@ -14,6 +14,8 @@ export type Facets = {
 };
 export function createPracticeBank(options: { db: D1DatabaseLike }): {
   facets(): Promise<Facets>;
+  examinationCandidates(filters: Filters, level:string, objective:boolean):Promise<(Result & {marksHalf:number;answerId:string;paperId:string|null})[]>;
+  examinationVariants(candidates:{id:string;revision:number}[]):Promise<[string,string][]>;
   search(filters: Filters, userId?: string | null): Promise<{ count: number; eligibleCount:number; page: number; pageCount: number; questions: Result[]; paperCounts: Record<string,number> }>;
   createSession(userId: string, filters: Filters, count: number, requestKey: string): Promise<string | null>;
   session(userId: string, id: string): Promise<{ id: string; target: string | null; questions: { id: string; revision: number; title: string; ordinal: number }[] } | null>;

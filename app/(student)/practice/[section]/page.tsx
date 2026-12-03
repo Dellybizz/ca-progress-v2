@@ -9,6 +9,7 @@ import { MistakeBook,Performance,RevisionPlan } from "@/components/practice/perf
 import { practiceDestinations, practiceHref } from "@/components/practice/destinations";
 import { PracticeBookmarks } from "@/components/practice/bookmarks";
 import { TestCentre } from "@/components/practice/test-centre";
+import { ExamBuilder } from "@/components/practice/exam-builder";
 import { testNavigation, testTypes } from "@/components/practice/test-destinations";
 import { getStudentContext } from "@/lib/academic/student-context";
 import { getD1RuntimeDatabase } from "@/lib/data/d1/client";
@@ -36,6 +37,7 @@ export default async function PracticeSection({ params, searchParams }: {
     const view = typeof query.view==="string"&&testViews.has(query.view) ? query.view : "";
     const level = resourceLevels.find(value=>value===query.level)
       ?? resourceLevels.find(value=>value===context.selection?.level) ?? "intermediate";
+    if(view==="custom"||view==="pyq"||view==="rtp")return <ExamBuilder params={query} level={level} view={view} owner={user?.id??null}/>;
     const data = await readPracticeCentre(getD1RuntimeDatabase(),{user:user?.id??null,level,view});
     return <TestCentre data={data} view={view} level={level} timezone={context.timezone||"Asia/Kolkata"}/>;
   }

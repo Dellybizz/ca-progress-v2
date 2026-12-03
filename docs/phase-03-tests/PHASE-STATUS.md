@@ -1,6 +1,6 @@
 # Phase 3.01 — Test Centre and examination navigation
 
-Implementation complete for the local candidate. Phase 3.01 has not been deployed. Hosted signed-in verification remains open under REL-015.
+Phase 3.01 is live. [Release 47038478480](https://github.com/Dellybizz/ca-progress-v2/actions/runs/47038478480) deployed commit `464a2b8` as build `8mg1Rbid4UCYLsJylzI_s`. Production smoke checks passed. Hosted signed-in verification remains open under REL-015.
 
 ## Implementation
 
@@ -25,3 +25,11 @@ Chromium rendered the actual components with synthetic examination data and the 
 - [Mobile navigation](centre-evidence/mobile-examination-navigation.png) and [guest state](centre-evidence/mobile-light-guest.png)
 
 The signed-in hosted journey, real catalogue and scheduled mock fixtures remain to be checked under [REL-015](../release/PRE-RELEASE-CHECKLIST.md).
+
+## Phase 3.02 - Test Builder and Examination Paper Selection
+
+See the [builder implementation and verification](TEST-BUILDER.md). The local candidate is committed after focused checks. Hosted verification remains open under REL-016.
+
+## Phase 3.03 - Strict examination engine
+
+[State transitions, timing and recovery](STRICT-EXAMINATION.md). Signed-in hosted checks remain open under REL-017.
