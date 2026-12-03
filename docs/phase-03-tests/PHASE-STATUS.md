@@ -47,3 +47,7 @@ Local verification passed all 28 focused tests, including the Cloudflare-compati
 ### Production rollout
 
 [Release 47101194297](https://github.com/Dellybizz/ca-progress-v2/actions/runs/47101194297) deployed `78721be8` as build `kcBhlnj_NTn7bLtuLXsYU`. CI passed 1,577 tests with one skip and zero failures. Migration 0124 is present with zero result-revision foreign-key violations. Live health, Test History and Test Performance responded successfully. Signed-in journeys remain under REL-019 and REL-020.
+
+## Phase 3.07 - Scheduled examinations and standings
+
+[Scheduling, entry and standings](LIVE-MOCKS.md). Hosted verification remains open under REL-021.

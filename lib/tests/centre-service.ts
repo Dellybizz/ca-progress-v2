@@ -5,7 +5,7 @@ import {field} from '@/lib/questions/content';
 import {resourceLevels} from '@/lib/resources/curated-types';
 
 import {getEntitlementForUser} from '@/lib/billing/service';
-import {liveMock} from './centre-live-mocks';
+import {liveMock,liveMockReviewedScore} from './centre-live-mocks';
 import {reviewUnlocked,scoreSelfMarks} from './centre-self-evaluation';
 import {createQuestionBank} from '@/lib/academic/question-bank/service.mjs';
 import type {AcademicBlock,AcademicPart} from '@/lib/academic/question-bank/server.mjs';
@@ -138,13 +138,14 @@ export async function beginTest(user:string,testId:string,mode:Mode='exam',ackno
   const prior=await db().prepare('SELECT id FROM centre_attempts WHERE user_id=? AND test_id=?').bind(user,testId).first<{id:string}>();
   if(prior)return prior.id;
   const now=Date.now();
-  if(now<live.starts_at||now>=live.ends_at)throw Error('The attempt window is closed.');
+  const cutoff=live.late_minutes==null?live.ends_at:Math.min(live.ends_at,live.starts_at+Math.max(1,live.late_minutes)*60000);
+  if(live.cancelled_at!=null||now<live.starts_at||now>=cutoff)throw Error('The attempt window is closed.');
   const registration=await db().prepare('SELECT alias FROM centre_live_registrations WHERE test_id=? AND user_id=?').bind(testId,user).first();
   if(!registration)throw Error('Invalid live mock registration.');
   const id=crypto.randomUUID();
   try{
    await db().prepare("INSERT INTO centre_attempts(id,user_id,test_id,deadline,mode) VALUES(?,?,?,?,'exam')")
-    .bind(id,user,testId,live.ends_at).run();
+    .bind(id,user,testId,live.late_minutes==null?live.ends_at:Math.min(live.ends_at,now+test.duration*60000)).run();
    return id;
   }catch{
    const started=await db().prepare('SELECT id FROM centre_attempts WHERE user_id=? AND test_id=?').bind(user,testId).first<{id:string}>();
@@ -185,6 +186,8 @@ export async function attemptView(user:string,id:string){
  const locked=JSON.parse(attempt.locked_questions) as string[];
  const live=await liveMock(test.id);
  const resultsPending=!!live&&live.published_at===null;
+ const correction=live&&!resultsPending?await liveMockReviewedScore(test.id,user):null;
+ const releasedScore=correction?.score_half??attempt.score_half;
  const allowed=!prepared&&!resultsPending&&(attempt.submitted_at!==null||attempt.mode==='practice') && await centreReviewAccess(user) && await canReadStudentSolutions(user);
  const marks=allowed?(await db().prepare('SELECT question_id,awards FROM centre_self_marks WHERE attempt_id=? AND user_id=?')
   .bind(id,user).all<{question_id:string;awards:string}>()).results??[]:[];
@@ -197,7 +200,7 @@ export async function attemptView(user:string,id:string){
   startedAt:attempt.started_at_ms,serverAt:Date.now(),closeReason:attempt.close_reason,duration:test.duration,
   evaluationState:attempt.submitted_at===null?'in_progress':attempt.score_half===null
     ?'evaluation_pending':resultsPending?'evaluated':'results_released',
-  isLive:!!live,resultsPending,score:resultsPending||attempt.submitted_at===null||attempt.score_half===null?null:attempt.score_half/2,
+  isLive:!!live,resultsPending,score:resultsPending||attempt.submitted_at===null||releasedScore===null?null:releasedScore/2,
   possible:items.reduce((n,{item,question})=>n+(item.options?question.marks_half:0),0)/2,
   answers:JSON.parse(attempt.answers) as Answers,scripts:scripts.results??[],
   selfMarks:Object.fromEntries(self.map(row=>[row.question_id,row.earned_half/2])),

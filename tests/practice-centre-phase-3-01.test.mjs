@@ -10,7 +10,7 @@ test("Practice Test Centre scopes exams, respects live release, and uses frozen 
     CREATE TABLE question_versions(question_id,revision,chapter,marks_half);
     CREATE TABLE centre_tests(id,title,level,kind,duration,items,owner_id,published_at);
     CREATE TABLE centre_attempts(id,user_id,test_id,mode,deadline,submitted_at,score_half);
-    CREATE TABLE centre_live_mocks(test_id,starts_at,ends_at,published_at);
+    CREATE TABLE centre_live_mocks(test_id,starts_at,ends_at,published_at,cancelled_at);
     INSERT INTO question_versions VALUES ('q',1,'chapter-one',8),('q',2,'chapter-two',20),('r',1,'chapter-two',4);
     INSERT INTO centre_tests VALUES
       ('short','Short test','intermediate','chapter',20,'[{"id":"q","revision":1,"options":["A","B"]}]',NULL,1),
@@ -20,7 +20,7 @@ test("Practice Test Centre scopes exams, respects live release, and uses frozen 
       ('live','Live mock','intermediate','mock',90,'[{"id":"q","revision":1,"options":["A","B"]}]',NULL,1),
       ('future','Upcoming mock','intermediate','mock',120,'[]',NULL,1),
       ('other','Other level','final','mock',90,'[]',NULL,1);
-    INSERT INTO centre_live_mocks VALUES ('live',100,400,NULL),('future',600,800,NULL),('other',500,700,NULL);
+    INSERT INTO centre_live_mocks(test_id,starts_at,ends_at,published_at) VALUES ('live',100,400,NULL),('future',600,800,NULL),('other',500,700,NULL);
     INSERT INTO centre_attempts VALUES
       ('done','alice','short','exam',320,210,6),
       ('held','alice','live','exam',330,230,8),
