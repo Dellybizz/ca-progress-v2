@@ -89,6 +89,9 @@ export async function originalBuilderPapers(level:string,view:string) {
     JOIN cp_source_documents d ON d.id=f.document_id
     WHERE t.level=? AND t.owner_id IS NULL AND p.state='frozen' AND d.rights_state='authorized'
       AND t.duration=b.duration_minutes AND d.document_kind IN ('question-paper','combined')
+      AND (json_extract(b.blueprint,'$.source.automated') IS NOT 1 OR EXISTS(
+        SELECT 1 FROM cp_document_repository_state s WHERE s.document_id=d.id AND s.stage='published'
+         AND s.approved_file_id=f.id AND s.current_original_id=f.id))
       AND d.source_type=json_extract(b.blueprint,'$.source.sourceType')
       AND d.attempt_id=json_extract(b.blueprint,'$.source.originalAttemptId')
       AND json_extract(b.blueprint,'$.source.approved')=1

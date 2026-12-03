@@ -108,6 +108,17 @@ and a compatible verified question revision.
 
 The contract accepts equal-mark internal choices when the selected PDF
 contains a verifiable printed OR between the declared alternatives.
-Practice can use the verified multipart structure. Offered-mark weightage
-and original Test freezing remain separate eligibility gates. Ambiguous
+Practice can use the verified multipart structure. A complete original
+paper without choices can freeze after its printed duration, marks and
+order are verified and the original attempt has applicable complete
+answers. The normal exam freeze still checks keys and rubrics.
+Papers with unresolved offered-mark coverage and answerless timed papers
+remain outside that path. Ambiguous
 choice layouts and unverified graphical assets require academic review.
+
+For target-examination applicability, use an existing verified syllabus
+pin and provide its generation, status, HTTPS evidence and review notes.
+Include an `applicable` decision in the complete answer submission and
+pin the exact question PDF checksum. The repository still requires a
+verified answer and checks current statutory and syllabus restrictions
+before accepting the decision.

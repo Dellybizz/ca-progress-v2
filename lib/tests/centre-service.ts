@@ -65,7 +65,10 @@ export async function publishTest(form:FormData,actor:string){
 
 export async function centreDashboard(user:string){
  const [tests,attempts]=await Promise.all([
-  db().prepare(`SELECT ${metadata} FROM centre_tests WHERE owner_id IS NULL AND NOT EXISTS(SELECT 1 FROM centre_live_mocks WHERE test_id=centre_tests.id) ORDER BY published_at DESC LIMIT 100`).all<Omit<Test,'items'>>(),
+  db().prepare(`SELECT ${metadata} FROM centre_tests WHERE owner_id IS NULL AND NOT EXISTS(
+   SELECT 1 FROM cp_test_papers p JOIN cp_test_templates b ON (b.id,b.revision)=(p.template_id,p.template_revision)
+   WHERE p.test_id=centre_tests.id AND json_extract(b.blueprint,'$.source.automated')=1)
+   AND NOT EXISTS(SELECT 1 FROM centre_live_mocks WHERE test_id=centre_tests.id) ORDER BY published_at DESC LIMIT 100`).all<Omit<Test,'items'>>(),
   db().prepare(`SELECT a.id,a.deadline,a.submitted_at,a.score_half,t.title FROM centre_attempts a JOIN centre_tests t ON t.id=a.test_id
    WHERE a.user_id=? ORDER BY a.deadline DESC LIMIT 100`).bind(user).all<{id:string;deadline:number;submitted_at:number|null;score_half:number|null;title:string}>()
  ]);
@@ -128,9 +131,14 @@ export async function beginTest(user:string,testId:string,mode:Mode='exam',ackno
  const test=await getTest(testId);
  if(!test||(test.owner_id&&test.owner_id!==user))throw Error('Test unavailable.');
  const prepared=await preparedMode(testId);
+ if(prepared?.sourceFileId===testId)throw Error('Choose an examination mode from the Original Papers catalogue.');
  if(prepared&&(mode!=='exam'||!acknowledged))throw Error('Test unavailable without acknowledgement of the instructions.');
  if(prepared?.sourceFileId&&!await db().prepare(`SELECT 1 FROM cp_document_files f JOIN cp_source_documents d ON d.id=f.document_id
-   WHERE f.id=? AND d.rights_state='authorized'`).bind(prepared.sourceFileId).first())throw Error('Test unavailable because the original source is restricted.');
+   WHERE f.id=? AND d.rights_state='authorized' AND NOT EXISTS(
+     SELECT 1 FROM cp_test_papers p JOIN cp_test_templates b ON (b.id,b.revision)=(p.template_id,p.template_revision)
+     WHERE p.test_id=? AND json_extract(b.blueprint,'$.source.automated')=1 AND NOT EXISTS(
+       SELECT 1 FROM cp_document_repository_state s WHERE s.document_id=d.id AND s.stage='published'
+        AND s.approved_file_id=f.id AND s.current_original_id=f.id))`).bind(prepared.sourceFileId,testId).first())throw Error('Test unavailable because the original source is restricted.');
  if(prepared&&!(await testItems(test,prepared)).length)throw Error('Test unavailable.');
  const live=await liveMock(testId);
  if(live){

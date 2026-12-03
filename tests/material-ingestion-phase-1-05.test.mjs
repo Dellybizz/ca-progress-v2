@@ -738,7 +738,7 @@ test("Phase 4.05 schedules from publication and indexes an exact native-text pap
  await intelligence.registerRule(actor,1);
  const scenario=[{key:"receipts",heading:"Case scenario A",page:1,blocks:[{type:"text",text:"The entity records three receipts."}]}];
  const casePaper=await upload({...preparedInput,sourceType:"RTP",filename:preparedInput.filename.replace("-PYQ","-RTP")},
-  ["General instructions","Section A","Case scenario A","The entity records three receipts.",
+  ["Duration: 10 minutes","Section A","Case scenario A","The entity records three receipts.",
    "Question 1 Identify the count (2 marks)","(A) Two","(B) Three"],"questions",[
   {label:"1",page:1,marksHalf:4,chapterId:chapter.id,format:"case-mcq",
    relationships:[{id:original.id,revision:2,ruleRevision:1,kind:"concept_related",evidence:"Verified synthetic relationship"}],
@@ -748,7 +748,7 @@ test("Phase 4.05 schedules from publication and indexes an exact native-text pap
    parts:[{key:"root",label:"1",format:"case-mcq",scenarioKey:"receipts",marksHalf:4,blocks:[{type:"text",text:"Identify the count"}],
     options:[{key:"a",label:"A",blocks:[{type:"text",text:"Two"}]},{key:"b",label:"B",blocks:[{type:"text",text:"Three"}]}]}]},
  ],{scenarios:scenario,paper:{durationMinutes:10,offeredMarksHalf:4,attemptableMarksHalf:4,
-  instructions:[{type:"instruction",text:"General instructions"}],sections:[{heading:"Section A",page:1}],questionOrder:["1"]}});
+  instructions:[{type:"instruction",text:"Duration: 10 minutes"}],sections:[{heading:"Section A",page:1}],questionOrder:["1"]}});
  const caseStatus=(await publication.status(actor,casePaper.id))[0];
  assert.equal(caseStatus.state,"indexed",JSON.stringify(caseStatus.report));
  assert.match(caseStatus.report.readiness.paperStructure,/verified/);
@@ -757,14 +757,24 @@ test("Phase 4.05 schedules from publication and indexes an exact native-text pap
  assert.ok(await db.prepare("SELECT 1 FROM cp_intelligence_relationships WHERE state='verified' AND kind='concept_related'").bind().first());
  assert.ok(await db.prepare("SELECT 1 FROM cp_intelligence_score_runs WHERE question_id=? AND score_kind='difficulty' AND category='easy'").bind(casePin.id).first());
  const caseQuestionFile=(await repository.metadata(actor,casePaper.id)).files.find(file=>file.id===casePaper.fileId);
+ const applicability=createApplicabilityService({db});
+ const syllabusGeneration=await applicability.pinAttempt(actor,{attemptId:preparedInput.attemptId,
+  taxonomyRevisionId:preparedInput.taxonomyRevisionId,expectedGeneration:0,notes:"Verified synthetic syllabus"});
  const caseAnswer=await upload({...preparedInput,sourceType:"RTP",kind:"answer",
   filename:preparedInput.filename.replace("-PYQ-QP","-RTP-CP-ANS")},["Answer 1 Correct option: B"],"answers",[
   {label:"1",labels:["1"],page:1,coverage:"complete",questionSha256:caseQuestionFile.sha256,
+   applicability:[{attemptId:preparedInput.attemptId,syllabusGeneration,status:"applicable",
+    evidenceUrl:preparedInput.officialUrl,notes:"Verified fixture applicability"}],
    blocks:[{type:"explanation",text:"Correct option: B"}],keys:[{partKey:"root",optionKey:"b"}]},
  ]);
  const caseAnswerStatus=(await publication.status(actor,caseAnswer.id))[0];
  assert.equal(caseAnswerStatus.state,"indexed",JSON.stringify(caseAnswerStatus.report));
  assert.equal(caseAnswerStatus.report.answers,1);
+ assert.equal((await applicability.evaluate(casePin,preparedInput.attemptId)).status,"applicable");
+ const frozenId=caseAnswerStatus.report.readiness.testId;
+ assert.equal(typeof frozenId,"string",JSON.stringify(caseAnswerStatus.report));
+ assert.equal((await db.prepare("SELECT state FROM cp_test_papers WHERE test_id=?").bind(frozenId).first()).state,"frozen");
+
  const choicePaper=await upload({...preparedInput,sourceType:"RTP",
   attemptId:preparedInput.attemptId.replace("2026-05","2026-01"),
   filename:preparedInput.filename.replace("2026-05-PYQ","2026-01-RTP")},

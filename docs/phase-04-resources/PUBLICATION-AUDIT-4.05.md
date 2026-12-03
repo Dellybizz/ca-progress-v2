@@ -46,6 +46,27 @@ The January 2025 Advanced Accounting legacy OCR job
 and a choice boundary. This belongs to a distinct repository PDF version.
 All these production records were preserved.
 
+## Read-only legacy extraction dry run
+
+The native extractor ran against the exact files over the candidate text
+ranges above. These are parser diagnostics. Some numbered instructions and
+table rows resembled questions, so the detected rows are unsuitable for use
+as official question counts, classifications or offered marks.
+
+| Attempt | Accounting duplicate labels | Accounting rows missing marks | Law duplicate labels | Law rows missing marks |
+| --- | ---: | ---: | ---: | ---: |
+| January 2025 | 119 | 186 | 22 | 76 |
+| May 2025 | 60 | 106 | 18 | 55 |
+| September 2025 | 52 | 107 | 24 | 79 |
+| January 2026 | 83 | 117 | 22 | 62 |
+| May 2026 | 56 | 133 | 22 | 72 |
+| September 2026 | 83 | 148 | 28 | 70 |
+
+Every file also produced a choice-boundary issue. The existing files
+need source-reviewed structured submissions that distinguish repeated
+printed labels, preserve instructions and tables, and identify the
+academic page boundaries. No dry-run rows were registered as questions.
+
 ## Local acceptance evidence
 
 The new-document integration fixture uses original synthetic text. It

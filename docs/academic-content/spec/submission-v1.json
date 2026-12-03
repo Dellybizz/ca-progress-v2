@@ -384,6 +384,9 @@
         },
         "assessment": {
           "$ref": "#/$defs/assessment"
+        },
+        "applicability": {
+          "$ref": "#/$defs/applicability"
         }
       }
     },
@@ -484,6 +487,9 @@
               }
             }
           }
+        },
+        "applicability": {
+          "$ref": "#/$defs/applicability"
         }
       }
     },
@@ -660,6 +666,51 @@
               "minimum": 0,
               "maximum": 100
             }
+          }
+        }
+      }
+    },
+    "applicability": {
+      "type": "array",
+      "maxItems": 25,
+      "items": {
+        "type": "object",
+        "required": [
+          "attemptId",
+          "syllabusGeneration",
+          "status",
+          "evidenceUrl",
+          "notes"
+        ],
+        "properties": {
+          "attemptId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "syllabusGeneration": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "enum": [
+              "applicable",
+              "amendment_required",
+              "historical_only",
+              "pending",
+              "outside_syllabus"
+            ]
+          },
+          "evidenceUrl": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048,
+            "pattern": "^https://"
+          },
+          "notes": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
           }
         }
       }

@@ -1,7 +1,6 @@
 // OpenNext generates this module during `opennextjs-cloudflare build`.
 // @ts-expect-error The generated worker does not exist before the Cloudflare build step.
 import openNextWorker from "./.open-next/worker.js";
-import { runScheduledAcademicIngestion } from "./lib/academic/ingestion/runtime.mjs";
 import { finalizeExpiredExams } from "./lib/tests/strict-session.mjs";
 import { CommunityChannelCoordinator } from "./community-coordinator";
 
@@ -311,6 +310,7 @@ async function handleRequest(request: Request, env: WorkerEnv, ctx: WorkerContex
   const forwarded = new Request(request, { headers: new Headers(request.headers) });
   forwarded.headers.set("x-request-id", id);
   forwarded.headers.delete("x-ca-internal-realtime");
+  forwarded.headers.delete("x-ca-progress-internal");
   try {
     const room = pathname.match(/^\/api\/community\/channels\/([^/]+)\/realtime$/);
     if (room && request.method === "GET" && request.headers.get("Upgrade")?.toLowerCase() === "websocket") {
@@ -351,7 +351,13 @@ const worker = {
   fetch(request: Request, env: WorkerEnv, ctx: WorkerContext) { return handleRequest(request, env, ctx); },
   scheduled(controller: ScheduledController, env: WorkerEnv, ctx: WorkerContext) {
     if (controller.cron === "*/5 * * * *") {
-      ctx.waitUntil(runScheduledAcademicIngestion(env));
+      ctx.waitUntil(openNextWorker.fetch(new Request("https://internal.ca-progress/api/internal/background-jobs",{
+        method:"POST",
+        headers:{"x-ca-progress-internal":"ca-progress-v2-background-job","x-ca-academic-tick":"1"},
+      }),env,ctx).then(async response=>{
+        if(!response.ok)throw new Error("Academic processing tick failed ("+response.status+")");
+        await response.body?.cancel();
+      }));
       if(env.DB)ctx.waitUntil(finalizeExpiredExams(env.DB));
       return;
     }

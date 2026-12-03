@@ -1,3 +1,4 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { NextResponse } from "next/server";
 import { executeBackgroundJob } from "@/lib/jobs/execute";
 import type { BackgroundJob } from "@/lib/jobs/queue";
@@ -10,6 +11,11 @@ const INTERNAL_MARKER = "ca-progress-v2-background-job";
 export async function POST(request: Request) {
   if (request.headers.get("x-ca-progress-internal") !== INTERNAL_MARKER) {
     return NextResponse.json({ ok: false, error: "Internal job request required." }, { status: 403 });
+  }
+  if (request.headers.get("x-ca-academic-tick") === "1") {
+    const {runScheduledAcademicIngestion}=await import("@/lib/academic/ingestion/runtime.mjs");
+    await runScheduledAcademicIngestion(getCloudflareContext().env);
+    return new Response(null,{status:204});
   }
   let job: BackgroundJob;
   try { job = await request.json() as BackgroundJob; } catch {
