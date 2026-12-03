@@ -8,6 +8,7 @@ const source=readFileSync(new URL('../lib/tests/centre-service.ts',import.meta.u
 const migration=readFileSync(new URL('../d1/migrations/0101_test_centre.sql',import.meta.url),'utf8');
 import * as selfEvaluation from '../lib/tests/centre-self-evaluation.ts';
 import * as strictSession from '../lib/tests/strict-session.mjs';
+import * as examResponse from '../lib/tests/exam-response.mjs';
 const reviewMigration=readFileSync(new URL('../d1/migrations/0102_centre_self_evaluation.sql',import.meta.url),'utf8');
 const {outputText}=typescript.transpileModule(source,{compilerOptions:{module:typescript.ModuleKind.CommonJS,target:typescript.ScriptTarget.ES2022}});
 const questionId='12345678-1234-1234-1234-123456789012';
@@ -30,6 +31,7 @@ test('test centre resumes saved attempts, enforces ownership and deadlines, and 
     CREATE TABLE question_versions(question_id,revision,marks_half);
     INSERT INTO question_versions VALUES('${questionId}',1,3);`);
   sqlite.exec(readFileSync(new URL('../d1/migrations/0122_strict_exam_integrity.sql',import.meta.url),'utf8'));
+  sqlite.exec(readFileSync(new URL('../d1/migrations/0123_exam_answer_pages.sql',import.meta.url),'utf8'));
   const db={prepare(sql){
    const stmt=sqlite.prepare(sql);
    return {all:async()=>({results:stmt.all()}),bind:(...values)=>{
@@ -40,6 +42,7 @@ test('test centre resumes saved attempts, enforces ownership and deadlines, and 
   const modules={
    './centre-self-evaluation':selfEvaluation,
    './strict-session.mjs':strictSession,
+   './exam-response.mjs':examResponse,
    './centre-live-mocks':{liveMock:async()=>null},
    '@/lib/billing/service':{getEntitlementForUser:async user=>({tier:user==='student'?'basic':'free',planId:'active'})},
    'server-only':{},'@/lib/data/d1/client':{getD1RuntimeDatabase:()=>db},
@@ -99,4 +102,3 @@ test('test centre resumes saved attempts, enforces ownership and deadlines, and 
   assert.deepEqual(sqlite.prepare('PRAGMA foreign_key_check').all(),[]);
  }finally{sqlite.close();}
 });
-

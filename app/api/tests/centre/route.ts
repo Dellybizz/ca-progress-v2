@@ -25,7 +25,8 @@ export async function GET(request:Request){
  if(!row)return json({error:'File unavailable.'},404);
  const object=await getResourceR2Bucket().get(`centre-scripts/${user.id}/${id}`);
  if(!object)return json({error:'File unavailable.'},404);
- return new Response(object.body,{headers:{...headers,'Content-Type':row.mime,'Content-Disposition':`attachment; filename="answer-sheet.${mimeTypes[row.mime]}"`,'X-Content-Type-Options':'nosniff'}});
+ const inline=params.get('preview')==='1'&&(row.mime==='image/png'||row.mime==='image/jpeg'||row.mime==='application/pdf');
+ return new Response(object.body,{headers:{...headers,'Content-Type':row.mime,'Content-Disposition':`${inline?'inline':'attachment'}; filename="answer-sheet.${mimeTypes[row.mime]}"`,'X-Content-Type-Options':'nosniff','Content-Security-Policy':'sandbox; default-src \'none\''}});
 }
 
 export async function POST(request:Request){
@@ -42,22 +43,26 @@ export async function POST(request:Request){
    if(!attempt||attempt.submitted_at!==null||attempt.deadline<=Date.now())throw Error('This attempt is closed.');
    const prepared=await preparedMode(attempt.test_id);
    if(prepared&&prepared.mode!=='handwritten')throw Error('Invalid upload for this answering mode.');
+   const questionId=form.get('questionId')||null;
+   if(questionId!==null&&(!uuid(questionId)||!await db().prepare(`SELECT 1 FROM centre_tests t JOIN json_each(t.items) j
+     WHERE t.id=? AND json_extract(j.value,'$.id')=?`).bind(attempt.test_id,questionId).first()))throw Error('Invalid answer-page question.');
    const first=new Uint8Array(await file.slice(0,8).arrayBuffer());
    const signature=file.type==='application/pdf'?[37,80,68,70,45]:file.type==='image/jpeg'?[255,216,255]:[137,80,78,71,13,10,26,10];
    if(!signature.every((value,index)=>value===first[index]))throw Error('The file contents do not match its type.');
    const fileId=crypto.randomUUID(),key=`centre-scripts/${user.id}/${fileId}`,bucket=getResourceR2Bucket();
    try {
     await bucket.put(key,file.stream(),{httpMetadata:{contentType:file.type}});
-    const saved=await db().prepare(`INSERT INTO centre_scripts(id,attempt_id,user_id,mime) SELECT ?,id,user_id,?
+    const saved=await db().prepare(`INSERT INTO centre_scripts(id,attempt_id,user_id,mime,page_order,question_id) SELECT ?,id,user_id,?,
+     COALESCE((SELECT MAX(s.page_order) FROM centre_scripts s WHERE s.attempt_id=centre_attempts.id),0)+1,?
      FROM centre_attempts WHERE id=? AND user_id=? AND deadline>${databaseClock} AND submitted_at IS NULL
      AND (SELECT COUNT(*) FROM centre_scripts WHERE attempt_id=? AND user_id=?)<5 RETURNING id`)
-     .bind(fileId,file.type,id,user.id,id,user.id).first();
+     .bind(fileId,file.type,questionId,id,user.id,id,user.id).first();
     if(!saved)throw Error('The attempt is closed or has five answer sheets.');
    }catch(error){
     const recorded=await db().prepare('SELECT id FROM centre_scripts WHERE id=? AND user_id=?').bind(fileId,user.id).first();
     if(!recorded){await bucket.delete(key);throw error;}
    }
-   return json({id:fileId,mime:file.type});
+   return json({id:fileId,mime:file.type,questionId});
   }
   const raw=await request.text();
   if(raw.length>800000)return json({error:'Answers are too large.'},413);
@@ -71,6 +76,19 @@ export async function POST(request:Request){
    return json({id:await beginChapterRevision(user.id,level,subject,chapter,scheme,questionId,revision)});
   }
   if(!uuid(body.id))throw Error('Invalid test or attempt.');
+  if(body.action==='order-scripts'){
+   const order=body.order;
+   if(!Array.isArray(order)||!order.length||order.length>5||!order.every(uuid)||new Set(order).size!==order.length)throw Error('Invalid page order.');
+   const saved=await db().prepare(`UPDATE centre_scripts AS s SET page_order=(SELECT CAST(j.key AS INTEGER)+1 FROM json_each(?1) j WHERE j.value=s.id)
+     WHERE s.attempt_id=?2 AND s.user_id=?3 AND s.id IN (SELECT value FROM json_each(?1))
+     AND EXISTS(SELECT 1 FROM centre_attempts WHERE id=?2 AND user_id=?3 AND submitted_at IS NULL AND deadline>${databaseClock})
+     AND (SELECT COUNT(*) FROM centre_scripts WHERE attempt_id=?2 AND user_id=?3)=json_array_length(?1)
+     AND NOT EXISTS(SELECT 1 FROM json_each(?1) j WHERE NOT EXISTS(
+       SELECT 1 FROM centre_scripts WHERE id=j.value AND attempt_id=?2 AND user_id=?3))
+     RETURNING id`).bind(JSON.stringify(order),body.id,user.id).all();
+   if(saved.results?.length!==order.length)throw Error('Invalid page order or attempt closed.');
+   return json({ok:true});
+  }
   if(body.action==='start')return json({id:await beginTest(user.id,body.id,body.mode==='practice'?'practice':'exam',body.acknowledged===true)});
   if(body.action==='self-mark'){
    if(!uuid(body.questionId))throw Error('Invalid question.');

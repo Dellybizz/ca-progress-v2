@@ -1,4 +1,4 @@
-.panel{display:grid;gap:12px;padding:13px;margin-block:12px;border:1px solid var(--color-border);border-radius:14px;background:var(--color-surface)}
+.panel{display:grid;gap:12px;padding:13px;margin-block:12px;border:1px solid var(--color-border);border-radius:14px;background:var(--color-surface);position:sticky;top:0;z-index:2}
 .timer{display:grid;justify-items:center;gap:4px;padding:12px;border:1px solid var(--color-border);border-radius:10px}
 .timer svg,.status svg{color:var(--color-brand);flex:none}
 .timer>span{font-size:.77rem;text-transform:uppercase;letter-spacing:.07em}
@@ -10,4 +10,23 @@
 .panel button,.navigator a{min-height:44px;border:1px solid var(--color-border);border-radius:8px;padding:7px 12px;background:var(--color-bg-subtle);color:var(--color-text)}
 .navigator{display:flex;flex-wrap:wrap;gap:6px;margin-block:10px}.navigator a{display:grid;place-items:center;text-decoration:none}
 .panel button:focus-visible,.navigator a:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
+.workspace{min-width:0}
+.paperLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(165px,235px);gap:14px;align-items:start}
+.questions{grid-column:1;grid-row:1;min-width:0}.palette{grid-column:2;grid-row:1;position:sticky;top:12px;border:1px solid var(--color-border);border-radius:12px;padding:12px;background:var(--color-surface)}
+.palette h2,.confirm h2{font-size:1rem;margin:0}.palette p{font-size:.83rem;margin:8px 0}.palette progress{width:100%;accent-color:var(--color-brand)}
+.navigator button,.actions button,.toolbar button{min-height:42px;color:var(--color-text);background:var(--color-bg-subtle);border:1px solid var(--color-border);border-radius:7px;padding:6px 10px;cursor:pointer}
+.navigator [aria-current]{outline:2px solid var(--color-focus);outline-offset:1px}
+.navigator button[data-state=Answered]{background:var(--color-brand-soft)}
+.navigator button[data-state=Review]{border-style:dashed;border-color:var(--color-brand)}
+.actions,.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-block:10px;align-items:center}
+.actions .primary{background:#23477a;color:white;border-color:#23477a}
+.actions button:disabled,.toolbar button:disabled{opacity:.55;cursor:default}
+.confirm{padding:12px;border:1px solid var(--color-border);border-radius:10px;background:var(--color-surface);width:100%}.confirm button+button{margin-inline-start:7px}
+.options{display:grid;gap:8px;min-width:0;border:0;padding:0;margin:7px 0}.options label{display:flex;align-items:center;gap:8px;min-height:44px;padding:7px;border:1px solid var(--color-border);border-radius:8px}.options label:has(:checked){background:var(--color-brand-soft);border-color:var(--color-brand)}
+.editor{padding:12px;border:1px solid var(--color-border);border-radius:10px;margin-block:10px;overflow-wrap:anywhere}.editor :global(.tiptap){min-height:160px;overflow:auto;padding:8px;outline:0}.editor :global(.tiptap:focus){outline:2px solid var(--color-focus);outline-offset:-2px}.editor table{border-collapse:collapse;min-width:240px}.editor :is(td,th){border:1px solid var(--color-border);min-width:48px;padding:4px}.editor small{color:var(--color-text-soft)}
+.uploads{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;padding:0;list-style:none}.uploads li{border:1px solid var(--color-border);padding:8px;border-radius:8px}.uploads img{display:block;width:100%;height:130px;object-fit:contain;background:var(--color-bg-subtle)}
+.filePreview{display:block;width:100%;min-height:320px;border:1px solid var(--color-border);border-radius:8px;margin-block:10px}
+.writtenWorkspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px}.writtenWorkspace>*{min-width:0}
+@media(max-width:730px){.paperLayout{display:flex;flex-direction:column}.palette{position:static;width:100%;order:2}.questions{width:100%}}
+@media(max-width:900px){.writtenWorkspace{grid-template-columns:minmax(0,1fr)}}
 .workspace{--surface:var(--color-surface);--border:var(--color-border);--bg:var(--color-bg-subtle);--muted:var(--color-text-soft);color:var(--color-text)}

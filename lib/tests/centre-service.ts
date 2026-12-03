@@ -11,6 +11,7 @@ import {createQuestionBank} from '@/lib/academic/question-bank/service.mjs';
 import type {AcademicPart} from '@/lib/academic/question-bank/server.mjs';
 import type {Content} from '@/lib/questions/content';
 import {databaseClock,finalizeExpiredExams} from './strict-session.mjs';
+import {encodeExamDocument,examDocument,examWrittenParts} from './exam-response.mjs';
 
 export async function centreReviewAccess(user:string){
  const plan=await getEntitlementForUser(user,'larger_test_archive',{fresh:true});
@@ -104,7 +105,7 @@ async function testItems(test:Test, mode?: Awaited<ReturnType<typeof preparedMod
    if(!question)throw Error('A test question is unavailable.');
    const structured=question.parts as AcademicPart[];
    const item:Item={id:pin.id,revision:pin.revision};
-   if(prepared.mode==='digital'){
+   if(prepared.mode==='digital'&&pin.correct!==null){
     const options=structured[0]?.options??[];
     const correct=options.findIndex(option=>option.key===pin.correct);
     if(structured.length!==1||structured[0].children.length||correct<0||options.length>6)throw Error('Test unavailable in this examination player.');
@@ -183,7 +184,7 @@ export async function attemptView(user:string,id:string){
  const allowed=!prepared&&!resultsPending&&(attempt.submitted_at!==null||attempt.mode==='practice') && await centreReviewAccess(user) && await canReadStudentSolutions(user);
  const marks=allowed?(await db().prepare('SELECT question_id,awards FROM centre_self_marks WHERE attempt_id=? AND user_id=?')
   .bind(id,user).all<{question_id:string;awards:string}>()).results??[]:[];
- const scripts=await db().prepare('SELECT id,mime FROM centre_scripts WHERE attempt_id=? AND user_id=?').bind(id,user).all<{id:string;mime:string}>();
+ const scripts=await db().prepare('SELECT id,mime,question_id AS questionId FROM centre_scripts WHERE attempt_id=? AND user_id=? ORDER BY page_order NULLS LAST,rowid').bind(id,user).all<{id:string;mime:string;questionId:string|null}>();
  const self=prepared?.mode==='self-assessment'&&attempt.submitted_at!==null
   ?(await db().prepare('SELECT question_id,earned_half FROM centre_self_marks WHERE attempt_id=? AND user_id=?').bind(id,user)
    .all<{question_id:string;earned_half:number}>()).results??[]:[];
@@ -233,12 +234,15 @@ export async function writeAttempt(user:string,id:string,input:{revision:number;
   if(!input.answers||typeof input.answers!=='object'||Array.isArray(input.answers))throw Error('Invalid answers.');
   const incoming=input.answers as Record<string,unknown>;
   answers={};
-  for(const {item,question} of items){
-   for(const key of item.options?[item.id]:question.body.parts.map(part=>item.id+':'+part.label)){
+  for(const {item,question,structured} of items){
+   const labels=prepared?.mode==="digital"&&structured?examWrittenParts(structured).map(part=>part.key):question.body.parts.map(part=>part.label);
+   for(const key of item.options?[item.id]:labels.map(label=>item.id+':'+label)){
     const value=locked.includes(item.id)?previous[key]:incoming[key];
     if(typeof value!=='string'||!value)continue;
-    if(item.options&&!/^[0-5]$/.test(value)||item.options&&Number(value)>=item.options.length||value.length>4000)throw Error('Invalid answer.');
-    answers[key]=value;
+    if(item.options&&(!/^[0-5]$/.test(value)||Number(value)>=item.options.length))throw Error('Invalid answer.');
+    const document=!item.options&&attempt.mode==='exam'?examDocument(value):null;
+    if(!document&&value.length>4000)throw Error('Invalid answer.');
+    answers[key]=document?encodeExamDocument(document):value;
    }
   }
   if(input.revision!==attempt.revision){
@@ -254,7 +258,7 @@ export async function writeAttempt(user:string,id:string,input:{revision:number;
   WHERE id=? AND user_id=? AND revision=? AND submitted_at IS NULL
   AND ((mode<>'exam' AND ?=1) OR deadline > ${databaseClock}) RETURNING revision`)
   .bind(JSON.stringify(answers),JSON.stringify(locked),submit?now:null,
-   submit&&(!prepared||prepared.mode==='digital')?score:null,submit?now:null,id,user,attempt.revision,Number(expired)).first<{revision:number}>();
+   submit&&(!prepared||items.some(({item})=>item.options))?score:null,submit?now:null,id,user,attempt.revision,Number(expired)).first<{revision:number}>();
  if(row)return row.revision;
  if(attempt.mode==='exam')await finalizeExpiredExams(db(),user,id);
  const current=submit?await ownedAttempt(user,id):null;

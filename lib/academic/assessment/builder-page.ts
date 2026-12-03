@@ -52,13 +52,15 @@ export async function freezeBuilderPaper(params:SearchParams,level:string) {
   const db=getD1RuntimeDatabase();
   const id=crypto.randomUUID();
   const pins=items.map(({id,revision,occurrenceId},index)=>({id,revision,occurrenceId,ordinal:index+1}));
-  const template={...paperTemplate(config),target,pins};
+  const hasWritten=items.some(item=>!["mcq","case-mcq","true-false"].includes(item.format));
+  const template={...paperTemplate(config),target,pins,
+    evaluation:config.mode==="digital"&&hasWritten?"objective and reviewed written work":config.evaluation};
   const sql=(query:string,...args:unknown[])=>db.prepare(query).bind(...args);
   await db.batch([
     sql("INSERT INTO cp_test_templates(id,revision,title,duration_minutes,blueprint) VALUES(?,1,?,?,?)",id,"Prepared examination",config.durationMinutes,JSON.stringify(template)),
     sql("INSERT INTO centre_tests(id,title,level,kind,duration,items,actor_id,published_at,owner_id) VALUES(?,?,?,?,?,?,?,CURRENT_TIMESTAMP,?)",id,"Prepared examination",level,
       config.kind==="full-mock"?"mock":config.kind==="quick"||config.kind==="chapter"?"chapter":"subject",config.durationMinutes,
-      JSON.stringify(pins.map(pin=>config.mode==="digital"?{...pin,options:[]}:pin)),owner,owner),
+      JSON.stringify(pins.map((pin,index)=>config.mode==="digital"&&["mcq","case-mcq","true-false"].includes(items[index].format)?{...pin,options:[]}:pin)),owner,owner),
     sql("INSERT INTO cp_test_papers(test_id,template_id,template_revision) VALUES(?,?,1)",id,id),
     ...items.map((item,index)=>sql("INSERT INTO cp_test_paper_items(test_id,item_key,ordinal,question_id,question_revision,answer_id,marks_half) VALUES(?,?,?,?,?,?,?)",id,String(index+1),index+1,item.id,item.revision,item.answerId,item.marksHalf)),
     sql("UPDATE cp_test_papers SET state='frozen' WHERE test_id=?",id),
