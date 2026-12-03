@@ -56,7 +56,7 @@ export function WeightageView({model,filters}:{model:Model;filters:WeightageFilt
      <summary><strong>{row.name}</strong><span>{row.average===null?'Average unavailable':marks(row.average)+' marks per complete paper'}</span>
       <progress max={100} value={row.share??0} aria-label={row.name+' share'}/>
       <small>{row.appearances} of {report.analysed} papers with verified evidence · {row.occurrences} mapped questions · {percent(row.share)} of analysed marks</small></summary>
-     {!filters.chapter&&<p><Link href={href({chapter:row.name})}>Explore topics →</Link></p>}
+     {!filters.chapter&&row.evidence.some(entry=>entry.chapter===row.name)&&<p><Link href={href({chapter:row.name})}>Explore topics →</Link></p>}
      <p>Observed low {marks(row.minimum)} · Observed high {marks(row.maximum)} · Total {marks(row.total)} marks</p>
      <ul>{row.evidence.map(entry=><li key={entry.id}>
       <strong>Question {entry.label}</strong>

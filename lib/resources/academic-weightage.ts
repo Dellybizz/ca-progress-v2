@@ -1,4 +1,5 @@
 import 'server-only';
+import {paperMarks} from '@/lib/academic/publishing/paper-marks.mjs';
 import {eligibilityCte} from '@/lib/academic/applicability/service.mjs';
 import {getD1RuntimeDatabase} from '@/lib/data/d1/client';
 import {analyseWeightage,type Evidence,type Paper} from './weightage-metrics';
@@ -8,7 +9,7 @@ export type WeightageFilters={level:string;subject:string;scheme:string;source:s
 type Scope={scheme:string;schemeLabel:string;subject:string;paperId:string};
 type Attempt={id:string;label:string;month:string;expected:number};
 type SourcePaper={id:string;fileId:string|null;attemptId:string;label:string;month:string;series:number|null;reviewed:number;
- available:number;pageLinks:number;handoff:string|null;attemptable:number|null};
+ available:number;pageLinks:number;handoff:string|null;manifest:string|null;attemptable:number|null};
 type Occurrence=Omit<Evidence,'topics'>&{fileId:string;topics:string};
 
 export async function getAcademicWeightage(filters:WeightageFilters){
@@ -27,6 +28,9 @@ export async function getAcademicWeightage(filters:WeightageFilters){
    WHERE scheme_node_id=? ORDER BY attempt_key DESC`).bind(selected.scheme).all<Attempt>(),
   db.prepare(`SELECT d.id,f.id AS fileId,a.id AS attemptId,a.label,a.attempt_key AS month,d.series_number AS series,
     c.document_id IS NOT NULL AS reviewed,
+    (SELECT m.manifest_json FROM cp_publication_manifests m JOIN cp_academic_publication_outbox j USING(file_id)
+      WHERE m.file_id=f.id AND json_extract(j.report_json,'$.readiness.paperStructure') IS NOT NULL
+        AND json_extract(j.report_json,'$.readiness.weightage')=1) AS manifest,
     s.approved_file_id=f.id AS pageLinks,
     (s.stage='published' AND (s.approved_file_id IS NOT NULL OR d.rights_state='link-only' AND d.official_url IS NOT NULL)) AS available,
     (SELECT h.approved_json FROM cp_ingestion_handoffs h JOIN cp_document_files x ON x.id=h.file_id
@@ -83,12 +87,23 @@ export async function getAcademicWeightage(filters:WeightageFilters){
   WHERE o.original_file_id IN (SELECT value FROM json_each(?2)) AND o.verification_state='verified' AND q.state='published'
   ORDER BY o.original_file_id,o.pdf_page,o.original_number,o.id`)
   .bind(target,JSON.stringify(fileIds)).all<Occurrence>():{results:[]};
- const papers:Paper[]=matched.map(doc=>({
+ const papers:Paper[]=matched.map(doc=>{
+  const declared=doc.manifest?JSON.parse(doc.manifest):null;
+  const choiceMarks=declared?.paper&&(declared.paper.choices?.length||
+   declared.items.some((item:{parts:{choiceGroup?:string}[]})=>item.parts.some(part=>part.choiceGroup)))
+   ?paperMarks(declared.items,declared.paper.choices):null;
+  const offeredByRoot:Record<string,number>={};
+  if(choiceMarks)for(const item of declared.items){
+   const totals=paperMarks([item]);
+   if(totals&&totals.offered!==totals.attemptable)offeredByRoot[item.label]=totals.offered;
+  }
+  return {
   ...doc,available:Boolean(doc.available),pageLinks:Boolean(doc.pageLinks),reviewed:Boolean(doc.reviewed),expected:filters.source==='PYQ'&&Boolean(known.get(doc.attemptId)?.expected),
   href:doc.available?'/resources/library/'+encodeURIComponent(doc.id)+'?repository=1':null,
   entries:entries.filter(entry=>entry.fileId===doc.fileId).map(entry=>({...entry,topics:JSON.parse(entry.topics) as string[]})),
   structure:doc.handoff?(JSON.parse(doc.handoff).paper?.questions??[]):[],
- }));
+  choiceMarks,offeredByRoot,
+ };});
  for(const doc of archive.results??[]){
   const attempt=byMonth.get(sortMonth(doc.year,doc.session));
   if(!attempt||!chosenIds.has(attempt.id)||papers.some(p=>p.attemptId===attempt.id&&p.available))continue;

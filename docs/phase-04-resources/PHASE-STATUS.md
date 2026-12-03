@@ -59,3 +59,12 @@ through the existing exam tables. Answerless timed mode, graphical assets,
 full offered-mark coverage for optional charts, refresh of stored derived
 priority after unrelated publications, and legacy reconciliation remain
 open. See [staff interface evidence](evidence-4-05/README.md).
+
+The [scope-correction follow-up](FINAL-SCOPE-4.05.md) records legacy
+structured content preparation as a Phase 4.06 task and tracks the
+remaining Phase 4.05 infrastructure and production acceptance gates.
+
+The local follow-up adds top-level choose-N marks reconciliation and
+verifies priority coverage refresh after publication, correction and
+withdrawal. The owner deferred the new production academic submission.
+REL-028 remains pending on the remaining infrastructure and release gates.

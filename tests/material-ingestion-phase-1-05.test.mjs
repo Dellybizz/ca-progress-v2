@@ -22,6 +22,34 @@ import { createLocalExtractor } from "../lib/academic/ingestion/local-extractor.
 import { matchAnswers, parsePages } from "../lib/academic/ingestion/parse.mjs";
 import { validateExtraction } from "../lib/academic/ingestion/validate.mjs";
 
+async function weightageReader(db){
+  const {transform}=await import("esbuild");
+  const modules={
+    "server-only":{},
+    "@/lib/academic/applicability/service.mjs":await import("../lib/academic/applicability/service.mjs"),
+    "./weightage-metrics":{analyseWeightage},
+    "@/lib/academic/publishing/paper-marks.mjs":await import("../lib/academic/publishing/paper-marks.mjs"),
+    "./material-rows":await import("../lib/resources/material-rows.ts"),
+    "@/lib/data/d1/client":{getD1RuntimeDatabase:()=>({
+      prepare(sql){
+        const indexes=[];
+        let next=0;
+        const query=sql.replace(/\?(\d*)/g,(_,number)=>{
+          const index=number?Number(number)-1:next;
+          indexes.push(index);
+          next=Math.max(next,index+1);
+          return "?";
+        });
+        return {bind(...args){return db.prepare(query).bind(...(indexes.length?indexes.map(i=>args[i]):args));}};
+      },
+    })},
+  };
+  const {code}=await transform(readFileSync(new URL("../lib/resources/academic-weightage.ts",import.meta.url),"utf8"),{loader:"ts",format:"cjs"});
+  const exported={exports:{}};
+  new Function("module","require",code)(exported,name=>modules[name]);
+  return exported.exports.getAcademicWeightage;
+}
+
 const fixture = name => readFileSync(new URL("./fixtures/phase-1-05/" + name, import.meta.url));
 const pageFixture = name => JSON.parse(fixture(name + "-page.json"));
 const actor = { id: "fixture-staff", capabilities: ["academic.read", "academic.edit", "academic.publish"] };
@@ -468,30 +496,8 @@ test("R2 native prepared ingestion excludes cover, appended and embedded origina
     const current=(await repository.metadata(actor,id)).document;
     await repository.transition(actor,id,{stage,evidence:"Synthetic library fixture",expectedGeneration:current.generation,releaseFileId:file});
   }
-  const {transform}=await import("esbuild");
-  const modules={
-    "server-only":{},
-    "@/lib/academic/applicability/service.mjs":await import("../lib/academic/applicability/service.mjs"),
-    "./weightage-metrics":{analyseWeightage},
-    "./material-rows":await import("../lib/resources/material-rows.ts"),
-    "@/lib/data/d1/client":{getD1RuntimeDatabase:()=>({
-      prepare(sql){
-        const indexes=[];
-        let next=0;
-        const query=sql.replace(/\?(\d*)/g,(_,number)=>{
-          const index=number?Number(number)-1:next;
-          indexes.push(index);
-          next=Math.max(next,index+1);
-          return "?";
-        });
-        return {bind(...args){return db.prepare(query).bind(...(indexes.length?indexes.map(i=>args[i]):args));}};
-      },
-    })},
-  };
-  const {code}=await transform(readFileSync(new URL("../lib/resources/academic-weightage.ts",import.meta.url),"utf8"),{loader:"ts",format:"cjs"});
-  const exported={exports:{}};
-  new Function("module","require",code)(exported,name=>modules[name]);
-  const model=await exported.exports.getAcademicWeightage({level:"intermediate",scheme:input.schemeId,subject:"Advanced Accounting",
+  const readWeightage=await weightageReader(db);
+  const model=await readWeightage({level:"intermediate",scheme:input.schemeId,subject:"Advanced Accounting",
     source:"PYQ",range:"all",attempt:input.attemptId,from:"",to:"",target:"",chapter:""});
   assert.equal(model.report.available,1);
   assert.equal(model.report.total,4);
@@ -591,6 +597,19 @@ test("R3 independently uploaded answers match only the verified family, create o
   const priority=await intelligence.calculate(actor,q,{attemptId:preparedInput.attemptId,ruleRevision:1,kind:"priority",
     observations:{syllabusImportance:70,amendmentRelevance:10,evidence:"Synthetic PDF review"}});
   assert.ok(priority.id);
+  const afterOneDay=new Date(Date.parse(priority.calculatedAt)+25*60*60*1000);
+  const refresher=createQuestionIntelligence({db,now:()=>afterOneDay});
+  await refresher.refreshPriority(actor);
+  await refresher.refreshPriority(actor);
+  const refreshed=await db.prepare(`SELECT id,calculated_at,rule_revision,inputs_json FROM cp_intelligence_score_runs
+    WHERE question_id=? AND question_revision=? AND score_kind='priority'
+    ORDER BY calculated_at,id`).bind(q.id,q.revision).all();
+  assert.equal(refreshed.results.length,2,"A fresh run is not recalculated twice");
+  assert.equal(refreshed.results[0].id,priority.id,"The previous score keeps its provenance");
+  assert.equal(refreshed.results[1].calculated_at,afterOneDay.toISOString());
+  assert.equal(refreshed.results[1].rule_revision,1);
+  assert.equal(JSON.parse(refreshed.results[1].inputs_json).syllabusImportance,70);
+
 
 
   assert.deepEqual(await coverage.list(actor,new URLSearchParams()),[]);
@@ -790,10 +809,55 @@ test("Phase 4.05 schedules from publication and indexes an exact native-text pap
  const choiceStatus=(await publication.status(actor,choicePaper.id))[0];
  assert.equal(choiceStatus.state,"indexed",JSON.stringify(choiceStatus.report));
  assert.equal(choiceStatus.report.indexed,1);
- assert.equal(choiceStatus.report.readiness.weightage,false);
- assert.match(choiceStatus.report.readiness.weightageNote,/Internal choices/);
+ assert.equal(choiceStatus.report.readiness.weightage,true);
+ const readWeightage=await weightageReader(db);
+ const {report}=await readWeightage({level:"intermediate",scheme:preparedInput.schemeId,subject:"Advanced Accounting",
+  source:"RTP",range:"all",attempt:preparedInput.attemptId.replace("2026-05","2026-01"),from:"",to:"",target:"",chapter:""});
+ assert.equal(report.complete,1);
+ assert.equal(report.total,16);
+ assert.equal(report.papers[0].offered,16);
+ assert.equal(report.papers[0].attemptable,8);
+ assert.equal(report.papers[0].compulsory,0);
+ assert.equal(report.rows[0].name,"Mixed / unallocated chapter");
+ const priorityInputs=async()=>JSON.parse((await db.prepare(`SELECT inputs_json FROM cp_intelligence_score_runs
+  WHERE question_id=? AND question_revision=? AND score_kind='priority' ORDER BY calculated_at DESC,rowid DESC LIMIT 1`)
+  .bind(casePin.id,casePin.revision).first()).inputs_json);
+ const beforeSelection=await priorityInputs();
+ const selectionInstruction="Answer any two of Questions 1, 2 and 3.";
+ const selectionItems=[4,6,10,2].map((marksHalf,index)=>{
+  const label=String(index+1);
+  const prompt="Explain method "+label;
+  return {label,page:1,marksHalf,chapterId:chapter.id,format:"descriptive",
+   parts:[{key:"root",label,format:"descriptive",marksHalf,blocks:[{type:"text",text:prompt}]}]};
+ });
+ const selectionAttempt=preparedInput.attemptId.replace("2026-05","2026-01");
+ const selection=await upload({...preparedInput,attemptId:selectionAttempt,
+  filename:preparedInput.filename.replace("2026-05-PYQ","2026-01-PYQ")},
+  [selectionInstruction,...selectionItems.map(({label,marksHalf})=>`Question ${label} Explain method ${label} (${marksHalf/2} marks)`)],"questions",
+  selectionItems,{paper:{durationMinutes:10,offeredMarksHalf:22,attemptableMarksHalf:18,
+   choices:[{labels:["1","2","3"],choose:2,instructionIndex:0}],
+   instructions:[{type:"instruction",text:selectionInstruction}],sections:[],questionOrder:["1","2","3","4"]}});
+ const selectionStatus=(await publication.status(actor,selection.id))[0];
+ assert.equal(selectionStatus.state,"indexed",JSON.stringify(selectionStatus.report));
+ assert.equal(selectionStatus.report.readiness.weightage,true);
+ const selectionWeightage=await readWeightage({level:"intermediate",scheme:preparedInput.schemeId,subject:"Advanced Accounting",
+  source:"PYQ",range:"all",attempt:selectionAttempt,from:"",to:"",target:"",chapter:""});
+ const totals=selectionWeightage.report.papers[0];
+ assert.deepEqual([totals.offered,totals.compulsory,totals.attemptable],[22,2,18]);
+ assert.equal(await db.prepare("SELECT state FROM cp_test_papers WHERE test_id=?").bind(selection.fileId).first(),null);
+ const refresh=createQuestionIntelligence({db,now:()=>new Date(Date.now()+25*60*60*1000)});
+ await refresh.refreshPriority(actor);
+ const afterSelection=await priorityInputs();
+ assert.ok(afterSelection.coverage.documents.some(row=>row.file_id===selection.fileId));
+ assert.ok(afterSelection.coverage.documents.some(row=>row.file_id===correction.fileId));
+ assert.ok(!afterSelection.coverage.documents.some(row=>row.file_id===paper.fileId));
+ assert.equal(afterSelection.syllabusImportance,beforeSelection.syllabusImportance);
+ assert.equal(afterSelection.evidence,beforeSelection.evidence);
  const {document}=await repository.metadata(actor,paper.id);
  await repository.transition(actor,paper.id,{stage:"archived",expectedGeneration:document.generation,evidence:"Fixture withdrawn"});
+ const afterWithdrawal=createQuestionIntelligence({db,now:()=>new Date(Date.now()+50*60*60*1000)});
+ await afterWithdrawal.refreshPriority(actor);
+ assert.ok(!(await priorityInputs()).coverage.documents.some(row=>row.file_id===correction.fileId));
  assert.ok((await publication.status(actor,paper.id)).every(job=>job.state==="withdrawn"));
  assert.equal(await publicQuestion(),null);
  assert.ok(await db.prepare("SELECT question_id FROM question_versions WHERE question_id=? AND state='published'").bind(original.id).first());

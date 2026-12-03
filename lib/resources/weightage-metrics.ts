@@ -1,6 +1,7 @@
 export type Evidence={id:string;questionId:string;revision:number;label:string;page:number;marks:number|null;chapter:string;
  topics:string[];applicability:string|null};
 export type Paper={id:string;label:string;month:string;attemptId:string;series:number|null;href:string|null;pageLinks?:boolean;reviewed:boolean;
+ choiceMarks?:{offered:number;attemptable:number;compulsory:number}|null;offeredByRoot?:Record<string,number>;
  entries:Evidence[];expected?:boolean;available?:boolean;attemptable:number|null;
  /** Reviewed source structure, indexed by printed label. */
  structure:{label:string;parent?:string|null;marksHalf:number|null;blocks?:{type:string}[]}[]};
@@ -52,12 +53,19 @@ function paperEvidence(paper:Paper){
  ]:[...unique.values()].filter(row=>valid(row)&&
    ![...unique].some(([key,other])=>valid(other)&&normalized(row.label).startsWith(key+'(')));
  const covered=roots.every(part=>part.marksHalf!==null&&visit(part).reduce((sum,row)=>sum+(row.marks??0),0)===part.marksHalf);
+ const includedLabels=new Set(rows.map(row=>row.label));
  const complete=paper.available!==false&&paper.reviewed&&knownStructure&&covered&&
   !repeatedStructure&&visited.size===structure.size&&disputed.size===0&&rows.length>0&&
-  rows.every(row=>structure.has(normalized(row.label)));
+  rows.every(row=>structure.has(normalized(row.label)))&&Object.keys(paper.offeredByRoot??{}).every(label=>includedLabels.has(label));
  const hasChoices=paper.structure.some(part=>part.blocks?.some(block=>block.type==='choice-marker'));
- return {...paper,rows,complete,offered:complete?rows.reduce((sum,row)=>sum+(row.marks??0),0):null,
-  compulsory:complete&&!hasChoices&&paper.attemptable===rows.reduce((sum,row)=>sum+(row.marks??0),0)?paper.attemptable:null};
+ const reportRows=complete&&paper.choiceMarks?rows.map(row=>{
+  const offered=paper.offeredByRoot?.[row.label];
+  return offered===undefined?row:{...row,marks:offered,chapter:'',topics:[]};
+ }):rows;
+ return {...paper,rows:reportRows,complete,
+  attemptable:complete&&paper.choiceMarks?paper.choiceMarks.attemptable:paper.attemptable,
+  offered:complete?(paper.choiceMarks?.offered??rows.reduce((sum,row)=>sum+(row.marks??0),0)):null,
+  compulsory:complete?(paper.choiceMarks?.compulsory??(!hasChoices&&paper.attemptable===rows.reduce((sum,row)=>sum+(row.marks??0),0)?paper.attemptable:null)):null};
 }
 
 export function analyseWeightage(input:Paper[],chapter=''){

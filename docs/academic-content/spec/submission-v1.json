@@ -81,6 +81,30 @@
           "type": "integer",
           "minimum": 1
         },
+        "choices": {
+          "description": "Disjoint groups of top-level printed questions. Select exactly choose members. Attemptable marks are the maximum across valid selections.",
+          "type": "array",
+          "maxItems": 60,
+          "items": {
+            "type": "object",
+            "required": ["labels", "choose", "instructionIndex"],
+            "properties": {
+              "labels": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 120,
+                "uniqueItems": true,
+                "items": {"type": "string", "minLength": 1, "maxLength": 100}
+              },
+              "choose": {"type": "integer", "minimum": 1, "maximum": 119},
+              "instructionIndex": {
+                "description": "Zero-based index of the printed selection rule in paper.instructions.",
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
         "instructions": {
           "type": "array",
           "minItems": 1,

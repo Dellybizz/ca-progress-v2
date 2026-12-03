@@ -112,9 +112,14 @@ Practice can use the verified multipart structure. A complete original
 paper without choices can freeze after its printed duration, marks and
 order are verified and the original attempt has applicable complete
 answers. The normal exam freeze still checks keys and rubrics.
-Papers with unresolved offered-mark coverage and answerless timed papers
-remain outside that path. Ambiguous
-choice layouts and unverified graphical assets require academic review.
+Choice-bearing papers can qualify for historical weightage when each
+printed part and the complete paper structure reconcile. For a
+`choiceGroup`, select one same-mark sibling alternative. Nested
+groups apply the same rule. The offered total includes all alternatives,
+the attemptable total includes one from each eligible group, and the
+compulsory total includes only mandatory branches. Missing allocations
+remain visible as unallocated. Answerless timed papers, wider selection
+rules and unverified graphical assets still require further support.
 
 For target-examination applicability, use an existing verified syllabus
 pin and provide its generation, status, HTTPS evidence and review notes.
