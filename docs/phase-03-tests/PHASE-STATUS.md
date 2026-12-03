@@ -1,4 +1,4 @@
-# Phase 3.01 — Test Centre and examination navigation
+# Phase 3.01 - Test Centre and examination navigation
 
 Phase 3.01 is live. [Release 47038478480](https://github.com/Dellybizz/ca-progress-v2/actions/runs/47038478480) deployed commit `464a2b8` as build `8mg1Rbid4UCYLsJylzI_s`. Production smoke checks passed. Hosted signed-in verification remains open under REL-015.
 
@@ -33,3 +33,7 @@ See the [builder implementation and verification](TEST-BUILDER.md). The local ca
 ## Phase 3.03 - Strict examination engine
 
 [State transitions, timing and recovery](STRICT-EXAMINATION.md). Signed-in hosted checks remain open under REL-017.
+
+### Production release
+
+[Run 47043885914](https://github.com/Dellybizz/ca-progress-v2/actions/runs/47043885914) deployed Phases 3.02 and 3.03 in commit `9ac2268`, applied migration `0122`, and passed production smoke checks. CI recorded 1,569 passes, one skip and zero failures. Signed-in checks remain open under REL-016 and REL-017.
