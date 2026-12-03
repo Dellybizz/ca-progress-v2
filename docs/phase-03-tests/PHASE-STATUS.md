@@ -40,6 +40,10 @@ See the [builder implementation and verification](TEST-BUILDER.md). The local ca
 
 ## Phases 3.05 and 3.06 — Examination results and analytics
 
-See [evaluation and release rules](EXAMINATION-RESULTS.md) and [analytics denominators](EXAMINATION-ANALYTICS.md). The local candidate includes migration 0124. Real signed-in and scheduled-release verification and deployment remain pending under REL-019 and REL-020.
+See [evaluation and release rules](EXAMINATION-RESULTS.md) and [analytics denominators](EXAMINATION-ANALYTICS.md). The local candidate includes migration 0124. Signed-in and scheduled-release verification remain pending under REL-019 and REL-020.
 
 Local verification passed all 28 focused tests, including the Cloudflare-compatible database fixture, as well as TypeScript and changed-file ESLint. The local OpenNext build passed and the Worker dry run measured 3.690 MiB compressed against the unchanged 3.75 MiB gate. Chromium rendered the result, solution comparison, history and trend components with synthetic data at desktop and mobile widths. The captures informed the mobile heading width and dark-mode chart contrast.
+
+### Production rollout
+
+[Release 47101194297](https://github.com/Dellybizz/ca-progress-v2/actions/runs/47101194297) deployed `78721be8` as build `kcBhlnj_NTn7bLtuLXsYU`. CI passed 1,577 tests with one skip and zero failures. Migration 0124 is present with zero result-revision foreign-key violations. Live health, Test History and Test Performance responded successfully. Signed-in journeys remain under REL-019 and REL-020.
