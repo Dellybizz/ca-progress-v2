@@ -38,3 +38,23 @@ test('a corrected file does not count twice and mixed topics consume their marks
  const series=analyseWeightage([paper('S1',rows,{attemptId:'A',series:1}),paper('S2',rows,{attemptId:'A',series:2})]);
  assert.equal(series.papers.length,2);
 });
+
+test('normalized printed labels allocate a marked child once and count checked papers completely',()=>{
+ const rows=[entry('1',12),entry('1 (A)',12,'Company Accounts')];
+ const result=analyseWeightage([paper('A',rows,{structure:[
+  {label:'1',marksHalf:12},{label:'1(a)',parent:'1',marksHalf:12},
+ ]})]);
+ assert.equal(result.total,12);
+ assert.equal(result.complete,1);
+ assert.equal(result.rows[0].name,'Company Accounts');
+});
+
+test('unavailable evidence and repeated or detached structure cannot certify a paper',()=>{
+ const unavailable=paper('A',[entry('1',12)],{available:false});
+ const duplicate=paper('B',[entry('1',12)],{structure:[{label:'1',marksHalf:12},{label:' 1 ',marksHalf:12}]});
+ const detached=paper('C',[entry('1',12)],{structure:[{label:'1',marksHalf:12},{label:'2(a)',parent:'2',marksHalf:4}]});
+ const result=analyseWeightage([unavailable,duplicate,detached]);
+ assert.equal(result.total,24);
+ assert.equal(result.complete,0);
+ assert.deepEqual(result.rows[0].cells,[{marks:null,complete:false},{marks:12,complete:false},{marks:12,complete:false}]);
+});

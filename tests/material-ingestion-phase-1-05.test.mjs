@@ -462,6 +462,41 @@ test("R2 native prepared ingestion excludes cover, appended and embedded origina
   assert.equal(weightage.total,4,"Only the two marks printed on the verified selectable-text source question contribute");
   assert.equal(weightage.complete,0,"Unmapped parts and excluded originals do not establish complete coverage");
 
+  for(const stage of ["under-review","verified","approved","published"]){
+    const current=(await repository.metadata(actor,id)).document;
+    await repository.transition(actor,id,{stage,evidence:"Synthetic library fixture",expectedGeneration:current.generation,releaseFileId:file});
+  }
+  const {transform}=await import("esbuild");
+  const modules={
+    "server-only":{},
+    "@/lib/academic/applicability/service.mjs":await import("../lib/academic/applicability/service.mjs"),
+    "./weightage-metrics":{analyseWeightage},
+    "./material-rows":await import("../lib/resources/material-rows.ts"),
+    "@/lib/data/d1/client":{getD1RuntimeDatabase:()=>({
+      prepare(sql){
+        const indexes=[];
+        let next=0;
+        const query=sql.replace(/\?(\d*)/g,(_,number)=>{
+          const index=number?Number(number)-1:next;
+          indexes.push(index);
+          next=Math.max(next,index+1);
+          return "?";
+        });
+        return {bind(...args){return db.prepare(query).bind(...(indexes.length?indexes.map(i=>args[i]):args));}};
+      },
+    })},
+  };
+  const {code}=await transform(readFileSync(new URL("../lib/resources/academic-weightage.ts",import.meta.url),"utf8"),{loader:"ts",format:"cjs"});
+  const exported={exports:{}};
+  new Function("module","require",code)(exported,name=>modules[name]);
+  const model=await exported.exports.getAcademicWeightage({level:"intermediate",scheme:input.schemeId,subject:"Advanced Accounting",
+    source:"PYQ",range:"all",attempt:input.attemptId,from:"",to:"",target:"",chapter:""});
+  assert.equal(model.report.available,1);
+  assert.equal(model.report.total,4);
+  assert.deepEqual(model.report.rows[0].cells,[{marks:4,complete:false}]);
+  assert.equal(model.report.papers[0].pageLinks,true);
+
+
   await assert.rejects(bank.addOccurrence(actor,pin.id,pin.revision,{...occurrence,occurrenceKey:"alternate-key"}),/occurrence must be new/);
   const official = await repository.discover(actor,{...input,identityKey:"legacy:official-fixture"});
   await repository.setRights(actor,official,{state:"authorized",expectedGeneration:0,evidence:"Synthetic reference"});

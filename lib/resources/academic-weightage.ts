@@ -8,7 +8,7 @@ export type WeightageFilters={level:string;subject:string;scheme:string;source:s
 type Scope={scheme:string;schemeLabel:string;subject:string;paperId:string};
 type Attempt={id:string;label:string;month:string;expected:number};
 type SourcePaper={id:string;fileId:string|null;attemptId:string;label:string;month:string;series:number|null;reviewed:number;
- available:number;handoff:string|null;attemptable:number|null};
+ available:number;pageLinks:number;handoff:string|null;attemptable:number|null};
 type Occurrence=Omit<Evidence,'topics'>&{fileId:string;topics:string};
 
 export async function getAcademicWeightage(filters:WeightageFilters){
@@ -27,6 +27,7 @@ export async function getAcademicWeightage(filters:WeightageFilters){
    WHERE scheme_node_id=? ORDER BY attempt_key DESC`).bind(selected.scheme).all<Attempt>(),
   db.prepare(`SELECT d.id,f.id AS fileId,a.id AS attemptId,a.label,a.attempt_key AS month,d.series_number AS series,
     c.document_id IS NOT NULL AS reviewed,
+    s.approved_file_id=f.id AS pageLinks,
     (s.stage='published' AND (s.approved_file_id IS NOT NULL OR d.rights_state='link-only' AND d.official_url IS NOT NULL)) AS available,
     (SELECT h.approved_json FROM cp_ingestion_handoffs h JOIN cp_document_files x ON x.id=h.file_id
       WHERE x.id=f.id OR (x.derived_from_file_id=f.id AND x.id=s.approved_file_id) ORDER BY x.derived_from_file_id IS NOT NULL LIMIT 1) AS handoff,
@@ -69,11 +70,12 @@ export async function getAcademicWeightage(filters:WeightageFilters){
  const target=targets.some(attempt=>attempt.id===filters.target)?filters.target:"";
  const {results:entries=[]}=fileIds.length?await db.prepare(`${eligibilityCte} SELECT o.id,o.original_file_id AS fileId,o.question_id AS questionId,
   o.question_revision AS revision,o.original_number AS label,o.pdf_page AS page,o.marks_half AS marks,q.chapter,
-  coalesce((SELECT json_group_array(DISTINCT CASE WHEN topic.label IS NOT NULL AND topic.label<>m.label
-    THEN topic.label||' / '||m.label ELSE m.label END)
+  coalesce((SELECT json_group_array(DISTINCT CASE WHEN l.relation='topic' THEN m.label ELSE topic.label END)
    FROM cp_question_academic_links l JOIN cp_taxonomy_memberships m ON (m.revision_id,m.node_id)=(l.taxonomy_revision_id,l.node_id)
    LEFT JOIN cp_taxonomy_memberships topic ON (topic.revision_id,topic.node_id)=(m.revision_id,m.parent_id)
-   WHERE (l.question_id,l.question_revision)=(o.question_id,o.question_revision)),'[]') AS topics,
+   LEFT JOIN cp_taxonomy_nodes parent ON parent.id=topic.node_id
+   WHERE (l.question_id,l.question_revision)=(o.question_id,o.question_revision)
+    AND (l.relation='topic' OR parent.kind='topic')),'[]') AS topics,
   e.status AS applicability
   FROM cp_question_occurrences o JOIN cp_occurrence_verifications v ON v.occurrence_id=o.id
   JOIN question_versions q ON (q.question_id,q.revision)=(o.question_id,o.question_revision)
@@ -82,7 +84,7 @@ export async function getAcademicWeightage(filters:WeightageFilters){
   ORDER BY o.original_file_id,o.pdf_page,o.original_number,o.id`)
   .bind(target,JSON.stringify(fileIds)).all<Occurrence>():{results:[]};
  const papers:Paper[]=matched.map(doc=>({
-  ...doc,available:Boolean(doc.available),reviewed:Boolean(doc.reviewed),expected:filters.source==='PYQ'&&Boolean(known.get(doc.attemptId)?.expected),
+  ...doc,available:Boolean(doc.available),pageLinks:Boolean(doc.pageLinks),reviewed:Boolean(doc.reviewed),expected:filters.source==='PYQ'&&Boolean(known.get(doc.attemptId)?.expected),
   href:doc.available?'/resources/library/'+encodeURIComponent(doc.id)+'?repository=1':null,
   entries:entries.filter(entry=>entry.fileId===doc.fileId).map(entry=>({...entry,topics:JSON.parse(entry.topics) as string[]})),
   structure:doc.handoff?(JSON.parse(doc.handoff).paper?.questions??[]):[],

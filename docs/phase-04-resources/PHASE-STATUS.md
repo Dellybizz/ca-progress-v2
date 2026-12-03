@@ -32,3 +32,7 @@ The [calculation contract](ACADEMIC-WEIGHTAGE.md) documents historical scope, de
 Phase 4.02 deployed in [production run 47127463522](https://github.com/Dellybizz/ca-progress-v2/actions/runs/47127463522). CI recorded 1,583 passes, one skip and zero failures. Hosted staff submission with a permitted paper remains tracked under REL-024.
 
 Phase 4.03 verification passed 22 focused tests including a cross-check against a native-text synthetic PDF and its verified original occurrence. TypeScript and targeted lint passed. Production source reconciliation remains tracked under REL-025.
+
+## Phase 4.04 - Integration, visual polish and verification
+
+See [the candidate report and browser evidence](INTEGRATION-VERIFICATION.md). Hosted verification and clean exact-commit CI remain open under REL-026.

@@ -52,13 +52,13 @@ export async function academicCatalogue(){
    coalesce((SELECT json_group_array(DISTINCT q.chapter) FROM cp_document_files src
      JOIN cp_question_occurrences o ON o.original_file_id=src.id AND o.verification_state='verified'
      JOIN question_versions q ON (q.question_id,q.revision)=(o.question_id,o.question_revision) AND q.state='published'
-     WHERE src.document_id=d.id),'[]') AS chapters,
+     WHERE src.document_id=d.id AND src.id=coalesce(f.derived_from_file_id,f.id)),'[]') AS chapters,
    coalesce((SELECT json_group_array(DISTINCT n.label) FROM cp_document_files src
      JOIN cp_question_occurrences o ON o.original_file_id=src.id AND o.verification_state='verified'
      JOIN question_versions q ON (q.question_id,q.revision)=(o.question_id,o.question_revision) AND q.state='published'
      JOIN cp_question_academic_links l ON (l.question_id,l.question_revision)=(o.question_id,o.question_revision) AND l.relation='topic'
      JOIN cp_taxonomy_memberships n ON (n.revision_id,n.node_id)=(l.taxonomy_revision_id,l.node_id)
-     WHERE src.document_id=d.id),'[]') AS topics
+     WHERE src.document_id=d.id AND src.id=coalesce(f.derived_from_file_id,f.id)),'[]') AS topics
    ${scope} JOIN cp_taxonomy_memberships p ON (p.revision_id,p.node_id)=(d.taxonomy_revision_id,d.paper_node_id)
    LEFT JOIN cp_taxonomy_memberships g ON (g.revision_id,g.node_id)=(p.revision_id,p.parent_id)
    LEFT JOIN cp_attempt_keys a ON a.id=d.attempt_id WHERE ${published}`).all<Registered>(),

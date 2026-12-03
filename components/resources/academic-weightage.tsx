@@ -20,7 +20,7 @@ export function WeightageView({model,filters}:{model:Model;filters:WeightageFilt
  const max=Math.max(1,...(selectedTrend?.cells.map(cell=>cell.marks??0)??[]));
  const href=(changes:Partial<WeightageFilters>)=>libraryHref({view:'weightage',...filters,scheme:selected?.scheme??'',subject:selected?.subject??'',...changes});
  return <main className={styles.page}>
-  <header><Link href={libraryHref({level:filters.level,subject:selected?.subject??''})}>Back to materials</Link>
+  <header><nav aria-label="Resources"><Link href={libraryHref({level:filters.level,subject:selected?.subject??''})}>Academic Materials</Link><span aria-current="page">Academic Weightage</span></nav>
   <h1>{filters.chapter||'Chapter & Topic Weightage'}</h1>
   <p>{[selected?.subject,selected?.schemeLabel,sourceLabels[filters.source]].filter(Boolean).join(' · ')}</p></header>
   <form className={styles.filters}>
@@ -53,16 +53,16 @@ export function WeightageView({model,filters}:{model:Model;filters:WeightageFilt
   {report.rows.length>0&&<>
    <section className={styles.panel}><h2>{filters.chapter?'Topic distribution':'Historical chapter distribution'}</h2>
     {report.rows.map(row=><details key={row.name} className={styles.distribution}>
-     <summary><strong>{row.name}</strong><span>{marks(row.average)} marks per complete paper</span>
+     <summary><strong>{row.name}</strong><span>{row.average===null?'Average unavailable':marks(row.average)+' marks per complete paper'}</span>
       <progress max={100} value={row.share??0} aria-label={row.name+' share'}/>
       <small>{row.appearances} of {report.analysed} papers with verified evidence · {row.occurrences} mapped questions · {percent(row.share)} of analysed marks</small></summary>
      {!filters.chapter&&<p><Link href={href({chapter:row.name})}>Explore topics →</Link></p>}
      <p>Observed low {marks(row.minimum)} · Observed high {marks(row.maximum)} · Total {marks(row.total)} marks</p>
      <ul>{row.evidence.map(entry=><li key={entry.id}>
-      <Link href={`/resources/practice?question=${encodeURIComponent(entry.questionId)}&revision=${entry.revision}`}>Question {entry.label}</Link>
+      <strong>Question {entry.label}</strong>
       {' · '}{marks(entry.marks)} marks · PDF page {entry.page}
       {(()=>{const paper=report.papers.find(p=>p.rows.some(row=>row.id===entry.id));
-        return paper?.href?<>{' · '}<Link href={paper.href+(paper.href.includes('?')?'&':'?')+'page='+entry.page}>{paper.label}</Link></>:null;})()}
+        return paper?.href?<>{' · '}<Link href={paper.href+(paper.pageLinks===false?'':(paper.href.includes('?')?'&':'?')+'page='+entry.page)}>{paper.label}</Link></>:null;})()}
       {filters.target&&' · '+(entry.applicability?.replaceAll('_',' ')??'Applicability unavailable')}
      </li>)}</ul>
     </details>)}

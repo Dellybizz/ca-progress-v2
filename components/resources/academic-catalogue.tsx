@@ -3,7 +3,7 @@ import {Icon} from '@/components/ui/icon';
 import {filterMaterials,type Material,type PdfLink} from '@/lib/resources/material-rows';
 import styles from './academic-catalogue.module.css';
 
-const categories=[['','All materials'],['pyq','PYQ'],['rtp','RTP'],['mtp','MTP'],['study','Study material'],
+const categories=[['','All materials'],['pyq','Previous Year Papers'],['rtp','Revision Test Papers'],['mtp','Mock Test Papers'],['study','Study material'],
  ['answers','Suggested answers'],['amendments','Amendments'],['mcq','MCQ booklets'],['notes','Revision notes'],['reference','References']];
 type Params=Record<string,string|string[]|undefined>;
 const param=(params:Params,key:string)=>typeof params[key]==='string'?params[key].slice(0,160):'';
@@ -20,13 +20,14 @@ function Documents({links,kind}:{links:PdfLink[];kind:string}){
   <Link prefetch={false} className={styles.action} href={link.view} aria-label={`View ${kind} ${index+1} PDF`}>View PDF{links.length>1?' '+(index+1):''}</Link>
   {link.label&&<small>{link.label}</small>}
   {link.download&&<a className={styles.icon} href={link.download} aria-label={`Download ${kind} ${index+1} PDF`} title="Download PDF"><Icon name="download" size={15}/></a>}
-  {link.original&&<a className={styles.original} href={link.original} target="_blank" rel="noreferrer">Original</a>}
+  {link.original&&<a className={styles.original} href={link.original} aria-label={`Original source for ${kind} ${index+1}`} title="Original source"><Icon name="link" size={15}/></a>}
  </div>)}</div>;
 }
 
 export function AcademicCatalogue({materials,params,defaultLevel,unavailable=false}:{materials:Material[];params:Params;defaultLevel?:string;unavailable?:boolean}){
  const filters=Object.fromEntries(['level','category','q','group','subject','attempt','series','chapter','topic','sort'].map(key=>[key,param(params,key)]));
  filters.category ||= param(params,'type');
+ if(!categories.some(([code])=>code===filters.category))filters.category='';
  filters.level ||= defaultLevel??'intermediate';
  if(!['intermediate','foundation','final','all'].includes(filters.level))filters.level='intermediate';
  const levelRows=materials.filter(row=>filters.level==='all'||row.level===filters.level);
@@ -35,7 +36,7 @@ export function AcademicCatalogue({materials,params,defaultLevel,unavailable=fal
  const preferred=Object.keys(abbreviations);
  const subjects=unique([...groupRows.map(row=>row.subject),...(filters.level==='intermediate'&&!filters.group?preferred:[])])
   .sort((a,b)=>(preferred.indexOf(a)<0?99:preferred.indexOf(a))-(preferred.indexOf(b)<0?99:preferred.indexOf(b)));
- const series=unique(subjectRows.flatMap(row=>row.series?[String(row.series)]:[]));
+ const series=[...new Set(subjectRows.flatMap(row=>row.series?[String(row.series)]:[]))].sort((a,b)=>Number(a)-Number(b));
  const chapters=unique(subjectRows.flatMap(row=>row.chapters));
  const topics=unique(subjectRows.flatMap(row=>row.topics));
  const matches=filterMaterials(materials,{...filters,level:filters.level==='all'?'':filters.level});
@@ -47,10 +48,13 @@ export function AcademicCatalogue({materials,params,defaultLevel,unavailable=fal
  return <main className={styles.shell}>
   <h1 className="sr-only">Academic Resource Library</h1>
   <aside className={styles.sidebar} aria-label="Resource filters">
-   <nav aria-label="Material categories"><span className={styles.caption}>Categories</span>
+   <nav className={styles.sections} aria-label="Resources">
+    <span aria-current="page"><Icon name="book" size={15}/> Academic Materials</span>
+    <Link href={libraryHref({view:'weightage',level:filters.level,subject:filters.subject})}><Icon name="chart" size={15}/> Academic Weightage</Link>
+   </nav>
+   <nav className={styles.categories} aria-label="Material categories">
     {categories.filter(([code])=>!['mcq','notes','reference'].includes(code)||levelRows.some(row=>row.category===code)).map(([code,label])=>
     <Link key={code} aria-current={filters.category===code?'page':undefined} href={libraryHref(filters,{category:code,series:''})}>{label}</Link>)}
-    <Link href={libraryHref({view:'weightage',level:filters.level,subject:filters.subject})}>Chapter &amp; Topic Weightage</Link>
    </nav>
    <form className={styles.fields} action="/resources" id="resource-filters">
     <input type="hidden" name="category" value={filters.category}/>
