@@ -12,7 +12,7 @@ const staff = { id: "staff", capabilities: ["academic.edit","academic.publish"] 
 const student = { id: "student" };
 
 const migrations = ["0001_phase2_platform","0002_phase2_billing_mentor_catalog","0099_curated_resource_library",
-  "0100_question_bank","0101_test_centre","0102_centre_self_evaluation","0105_centre_revision","0107_curated_archive_controls","0108_resource_ai_usage",
+  "0100_question_bank","0101_test_centre","0102_centre_self_evaluation","0105_centre_revision","0106_centre_live_mocks","0107_curated_archive_controls","0108_resource_ai_usage",
   "0109_academic_repository_foundation","0110_document_repository","0111_ingestion_review","0112_universal_question_bank","0117_answer_repository"]
   .map(name => readFileSync(new URL(`../d1/migrations/${name}.sql`, import.meta.url), "utf8"));
 
@@ -185,6 +185,11 @@ test("answer provenance, review and practice versus released test access are enf
     VALUES ('attempt','student','test',4,4,'released',2)`);
   assert.equal((await bank.getReleasedTestAnswer(student,"attempt","q")).id,answer);
   assert.equal(await bank.getReleasedTestAnswer({id:"other"},"attempt","q"),null);
+  sql.exec("INSERT INTO centre_live_mocks(test_id,starts_at,ends_at,scheduled_by) VALUES ('test',1,2,'staff')");
+  assert.equal(await bank.getReleasedTestAnswer(student,"attempt","q"),null);
+  sql.exec("UPDATE centre_live_mocks SET published_at=3 WHERE test_id='test'");
+  assert.equal((await bank.getReleasedTestAnswer(student,"attempt","q")).id,answer);
+
   assert.deepEqual(sql.prepare("PRAGMA foreign_key_check").all(),[]);
 });
 

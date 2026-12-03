@@ -11,6 +11,7 @@ type ExpertReview = {
  reviewer_id: string | null;
  marks: string | null;
  feedback: string | null;
+ delivered_at: number | null;
  checked_file: string | null;
  followup: string | null;
  reply: string | null;
@@ -56,8 +57,8 @@ export async function expertQueue(reviewerId: string) {
   FROM centre_expert_reviews r
   JOIN centre_attempts a ON a.id=r.attempt_id
   JOIN centre_tests t ON t.id=a.test_id
-  WHERE r.state='queued' OR (r.reviewer_id=? AND r.state IN ('checking','followup'))
-  ORDER BY r.requested_at LIMIT 100`).bind(reviewerId)
+  WHERE r.state='queued' OR (r.reviewer_id=? AND r.state IN ('checking','followup','delivered'))
+  ORDER BY (r.state='delivered'),r.requested_at DESC LIMIT 100`).bind(reviewerId)
   .all<{id:string;state:ReviewState;title:string;requested_at:number}>();
  return entries.results ?? [];
 }
@@ -73,10 +74,10 @@ export async function claimExpertReview(reviewerId: string, reviewId: string) {
   .bind(reviewerId,reviewId,reviewerId).first<{id:string}>();
 }
 
-export async function deliverExpertReview(reviewerId: string, reviewId: string, marks: Record<string,number>, feedback: string, file: string) {
+export async function deliverExpertReview(reviewerId: string, reviewId: string, marks: Record<string,number>, feedback: string, file: string, revise=false) {
  return db().prepare(`UPDATE centre_expert_reviews SET state='delivered',marks=?,feedback=?,checked_file=?,delivered_at=?
-  WHERE id=? AND reviewer_id=? AND state='checking' RETURNING id`)
-  .bind(JSON.stringify(marks),feedback,file,Date.now(),reviewId,reviewerId).first<{id:string}>();
+  WHERE id=? AND reviewer_id=? AND state=? RETURNING id`)
+  .bind(JSON.stringify(marks),feedback,file,Date.now(),reviewId,reviewerId,revise?'delivered':'checking').first<{id:string}>();
 }
 
 export async function requestExpertFollowup(userId: string, attemptId: string, message: string) {

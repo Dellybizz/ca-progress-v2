@@ -1,3 +1,7 @@
+import {examHistory} from '@/lib/tests/exam-history';
+import {ExamHistory} from '@/components/tests/exam-history';
+import {examinationResult} from '@/lib/tests/exam-results';
+import {ExamResult} from '@/components/tests/exam-result';
 import 'katex/dist/katex.min.css';
 import Link from 'next/link';
 import {notFound} from 'next/navigation';
@@ -14,19 +18,26 @@ import {LiveMocks} from '@/components/tests/live-mocks';
 import styles from '@/components/questions/question-bank.module.css';
 
 export const dynamic='force-dynamic';
-export default async function TestCentrePage({searchParams}:{searchParams:Promise<{attempt?:string;level?:string;mode?:string;event?:string}>}){
+export default async function TestCentrePage({searchParams}:{searchParams:Promise<{attempt?:string;level?:string;mode?:string;event?:string;status?:string;q?:string;cohort?:string;ref?:string;page?:string;format?:string;attemptType?:string}>}){
  const user=await optionalUser();
  if(!user)return <main className={styles.bank}><h1 className="sr-only">Test Centre</h1><LoginRequired next="/tests/centre" title="Sign in to take tests and resume attempts"/></main>;
  const params=await searchParams;
  if(params.attempt){
   if(typeof params.attempt!=='string'||!/^[a-f0-9-]{36}$/i.test(params.attempt))notFound();
+  const result=await examinationResult(user.id,params.attempt);
+  if(result)return <main className={styles.bank}><Link href="/tests/centre?mode=attempts">My Attempts</Link><ExamResult result={result} user={user.id}/></main>;
   const attempt=await attemptView(user.id,params.attempt);
   if(!attempt)notFound();
+  if(attempt.submitted&&attempt.answeringMode){
+   const closedResult=await examinationResult(user.id,attempt.id);
+   if(closedResult)return <main className={styles.bank}><Link href="/tests/centre?mode=attempts">My Attempts</Link><ExamResult result={closedResult} user={user.id}/></main>;
+  }
   return <main className={styles.bank}><Link href="/tests/centre?mode=attempts">My Attempts</Link>
    <TestAttempt key={attempt.id+':'+attempt.submitted+':'+attempt.questions.filter(q=>q.locked).length} attempt={attempt}/>
    {attempt.submitted&&!attempt.answeringMode&&<ExpertReviewSummary userId={user.id} attemptId={attempt.id} hasScripts={attempt.scripts.length>0} questions={attempt.questions}/>}
   </main>;
  }
+ if(params.mode==='attempts'||params.mode==='performance')return <main className={styles.bank}><ExamHistory data={await examHistory(user.id)} mode={params.mode} params={params}/></main>;
  const [data,context]=await Promise.all([centreDashboard(user.id),getStudentContext()]);
  const level=resourceLevels.find(item=>item===(params.level??context.selection?.level))??'intermediate';
  const mistakes=params.mode==='mistakes'?await centreMistakes(user.id):undefined;

@@ -164,16 +164,6 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
   }catch(error){setMessage(error instanceof Error?error.message:"Unable to reorder pages.");}
   finally{setUploading(false);}
  }
- async function selfMark(event:FormEvent<HTMLFormElement>,questionId:string){
-  event.preventDefault();setMessage("");
-  try{
-   const marks=Number(new FormData(event.currentTarget).get("marks"));
-   const r=await fetch('/api/tests/centre',{method:'POST',headers:{'Content-Type':'application/json','x-ca-test-centre':'1'},
-    body:JSON.stringify({action:'prepared-self-mark',id:attempt.id,questionId,marksHalf:marks*2})});
-   if(!r.ok)throw Error((await r.json()).error);
-   setMessage("Self-assessed marks saved.");router.refresh();
-  }catch(error){setMessage(error instanceof Error?error.message:"Unable to save self-assessment.");}
- }
  const disabled=attempt.submitted||seconds===0||busy||conflict;
  const focused=attempt.mode==='exam'&&!attempt.submitted;
  const answered=(id:string)=>Object.keys(answers).some(key=>(key===id||key.startsWith(id+':'))&&answers[key]?.trim());
@@ -235,10 +225,7 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
      <ExamResponseEditor label={`Answer ${part.label}`} disabled={disabled||q.locked} value={answers[q.id+':'+part.key]??''} onChange={value=>change(q.id+':'+part.key,value)}/>
     </section>)}</div>}
    </div>)}
-   {attempt.answeringMode==="self-assessment"&&attempt.submitted&&<form onSubmit={event=>void selfMark(event,q.id)} className={styles.row}>
-    <label>Self-assessed marks <input type="number" name="marks" min="0" max={q.marks} step=".5" required defaultValue={attempt.selfMarks[q.id]}/></label>
-    <button type="submit">Save self-assessed marks</button>
-   </form>}
+
    {q.parts.map(part=><div key={part.label} className={focused&&!q.options?integrity.writtenWorkspace:undefined}><div><h3>{part.label}{part.choice?' / Choose one from '+part.choice:''}</h3>
     <QuestionBlocks blocks={part.prompt}/></div>
     {!q.options&&(attempt.mode==='exam'?<ExamResponseEditor label={`Answer ${part.label}`} disabled={disabled||q.locked} value={answers[q.id+':'+part.label]??''} onChange={value=>change(q.id+':'+part.label,value)}/>:

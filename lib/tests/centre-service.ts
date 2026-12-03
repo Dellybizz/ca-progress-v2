@@ -8,7 +8,7 @@ import {getEntitlementForUser} from '@/lib/billing/service';
 import {liveMock} from './centre-live-mocks';
 import {reviewUnlocked,scoreSelfMarks} from './centre-self-evaluation';
 import {createQuestionBank} from '@/lib/academic/question-bank/service.mjs';
-import type {AcademicPart} from '@/lib/academic/question-bank/server.mjs';
+import type {AcademicBlock,AcademicPart} from '@/lib/academic/question-bank/server.mjs';
 import type {Content} from '@/lib/questions/content';
 import {databaseClock,finalizeExpiredExams} from './strict-session.mjs';
 import {encodeExamDocument,examDocument,examWrittenParts} from './exam-response.mjs';
@@ -83,11 +83,13 @@ export async function examinationClock(user:string,id:string){
 }
 export async function preparedMode(testId:string){
  return db().prepare(`SELECT json_extract(t.blueprint,'$.mode') AS mode,
+   coalesce(json_extract(t.blueprint,'$.retakes.maxAttempts'),1) AS maxAttempts,
+   coalesce(json_extract(t.blueprint,'$.retakes.cooldownMs'),0) AS cooldownMs,
    json_extract(t.blueprint,'$.source.instructions') AS instructions,
    json_extract(t.blueprint,'$.source.fileId') AS sourceFileId FROM cp_test_papers p
    JOIN cp_test_templates t ON (t.id,t.revision)=(p.template_id,p.template_revision)
    WHERE p.test_id=? AND p.state='frozen' AND json_extract(t.blueprint,'$.selectionVersion')=1`)
-  .bind(testId).first<{mode:'digital'|'handwritten'|'self-assessment';instructions:string|null;sourceFileId:string|null}>();
+  .bind(testId).first<{mode:'digital'|'handwritten'|'self-assessment';instructions:string|null;sourceFileId:string|null;maxAttempts:number;cooldownMs:number}>();
 }
 type PlayerItem={item:Item;question:{title:string;marks_half:number;body:Content};structured?:AcademicPart[];originalNumber?:string};
 async function testItems(test:Test, mode?: Awaited<ReturnType<typeof preparedMode>>):Promise<PlayerItem[]>{
@@ -159,8 +161,10 @@ export async function beginTest(user:string,testId:string,mode:Mode='exam',ackno
  await db().prepare(`INSERT OR IGNORE INTO centre_attempts(id,user_id,test_id,deadline,mode)
    SELECT ?1,?2,?3,${databaseClock}+60000*(?4+CASE WHEN ?5='exam' THEN
       COALESCE((SELECT extra_minutes FROM cp_strict_exam_accommodations WHERE user_id=?2 AND test_id=?3),0) ELSE 0 END),?5
-   WHERE ?6=0 OR NOT EXISTS(SELECT 1 FROM centre_attempts WHERE user_id=?2 AND test_id=?3)`)
-  .bind(id,user,testId,test.duration,mode,Number(Boolean(prepared))).run();
+   WHERE ?6=0 OR (
+    (SELECT COUNT(*) FROM centre_attempts WHERE user_id=?2 AND test_id=?3 AND mode='exam')<?7
+    AND COALESCE((SELECT MAX(submitted_at) FROM centre_attempts WHERE user_id=?2 AND test_id=?3 AND mode='exam'),0)+?8<=${databaseClock})`)
+  .bind(id,user,testId,test.duration,mode,Number(Boolean(prepared)),prepared?.maxAttempts??1,prepared?.cooldownMs??0).run();
  const current=await db().prepare('SELECT id FROM centre_attempts WHERE user_id=? AND test_id=? AND mode=? AND submitted_at IS NULL').bind(user,testId,mode).first<{id:string}>();
  if(!current)throw Error('Attempt unavailable.');
  return current.id;
@@ -285,21 +289,6 @@ export async function saveCentreSelfMarks(user:string,id:string,questionId:strin
  return score;
 }
 
-export async function savePreparedSelfMark(user:string,id:string,questionId:string,marksHalf:unknown) {
- if(typeof marksHalf!=='number'||!Number.isSafeInteger(marksHalf)||marksHalf<0)throw Error('Invalid self-assessed marks.');
- const saved=await db().prepare(`INSERT INTO centre_self_marks(attempt_id,user_id,question_id,awards,earned_half,max_half,updated_at)
-   SELECT a.id,a.user_id,i.question_id,json_object('kind','prepared-self-assessment','marksHalf',?1),?1,i.marks_half,?2
-   FROM centre_attempts a JOIN cp_test_papers p ON p.test_id=a.test_id AND p.state='frozen'
-   JOIN cp_test_templates t ON (t.id,t.revision)=(p.template_id,p.template_revision)
-   JOIN cp_test_paper_items i ON i.test_id=p.test_id
-   WHERE a.id=?3 AND a.user_id=?4 AND a.submitted_at IS NOT NULL AND i.question_id=?5 AND i.marks_half>=?1
-   AND json_extract(t.blueprint,'$.selectionVersion')=1 AND json_extract(t.blueprint,'$.mode')='self-assessment'
-   ON CONFLICT(attempt_id,question_id) DO UPDATE SET awards=excluded.awards,earned_half=excluded.earned_half,updated_at=excluded.updated_at
-   WHERE centre_self_marks.user_id=excluded.user_id RETURNING earned_half`)
-   .bind(marksHalf,Date.now(),id,user,questionId).first();
- if(!saved)throw Error('Invalid self-assessment for this submitted examination.');
-}
-
 export async function centreMistakes(user:string){
  if(!await centreReviewAccess(user))return null;
  const result=await db().prepare(`SELECT m.attempt_id,m.question_id,m.earned_half,m.max_half,t.title
@@ -315,8 +304,16 @@ export async function expertReviewQuestions(attemptId:string){
   JOIN centre_attempts a ON a.test_id=t.id WHERE a.id=? AND a.submitted_at IS NOT NULL`)
   .bind(attemptId).first<Test>();
  if(!attempt)return [];
- return (await testItems(attempt)).map(({item,question})=>({
-  id:item.id,title:question.title,marksHalf:question.marks_half,parts:question.body.parts
+ const prepared=await preparedMode(attempt.id);
+ const bank=createQuestionBank({db:db()});
+ const questions=(await testItems(attempt,prepared)).filter(({item})=>!prepared||!item.options);
+ return Promise.all(questions.map(async ({item,question})=>{
+  const pin=prepared?await db().prepare('SELECT answer_id AS id FROM cp_test_paper_items WHERE test_id=? AND question_id=? AND question_revision=?')
+    .bind(attempt.id,item.id,item.revision).first<{id:string}>():null;
+  const verified=pin?await bank.getPinnedExamAnswer(pin.id,item.id,item.revision) as {
+    blocks:AcademicBlock[];rubric:{partKey:string;criterion:string;marksHalf:number;ordinal:number}[]
+  }|null:null;
+  return {id:item.id,title:question.title,marksHalf:question.marks_half,parts:question.body.parts,verified};
  }));
 }
 

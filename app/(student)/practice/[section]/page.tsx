@@ -1,3 +1,4 @@
+import {examHistory,examRevisionRequests} from '@/lib/tests/exam-history';
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { QuestionBank } from "@/components/practice/question-bank";
@@ -51,8 +52,22 @@ export default async function PracticeSection({ params, searchParams }: {
   if(section==="revision"||section==="mistakes"||section==="performance"){
     const data=await getPracticeReport();
     if(!data)return <section className={styles.overview}><h1>{destination.label}</h1><Link href={`/login?next=${encodeURIComponent(practiceHref(section))}`}>Sign in to see your private Practice data</Link></section>;
-    if(section==="revision")return <RevisionPlan report={data.report} timezone={data.timezone}/>;
-    if(section==="mistakes")return <MistakeBook report={data.report}/>;
+    if(section==="revision"){
+      const student=await optionalUser();
+      const requested=student?await examRevisionRequests(student.id):[];
+      return <><RevisionPlan report={data.report} timezone={data.timezone}/>
+        {requested.length>0&&<section className={styles.overview}><h2>Requested from examinations</h2>
+         <ul>{requested.map(row=><li key={row.id}><Link href={`/practice/question-bank?target=&bookmarked=1`}>{row.title}</Link></li>)}</ul>
+        </section>}</>;
+    }
+    if(section==="mistakes"){
+      const student=await optionalUser();
+      const mistakes=student?(await examHistory(student.id)).summary.mistakes:[];
+      return <><MistakeBook report={data.report}/>{mistakes.length>0&&<section className={styles.overview}><h2>Examination mistakes</h2>
+        <ul>{mistakes.slice(0,30).map(row=><li key={row.questionId+':'+row.revision}>
+         <Link href={`/tests/centre?attempt=${row.attemptId}#question-${row.questionId}`}>{row.chapter} · {row.category} · {row.lost/2} marks lost</Link>
+        </li>)}</ul></section>}</>;
+    }
     return <Performance report={data.report}/>;
   }
   if (section !== "bookmarks") notFound();

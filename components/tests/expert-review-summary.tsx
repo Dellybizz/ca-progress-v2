@@ -13,7 +13,7 @@ export async function ExpertReviewSummary({userId,attemptId,hasScripts,questions
    <ExpertReviewForm action="request" id={attemptId} label="Use 1 credit to request checking"/>)}
   {review&&<>
    <p role="status">{({queued:'Waiting for a reviewer',checking:'Checking in progress',delivered:'Checked paper ready',followup:'Follow-up pending'})[review.state]}</p>
-   {scores&&<ul>{questions.map(q=><li key={q.id}>{q.title} · {(scores[q.id]??0)/2} / {q.marks}</li>)}</ul>}
+   {scores&&<ul>{questions.map(q=><li key={q.id}>{q.title} · {scores[q.id]===undefined?'Pending':scores[q.id]/2} / {q.marks}</li>)}</ul>}
    {review.feedback&&<p style={{whiteSpace:'pre-wrap'}}>{review.feedback}</p>}
    {review.checked_file&&<a href={`/api/tests/expert-review?attempt=${attemptId}`}>Download checked PDF</a>}
    {review.followup&&<p>Your follow-up · {review.followup}</p>}

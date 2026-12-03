@@ -1,3 +1,4 @@
+import {examinationResult,publishManualExamResult} from '@/lib/tests/exam-results';
 import {optionalUser} from '@/lib/auth/server';
 import {adminAuthorizationStatus,requireAdminCapability} from '@/lib/authorization/server';
 import {getD1RuntimeDatabase as db} from '@/lib/data/d1/client';
@@ -23,6 +24,8 @@ export async function GET(request:Request){
  let mime='application/pdf';
  if(uuid(attempt)){
   if(!await canReadStudentSolutions(user.id))return json({error:'Review files are restricted during an active examination.'},403);
+  const exam=await examinationResult(user.id,attempt,{persist:false});
+  if(exam&&!exam.mayReview)return json({error:'Review files are awaiting release.'},403);
   const review=await ownedExpertReview(user.id,attempt);
   key=review?.checked_file??null;
  }else if(uuid(reviewId)&&uuid(script)){
@@ -53,7 +56,10 @@ export async function POST(request:Request){
   if(!uuid(id))return json({error:'Invalid submission reference.'},400);
   if(action==='request'){
    const attempt=await ownedAttempt(user.id,id);
-   if(attempt&&await preparedMode(attempt.test_id))return json({error:'Expert grading is unavailable for this prepared paper.'},409);
+   if(attempt&&await preparedMode(attempt.test_id)) {
+    const exam=await examinationResult(user.id,id,{persist:false});
+    if(!exam?.gates.results||!exam.lines.some(line=>!line.objective))return json({error:'Expert grading is unavailable for this prepared paper.'},409);
+   }
    const result=await requestExpertReview(user.id,id);
    return result?json({ok:true}):json({error:'A submitted attempt, a private answer sheet and one credit are required.'},409);
   }
@@ -63,6 +69,7 @@ export async function POST(request:Request){
    return await requestExpertFollowup(user.id,id,message)?json({ok:true}):json({error:'This review is unavailable for follow-up.'},409);
   }
   const actor=await requireAdminCapability('tests.expert_review');
+  if(action==='release-result')return await publishManualExamResult(id,actor.user.id)?json({ok:true}):json({error:'This result cannot be released.'},409);
   if(action==='grant'){
    await requireAdminCapability('billing.manage');
    const student=form.get('student');
@@ -78,9 +85,10 @@ export async function POST(request:Request){
    if(!message)return json({error:'Enter a reply.'},400);
    return await replyExpertFollowup(actor.user.id,id,message)?json({ok:true}):json({error:'Follow-up unavailable.'},409);
   }
-  if(action!=='deliver')return json({error:'Invalid action.'},400);
+  if(action!=='deliver'&&action!=='revise-result')return json({error:'Invalid action.'},400);
   const review=await assignedExpertReview(actor.user.id,id);
-  if(review?.state!=='checking')return json({error:'This paper is unavailable for delivery.'},409);
+  if(!review||review.state!==(action==='revise-result'?'delivered':'checking'))return json({error:'This paper is unavailable for delivery.'},409);
+  const exam=await examinationResult(review.user_id,review.attempt_id);
   const questions=await expertReviewQuestions(review.attempt_id);
   if(!questions.length)return json({error:'The test questions are unavailable.'},409);
   const marks:Record<string,number>={};
@@ -98,7 +106,7 @@ export async function POST(request:Request){
   const bucket=getResourceR2Bucket();
   await bucket.put(key,file.stream(),{httpMetadata:{contentType:'application/pdf'}});
   try{
-   if(!await deliverExpertReview(actor.user.id,id,marks,feedback,key)){
+   if(!await deliverExpertReview(actor.user.id,id,marks,feedback,key,action==='revise-result')){
     await bucket.delete(key);
     return json({error:'This review was already updated.'},409);
    }
@@ -106,6 +114,7 @@ export async function POST(request:Request){
    const latest=await assignedExpertReview(actor.user.id,id);
    if(latest?.checked_file!==key){await bucket.delete(key);throw error;}
   }
+  if(exam)await examinationResult(review.user_id,review.attempt_id);
   return json({ok:true});
  }catch(error){
   const status=adminAuthorizationStatus(error);

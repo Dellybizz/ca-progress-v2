@@ -23,7 +23,7 @@ export function TestCentre({data,view,level,timezone}: {data:CentreData;view:str
     rtp:[[paper("rtp"),"Browse revision test papers"],[paper("mtp"),"Browse mock test papers"]],
     custom:[[`${oldCentre}&mode=revision`,"Open personalised revision tests"]],
     live:[[`${oldCentre}&mode=live`,"Open scheduled events and registrations"]],
-    history:[[`${oldCentre}&mode=attempts`,"Open all Test Centre attempts"],["/tests","Open private test archive"]],
+    history:[[`${oldCentre}&mode=performance`,"Open examination performance"],[`${oldCentre}&mode=attempts`,"Open all Test Centre attempts"],["/tests","Open private test archive"]],
   };
   const recent = view === "" || view === "results";
   return <section className={styles.page}>

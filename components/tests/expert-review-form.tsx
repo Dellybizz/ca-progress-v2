@@ -11,7 +11,7 @@ export function ExpertReviewForm({action,id,label,children}:{action:string;id?:s
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
   const form=event.currentTarget,body=new FormData(form);
-  let reference=id;
+  let reference=action==='release-result'?String(body.get('attempt')??''):id;
   if(!reference){reference=grantId||crypto.randomUUID();setGrantId(reference);}
   body.set('action',action);body.set('id',reference);
   setBusy(true);setMessage('');

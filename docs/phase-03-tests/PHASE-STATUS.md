@@ -37,3 +37,9 @@ See the [builder implementation and verification](TEST-BUILDER.md). The local ca
 ### Production release
 
 [Run 47043885914](https://github.com/Dellybizz/ca-progress-v2/actions/runs/47043885914) deployed Phases 3.02 and 3.03 in commit `9ac2268`, applied migration `0122`, and passed production smoke checks. CI recorded 1,569 passes, one skip and zero failures. Signed-in checks remain open under REL-016 and REL-017.
+
+## Phases 3.05 and 3.06 — Examination results and analytics
+
+See [evaluation and release rules](EXAMINATION-RESULTS.md) and [analytics denominators](EXAMINATION-ANALYTICS.md). The local candidate includes migration 0124. Real signed-in and scheduled-release verification and deployment remain pending under REL-019 and REL-020.
+
+Local verification passed all 28 focused tests, including the Cloudflare-compatible database fixture, as well as TypeScript and changed-file ESLint. The local OpenNext build passed and the Worker dry run measured 3.690 MiB compressed against the unchanged 3.75 MiB gate. Chromium rendered the result, solution comparison, history and trend components with synthetic data at desktop and mobile widths. The captures informed the mobile heading width and dark-mode chart contrast.

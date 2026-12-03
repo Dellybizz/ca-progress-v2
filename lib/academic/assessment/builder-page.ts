@@ -41,19 +41,19 @@ export async function getExamBuilder(params:SearchParams,level:string) {
     if(config.kind==="full-mock"&&!coverage.length)throw new Error("No reviewed chapter scope is available for this full syllabus mock.");
     const items=choosePaper(candidates,await service.examinationVariants(candidates),config,coverage);
     if(!items.length)throw new Error(`No exact ${config.marksHalf/2}-mark combination of ${config.count} questions was found among ${candidates.length} eligible questions.`);
-    return {config,items,owner,target:filters.target};
+    return {config,items,owner,target:filters.target,difficulty:filters.difficulty||null};
   };
   return {facets,filters,owner,plan};
 }
 
 export async function freezeBuilderPaper(params:SearchParams,level:string) {
   const {plan}=await getExamBuilder(params,level);
-  const {config,items,owner,target}=await plan();
+  const {config,items,owner,target,difficulty}=await plan();
   const db=getD1RuntimeDatabase();
   const id=crypto.randomUUID();
   const pins=items.map(({id,revision,occurrenceId},index)=>({id,revision,occurrenceId,ordinal:index+1}));
   const hasWritten=items.some(item=>!["mcq","case-mcq","true-false"].includes(item.format));
-  const template={...paperTemplate(config),target,pins,
+  const template={...paperTemplate(config),release:{mode:"immediate",answers:"on-result-release"},target,difficulty,pins,
     evaluation:config.mode==="digital"&&hasWritten?"objective and reviewed written work":config.evaluation};
   const sql=(query:string,...args:unknown[])=>db.prepare(query).bind(...args);
   await db.batch([

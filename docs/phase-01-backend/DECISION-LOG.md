@@ -47,3 +47,7 @@ Keep Practice as the student entry point and retain the existing exam and archiv
 ### Phase 3.02 examination snapshots
 
 Use existing frozen paper triggers and exact half-mark selection. Require acknowledgement before the existing server clock starts. Keep self-assessed marks separate from both objective scores and rubric-based revision evidence. See [Phase 3.02](../phase-03-tests/TEST-BUILDER.md).
+
+## Phases 3.05–3.06 — Examination evidence
+
+Keep frozen exam, faculty and Practice evidence in their existing repositories. Append owned exam evaluation revisions keyed to pinned questions and answers, and derive analytics from the latest released revision per attempt. Reuse the revision queue for requested exam questions. Keep self-assessment outside independently evaluated totals.

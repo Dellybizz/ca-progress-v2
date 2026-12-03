@@ -1,9 +1,10 @@
+import {examinationResult, saveExamRubric, requestExamRevision} from '@/lib/tests/exam-results';
 import {getStudentContext} from '@/lib/academic/student-context';
 import {optionalUser} from '@/lib/auth/server';
 import {getD1RuntimeDatabase as db} from '@/lib/data/d1/client';
 import {getResourceR2Bucket} from '@/lib/resources/r2';
 import {databaseClock} from '@/lib/tests/strict-session.mjs';
-import {beginChapterRevision,beginTest,examinationClock,ownedAttempt,preparedMode,saveCentreSelfMarks,savePreparedSelfMark,writeAttempt} from '@/lib/tests/centre-service';
+import {beginChapterRevision,beginTest,examinationClock,ownedAttempt,preparedMode,saveCentreSelfMarks,writeAttempt} from '@/lib/tests/centre-service';
 
 const headers={'Cache-Control':'private, no-store'};
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers});
@@ -94,9 +95,10 @@ export async function POST(request:Request){
    if(!uuid(body.questionId))throw Error('Invalid question.');
    return json(await saveCentreSelfMarks(user.id,body.id,body.questionId,body.awards));
   }
-  if(body.action==='prepared-self-mark'){
+  if(body.action==='exam-rubric'||body.action==='exam-revision'){
    if(!uuid(body.questionId))throw Error('Invalid question.');
-   await savePreparedSelfMark(user.id,body.id,body.questionId,body.marksHalf);
+   if(body.action==='exam-rubric')await saveExamRubric(user.id,body.id,body.questionId,body.criteria);
+   else await requestExamRevision(user.id,body.id,body.questionId);
    return json({saved:true});
   }
   if(body.action==='lock-question'){
@@ -109,7 +111,9 @@ export async function POST(request:Request){
    if(!attempt||attempt.deadline>Date.now())throw Error('This attempt has time remaining.');
   }
   const input=body.action==='expire'?undefined:{answers:body.answers,revision:body.revision};
-  return json({revision:await writeAttempt(user.id,body.id,input,body.action!=='save')});
+  const revision=await writeAttempt(user.id,body.id,input,body.action!=='save');
+  if(body.action!=='save')await examinationResult(user.id,body.id).catch(error=>console.error('Deferred exam result materialization',error));
+  return json({revision});
  }catch(error){
   const message=error instanceof Error?error.message:'';
   if(/^(Choose |This attempt |Time expired|The file |The attempt |Invalid |Test unavailable|Attempt unavailable|No published questions)/.test(message))return json({error:message},409);
