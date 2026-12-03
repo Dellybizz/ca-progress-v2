@@ -44,3 +44,14 @@ The comprehensive authenticated security audit is deferred until final public re
 | REL-024 | Manual academic material intake | From an authorised staff session, register a permitted question and a later prepared answer, confirm extraction boundaries, publish both files, and verify catalogue pairing, solution access and retained frozen Test pins. | Pending | Published permitted intake fixtures and staff capabilities | Local synthetic document lifecycle, pairing, duplicate replay, extraction and answer pin regression coverage. Hosted authorised mutation pending. |
 | REL-025 | Historical weightage | Compare a published PYQ and an MTP/RTP with reviewed coverage and choice rules against their originals. Verify duplicate editions, incomplete coverage, topic allocations, and target applicability in the hosted report. | Pending | Approved verified source papers with reviewed extraction and complete coverage | Local synthetic reconciliation and responsive browser captures. Actual published mark reconciliation remains open. |
 | REL-026 | Revised Resource Library integration | Run exact-commit cloud CI. Verify the deployed catalogue, desktop and mobile PDF reader, download and original references, independent answer publication, strict-exam embargo, and historical topic and chapter totals for a permitted reviewed paper. | Pending | Authorised release, staff session, reviewed question and answer PDFs, and real analysed source coverage | [Phase 4.04 integration report](../phase-04-resources/INTEGRATION-VERIFICATION.md). Website-wide security audit remains deferred. |
+
+### Phase 4.05 academic publication
+
+- [ ] Exercise staff role separation, storage failures, dispatch retries and
+      concurrency against deployed infrastructure with an authorised new fixture.
+- [ ] Verify catalogue publication invokes the same versioned academic workflow
+      and displays independent feature readiness in the staff interface.
+- [ ] Validate advanced layouts, corrected mappings, answer withdrawal,
+      target-attempt pins and frozen evaluation history.
+- [ ] Verify PDF rights, extraction boundaries and academic source identities
+      individually before reconciling the 12 published PYQs.

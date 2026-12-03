@@ -124,6 +124,7 @@ const migrations = [
   ["0123", "d1/migrations/0123_exam_answer_pages.sql"],
   ["0124", "d1/migrations/0124_exam_result_revisions.sql"],
   ["0125", "d1/migrations/0125_live_exam_events.sql"],
+  ["0126", "d1/migrations/0126_automatic_academic_publication.sql"],
 ];
 
 if (!process.env.CLOUDFLARE_API_TOKEN || !process.env.CLOUDFLARE_ACCOUNT_ID) throw new Error("CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are required for retained D1 migration verification.");
@@ -148,7 +149,7 @@ const mobileDeletionLedger = query("SELECT version FROM _ca_schema_migrations WH
 for (const row of mobileDeletionLedger?.[0]?.results ?? []) applied.add(String(row.version));
 const mobileReleaseLedger = query("SELECT version FROM _ca_schema_migrations WHERE version IN ('0063','0064','0065','0066','0067','0068','0069','0070','0071','0072','0073','0074','0075','0076','0077','0078','0079','0080','0081','0082','0083','0084','0085','0086','0087','0088','0089','0090','0091','0092','0093','0094','0095','0096','0097','0098','0099','0100','0101','0102','0103','0104','0105','0106','0107','0108');");
 for (const row of mobileReleaseLedger?.[0]?.results ?? []) applied.add(String(row.version));
-const academicLedger = query("SELECT version FROM _ca_schema_migrations WHERE version IN ('0109','0110','0111','0112','0113','0114','0115','0116','0117','0118','0119','0120','0121','0122','0123','0124','0125');");
+const academicLedger = query("SELECT version FROM _ca_schema_migrations WHERE version IN ('0109','0110','0111','0112','0113','0114','0115','0116','0117','0118','0119','0120','0121','0122','0123','0124','0125','0126');");
 for (const row of academicLedger?.[0]?.results ?? []) applied.add(String(row.version));
 if (migrations.some(([version]) => version >= "0109" && !applied.has(version))) {
   const checkpoint = JSON.parse(wrangler(["d1","time-travel","info",database,`--config=${config}`,"--json"], { capture: true }));

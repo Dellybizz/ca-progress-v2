@@ -10,6 +10,7 @@ import { edgeExtractor } from "@/lib/academic/ingestion/edge-extractor.mjs";
 import { preparedDocument } from "@/lib/academic/ingestion/prepared.mjs";
 import { createAnswerWorkflow } from "@/lib/academic/answers/service.mjs";
 import { createAnswerCoverage } from "@/lib/academic/answers/coverage.mjs";
+import submissionSpec from "@/docs/academic-content/spec/submission-v1.json";
 import { boundedBytes } from "@/lib/resources/inspection";
 
 const capabilities = ["academic.read", "academic.edit", "academic.publish"];
@@ -22,7 +23,7 @@ async function context(permission) {
   const ingestion = academicIngestion(env);
   const repository = createDocumentRepository({ db: env.DB, bucket: env.USER_RESOURCES_R2 });
   return {
-    actor, ingestion, repository,
+    actor, ingestion, repository, db:env.DB,
     answers: createAnswerWorkflow({db:env.DB,ingestion,repository}),
     coverage: createAnswerCoverage({db:env.DB}),
     bank: createQuestionBank({ db: env.DB }),
@@ -33,9 +34,14 @@ async function context(permission) {
 
 export async function GET(request) {
   try {
-    const { actor, ingestion, repository, intelligence, applicability, answers, coverage, bank } = await context("academic.read");
+    const { actor, ingestion, repository, intelligence, applicability, answers, coverage, bank, db } = await context("academic.read");
     const params = new URL(request.url).searchParams;
+    if (params.has("submission-spec")) return response(submissionSpec);
     const documentId = params.get("document");
+    if(params.has("publication")&&documentId){
+      const {academicPublication}=await import("@/lib/academic/publishing/service.mjs");
+      return response({jobs:await academicPublication({db,repository,ingestion}).status(actor,documentId)});
+    }
     if (params.has("answer-coverage")) {
       const [rows,[totals]] = await Promise.all([coverage.list(actor,params,true),coverage.list(actor,params,true,true)]);
       return response({rows,totals});
@@ -90,9 +96,32 @@ export async function POST(request) {
   if ((origin && origin !== new URL(request.url).origin) || request.headers.get("sec-fetch-site") === "cross-site"
     || request.headers.get("x-ca-academic-editor") !== "1") return response({ error: "Invalid request." }, 403);
   try {
-    const { actor, ingestion, repository, bank, intelligence, applicability, answers, coverage } = await context("academic.edit");
+    const { actor, ingestion, repository, bank, intelligence, applicability, answers, coverage, db } = await context("academic.edit");
     if (!request.body) return response({ error: "Request body required." }, 400);
-    if (request.headers.get("content-type") === "application/pdf") {
+    const contentType = request.headers.get("content-type") ?? "";
+    if (contentType.startsWith("multipart/form-data;")) {
+      if (!actor.capabilities.includes("academic.publish")) return response({error:"Academic publishing permission required."},403);
+      const payload = await boundedBytes(request.body, 12 * 1024 * 1024 + 710_000);
+      const form = await new Response(payload,{headers:{"Content-Type":contentType}}).formData();
+      const pdf = form.get("pdf");
+      const sidecar = form.get("submission");
+      if (!(pdf instanceof File) || !pdf.size || pdf.size > 12 * 1024 * 1024 ||
+          !(sidecar instanceof File) || !sidecar.size || sidecar.size > 700_000) {
+        return response({error:"Supply one PDF (up to 12 MiB) and one JSON submission (up to 700 KB)."},400);
+      }
+      const [{publishPreparedUpload},{academicPublication}] = await Promise.all([
+        import("@/lib/academic/publishing/intake.mjs"),
+        import("@/lib/academic/publishing/service.mjs"),
+      ]);
+      try {
+        return response(await publishPreparedUpload({
+          repository,publication:academicPublication({db,repository,ingestion}),inspect:bytes=>edgeExtractor.inspect(bytes),
+        },actor,{filename:pdf.name,bytes:await pdf.arrayBuffer(),submission:JSON.parse(await sidecar.text())}));
+      } catch (error) {
+        return response({error:error.message.slice(0,240)},error.status??400);
+      }
+    }
+    if (contentType === "application/pdf") {
       const documentId = new URL(request.url).searchParams.get("document");
       const filename = request.headers.get("x-ca-filename");
       if (!documentId || !filename) return response({ error: "Document and filename required." }, 400);
@@ -112,6 +141,12 @@ export async function POST(request) {
     const { action, id, revision, input } = JSON.parse(new TextDecoder().decode(bytes));
     const pin = { id, revision };
     switch (action) {
+      case "publish-academic":
+      case "retry-publication": {
+        const {academicPublication}=await import("@/lib/academic/publishing/service.mjs");
+        const service=academicPublication({db,repository,ingestion});
+        return response({jobs:action==="publish-academic"?await service.publish(actor,id,input):await service.retry(actor,id)});
+      }
       case "classification-rule": await intelligence.registerRule(actor, revision, input?.settings); break;
       case "classification-candidate": return response(await intelligence.candidate(actor, pin, input.other, input.ruleRevision));
       case "classification-review": await intelligence.reviewCandidate(actor, id, input.state, input.evidence); break;

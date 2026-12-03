@@ -1,0 +1,72 @@
+{
+  "sampleOnly": "Authoring example. Replace the checksum, taxonomy and evidence with real values; do not submit verbatim.",
+  "shapeExample": {
+    "version": 1,
+    "identityKey": "prepared:INT-NS-P01-AA-2025-01-PYQ:QP",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "provenance": "historical",
+    "boundaries": {
+      "confirmed": true,
+      "pageCount": 2,
+      "ranges": [
+        {
+          "from": 1,
+          "to": 1,
+          "role": "questions"
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "role": "original"
+        }
+      ]
+    },
+    "items": [
+      {
+        "label": "2",
+        "page": 1,
+        "marksHalf": 4,
+        "chapterId": "intermediate.new-scheme.p1.chapter-id",
+        "format": "descriptive",
+        "parts": [
+          {
+            "label": "2",
+            "key": "root",
+            "format": "descriptive",
+            "blocks": [
+              {
+                "type": "text",
+                "text": "Synthetic example question"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "reviewEvidence": "Replace with the exact staff-reviewed evidence reference"
+  },
+  "invalidExamples": [
+    {
+      "change": {
+        "sha256": "fake"
+      },
+      "reason": "Invalid SHA-256"
+    },
+    {
+      "change": {
+        "boundaries": {
+          "confirmed": true,
+          "pageCount": 2,
+          "ranges": [
+            {
+              "from": 1,
+              "to": 1,
+              "role": "questions"
+            }
+          ]
+        }
+      },
+      "reason": "Page 2 is unclassified; every page requires exactly one role."
+    }
+  ]
+}

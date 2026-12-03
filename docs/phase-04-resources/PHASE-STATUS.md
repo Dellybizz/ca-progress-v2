@@ -36,3 +36,10 @@ Phase 4.03 verification passed 22 focused tests including a cross-check against 
 ## Phase 4.04 - Integration, visual polish and verification
 
 See [the candidate report and browser evidence](INTEGRATION-VERIFICATION.md). Hosted verification and clean exact-commit CI remain open under REL-026.
+
+## Phase 4.05 · Implementation in progress
+
+Manifest-backed academic publication, the durable processing queue, native
+question indexing, delayed answers and a staff status panel are implemented
+in the development branch. The full completion gate and production
+reconciliation remain open. See [the audit and evidence](PUBLICATION-AUDIT-4.05.md).

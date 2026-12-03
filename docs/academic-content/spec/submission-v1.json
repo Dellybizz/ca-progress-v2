@@ -1,0 +1,370 @@
+{
+  "type": "object",
+  "required": [
+    "version",
+    "identityKey",
+    "sha256",
+    "provenance",
+    "boundaries",
+    "items",
+    "reviewEvidence"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "identityKey": {
+      "type": "string",
+      "pattern": "^prepared:INT-NS-P0[1-6]-"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "provenance": {
+      "enum": [
+        "historical",
+        "academic",
+        "independent"
+      ]
+    },
+    "boundaries": {
+      "$ref": "#/$defs/boundaries"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/question"
+          },
+          {
+            "$ref": "#/$defs/answer"
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 120
+    },
+    "reviewEvidence": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CA Progress academic publication manifest v1",
+  "$defs": {
+    "range": {
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "role"
+      ],
+      "properties": {
+        "from": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        },
+        "to": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        },
+        "role": {
+          "enum": [
+            "cover",
+            "instructions",
+            "questions",
+            "answers",
+            "original"
+          ]
+        }
+      }
+    },
+    "boundaries": {
+      "type": "object",
+      "required": [
+        "confirmed",
+        "pageCount",
+        "ranges"
+      ],
+      "properties": {
+        "confirmed": {
+          "const": true
+        },
+        "pageCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        },
+        "ranges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/range"
+          },
+          "minItems": 1,
+          "maxItems": 300
+        }
+      }
+    },
+    "block": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "text": {
+          "type": "string"
+        },
+        "latex": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "option": {
+      "type": "object",
+      "required": [
+        "label",
+        "blocks"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/block"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "part": {
+      "type": "object",
+      "required": [
+        "key",
+        "label",
+        "format",
+        "blocks"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "format": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/block"
+          },
+          "minItems": 1
+        },
+        "parentKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        },
+        "marksHalf": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/option"
+          },
+          "minItems": 2,
+          "maxItems": 20
+        }
+      }
+    },
+    "question": {
+      "type": "object",
+      "required": [
+        "label",
+        "page",
+        "marksHalf",
+        "chapterId",
+        "format",
+        "parts"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        },
+        "marksHalf": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "format": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "chapterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/part"
+          },
+          "minItems": 1,
+          "maxItems": 60
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "required": [
+        "label",
+        "labels",
+        "page",
+        "coverage",
+        "blocks"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "minItems": 1
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        },
+        "coverage": {
+          "enum": [
+            "complete",
+            "partial"
+          ]
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/block"
+          },
+          "minItems": 1
+        },
+        "rubric": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "partKey",
+              "criterion",
+              "marksHalf"
+            ],
+            "properties": {
+              "partKey": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "criterion": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "marksHalf": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "questionSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "Checksum of the question PDF; required for a corrected question PDF."
+        },
+        "keys": {
+          "type": "array",
+          "maxItems": 60,
+          "items": {
+            "type": "object",
+            "required": [
+              "partKey",
+              "optionKey"
+            ],
+            "properties": {
+              "partKey": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "optionKey": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

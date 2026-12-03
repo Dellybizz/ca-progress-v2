@@ -59,3 +59,14 @@ Use frozen paper item marks when finalising an expired attempt. Preserve legacy 
 ## Phase 4.01 — Academic material catalogue
 
 Use published repository and curated records to serve the Resources catalogue. Pair explicit answer references, route documents through the existing viewer and access boundaries, and derive weightage from existing tagged evidence. Keep private uploads and Notes infrastructure separate from the Resources listing.
+
+### Phase 4.05 prepared publication
+
+- The authorised staff Resource Library submits the prepared PDF and reviewed
+  sidecar in one action. Repository registration is idempotent, and the
+  repository publication transition creates the durable queue entry.
+- An exact-label correction creates immutable revisions under the existing
+  question identities. Changes to printed labels require a reviewed mapping.
+  A solution for a corrected paper must identify the exact question PDF by
+  checksum. Earlier answer and occurrence versions remain pinned to their
+  original records.

@@ -1,3 +1,5 @@
+import {publishPreparedUpload} from "../lib/academic/publishing/intake.mjs";
+import {academicPublication} from "../lib/academic/publishing/service.mjs";
 import {analyseWeightage} from "../lib/resources/weightage-metrics.ts";
 import {preparedAnswerLinks} from "../lib/resources/material-rows.ts";
 import assert from "node:assert/strict";
@@ -27,7 +29,7 @@ const labels = ["1", "2", "2(a)", "2(a)(i)"];
 
 const migrationSql = ["0001_phase2_platform", "0002_phase2_billing_mentor_catalog", "0099_curated_resource_library",
   "0100_question_bank", "0101_test_centre", "0102_centre_self_evaluation", "0105_centre_revision","0106_centre_live_mocks", "0107_curated_archive_controls",
-  "0108_resource_ai_usage", "0109_academic_repository_foundation", "0110_document_repository", "0111_ingestion_review", "0112_universal_question_bank", "0114_question_intelligence", "0115_syllabus_applicability", "0117_answer_repository"]
+  "0108_resource_ai_usage", "0109_academic_repository_foundation", "0110_document_repository", "0111_ingestion_review", "0112_universal_question_bank", "0114_question_intelligence", "0115_syllabus_applicability", "0117_answer_repository","0126_automatic_academic_publication"]
   .map(name => readFileSync(new URL(`../d1/migrations/${name}.sql`, import.meta.url), "utf8"));
 
 async function connections(t) {
@@ -652,4 +654,90 @@ test("R3 independently uploaded answers match only the verified family, create o
   assert.equal((await bank.revealQuestionInPractice(student,q.id,q.revision)).id,partialAnswer.answerId);
   await assert.rejects(repository.importFile(actor,paper.doc,{filename:"CP-INT-NS-P01-AA-2026-05-PYQ-V02-QP.pdf",bytes:Buffer.from("%PDF-1.4\npartial")}),/Invalid PDF/);
   assert.equal((await repository.metadata(actor,paper.doc)).document.current_original_id,paper.file);
+});
+
+test("Phase 4.05 schedules from publication and indexes an exact native-text paper and its later answer",async t=>{
+ const {db,repository}=await connections(t);
+ let now=100;
+ const ingestion=createIngestionService({db,repository,extractor:edgeExtractor,now:()=>now});
+ const publication=academicPublication({db,repository,ingestion,now:()=>now});
+ const chapter=await db.prepare("SELECT id FROM cp_taxonomy_nodes WHERE kind='chapter' AND id LIKE 'intermediate.new-scheme.p1.%' LIMIT 1").bind().first();
+ async function upload(input,lines,role,items){
+  const info=preparedDocument(input);
+  const bytes=rewrittenPdf([lines]);
+  const hash=Buffer.from(await crypto.subtle.digest("SHA-256",bytes)).toString("hex");
+  const deps={repository,publication,inspect:bytes=>edgeExtractor.inspect(bytes)};
+  const manifest={version:1,identityKey:info.identityKey,sha256:hash,provenance:"historical",
+   boundaries:{confirmed:true,pageCount:1,ranges:[{from:1,to:1,role}]},items,reviewEvidence:"Fixture verified by the staff test identity"};
+  const submission={document:input,manifest,rightsEvidence:"Original synthetic fixture"};
+  const payload={filename:info.filename,bytes,submission};
+  await assert.rejects(publishPreparedUpload(deps,{...actor,capabilities:["academic.read"]},payload),/permission/);
+  await assert.rejects(publishPreparedUpload(deps,actor,{...payload,submission:{...submission,manifest:{...manifest,sha256:"0".repeat(64)}}}),/checksum/);
+  const {documentId:id,fileId,jobs}=await publishPreparedUpload(deps,actor,payload);
+  assert.equal(jobs.find(job=>job.fileId===fileId).state,"queued");
+  assert.equal((await publishPreparedUpload(deps,actor,payload)).fileId,fileId);
+  await Promise.all([publication.runNext(),publication.runNext()]);
+  await drain(ingestion);
+  now+=20_000;
+  await publication.runNext();
+  return {id,fileId};
+ }
+ const paper=await upload(preparedInput,["Question 2 Explain the fixture (2 marks)"],"questions",[
+  {label:"2",page:1,marksHalf:4,chapterId:chapter.id,format:"descriptive",
+   parts:[{key:"root",label:"2",format:"descriptive",marksHalf:4,blocks:[{type:"text",text:"Explain the fixture"}]}]},
+ ]);
+ const status=(await publication.status(actor,paper.id))[0];
+ assert.equal(status.state,"indexed",JSON.stringify(status.report));
+ assert.equal(status.report.indexed,1);
+ assert.equal(status.report.readiness.weightage,true);
+ const coverage=createAnswerCoverage({db});
+ assert.equal((await coverage.list(actor,new URLSearchParams()))[0].answer_status,"missing");
+ const answer=await upload({...preparedInput,filename:preparedInput.filename.replace("-QP","-CP-ANS"),kind:"answer"},
+  ["Answer 2 Verified response"],"answers",[{label:"2",labels:["2"],page:1,coverage:"complete",
+    blocks:[{type:"explanation",text:"Verified response"}],rubric:[{partKey:"root",criterion:"Recognises the principle",marksHalf:4}]}]);
+ const resolved=(await publication.status(actor,answer.id))[0];
+ assert.equal(resolved.state,"indexed",JSON.stringify(resolved.report));
+ assert.equal(resolved.report.answers,1);
+ assert.deepEqual(await coverage.list(actor,new URLSearchParams()),[]);
+ const item=await db.prepare("SELECT answer_id AS id FROM cp_answer_artifacts WHERE file_id=?").bind(answer.fileId).first();
+ const bank=createQuestionBank({db});
+ assert.equal((await resolveAnswerReference(db,await bank.getAnswerForReview(actor,item.id))).fileId,answer.fileId);
+ const original=await db.prepare("SELECT master_id AS id FROM cp_publication_items WHERE file_id=?").bind(paper.fileId).first();
+ const publicQuestion=()=>db.prepare("SELECT question_id FROM cp_public_question_headers WHERE question_id=?").bind(original.id).first();
+ assert.ok(await publicQuestion());
+ const correction=await upload({...preparedInput,filename:preparedInput.filename.replace("-QP","-V02-QP")},
+  ["Question 2 Explain the revised fixture (2 marks)"],"questions",[
+  {label:"2",page:1,marksHalf:4,chapterId:chapter.id,format:"descriptive",
+   parts:[{key:"root",label:"2",format:"descriptive",marksHalf:4,blocks:[{type:"text",text:"Explain the revised fixture"}]}]},
+ ]);
+ assert.equal(correction.id,paper.id);
+ const replacement=(await publication.status(actor,paper.id)).find(job=>job.fileId===correction.fileId);
+ assert.equal(replacement.state,"indexed",JSON.stringify(replacement.report));
+ assert.deepEqual({...await db.prepare("SELECT question_id AS id,revision FROM cp_public_question_headers WHERE question_id=?").bind(original.id).first()},
+  {id:original.id,revision:2});
+ assert.equal((await coverage.list(actor,new URLSearchParams()))[0].answer_status,"missing");
+ assert.equal((await resolveAnswerReference(db,await bank.getAnswerForReview(actor,item.id))).fileId,answer.fileId);
+ const answerInput={...preparedInput,filename:preparedInput.filename.replace("-QP","-CP-V02-ANS"),kind:"answer"};
+ const answerItem={label:"2",labels:["2"],page:1,coverage:"complete",
+  blocks:[{type:"explanation",text:"Revised verified response"}],
+  rubric:[{partKey:"root",criterion:"Recognises the revised principle",marksHalf:4}]};
+ const unpinned=await upload(answerInput,["Answer 2 Revised verified response"],"answers",[answerItem]);
+ const stale=(await publication.status(actor,answer.id)).find(job=>job.fileId===unpinned.fileId);
+ assert.equal(stale.state,"blocked");
+ assert.match(stale.report.issues[0].cause,/question PDF checksum/);
+ const questionFile=(await repository.metadata(actor,paper.id)).files.find(file=>file.id===correction.fileId);
+ const pinned=await upload({...answerInput,filename:answerInput.filename.replace("V02","V03")},
+  ["Answer 2 Revised verified response with evidence"],"answers",[
+   {...answerItem,questionSha256:questionFile.sha256,blocks:[{type:"explanation",text:"Revised verified response with evidence"}]},
+  ]);
+ const revisedAnswer=(await publication.status(actor,answer.id)).find(job=>job.fileId===pinned.fileId);
+ assert.equal(revisedAnswer.state,"indexed",JSON.stringify(revisedAnswer.report));
+ assert.equal(revisedAnswer.report.answers,1);
+ assert.deepEqual(await coverage.list(actor,new URLSearchParams()),[]);
+ const {document}=await repository.metadata(actor,paper.id);
+ await repository.transition(actor,paper.id,{stage:"archived",expectedGeneration:document.generation,evidence:"Fixture withdrawn"});
+ assert.ok((await publication.status(actor,paper.id)).every(job=>job.state==="withdrawn"));
+ assert.equal(await publicQuestion(),null);
+ assert.ok(await db.prepare("SELECT question_id FROM question_versions WHERE question_id=? AND state='published'").bind(original.id).first());
+
 });
