@@ -8,16 +8,17 @@ import { getPracticeReport } from "@/lib/academic/student-data/practice-report-p
 import { MistakeBook,Performance,RevisionPlan } from "@/components/practice/performance";
 import { practiceDestinations, practiceHref } from "@/components/practice/destinations";
 import { PracticeBookmarks } from "@/components/practice/bookmarks";
-import { Icon } from "@/components/ui/icon";
+import { TestCentre } from "@/components/practice/test-centre";
+import { testNavigation, testTypes } from "@/components/practice/test-destinations";
+import { getStudentContext } from "@/lib/academic/student-context";
+import { getD1RuntimeDatabase } from "@/lib/data/d1/client";
+import { optionalUser } from "@/lib/auth/server";
+import { readPracticeCentre } from "@/lib/tests/practice-centre.mjs";
+import { resourceLevels } from "@/lib/resources/curated-types";
 import { getPracticeCollection } from "@/lib/academic/practice-overview";
 import styles from "@/components/practice/practice.module.css";
 
-const entryLinks = {
-  tests: [
-    { href: "/tests/centre", label: "Test Centre", description: "Open your tests and mocks" },
-    { href: "/tests", label: "Test archive", description: "Review your recorded attempts and files" },
-  ],
-};
+const testViews = new Set<string>([...testTypes.map(item=>item.id),...testNavigation.map(([id])=>id)]);
 
 export default async function PracticeSection({ params, searchParams }: {
   params: Promise<{ section: string }>;
@@ -31,11 +32,12 @@ export default async function PracticeSection({ params, searchParams }: {
   }
   if (section === "smart") return <SmartPractice params={await searchParams}/>;
   if (section === "tests") {
-    return <section className={styles.overview}><header className={styles.heading}><div><h1>{destination.label}</h1><p>{destination.description}</p></div></header>
-      <div className={styles.workspaceGrid}>{entryLinks[section].map(item => <Link className={styles.tile} key={item.href} href={item.href}>
-        <Icon name={destination.icon} size={20}/><strong>{item.label}</strong><small>{item.description}</small>
-      </Link>)}</div>
-    </section>;
+    const [query,context,user] = await Promise.all([searchParams,getStudentContext(),optionalUser()]);
+    const view = typeof query.view==="string"&&testViews.has(query.view) ? query.view : "";
+    const level = resourceLevels.find(value=>value===query.level)
+      ?? resourceLevels.find(value=>value===context.selection?.level) ?? "intermediate";
+    const data = await readPracticeCentre(getD1RuntimeDatabase(),{user:user?.id??null,level,view});
+    return <TestCentre data={data} view={view} level={level} timezone={context.timezone||"Asia/Kolkata"}/>;
   }
   if (section==="notes"||section==="history") {
     const data=await getPersonalPractice(section);

@@ -23,8 +23,10 @@ test("workspace exposes all destinations while keeping both existing Test entry 
     assert.ok(destinations.includes(`slug: "${slug}"`));
   }
   const section = await readFile(new URL("../app/(student)/practice/[section]/page.tsx", import.meta.url), "utf8");
-  assert.match(section, /href: "\/tests"/);
-  assert.match(section, /href: "\/tests\/centre"/);
+  assert.match(section, /<TestCentre /);
+  const centre = await readFile(new URL("../components/practice/test-centre.tsx", import.meta.url), "utf8");
+  assert.match(centre, /"\/tests","Open private test archive"/);
+  assert.match(centre, /href="\/tests\/centre"/);
   assert.match(section, /<PracticeNotes /);
   const workspace = await readFile(new URL("../components/practice/personal-workspace.tsx", import.meta.url), "utf8");
   assert.match(workspace, /href=.*\/notes\//);

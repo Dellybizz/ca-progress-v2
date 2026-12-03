@@ -39,3 +39,7 @@ Use existing student activity and private Practice records as the source. Retain
 ### Phase 2.08 Practice integration
 
 Keep written work on the existing Notes and private attachment paths. Use compact native disclosure navigation and stack the question workspace at smaller widths. See the [verification report](../phase-02-practice/PHASE-2-COMPLETION-REPORT.md).
+
+### Phase 3.01 Test Centre entry
+
+Keep Practice as the student entry point and retain the existing exam and archive routes. Personal score aggregates use only released timed objective marks and their pinned denominators. See [Phase 3.01](../phase-03-tests/PHASE-STATUS.md).
