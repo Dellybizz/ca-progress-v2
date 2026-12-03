@@ -45,8 +45,17 @@ in the development branch. The full completion gate and production
 reconciliation remain open. See [the audit and evidence](PUBLICATION-AUDIT-4.05.md).
 
 
-The base staff publishing flow was released in GitHub Actions run 89.
-The external-intelligence follow-up validates supplied case scenarios,
-question structure, taxonomy references, difficulty factors and
-relationships. Automatic original Test freezing, comprehensive graphical
-asset verification and legacy reconciliation remain open.
+GitHub Actions run 89 deployed the initial publishing flow and migration
+0126. Run 91 deployed the externally supplied structure and intelligence
+contract. The live build reported `fbb931b4cfa51129b1189b3f7bf3669736566210`,
+served the exact repository submission schema, and returned HTTP 401 to
+an anonymous staff taxonomy request.
+
+The acceptance fixture covers verified shared scenarios, question
+structure, internal choices for Practice, supplied difficulty and
+relationships, answer linking and syllabus decisions. A complete original
+paper with verified structure and verified applicable answers freezes
+through the existing exam tables. Answerless timed mode, graphical assets,
+full offered-mark coverage for optional charts, refresh of stored derived
+priority after unrelated publications, and legacy reconciliation remain
+open. See [staff interface evidence](evidence-4-05/README.md).

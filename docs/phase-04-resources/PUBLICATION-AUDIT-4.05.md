@@ -84,10 +84,12 @@ The staff Resource Library now offers a single academic upload and publish
 action for prepared PDFs. The integration fixture also verifies a corrected
 paper under the same stable question identity as a new immutable revision.
 
-Open items include reconciling catalogue-only records with the upload
-contract, handling advanced structures and ambiguous corrections,
-automating authoritative syllabus and classification decisions, connecting the
-existing original paper freeze and graded eligibility path, and reconciling
-the 12 legacy catalogue records. The existing freeze path requires verified
-answer pins. An answerless freeze requires an explicitly supported timed
-unevaluated mode. Production verification and staff screenshots are pending.
+Open items include reconciling the 12 catalogue-only records, resolving
+ambiguous corrections and diagrams, automatically refreshing stored
+priority after related dataset changes, and handling offered-mark coverage
+for optional questions. Complete answer-backed originals with verified
+applicability now use the existing freeze path. An answerless freeze
+requires an explicitly supported timed unevaluated mode.
+[Staff screenshots](evidence-4-05/README.md) use the actual UI components
+with synthetic states. Production has yet to process an authorised
+new academic submission as acceptance evidence.
