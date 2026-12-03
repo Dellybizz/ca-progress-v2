@@ -10,7 +10,6 @@ import { edgeExtractor } from "@/lib/academic/ingestion/edge-extractor.mjs";
 import { preparedDocument } from "@/lib/academic/ingestion/prepared.mjs";
 import { createAnswerWorkflow } from "@/lib/academic/answers/service.mjs";
 import { createAnswerCoverage } from "@/lib/academic/answers/coverage.mjs";
-import submissionSpec from "@/docs/academic-content/spec/submission-v1.json";
 import { boundedBytes } from "@/lib/resources/inspection";
 
 const capabilities = ["academic.read", "academic.edit", "academic.publish"];
@@ -36,7 +35,7 @@ export async function GET(request) {
   try {
     const { actor, ingestion, repository, intelligence, applicability, answers, coverage, bank, db } = await context("academic.read");
     const params = new URL(request.url).searchParams;
-    if (params.has("submission-spec")) return response(submissionSpec);
+    if (params.has("submission-spec")) return Response.redirect(new URL("/resource-preview/academic-submission-v1.json",request.url));
     if(params.has("submission-taxonomy")){
       const revision=params.get("submission-taxonomy");
       const result=await db.prepare(`SELECT m.node_id AS id,m.label,m.parent_id AS parentId,n.kind
