@@ -3,6 +3,7 @@
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {useRouter} from 'next/navigation';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import type {attemptView} from '@/lib/tests/centre-service';
 import {QuestionBlocks} from '@/components/questions/blocks';
 import {StructuredBlocks,StructuredParts} from '@/components/questions/structured-question';
@@ -13,8 +14,10 @@ import styles from '@/components/questions/question-bank.module.css';
 import integrity from './exam-integrity.module.css';
 import {hasRecoveredDraft,remainingSeconds} from '@/lib/tests/strict-session.mjs';
 import {Icon} from '@/components/ui/icon';
-import {ExamResponseEditor} from './exam-response-editor';
 import {examWrittenParts} from '@/lib/tests/exam-response.mjs';
+
+const ExamResponseEditor=dynamic(()=>import('./exam-response-editor').then(module=>module.ExamResponseEditor),
+ {ssr:false,loading:()=> <p role="status">Opening the examination editor.</p>});
 
 type Attempt=NonNullable<Awaited<ReturnType<typeof attemptView>>>;
 export function TestAttempt({attempt}:{attempt:Attempt}){
@@ -200,7 +203,7 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
    </section>:
    <section className={integrity.panel} aria-label="Examination status">
     <div className={integrity.timer}><Icon name="lock" size={17}/><span>Time remaining</span>
-      <strong role="timer">{seconds===undefined?'Checking…':`${Math.floor(seconds/3600)}:${String(Math.floor(seconds/60)%60).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`}</strong>
+      <strong role="timer">{seconds===undefined?'Checking.':`${Math.floor(seconds/3600)}:${String(Math.floor(seconds/60)%60).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`}</strong>
       <progress aria-label="Remaining examination time" max={Math.max(1,attempt.startedAt?(attempt.deadline-attempt.startedAt)/1000:attempt.duration*60)} value={seconds??0}/>
       <small>Server-controlled deadline</small>
     </div>
@@ -228,7 +231,7 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
    </div>):<div className={attempt.answeringMode==="digital"?integrity.writtenWorkspace:undefined}>
     <div><StructuredParts parts={q.structured}/></div>
     {attempt.answeringMode==="digital"&&<div>{examWrittenParts(q.structured).map(part=><section key={part.key}>
-     <h3>Examination answer · {part.label}</h3>
+     <h3>Examination answer � {part.label}</h3>
      <ExamResponseEditor label={`Answer ${part.label}`} disabled={disabled||q.locked} value={answers[q.id+':'+part.key]??''} onChange={value=>change(q.id+':'+part.key,value)}/>
     </section>)}</div>}
    </div>)}
@@ -287,7 +290,7 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
   {!attempt.submitted&&<div className={integrity.actions}>
    {!confirm?<button type="button" className={integrity.primary} disabled={busy||uploading} onClick={()=>setConfirm(true)}>Finish examination</button>:
     <section className={integrity.confirm} aria-label="Confirm submission"><h2>Submit your examination?</h2>
-     <p>{count} answered · {attempt.questions.length-count} unanswered · {review.size} marked for review. Submission locks your responses.</p>
+     <p>{count} answered � {attempt.questions.length-count} unanswered � {review.size} marked for review. Submission locks your responses.</p>
      <button type="button" disabled={busy} onClick={()=>setConfirm(false)}>Return to questions</button>
      <button type="button" className={integrity.primary} disabled={busy||uploading||conflict} onClick={()=>void submit()}>{seconds===0?'Finalise saved responses':'Confirm submission'}</button>
     </section>}
@@ -295,3 +298,4 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
   <p role="status">{message}</p>
  </div>;
 }
+
