@@ -40,6 +40,7 @@ export function QuestionUploadReview(){
  const [working,setWorking]=useState(false);
  const [message,setMessage]=useState("");
  const [evidence,setEvidence]=useState("");
+ const [bulkDelete,setBulkDelete]=useState(false);
  const [deleteTarget,setDeleteTarget]=useState<Revision|null>(null);
  const [preview,setPreview]=useState<Preview|null>(null);
  const [refresh,setRefresh]=useState(0);
@@ -56,7 +57,7 @@ export function QuestionUploadReview(){
  },[filter,query,offset,refresh]);
 
  function resetView(){
-  setLoading(true);setSelected([]);setPreview(null);setDeleteTarget(null);setMessage("");setRefresh(value=>value+1);
+  setLoading(true);setSelected([]);setPreview(null);setDeleteTarget(null);setBulkDelete(false);setMessage("");setRefresh(value=>value+1);
  }
 
  async function openPreview(row:Revision){
@@ -83,17 +84,26 @@ export function QuestionUploadReview(){
   } finally {setWorking(false);}
  }
 
- async function changeDeletion(row:Revision, deleting:boolean){
+ async function changeDeletion(targets:Revision[], deleting:boolean){
   setWorking(true);setMessage("");
   try {
-   await request(api,{method:"POST",headers:{"content-type":"application/json","x-ca-academic-editor":"1"},
-    body:JSON.stringify({action:deleting?"delete-direct-draft":"restore-direct-draft",id:row.id,revision:row.revision})});
-   setOffset(0);resetView();setMessage(deleting?"Draft deleted. Find it under Deleted to restore it.":"Draft restored.");
+   const failures:string[]=[];
+   let count=0;
+   for(const row of targets){
+    try {
+     await request(api,{method:"POST",headers:{"content-type":"application/json","x-ca-academic-editor":"1"},
+      body:JSON.stringify({action:deleting?"delete-direct-draft":"restore-direct-draft",id:row.id,revision:row.revision})});
+     count++;
+    } catch(error){failures.push(pin(row)+" — "+(error instanceof Error?error.message:"Update failed"));}
+   }
+   setOffset(0);resetView();setMessage([count+(deleting?" drafts deleted. Restore them from Deleted.":" drafts restored."),...failures].join("\n"));
   } catch(error){setMessage(error instanceof Error?error.message:"Could not update draft.");}
   finally{setWorking(false);}
  }
 
- const drafts=rows.filter(row=>row.state==="draft");
+ const selectable=rows.filter(row=>row.state==="draft"||row.state==="deleted");
+ const selectedDrafts=selectable.filter(row=>row.state==="draft"&&selected.includes(pin(row)));
+ const selectedDeleted=selectable.filter(row=>row.state==="deleted"&&selected.includes(pin(row)));
  return <section className={styles.panel} aria-labelledby="review-heading" aria-busy={loading||working}>
   <h2 id="review-heading">Review question uploads</h2>
   <p>Find a question, preview it, or manage its draft.</p>
@@ -105,14 +115,28 @@ export function QuestionUploadReview(){
    <button className="ui-button" disabled={working}>Search</button>
   </form>
   <p role="status" className={styles.status}>{loading?"Loading revisions…":working?"Working…":message}</p>
+  {canPublish&&selected.length>0&&<div className={styles.controls}>
+   <strong>{selected.length} selected</strong>
+   <button type="button" className="ui-button" disabled={working||loading} onClick={()=>{setSelected([]);setBulkDelete(false);}}>Clear selection</button>
+   {selectedDrafts.length>0&&<button type="button" className="ui-button" disabled={working||loading} onClick={()=>setBulkDelete(true)}>Delete selected ({selectedDrafts.length})</button>}
+   {selectedDeleted.length>0&&<button type="button" className="ui-button" disabled={working||loading} onClick={()=>void changeDeletion(selectedDeleted,false)}>Restore selected ({selectedDeleted.length})</button>}
+  </div>}
+  {bulkDelete&&selectedDrafts.length>0&&<section className={styles.preview} aria-labelledby="delete-selected-heading">
+   <h3 id="delete-selected-heading">Delete {selectedDrafts.length} selected drafts?</h3>
+   <p>You can restore them from the Deleted filter.</p>
+   <div className={styles.controls}>
+    <button className="ui-button" disabled={working} onClick={()=>setBulkDelete(false)}>Cancel</button>
+    <button className="ui-button" disabled={working} onClick={()=>void changeDeletion(selectedDrafts,true)}>Confirm delete</button>
+   </div>
+  </section>}
   <div className={styles.scroll}><table>
-   <thead><tr>{canPublish&&<th scope="col"><input type="checkbox" aria-label="Select all drafts on this page" disabled={working||loading||!drafts.length} checked={drafts.length>0&&drafts.every(row=>selected.includes(pin(row)))} onChange={e=>setSelected(e.target.checked?drafts.map(pin):[])}/></th>}<th scope="col">Question</th><th scope="col">Revision</th><th scope="col">Status</th><th scope="col">Review</th></tr></thead>
+   <thead><tr>{canPublish&&<th scope="col"><input type="checkbox" aria-label="Select all manageable revisions on this page" disabled={working||loading||!selectable.length} checked={selectable.length>0&&selectable.every(row=>selected.includes(pin(row)))} onChange={e=>setSelected(e.target.checked?selectable.map(pin):[])}/></th>}<th scope="col">Question</th><th scope="col">Revision</th><th scope="col">Status</th><th scope="col">Review</th></tr></thead>
    <tbody>{rows.map(row=><Fragment key={pin(row)}><tr>
-    {canPublish&&<td>{row.state==="draft"&&<input aria-label={"Select "+row.title} type="checkbox" disabled={working||loading} checked={selected.includes(pin(row))} onChange={e=>setSelected(e.target.checked?[...selected,pin(row)]:selected.filter(key=>key!==pin(row)))}/>}</td>}
+    {canPublish&&<td>{(row.state==="draft"||row.state==="deleted")&&<input aria-label={"Select "+row.title} type="checkbox" disabled={working||loading} checked={selected.includes(pin(row))} onChange={e=>setSelected(e.target.checked?[...selected,pin(row)]:selected.filter(key=>key!==pin(row)))}/>}</td>}
     <th scope="row">{row.title}<small>{row.chapter}{row.attempt&&" · "+row.attempt}</small></th><td>{row.revision}</td><td>{row.state}</td>
     <td><div className={styles.rowActions}><button type="button" className="ui-button" disabled={working||loading} onClick={()=>void openPreview(row)}>Preview</button>
      {canPublish&&row.state==="draft"&&<button type="button" className="ui-button" disabled={working||loading} onClick={()=>{setDeleteTarget(row);setMessage("");}} aria-expanded={deleteTarget!==null&&pin(deleteTarget)===pin(row)}>Delete draft</button>}
-     {canPublish&&row.state==="deleted"&&<button type="button" className="ui-button" disabled={working||loading} onClick={()=>void changeDeletion(row,false)}>Restore draft</button>}
+     {canPublish&&row.state==="deleted"&&<button type="button" className="ui-button" disabled={working||loading} onClick={()=>void changeDeletion([row],false)}>Restore draft</button>}
     </div></td>
    </tr>
    {deleteTarget&&pin(deleteTarget)===pin(row)&&<tr><td colSpan={canPublish?6:5}>
@@ -121,7 +145,7 @@ export function QuestionUploadReview(){
      <p>{row.title} · revision {row.revision}. You can restore it from the Deleted filter.</p>
      <div className={styles.controls}>
       <button className="ui-button" disabled={working} onClick={()=>setDeleteTarget(null)}>Cancel</button>
-      <button className="ui-button" disabled={working} onClick={()=>void changeDeletion(row,true)}>Confirm delete</button>
+      <button className="ui-button" disabled={working} onClick={()=>void changeDeletion([row],true)}>Confirm delete</button>
      </div>
     </section>
    </td></tr>}
@@ -134,9 +158,9 @@ export function QuestionUploadReview(){
    <button className="ui-button" disabled={!more||working||loading} onClick={()=>{setOffset(offset+50);resetView();}}>Next</button>
   </div>
   {preview&&<article className={styles.preview}><h3>{preview.title}</h3><button className="ui-button" onClick={()=>setPreview(null)}>Close preview</button><Parts parts={preview.parts}/></article>}
-  {canPublish&&<form className={styles.publish} onSubmit={e=>{e.preventDefault();void publish();}}>
+  {canPublish&&selectedDrafts.length>0&&<form className={styles.publish} onSubmit={e=>{e.preventDefault();void publish();}}>
    <label>Academic review notes<textarea required maxLength={16000} value={evidence} onChange={e=>setEvidence(e.target.value)} placeholder="Record the source checks supporting publication."/></label>
-   <button className="ui-button" disabled={working||loading||!selected.length||!evidence.trim()}>Publish selected ({selected.length})</button>
+   <button className="ui-button" disabled={working||loading||!selected.length||!evidence.trim()}>Publish selected ({selectedDrafts.length})</button>
   </form>}
  </section>;
 }
