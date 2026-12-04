@@ -73,6 +73,7 @@ export const routeContracts = Object.freeze([
   admin("/admin/notifications", "notifications", "Notification operations", "lib/admin/control-centre.ts", ["notification_templates", "notification_outbox"]),
   admin("/admin/resources/library", "resources/library", "Curated resource publishing and coverage", "lib/resources/curated-service.ts", ["curated_resources"]),
   admin("/admin/resources/questions", "resources/questions", "Question review and publishing", "lib/questions/service.ts", ["question_versions"]),
+  admin("/admin/resources/questions/uploads", "resources/questions/uploads", "Direct question upload review and publication", "lib/academic/question-bank/service.mjs", ["cp_direct_question_submissions", "question_versions", "cp_question_bank_versions"]),
   admin("/admin/resources/tests", "resources/tests", "Publish timed tests from approved questions", "lib/tests/centre-service.ts", ["centre_tests", "question_versions"]),
   admin("/admin/resources/tests/expert", "resources/tests/expert", "Review assigned answer scripts and issue evaluation credits", "lib/tests/centre-expert-review.ts", ["centre_expert_reviews", "centre_expert_grants"]),
   admin("/admin/resources/moderation", "resources/moderation", "Resource moderation", "lib/resources/service.ts", ["uploaded_resources", "notes", "resource_reports"], "partial", "Canonical academic mapping health is not exposed."),
