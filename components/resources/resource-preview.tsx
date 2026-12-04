@@ -7,7 +7,7 @@ import {useStudentContext} from '@/components/academic/student-context-provider'
 import {getOfflineFile} from '@/lib/offline/database';
 import {mediaKind} from '@/lib/resources/media-kind';
 import {MediaSurface} from './media-surface';
-import {PdfPreview} from './pdf-preview';
+import {FullscreenPdfPreview} from './pdf-preview';
 import {Icon} from '@/components/ui/icon';
 export type ResourceViewerProps={id:string;title:string;filename:string;mimeType:string};
 const savedFile=async(owner:string,id:string)=>(await getOfflineFile(owner,id))?.file||null;
@@ -50,9 +50,7 @@ function Preview({id,title,filename,mimeType,owner,loadFile=savedFile,localOnly=
  const close=<Link href={returnHref} onClick={goBack} aria-label={kind==='pdf'?'Close PDF':'Close preview'} title="Close preview"  className="pdf-preview-close"><Icon name="close" size={18}/></Link>;
  const pdf=kind==='pdf';
  const searchKey=owner&&state.revision?JSON.stringify([owner,id,state.revision,!!state.local]):undefined;
- if(pdf&&state.source&&!state.error)return <section className="mobile-resource-viewer mobile-resource-viewer--fullscreen ca-pdf-fullscreen" aria-label={`Viewing ${title}`}>
-  <PdfPreview source={state.source} title={title} filename={filename} close={close} searchKey={searchKey} actions={<>{external}{download}</>}/>
- </section>;
+ if(pdf&&state.source&&!state.error)return <FullscreenPdfPreview source={state.source} title={title} filename={filename} close={close} searchKey={searchKey} actions={<>{external}{download}</>}/>;
  return <section className="mobile-resource-viewer mobile-resource-viewer--fullscreen ca-other-fullscreen" aria-label={`Viewing ${title}`}>
  <header className="ca-pdf-reader ca-media-header"><div className="ca-pdf-toolbar">
   <div className="ca-pdf-toolbar-file"><strong title={filename}>{filename}</strong></div>

@@ -54,6 +54,12 @@ function createTextReader(pdf:Pdf):ReadText{
 }
 
 type ReaderProps={source:string;title:string;filename?:string;close?:ReactNode;actions?:ReactNode;searchKey?:string;initialPage?:number;onReadingPage?:(page:number)=>void;resourceAi?:{id:string;kind:"paper"|"answer"}};
+export function FullscreenPdfPreview(props:ReaderProps){
+ return <section className="mobile-resource-viewer mobile-resource-viewer--fullscreen ca-pdf-fullscreen" aria-label={`Viewing ${props.title}`}>
+  <PdfPreview {...props}/>
+ </section>;
+}
+
 export function PdfPreview(props:ReaderProps){
  return <Reader key={JSON.stringify([props.source,props.searchKey])} {...props}/>;
 }
