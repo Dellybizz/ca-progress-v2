@@ -57,7 +57,8 @@ const labels = ["1", "2", "2(a)", "2(a)(i)"];
 
 const migrationSql = ["0001_phase2_platform", "0002_phase2_billing_mentor_catalog", "0099_curated_resource_library",
   "0100_question_bank", "0101_test_centre", "0102_centre_self_evaluation", "0105_centre_revision","0106_centre_live_mocks", "0107_curated_archive_controls",
-  "0108_resource_ai_usage", "0109_academic_repository_foundation", "0110_document_repository", "0111_ingestion_review", "0112_universal_question_bank", "0114_question_intelligence", "0115_syllabus_applicability", "0117_answer_repository","0126_automatic_academic_publication"]
+  "0108_resource_ai_usage", "0109_academic_repository_foundation", "0110_document_repository", "0111_ingestion_review", "0112_universal_question_bank", "0114_question_intelligence", "0115_syllabus_applicability", "0117_answer_repository","0126_automatic_academic_publication",
+  "0127_direct_question_submissions","0128_direct_verified_occurrences","0129_direct_verified_occurrence_details"]
   .map(name => readFileSync(new URL(`../d1/migrations/${name}.sql`, import.meta.url), "utf8"));
 
 async function connections(t) {
