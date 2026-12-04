@@ -35,6 +35,14 @@ export async function GET(request) {
   try {
     const { actor, ingestion, repository, intelligence, applicability, answers, coverage, bank, db } = await context("academic.read");
     const params = new URL(request.url).searchParams;
+    if (params.has("direct-upload-history")) {
+      const {results}=await db.prepare("SELECT s.question_id AS id,s.revision,q.title,q.state,s.created_at AS uploaded FROM cp_direct_question_submissions s JOIN question_versions q ON q.question_id=s.question_id AND q.revision=s.revision ORDER BY s.created_at DESC,s.question_id,s.revision DESC LIMIT 100").all();
+      return response({records:results});
+    }
+    if (params.has("direct-question-spec")) {
+      const { default: schema } = await import("@/docs/academic-content/spec/direct-question-v1.json");
+      return response(schema);
+    }
     if (params.has("submission-spec")) return Response.redirect(new URL("/resource-preview/academic-submission-v1.json",request.url));
     if(params.has("submission-taxonomy")){
       const revision=params.get("submission-taxonomy");
@@ -160,11 +168,13 @@ export async function POST(request) {
     const { action, id, revision, input } = JSON.parse(new TextDecoder().decode(bytes));
     const pin = { id, revision };
     switch (action) {
+      case "direct-question-validate":
       case "direct-question-upload": {
         const { validateDirectQuestions } = await import("@/lib/academic/question-bank/direct-submission.mjs");
         try {
           const questions = validateDirectQuestions(input);
-          return response({ questions: await bank.saveQuestionBatch(actor, questions) }, 201);
+          const validateOnly = action === "direct-question-validate";
+          return response({ questions: await bank.saveQuestionBatch(actor, questions, { validateOnly }) }, validateOnly ? 200 : 201);
         } catch (error) {
           if (!error.issues) throw error;
           return response({ issues: error.issues }, error.status);
@@ -204,6 +214,21 @@ export async function POST(request) {
       case "occurrence": return response({ occurrenceId: await bank.addOccurrence(actor, id, revision, input) });
       case "answer-from-pdf": return response(await answers.register(actor,input));
       case "answer-task": await coverage.update(actor,input); break;
+      case "direct-answer-upload": {
+        if(input?.schemaVersion!==1 || !Array.isArray(input.answers) || !input.answers.length || input.answers.length>20)
+          return response({error:"Supply one to twenty answers with schemaVersion 1."},422);
+        const records=[];
+        for(const [index,item] of input.answers.entries()){
+          if(typeof item?.id!=="string" || !Number.isSafeInteger(item.revision) || item.revision<1 || !item.answer){
+            records.push({index,status:"rejected",reason:"Question id, positive revision and answer required."});continue;
+          }
+          try {
+            const answerId=await bank.saveAnswer(actor,item.id,item.revision,item.answer,null,true);
+            records.push({index,id:item.id,revision:item.revision,status:"registered",answerId});
+          }catch(error){records.push({index,id:item.id,status:"rejected",reason:error.message.slice(0,200)});}
+        }
+        return response({records});
+      }
       case "answer": return response({ answerId: await bank.saveAnswer(actor, id, revision, input) });
       case "publish-answer": await bank.publishAnswer(actor, id, input.evidence); break;
       default: return response({ error: "Unsupported academic action." }, 400);

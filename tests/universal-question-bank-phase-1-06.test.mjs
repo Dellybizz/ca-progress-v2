@@ -292,3 +292,17 @@ test("official reference contributes only after authorised verification and publ
     source:{...sourceInfo,originalNumber:"5"},historicalOccurrences:[]}]);
   await assert.rejects(bank.verifyDirectOccurrences(staff,[{...approved,...other}]),/already verified through PDF ingestion/);
 });
+
+test("staff validation is read-only and direct answer retries preserve the same draft",async t=>{
+  const {sql,bank}=await fixture(t);
+  sql.exec(readFileSync(new URL("../d1/migrations/0127_direct_question_submissions.sql",import.meta.url),"utf8"));
+  const question={...example("mcq"),id:"direct-dry-run",expectedRevision:0};
+  await bank.saveQuestionBatch(staff,[question],{validateOnly:true});
+  assert.equal(sql.prepare("SELECT count(*) AS n FROM question_versions").get().n,0);
+  const [pin]=await bank.saveQuestionBatch(staff,[question]);
+  const answer={origin:"ca-progress",keys:[{partKey:"root",optionKey:"b"}]};
+  const save=()=>bank.saveAnswer(staff,pin.id,pin.revision,answer,null,true);
+  assert.equal(await save(),await save());
+  assert.equal(sql.prepare("SELECT count(*) AS n FROM cp_answer_versions WHERE state='draft'").get().n,1);
+  await assert.rejects(bank.saveAnswer(student,pin.id,pin.revision,answer,null,true),/denied/);
+});
