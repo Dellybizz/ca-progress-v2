@@ -13,3 +13,4 @@
 .preview { padding: 1rem; border: 1px solid currentColor; border-radius: .75rem; }
 .part { padding-inline-start: .75rem; }
 .rowActions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.reviewHeading { margin: 1rem 1rem 0; }

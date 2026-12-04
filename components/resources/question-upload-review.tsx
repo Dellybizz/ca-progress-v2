@@ -3,6 +3,7 @@
 import {Fragment,useEffect,useState} from "react";
 import {Content,type Block} from "./direct-question-upload";
 import styles from "./question-upload-review.module.css";
+import manager from "./resource-manager.module.css";
 
 const api="/api/admin/academic/pipeline";
 type Revision={id:string;revision:number;title:string;state:string;chapter:string;attempt:string|null};
@@ -104,10 +105,9 @@ export function QuestionUploadReview(){
  const selectable=rows.filter(row=>row.state==="draft"||row.state==="deleted");
  const selectedDrafts=selectable.filter(row=>row.state==="draft"&&selected.includes(pin(row)));
  const selectedDeleted=selectable.filter(row=>row.state==="deleted"&&selected.includes(pin(row)));
- return <section className={styles.panel} aria-labelledby="review-heading" aria-busy={loading||working}>
-  <h2 id="review-heading">Review question uploads</h2>
-  <p>Find a question, preview it, or manage its draft.</p>
-  <form className={styles.controls} onSubmit={event=>{event.preventDefault();setOffset(0);setQuery(search.trim());resetView();}}>
+ return <section className={manager.card} aria-labelledby="review-heading" aria-busy={loading||working}>
+  <h2 id="review-heading" className={styles.reviewHeading}>Review question uploads</h2>
+  <form className={manager.toolbar} onSubmit={event=>{event.preventDefault();setOffset(0);setQuery(search.trim());resetView();}}>
    <label>Search by title or ID<input maxLength={160} value={search} onChange={e=>setSearch(e.target.value)}/></label>
    <label>Status<select value={filter} disabled={working} onChange={e=>{setFilter(e.target.value);setOffset(0);resetView();}}>
     <option value="draft">Draft</option><option value="published">Published</option><option value="deleted">Deleted</option><option value="all">All statuses</option>
@@ -129,11 +129,11 @@ export function QuestionUploadReview(){
     <button className="ui-button" disabled={working} onClick={()=>void changeDeletion(selectedDrafts,true)}>Confirm delete</button>
    </div>
   </section>}
-  <div className={styles.scroll}><table>
+  <div className={styles.scroll}><table className={manager.table}>
    <thead><tr>{canPublish&&<th scope="col"><input type="checkbox" aria-label="Select all manageable revisions on this page" disabled={working||loading||!selectable.length} checked={selectable.length>0&&selectable.every(row=>selected.includes(pin(row)))} onChange={e=>setSelected(e.target.checked?selectable.map(pin):[])}/></th>}<th scope="col">Question</th><th scope="col">Revision</th><th scope="col">Status</th><th scope="col">Review</th></tr></thead>
    <tbody>{rows.map(row=><Fragment key={pin(row)}><tr>
     {canPublish&&<td>{(row.state==="draft"||row.state==="deleted")&&<input aria-label={"Select "+row.title} type="checkbox" disabled={working||loading} checked={selected.includes(pin(row))} onChange={e=>setSelected(e.target.checked?[...selected,pin(row)]:selected.filter(key=>key!==pin(row)))}/>}</td>}
-    <th scope="row">{row.title}<small>{row.chapter}{row.attempt&&" · "+row.attempt}</small></th><td>{row.revision}</td><td>{row.state}</td>
+    <th scope="row">{row.title}<small>{row.chapter}{row.attempt&&" · "+row.attempt}</small></th><td>{row.revision}</td><td><span className={manager.badge} data-state={row.state}>{row.state}</span></td>
     <td><div className={styles.rowActions}><button type="button" className="ui-button" disabled={working||loading} onClick={()=>void openPreview(row)}>Preview</button>
      {canPublish&&row.state==="draft"&&<button type="button" className="ui-button" disabled={working||loading} onClick={()=>{setDeleteTarget(row);setMessage("");}} aria-expanded={deleteTarget!==null&&pin(deleteTarget)===pin(row)}>Delete draft</button>}
      {canPublish&&row.state==="deleted"&&<button type="button" className="ui-button" disabled={working||loading} onClick={()=>void changeDeletion([row],false)}>Restore draft</button>}

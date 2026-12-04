@@ -1,6 +1,7 @@
 'use client';
 
 import {useState, type FormEvent} from 'react';
+import manager from "./resource-manager.module.css";
 import {useRouter} from 'next/navigation';
 import {coverageStatuses, resourceCategories, resourceLevels, type ArchiveCoverage, type CuratedResource, type CuratedRevision} from '@/lib/resources/curated-types';
 import {readCuratedCsv} from '@/lib/resources/curated-import';
@@ -100,12 +101,58 @@ export function CuratedResourceAdmin({resources,coverage,revisions}: {resources:
     });
   }
 
+  const [search,setSearch]=useState("");
+  const [level,setLevel]=useState("");
+  const [subject,setSubject]=useState("");
+  const [category,setCategory]=useState("");
+  const [attempt,setAttempt]=useState("");
+  const [state,setState]=useState("");
+  const subjects=[...new Set(resources.map(item=>item.subject))].sort();
+  const attempts=[...new Set(resources.map(item=>item.session+" "+item.year))];
+  const visible=resources.filter(item=>(!level||item.level===level)&&(!subject||item.subject===subject)&&
+    (!category||item.category===category)&&(!attempt||item.session+" "+item.year===attempt)&&(!state||item.state===state)&&
+    [item.title,item.subject,item.category,item.session,item.year].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
   return <main className={styles.library}>
-    <h1>Resource Management</h1>
     <p>{published.length} published � {resources.filter(item => item.state === 'draft').length} awaiting review</p>
     <p role="status" className={styles.status}>{status}</p>
-    <section className={styles.panel}>
-      <h2>{editing ? 'Edit resource' : 'New resource draft'}</h2>
+    <section className={manager.card} aria-label="Resource catalogue">
+      <div className={manager.toolbar}>
+        <label>Search materials<input type="search" placeholder="Subject, type or attempt" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+        <label>Course<select value={level} onChange={e=>setLevel(e.target.value)}><option value="">All courses</option>{resourceLevels.map(value=><option key={value}>{value}</option>)}</select></label>
+        <label>Subject<select value={subject} onChange={e=>setSubject(e.target.value)}><option value="">All subjects</option>{subjects.map(value=><option key={value}>{value}</option>)}</select></label>
+        <label>Type<select value={category} onChange={e=>setCategory(e.target.value)}><option value="">All types</option>{Object.entries(resourceCategories).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+        <label>Attempt<select value={attempt} onChange={e=>setAttempt(e.target.value)}><option value="">All attempts</option>{attempts.map(value=><option key={value}>{value}</option>)}</select></label>
+        <label>Status<select value={state} onChange={e=>setState(e.target.value)}><option value="">All statuses</option><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
+      </div>
+      {visible.length===0?<p className={manager.empty}>No materials match these filters.</p>:<div className={manager.scroll}><table className={manager.table}>
+       <thead><tr><th scope="col">Material</th><th scope="col">Details</th><th scope="col">Status</th><th scope="col">Last updated</th><th scope="col">Actions</th></tr></thead>
+       <tbody>{visible.map(item => <tr key={item.id}>
+        <th scope="row"><span className={manager.file}>PDF</span>{item.title}</th>
+        <td><span className={manager.tag}>{item.session} {item.year}</span> <span className={manager.tag}>{resourceCategories[item.category]}</span><small>{item.subject} · {item.scheme}</small></td>
+        <td><span className={manager.badge} data-state={item.state}>{item.state}</span></td>
+        <td><time dateTime={item.updated_at}>{item.updated_at.slice(0,10)}</time></td>
+        <td><div className={styles.links}>
+          {item.source_url && <a href={item.source_url} rel="noreferrer">Official source</a>}
+          {item.correction_id && <a href={`/resources/library/${item.correction_id}?draft=1`}>Preview correction</a>}
+          <a href={`/resources/library/${item.id}?draft=1`}>Preview PDF</a>
+          {Boolean(item.has_answer) && <a href={`/resources/library/${item.id}?draft=1&kind=answer`}>Preview answer</a>}
+          <button type="button" disabled={busy} onClick={() => {setEditing(item); const editor=document.getElementById("resource-editor"); if(editor instanceof HTMLDetailsElement){editor.open=true;editor.scrollIntoView({block:"nearest"});}}}>Edit</button>
+          <form onSubmit={event => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            void perform(async () => { await post(form); return 'Publication status updated.'; });
+          }} className={styles.links}>
+            <input type="hidden" name="id" value={item.id}/><input type="hidden" name="version" value={item.updated_at}/>
+            {item.state !== 'published' && <label><input type="checkbox" name="approved" value="yes" required/> Academic details, source and publication permission verified</label>}
+            <input type="hidden" name="state" value={item.state === 'published' ? 'archived' : 'published'}/>
+            <button disabled={busy}>{item.state === 'published' ? 'Archive' : 'Publish'}</button>
+          </form>
+        </div></td>
+      </tr>)}</tbody></table></div>}
+    </section>
+
+    <details id="resource-editor" className={styles.panel}>
+      <summary>{editing ? 'Edit resource' : 'New resource draft'}</summary>
       {editing?.state === 'published' && <p>Saving returns this entry to draft for review and publication.</p>}
       <form key={editing?.id ?? 'new'} onSubmit={save} className={styles.form}>
         <input type="hidden" name="id" value={editing?.id ?? ''}/>
@@ -120,7 +167,7 @@ export function CuratedResourceAdmin({resources,coverage,revisions}: {resources:
         <button disabled={busy}>Save {editing ? 'changes' : 'draft'}</button>
         {editing && <button type="button" onClick={() => setEditing(undefined)}>Cancel</button>}
       </form>
-    </section>
+    </details>
     <section className={styles.panel}>
       <h2>Bulk import</h2>
       <p>Upload a spreadsheet exported as CSV, or a JSON manifest, with the named PDFs. Imports are saved as drafts.</p>
@@ -158,30 +205,6 @@ export function CuratedResourceAdmin({resources,coverage,revisions}: {resources:
         </form>
       </details>
       {coverageRows.length ? <div className={styles.archiveTable}><table><thead><tr><th scope="col">Subject</th><th scope="col">Attempt / scheme</th><th scope="col">Document</th><th scope="col">Coverage</th></tr></thead><tbody>{coverageRows.map(([key,row]) => <tr key={key}><td>{row.subject}</td><td>{row.session} {row.year} � {row.scheme}</td><td>{resourceCategories[row.category]}{row.kind === 'answer' ? ' � Answer' : ''}</td><td>{row.displayStatus ?? coverageStatuses[pending.has(key) && row.status==='missing' ? 'awaiting_verification' : row.status]}</td></tr>)}</tbody></table></div> : <p>No coverage records match these filters.</p>}
-    </section>
-    <section className={styles.panel}>
-      <h2>Catalogue and review queue</h2>
-      {resources.map(item => <article key={item.id} className={styles.result}>
-        <strong>{item.title}</strong> <span>{item.state}</span>
-        <p>{item.level} / {item.subject} / {item.year} / {item.session} / {item.scheme}</p>
-        <div className={styles.links}>
-          {item.source_url && <a href={item.source_url} rel="noreferrer">Official source</a>}
-          {item.correction_id && <a href={`/resources/library/${item.correction_id}?draft=1`}>Preview correction</a>}
-          <a href={`/resources/library/${item.id}?draft=1`}>Preview PDF</a>
-          {Boolean(item.has_answer) && <a href={`/resources/library/${item.id}?draft=1&kind=answer`}>Preview answer</a>}
-          <button type="button" disabled={busy} onClick={() => setEditing(item)}>Edit</button>
-          <form onSubmit={event => {
-            event.preventDefault();
-            const form = new FormData(event.currentTarget);
-            void perform(async () => { await post(form); return 'Publication status updated.'; });
-          }} className={styles.links}>
-            <input type="hidden" name="id" value={item.id}/><input type="hidden" name="version" value={item.updated_at}/>
-            {item.state !== 'published' && <label><input type="checkbox" name="approved" value="yes" required/> Academic details, source and publication permission verified</label>}
-            <input type="hidden" name="state" value={item.state === 'published' ? 'archived' : 'published'}/>
-            <button disabled={busy}>{item.state === 'published' ? 'Archive' : 'Publish'}</button>
-          </form>
-        </div>
-      </article>)}
     </section>
     <section className={styles.panel}>
       <h2>Version history</h2>
