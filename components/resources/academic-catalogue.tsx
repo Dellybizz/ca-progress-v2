@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import {Icon} from '@/components/ui/icon';
 import {filterMaterials,type Material,type PdfLink} from '@/lib/resources/material-rows';
+import {PdfCover} from './pdf-cover';
 import styles from './academic-catalogue.module.css';
 
 const categories=[['','All materials'],['pyq','Previous Year Papers'],['rtp','Revision Test Papers'],['mtp','Mock Test Papers'],['study','Study material'],
@@ -8,6 +9,8 @@ const categories=[['','All materials'],['pyq','Previous Year Papers'],['rtp','Re
 type Params=Record<string,string|string[]|undefined>;
 const param=(params:Params,key:string)=>typeof params[key]==='string'?params[key].slice(0,160):'';
 const unique=(values:string[])=>[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+const paperTypes:Record<string,string>={pyq:'PYQ',rtp:'RTP',mtp:'MTP',study:'Study material',
+ answers:'Suggested answer',amendments:'Amendment',mcq:'MCQ',notes:'Revision notes',reference:'Reference'};
 const abbreviations:Record<string,string>={'Advanced Accounting':'Accounts','Corporate and Other Laws':'Law',
  'Taxation':'Tax','Cost and Management Accounting':'Cost','Auditing and Ethics':'Audit',
  'Financial Management and Strategic Management':'FM & SM'};
@@ -19,7 +22,6 @@ function Documents({links,kind}:{links:PdfLink[];kind:string}){
  return <div className={styles.documents}>{links.map((link,index)=><div className={styles.file} key={link.view}>
   <Link prefetch={false} className={styles.action} href={link.view} aria-label={`View ${kind} ${index+1} PDF`}>View PDF{links.length>1?' '+(index+1):''}</Link>
   {link.label&&<small>{link.label}</small>}
-  {link.download&&<a className={styles.icon} href={link.download} aria-label={`Download ${kind} ${index+1} PDF`} title="Download PDF"><Icon name="download" size={15}/></a>}
   {link.original&&<a className={styles.original} href={link.original} aria-label={`Original source for ${kind} ${index+1}`} title="Original source"><Icon name="link" size={15}/></a>}
  </div>)}</div>;
 }
@@ -86,12 +88,27 @@ export function AcademicCatalogue({materials,params,defaultLevel,unavailable=fal
     </select></label></div>
    <div className={styles.table}>
     <table><thead><tr><th scope="col">Material</th>{filters.category!=='answers'&&<th scope="col">{['pyq','rtp','mtp',''].includes(filters.category)?'Question paper / PDF':'Document'}</th>}<th scope="col">Suggested answer</th></tr></thead>
-     <tbody>{rows.map(row=><tr key={row.id}><th scope="row"><div>{row.attempt||row.title}</div>
-      <small>{[row.attempt&&row.title!==row.attempt&&!(row.title.startsWith(row.subject)&&row.title.endsWith(row.attempt))?row.title:'',row.subject,categories.find(([id])=>id===row.category)?.[1],
-       row.seriesLabel||(row.series?'Series '+row.series:'')].filter(Boolean).join(' · ')}</small></th>
-      {filters.category!=='answers'&&<td>{row.category==='answers'?<span className={styles.unavailable}>—</span>:<Documents links={row.paper?[row.paper]:[]} kind="document"/>}</td>}
-      <td>{['pyq','rtp','mtp','answers'].includes(row.category)||row.answers.length?<Documents links={row.answers} kind="answer"/>:<span className={styles.unavailable}>—</span>}</td>
-     </tr>)}</tbody></table>
+     <tbody>{rows.map(row=>{
+      const document=(filters.category==='answers'?row.answers[0]:row.paper??row.answers[0]);
+      const title=row.attempt||row.title;
+      const detail=row.attempt&&row.title!==row.attempt&&
+       !(row.title.startsWith(row.subject)&&row.title.endsWith(row.attempt))?row.title:'';
+      const type=filters.category==='answers'?'answers':row.category;
+      return <tr key={row.id}><th scope="row">
+       <div className={styles.material}>
+        {document&&<Link prefetch={false} href={document.view} className={styles.coverLink}
+         aria-label={`View ${row.title} PDF cover`}><PdfCover source={document.coverSource}/></Link>}
+        <div className={styles.materialText}>
+         <div className={styles.materialTitle}><span>{title}</span>
+          {paperTypes[type]&&<span className={styles.type} data-type={type}>{paperTypes[type]}</span>}
+         </div>
+         <small>{[detail,row.subject,row.seriesLabel||(row.series?'Series '+row.series:'')].filter(Boolean).join(' · ')}</small>
+        </div>
+       </div></th>
+       {filters.category!=='answers'&&<td>{row.category==='answers'?<span className={styles.unavailable}>—</span>:<Documents links={row.paper?[row.paper]:[]} kind="document"/>}</td>}
+       <td>{['pyq','rtp','mtp','answers'].includes(row.category)||row.answers.length?<Documents links={row.answers} kind="answer"/>:<span className={styles.unavailable}>—</span>}</td>
+      </tr>;
+     })}</tbody></table>
     {!rows.length&&<p className={styles.empty}>{unavailable?'The catalogue is temporarily unavailable.':'No published materials match these filters.'}{' '}<Link href={unavailable?libraryHref(filters):libraryHref({level:filters.level})}>{unavailable?'Retry':'Reset filters'}</Link></p>}
    </div>
    {last>1&&<nav className={styles.paging} aria-label="Material pages">

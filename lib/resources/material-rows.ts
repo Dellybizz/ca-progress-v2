@@ -1,4 +1,4 @@
-export type PdfLink={view:string;download:string|null;original:string|null;label?:string};
+export type PdfLink={view:string;coverSource?:string;download:string|null;original:string|null;label?:string};
 export type Material={id:string;title:string;subject:string;group:string;level:string;category:string;attempt:string;month:string;
  series:number|null;seriesLabel:string|null;chapters:string[];topics:string[];paper:PdfLink|null;answers:PdfLink[]};
 export function safeSource(value:string|null) {

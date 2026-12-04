@@ -37,6 +37,7 @@ function pdf(id:string,repository:boolean,kind='paper',original?:string|null,vie
  const query=new URLSearchParams(repository?{repository:'1'}:kind==='answer'?{kind}:{});
  const api='/api/curated-resources/'+key+'/'+kind;
  return {view:'/resources/library/'+key+(query.size?'?'+query:''),
+  coverSource:viewOnly?undefined:api+(repository?'?repository=1':''),
   download:viewOnly?null:api+(repository?'?repository=1&download=1':'?download=1'),original:original||null};
 }
 

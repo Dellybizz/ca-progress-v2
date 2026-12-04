@@ -27,10 +27,7 @@ export default async function CuratedResourcePreview({params,searchParams}: {
     </main>;
     return <PdfPreview source={source} filename={doc.filename??undefined} title={doc.title}
       initialPage={Math.max(1,Math.min(300,Math.floor(Number(page)||1)))}
-      close={<Link href="/resources">Close reader</Link>} actions={<>
-        <a href={source+'&download=1'}>Download PDF</a>
-        {original&&<a href={original} target="_blank" rel="noreferrer">View Original PDF</a>}
-      </>}/>;
+      close={<Link href="/resources">Close reader</Link>} actions={original&&<a href={original} target="_blank" rel="noreferrer">View Original PDF</a>}/>;
   }
   const preview = draft === '1';
   if (preview && !hasAdminCapability(await getServerAppRole(),'resources.configure')) notFound();
@@ -40,6 +37,6 @@ export default async function CuratedResourcePreview({params,searchParams}: {
   const source = `/api/curated-resources/${entry.id}/${kind === 'answer' ? 'answer' : 'paper'}${preview ? '?draft=1' : ''}`;
   const hasOriginal=!preview&&kind!=='answer'&&Boolean(vettedOriginalPdf(await getPublishedOfficialOriginal(id)));
   return <PdfPreview initialPage={Math.max(1,Math.min(300,Math.floor(Number(page)||1)))} source={source} title={entry.title} close={<Link href={preview ? '/admin/resources/library' : '/resources?tab=icai'}>Close reader</Link>}
-    actions={<><a href={preview?source:source+'?download=1'}>{preview?'Open this PDF':'Download PDF'}</a>
+    actions={<>{preview&&<a href={source}>Open this PDF</a>}
     {hasOriginal&&<a href={`/api/curated-resources/${entry.id}/original`}>View Original PDF</a>}</>}/>;
 }
