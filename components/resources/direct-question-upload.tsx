@@ -3,7 +3,7 @@
 import {useState} from "react";
 import katex from "katex";
 
-type Block = {type:string; text?:string; latex?:string; rows?:string[][]; caption?:string; alt?:string; assetId?:string};
+export type Block = {type:string; text?:string; latex?:string; rows?:string[][]; caption?:string; alt?:string; assetId?:string};
 type Part = {key:string; label:string; parentKey?:string; marksHalf?:number; blocks:Block[]; choiceGroup?:string;
   options?:{key:string; label:string; blocks:Block[]}[]};
 type Draft = {id:string; title:string; format:string; chapterId:string; marksHalf?:number; parts:Part[]};
@@ -11,7 +11,7 @@ type Submission = {schemaVersion:number; questions:Draft[]};
 type Issue = {code:string; path:string};
 type Entry = {filename:string; input?:Submission; state:"validated"|"registered"|"failed"; issues?:Issue[]};
 
-function Content({blocks}:{blocks:Block[]}) {
+export function Content({blocks}:{blocks:Block[]}) {
   return blocks.map((block,index)=>{
     if(block.type==="table") return <div key={index} className="overflow-x-auto"><table>
       {block.caption && <caption>{block.caption}</caption>}
@@ -25,7 +25,7 @@ function Content({blocks}:{blocks:Block[]}) {
   });
 }
 
-export function DirectQuestionUpload() {
+export function DirectQuestionUpload({showHistory=true}:{showHistory?:boolean}) {
   const [entries,setEntries]=useState<Entry[]>([]);
   const [pending,setPending]=useState(false);
 
@@ -139,10 +139,10 @@ export function DirectQuestionUpload() {
         </details>)}
       </section>)}
     </div>
-  </details><AnswerUploadAndHistory/></>;
+  </details><AnswerUploadAndHistory showHistory={showHistory}/></>;
 }
 
-function AnswerUploadAndHistory(){
+function AnswerUploadAndHistory({showHistory}:{showHistory:boolean}){
   const [status,setStatus]=useState("");
   const [busy,setBusy]=useState(false);
   const [records,setRecords]=useState<{index:number;id?:string;answerId?:string;status:string;reason?:string}[]>([]);
@@ -170,9 +170,9 @@ function AnswerUploadAndHistory(){
     <p>Upload JSON with schemaVersion 1 and an answers array. Each record needs the question id, revision and structured answer.</p>
     <label>Answer JSON <input type="file" accept=".json" disabled={busy} onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value="";if(file)void upload(file);}}/></label>
     {records.map(row=><p key={row.index}>Record {row.index+1} · {row.id} · {row.status} {row.reason??row.answerId}</p>)}
-  </details><details className="academic-publication-panel" onToggle={e=>{if(e.currentTarget.open)void loadHistory();}}>
+  </details>{showHistory&&<details className="academic-publication-panel" onToggle={e=>{if(e.currentTarget.open)void loadHistory();}}>
     <summary>Upload History</summary><p>Latest 100 registered question revisions</p>
     <button type="button" onClick={()=>void loadHistory()}>Refresh history</button>
     {history.map(row=><p key={row.id+":"+row.revision}>{row.title} · {row.id} · revision {row.revision} · {row.state} · {row.uploaded}</p>)}
-  </details><p role="status">{status}</p></>;
+  </details>}<p role="status">{status}</p></>;
 }

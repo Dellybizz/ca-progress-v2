@@ -10,5 +10,5 @@ export const dynamic='force-dynamic';
 export default async function QuestionBankAdmin(){
  await requireAdminPageCapability('resources.configure');
  const [questions,resources]=await Promise.all([latestQuestions(),listManagedResources()]);
- return <><Link className="ui-button" href="/admin/resources/tests">Test Builder</Link><DirectQuestionUpload/><QuestionEditor questions={questions} resources={resources.map(({id,title,level,state})=>({id,title,level,state}))}/></>;
+ return <><Link className="ui-button" href="/admin/resources/tests">Test Builder</Link> <Link className="ui-button" href="/admin/resources/questions/uploads">Manage question uploads</Link><DirectQuestionUpload/><QuestionEditor questions={questions} resources={resources.map(({id,title,level,state})=>({id,title,level,state}))}/></>;
 }
