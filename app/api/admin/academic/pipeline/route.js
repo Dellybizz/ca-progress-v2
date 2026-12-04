@@ -223,6 +223,9 @@ export async function POST(request) {
             records.push({index,status:"rejected",reason:"Question id, positive revision and answer required."});continue;
           }
           try {
+            if(typeof item.answer!=="object" || Array.isArray(item.answer) ||
+              Object.keys(item.answer).some(key=>!["origin","source","blocks","keys","rubric"].includes(key)))
+              throw new Error("Unsupported answer shape. Use origin, source, blocks, keys and rubric.");
             const answerId=await bank.saveAnswer(actor,item.id,item.revision,item.answer,null,true);
             records.push({index,id:item.id,revision:item.revision,status:"registered",answerId});
           }catch(error){records.push({index,id:item.id,status:"rejected",reason:error.message.slice(0,200)});}

@@ -49,7 +49,7 @@ export function DirectQuestionUpload() {
     setPending(true);
     const checked:Entry[]=[];
     for(const file of files) {
-      if(file.size>700_000) {
+      if(file.size>8_000_000) {
         checked.push({filename:file.name,state:"failed",issues:[{code:"REQUEST_TOO_LARGE",path:""}]});
         continue;
       }
@@ -60,7 +60,29 @@ export function DirectQuestionUpload() {
         checked.push({filename:file.name,state:"failed",issues:[{code:"INVALID_JSON",path:""}]});
         continue;
       }
-      checked.push(await send(file.name,parsed,true));
+      if (!Array.isArray(parsed?.questions) || parsed.schemaVersion!==1 || Object.keys(parsed).some(key=>!["questions","schemaVersion"].includes(key))) {
+        checked.push({filename:file.name,state:"failed",issues:[{code:"INVALID_SUBMISSION",path:""}]});continue;
+      }
+      if(!parsed.questions.length || parsed.questions.length>1000){
+        checked.push({filename:file.name,state:"failed",issues:[{code:"INVALID_BATCH_SIZE",path:"/questions"}]});continue;
+      }
+      const seen=new Set<string>();
+      const unique:{question:Draft;label:string}[]=[];
+      for(const [index,question] of parsed.questions.entries()){
+        const label=file.name+" · record "+(index+1);
+        if(question?.id && seen.has(question.id)){
+          checked.push({filename:label,state:"failed",issues:[{code:"DUPLICATE_QUESTION",path:"/questions/"+index+"/id"}]});continue;
+        }
+        if(question?.id)seen.add(question.id);
+        unique.push({question,label});
+      }
+      for(let start=0;start<unique.length;start+=20){
+        const batch=unique.slice(start,start+20);
+        const name=batch.length===1?batch[0].label:file.name+" · "+batch.length+" records starting at "+batch[0].label;
+        const result=await send(name,{schemaVersion:1,questions:batch.map(item=>item.question)},true);
+        if(result.state==="validated" || batch.length===1){checked.push(result);continue;}
+        for(const item of batch)checked.push(await send(item.label,{schemaVersion:1,questions:[item.question]},true));
+      }
     }
     setEntries(checked);
     setPending(false);
@@ -98,6 +120,7 @@ export function DirectQuestionUpload() {
         }}/>
       </label>
       <div role="status">{pending?"Processing submissions…":null}</div>
+      {entries.length>0 && <p aria-live="polite">{entries.filter(e=>e.state==="validated").length} ready to register · {entries.filter(e=>e.state==="registered").length} registered · {entries.filter(e=>e.state==="failed").length} rejected</p>}
       {entries.length>0 && <button type="button" className="ui-button" disabled={pending} onClick={downloadResults}>Download results</button>}
       {entries.some(entry=>entry.state==="validated") &&
         <button type="button" className="ui-button" disabled={pending} onClick={()=>void register()}>Register validated drafts</button>}
