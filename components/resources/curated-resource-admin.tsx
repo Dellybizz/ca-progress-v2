@@ -2,6 +2,7 @@
 
 import {useState, type FormEvent} from 'react';
 import manager from "./resource-manager.module.css";
+import {ResourcePdfCover} from "./resource-pdf-cover";
 import {useRouter} from 'next/navigation';
 import {coverageStatuses, resourceCategories, resourceLevels, type ArchiveCoverage, type CuratedResource, type CuratedRevision} from '@/lib/resources/curated-types';
 import {readCuratedCsv} from '@/lib/resources/curated-import';
@@ -127,7 +128,7 @@ export function CuratedResourceAdmin({resources,coverage,revisions}: {resources:
       {visible.length===0?<p className={manager.empty}>No materials match these filters.</p>:<div className={manager.scroll}><table className={manager.table}>
        <thead><tr><th scope="col">Material</th><th scope="col">Details</th><th scope="col">Status</th><th scope="col">Last updated</th><th scope="col">Actions</th></tr></thead>
        <tbody>{visible.map(item => <tr key={item.id}>
-        <th scope="row"><span className={manager.file}>PDF</span>{item.title}</th>
+        <th scope="row"><div className={manager.material}><ResourcePdfCover key={item.updated_at} className={manager.cover} source={'/api/curated-resources/'+encodeURIComponent(item.id)+'/paper?draft=1&v='+encodeURIComponent(item.updated_at)}/><span>{item.title}</span></div></th>
         <td><span className={manager.tag}>{item.session} {item.year}</span> <span className={manager.tag}>{resourceCategories[item.category]}</span><small>{item.subject} · {item.scheme}</small></td>
         <td><span className={manager.badge} data-state={item.state}>{item.state}</span></td>
         <td><time dateTime={item.updated_at}>{item.updated_at.slice(0,10)}</time></td>
