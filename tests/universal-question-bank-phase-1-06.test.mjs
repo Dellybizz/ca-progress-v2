@@ -306,3 +306,17 @@ test("staff validation is read-only and direct answer retries preserve the same 
   assert.equal(sql.prepare("SELECT count(*) AS n FROM cp_answer_versions WHERE state='draft'").get().n,1);
   await assert.rejects(bank.saveAnswer(student,pin.id,pin.revision,answer,null,true),/denied/);
 });
+
+test("a deleted direct-upload draft must be restored before publication",async t=>{
+  const {sql,bank}=await fixture(t);
+  for(const file of ["0127_direct_question_submissions","0130_direct_draft_deletion"]){
+    sql.exec(readFileSync(new URL("../d1/migrations/"+file+".sql",import.meta.url),"utf8"));
+  }
+  const [pin]=await bank.saveQuestionBatch(staff,[{...example("mcq"),id:"direct-deletion",expectedRevision:0}]);
+  sql.prepare("UPDATE cp_direct_question_submissions SET deleted_at=CURRENT_TIMESTAMP,deleted_by=? WHERE question_id=? AND revision=?").run(staff.id,pin.id,pin.revision);
+  await assert.rejects(bank.publishQuestion(staff,pin.id,pin.revision,"Reviewed source"),/Restore the deleted upload/);
+  assert.equal(sql.prepare("SELECT reviewer_id FROM cp_question_bank_versions WHERE question_id=?").get(pin.id).reviewer_id,null);
+  sql.prepare("UPDATE cp_direct_question_submissions SET deleted_at=NULL,deleted_by=NULL WHERE question_id=? AND revision=?").run(pin.id,pin.revision);
+  await bank.publishQuestion(staff,pin.id,pin.revision,"Reviewed source");
+  assert.ok(await bank.getQuestion(pin.id,pin.revision));
+});

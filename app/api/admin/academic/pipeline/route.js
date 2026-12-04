@@ -39,12 +39,12 @@ export async function GET(request) {
       const state=params.get("state")??"draft";
       const search=(params.get("q")??"").trim();
       const offset=Number(params.get("offset")??0);
-      if (!["all","draft","published","withdrawn"].includes(state)||search.length>160||!Number.isSafeInteger(offset)||offset<0)
+      if (!["all","draft","published","deleted"].includes(state)||search.length>160||!Number.isSafeInteger(offset)||offset<0)
         return response({error:"Invalid upload filters."},400);
-      const {results}=await db.prepare(`SELECT s.question_id AS id,s.revision,q.title,q.state,q.chapter,
+      const {results}=await db.prepare(`SELECT s.question_id AS id,s.revision,q.title,CASE WHEN s.deleted_at IS NULL THEN q.state ELSE 'deleted' END AS state,q.chapter,
         json_extract(s.source_json,'$.primary.attemptId') AS attempt, s.created_at AS uploaded
         FROM cp_direct_question_submissions s JOIN question_versions q ON q.question_id=s.question_id AND q.revision=s.revision
-        WHERE (?1='all' OR q.state=?1) AND (?2='' OR instr(lower(q.title),lower(?2))>0 OR instr(lower(s.question_id),lower(?2))>0)
+        WHERE (?1='all' OR (CASE WHEN s.deleted_at IS NULL THEN q.state ELSE 'deleted' END)=?1) AND (?2='' OR instr(lower(q.title),lower(?2))>0 OR instr(lower(s.question_id),lower(?2))>0)
         ORDER BY s.created_at DESC,s.question_id,s.revision DESC LIMIT 51 OFFSET ?3`).bind(state,search,offset).all();
       return response({records:results.slice(0,50),hasMore:results.length>50,canPublish:actor.capabilities.includes("academic.publish")&&actor.capabilities.includes("academic.edit")});
     }
@@ -223,12 +223,26 @@ export async function POST(request) {
       case "question": return response(await bank.saveQuestion(actor, input));
       case "direct-occurrences-verify": return response({ occurrenceIds: await bank.verifyDirectOccurrences(actor, input) }, 201);
       case "direct-occurrence-verify": return response({ occurrenceId: await bank.verifyDirectOccurrence(actor, id, revision, input) }, 201);
+      case "delete-direct-draft":
+      case "restore-direct-draft": {
+        if (!actor.capabilities.includes("academic.publish")) return response({error:"Academic publication permission required."},403);
+        if (typeof id!=="string" || !Number.isSafeInteger(revision) || revision<1) return response({error:"A valid question revision is required."},422);
+        const deleting=action==="delete-direct-draft";
+        const result=await db.prepare(`
+          UPDATE cp_direct_question_submissions
+          SET deleted_at=CASE WHEN ?1=1 THEN CURRENT_TIMESTAMP END, deleted_by=CASE WHEN ?1=1 THEN ?2 END
+          WHERE question_id=?3 AND revision=?4 AND (deleted_at IS NULL)=?1
+          AND EXISTS (SELECT 1 FROM question_versions q WHERE q.question_id=?3 AND q.revision=?4 AND q.state='draft')`).bind(Number(deleting),actor.id,id,revision).run();
+        if (!result.meta.changes) return response({error:"The draft is unavailable or its status has changed."},409);
+        return response({ok:true});
+      }
       case "publish-direct-question": {
         if (!actor.capabilities.includes("academic.publish")) return response({error:"Academic publication permission required."},403);
         if (typeof id!=="string" || !Number.isSafeInteger(revision) || revision<1 || typeof input?.evidence!=="string" || !input.evidence.trim())
           return response({error:"A revision and academic review notes are required."},422);
-        const record=await db.prepare("SELECT q.state FROM cp_direct_question_submissions s JOIN question_versions q ON q.question_id=s.question_id AND q.revision=s.revision WHERE s.question_id=? AND s.revision=?").bind(id,revision).first();
+        const record=await db.prepare("SELECT q.state,s.deleted_at FROM cp_direct_question_submissions s JOIN question_versions q ON q.question_id=s.question_id AND q.revision=s.revision WHERE s.question_id=? AND s.revision=?").bind(id,revision).first();
         if (!record) return response({error:"Uploaded revision unavailable."},404);
+        if (record.deleted_at) return response({error:"Restore the draft before publishing it."},409);
         if (record.state==="published") return response({ok:true});
         if (record.state!=="draft") return response({error:"Only draft revisions can be published."},409);
         await bank.publishQuestion(actor,id,revision,input.evidence.trim());

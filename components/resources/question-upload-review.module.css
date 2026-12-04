@@ -12,3 +12,4 @@
 .status { white-space: pre-wrap; }
 .preview { padding: 1rem; border: 1px solid currentColor; border-radius: .75rem; }
 .part { padding-inline-start: .75rem; }
+.rowActions { display: flex; flex-wrap: wrap; gap: .5rem; }

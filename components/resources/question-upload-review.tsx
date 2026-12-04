@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect,useState} from "react";
+import {Fragment,useEffect,useState} from "react";
 import {Content,type Block} from "./direct-question-upload";
 import styles from "./question-upload-review.module.css";
 
@@ -40,6 +40,7 @@ export function QuestionUploadReview(){
  const [working,setWorking]=useState(false);
  const [message,setMessage]=useState("");
  const [evidence,setEvidence]=useState("");
+ const [deleteTarget,setDeleteTarget]=useState<Revision|null>(null);
  const [preview,setPreview]=useState<Preview|null>(null);
  const [refresh,setRefresh]=useState(0);
 
@@ -55,7 +56,7 @@ export function QuestionUploadReview(){
  },[filter,query,offset,refresh]);
 
  function resetView(){
-  setLoading(true);setSelected([]);setPreview(null);setMessage("");setRefresh(value=>value+1);
+  setLoading(true);setSelected([]);setPreview(null);setDeleteTarget(null);setMessage("");setRefresh(value=>value+1);
  }
 
  async function openPreview(row:Revision){
@@ -82,24 +83,49 @@ export function QuestionUploadReview(){
   } finally {setWorking(false);}
  }
 
+ async function changeDeletion(row:Revision, deleting:boolean){
+  setWorking(true);setMessage("");
+  try {
+   await request(api,{method:"POST",headers:{"content-type":"application/json","x-ca-academic-editor":"1"},
+    body:JSON.stringify({action:deleting?"delete-direct-draft":"restore-direct-draft",id:row.id,revision:row.revision})});
+   setOffset(0);resetView();setMessage(deleting?"Draft deleted. Find it under Deleted to restore it.":"Draft restored.");
+  } catch(error){setMessage(error instanceof Error?error.message:"Could not update draft.");}
+  finally{setWorking(false);}
+ }
+
  const drafts=rows.filter(row=>row.state==="draft");
  return <section className={styles.panel} aria-labelledby="review-heading" aria-busy={loading||working}>
-  <h2 id="review-heading">Uploaded question revisions</h2>
+  <h2 id="review-heading">Review question uploads</h2>
+  <p>Find a question, preview it, or manage its draft.</p>
   <form className={styles.controls} onSubmit={event=>{event.preventDefault();setOffset(0);setQuery(search.trim());resetView();}}>
    <label>Search by title or ID<input maxLength={160} value={search} onChange={e=>setSearch(e.target.value)}/></label>
    <label>Status<select value={filter} disabled={working} onChange={e=>{setFilter(e.target.value);setOffset(0);resetView();}}>
-    <option value="draft">Draft</option><option value="published">Published</option><option value="all">All statuses</option>
+    <option value="draft">Draft</option><option value="published">Published</option><option value="deleted">Deleted</option><option value="all">All statuses</option>
    </select></label>
    <button className="ui-button" disabled={working}>Search</button>
   </form>
   <p role="status" className={styles.status}>{loading?"Loading revisions…":working?"Working…":message}</p>
   <div className={styles.scroll}><table>
    <thead><tr>{canPublish&&<th scope="col"><input type="checkbox" aria-label="Select all drafts on this page" disabled={working||loading||!drafts.length} checked={drafts.length>0&&drafts.every(row=>selected.includes(pin(row)))} onChange={e=>setSelected(e.target.checked?drafts.map(pin):[])}/></th>}<th scope="col">Question</th><th scope="col">Revision</th><th scope="col">Status</th><th scope="col">Review</th></tr></thead>
-   <tbody>{rows.map(row=><tr key={pin(row)}>
+   <tbody>{rows.map(row=><Fragment key={pin(row)}><tr>
     {canPublish&&<td>{row.state==="draft"&&<input aria-label={"Select "+row.title} type="checkbox" disabled={working||loading} checked={selected.includes(pin(row))} onChange={e=>setSelected(e.target.checked?[...selected,pin(row)]:selected.filter(key=>key!==pin(row)))}/>}</td>}
     <th scope="row">{row.title}<small>{row.chapter}{row.attempt&&" · "+row.attempt}</small></th><td>{row.revision}</td><td>{row.state}</td>
-    <td><button type="button" className="ui-button" disabled={working||loading} onClick={()=>void openPreview(row)}>Preview</button></td>
-   </tr>)}</tbody>
+    <td><div className={styles.rowActions}><button type="button" className="ui-button" disabled={working||loading} onClick={()=>void openPreview(row)}>Preview</button>
+     {canPublish&&row.state==="draft"&&<button type="button" className="ui-button" disabled={working||loading} onClick={()=>{setDeleteTarget(row);setMessage("");}} aria-expanded={deleteTarget!==null&&pin(deleteTarget)===pin(row)}>Delete draft</button>}
+     {canPublish&&row.state==="deleted"&&<button type="button" className="ui-button" disabled={working||loading} onClick={()=>void changeDeletion(row,false)}>Restore draft</button>}
+    </div></td>
+   </tr>
+   {deleteTarget&&pin(deleteTarget)===pin(row)&&<tr><td colSpan={canPublish?6:5}>
+    <section className={styles.preview} aria-labelledby="delete-draft-heading">
+     <h3 id="delete-draft-heading">Delete this draft?</h3>
+     <p>{row.title} · revision {row.revision}. You can restore it from the Deleted filter.</p>
+     <div className={styles.controls}>
+      <button className="ui-button" disabled={working} onClick={()=>setDeleteTarget(null)}>Cancel</button>
+      <button className="ui-button" disabled={working} onClick={()=>void changeDeletion(row,true)}>Confirm delete</button>
+     </div>
+    </section>
+   </td></tr>}
+   </Fragment>)}</tbody>
   </table></div>
   {!loading&&!rows.length&&<p>No matching question revisions.</p>}
   <div className={styles.controls}>
