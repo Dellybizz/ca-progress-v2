@@ -225,3 +225,70 @@ print(json.dumps(batch))
   assert.equal((await bank.getAnswerForReview(staff,answer)).keys[0].optionKey,"b");
   assert.doesNotMatch(JSON.stringify(await bank.getQuestion(id,revision)),/optionKey|keys|rubric/);
 });
+
+test("direct submissions create PDF-independent drafts atomically and retain stable identities", async t => {
+  const { sql, bank } = await fixture(t);
+  sql.exec(readFileSync(new URL("../d1/migrations/0127_direct_question_submissions.sql", import.meta.url), "utf8"));
+  const { validateDirectQuestions } = await import("../lib/academic/question-bank/direct-submission.mjs");
+  const first = { ...example("mcq"), id: "direct-first", expectedRevision: 0,
+    source: {type: "CUSTOM", originalNumber: "4"} };
+  const second = { ...example("table"), id: "direct-second", expectedRevision: 0 };
+  const upload = questions => bank.saveQuestionBatch(staff, validateDirectQuestions({ schemaVersion: 1, questions }));
+  await assert.rejects(upload([{ ...first, source: {type: "PYQ", originalNumber: "4",
+    referenceUrl: "https://icai.org/", attemptId: "unknown-attempt"} }]),
+    error => error.issues[0].path === "/questions/0/source/attemptId");
+  await assert.rejects(upload([first, { ...second, chapterId: "missing.chapter" }]),
+    error => error.issues[0].path === "/questions/1");
+  assert.equal(sql.prepare("SELECT count(*) AS n FROM cp_direct_question_submissions").get().n, 0);
+  assert.equal(sql.prepare("SELECT count(*) AS n FROM question_versions").get().n, 0);
+  assert.deepEqual(await upload([first, second]), [{ id: first.id, revision: 1 }, { id: second.id, revision: 1 }]);
+  assert.deepEqual(await upload([first]), [{ id: first.id, revision: 1 }]);
+  await assert.rejects(upload([{ ...first, title: "Conflicting retry" }]), error => error.issues[0].code === "QUESTION_INVALID");
+  assert.deepEqual(await upload([{ ...first, expectedRevision: 1 }]), [{ id: first.id, revision: 2 }]);
+  assert.equal(sql.prepare("SELECT count(*) AS n FROM cp_direct_question_submissions").get().n, 3);
+  assert.deepEqual(JSON.parse(sql.prepare("SELECT source_json FROM cp_direct_question_submissions WHERE question_id=? AND revision=1").get(first.id).source_json).primary, first.source);
+  assert.equal(sql.prepare("SELECT count(*) AS n FROM question_versions WHERE state='published'").get().n, 0);
+  assert.equal(sql.prepare("SELECT count(*) AS n FROM cp_question_occurrences").get().n, 0);
+  assert.throws(() => validateDirectQuestions({ schemaVersion: 1, questions: [first, first] }),
+    error => error.issues[0].code === "DUPLICATE_QUESTION");
+  await assert.rejects(bank.saveQuestionBatch(student, [first]), /access denied/);
+});
+
+test("official reference contributes only after authorised verification and publication", async t => {
+  const {sql,bank}=await fixture(t);
+  for(const name of ["0127_direct_question_submissions","0128_direct_verified_occurrences","0129_direct_verified_occurrence_details"]){
+    sql.exec(readFileSync(new URL(`../d1/migrations/${name}.sql`,import.meta.url),"utf8"));
+  }
+  const sourceInfo={type:"PYQ",attemptId:"intermediate.new-scheme:2026-05",originalNumber:"4",
+    referenceUrl:"https://www.icai.org/"};
+  const input={...example("mcq"),id:"direct-reference",expectedRevision:0,source:sourceInfo,
+    historicalOccurrences:[{...sourceInfo,attemptId:"intermediate.new-scheme:2026-01",page:2,pageEnd:3,marksHalf:4}]};
+  const [pin]=await bank.saveQuestionBatch(staff,[input]);
+  const count=()=>sql.prepare("SELECT count(*) AS n FROM cp_verified_question_source_occurrences").get().n;
+  assert.equal(count(),0);
+  await assert.rejects(bank.verifyDirectOccurrence(student,pin.id,pin.revision,{}),/access denied/);
+  const approved={...pin,evidence:"Fixture reference reviewed",rightsReference:"Fixture rights record"};
+  await assert.rejects(bank.verifyDirectOccurrences(staff,[approved,{...approved,historyIndex:99}]),/identifiable official source/);
+  assert.equal(sql.prepare("SELECT count(*) AS n FROM cp_direct_verified_occurrences").get().n,0);
+  assert.equal((await bank.verifyDirectOccurrences(staff,[approved,{...approved,historyIndex:0}])).length,2);
+  assert.equal(count(),0);
+  await bank.publishQuestion(staff,pin.id,pin.revision,"Fixture question reviewed");
+  assert.equal(count(),2);
+  const details = sql.prepare("SELECT marks_half,page_start,page_end FROM cp_direct_verified_occurrence_details ORDER BY marks_half").all();
+  assert.deepEqual(details.map(row => [row.marks_half,row.page_start,row.page_end]), [[null,null,null],[4,2,3]]);
+  const fileId=source(sql,"direct-duplicate-fixture","2026-05");
+  await assert.rejects(bank.addOccurrence(staff,pin.id,pin.revision,{
+    fileId,occurrenceKey:"4",originalNumber:"4",page:1,marksHalf:4,
+    evidence:"Fixture source review",candidate:input,
+  }),/already verified through direct submission/);
+  await assert.rejects(bank.verifyDirectOccurrences(staff,[approved]),/UNIQUE/);
+  assert.equal(sql.prepare("SELECT original_file_id FROM cp_verified_question_source_occurrences").get().original_file_id,null);
+  const reverseFile = source(sql,"legacy-first-fixture","2026-05");
+  await bank.addOccurrence(staff,pin.id,pin.revision,{
+    fileId:reverseFile,occurrenceKey:"5",originalNumber:"5",page:1,marksHalf:4,
+    evidence:"Fixture source review",candidate:input,
+  });
+  const [other] = await bank.saveQuestionBatch(staff,[{...input,id:"direct-after-legacy",
+    source:{...sourceInfo,originalNumber:"5"},historicalOccurrences:[]}]);
+  await assert.rejects(bank.verifyDirectOccurrences(staff,[{...approved,...other}]),/already verified through PDF ingestion/);
+});

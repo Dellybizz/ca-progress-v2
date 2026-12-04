@@ -53,6 +53,21 @@ export async function getAcademicWeightage(filters:WeightageFilters){
    .bind(selected.subject,filters.source.toLowerCase()).all<{id:string;year:number;session:string}>():{results:[]},
  ]);
  const targets=attemptRows.results??[];
+ const target=targets.some(attempt=>attempt.id===filters.target)?filters.target:"";
+ const {results:direct=[]}=await db.prepare(`${eligibilityCte} SELECT o.id,o.question_id AS questionId,o.question_revision AS revision,
+ o.original_number AS label,x.page_start AS page,x.marks_half AS marks,q.chapter,o.reference_url AS sourceUrl,
+ o.attempt_id AS attemptId,o.series_number AS series,coalesce((SELECT json_group_array(DISTINCT CASE WHEN l.relation='topic' THEN m.label ELSE topic.label END)
+   FROM cp_question_academic_links l JOIN cp_taxonomy_memberships m ON (m.revision_id,m.node_id)=(l.taxonomy_revision_id,l.node_id)
+   LEFT JOIN cp_taxonomy_memberships topic ON (topic.revision_id,topic.node_id)=(m.revision_id,m.parent_id)
+   LEFT JOIN cp_taxonomy_nodes parent ON parent.id=topic.node_id
+   WHERE (l.question_id,l.question_revision)=(o.question_id,o.question_revision)
+    AND (l.relation='topic' OR parent.kind='topic')),'[]') AS topics,
+ e.status AS applicability FROM cp_direct_verified_occurrence_details x
+ JOIN cp_verified_question_source_occurrences o ON o.id=x.occurrence_id AND o.original_file_id IS NULL
+ JOIN question_versions q ON (q.question_id,q.revision)=(o.question_id,o.question_revision)
+ LEFT JOIN eligibility e ON (e.id,e.revision)=(o.question_id,o.question_revision)
+ WHERE o.paper_node_id=?2 AND o.source_type=?3 ORDER BY o.id`)
+ .bind(target,selected.paperId,filters.source).all<Omit<Evidence,'topics'>&{topics:string;attemptId:string;series:number|null}>();
  const byMonth=new Map(targets.map(attempt=>[attempt.month,attempt]));
  const known=new Map<string,Attempt>();
  const today=new Date().toISOString().slice(0,7);
@@ -64,6 +79,8 @@ export async function getAcademicWeightage(filters:WeightageFilters){
   const month=sortMonth(doc.year,doc.session),attempt=byMonth.get(month);
   if(attempt)known.set(attempt.id,attempt);
  }
+ const byId=new Map(targets.map(a=>[a.id,a]));
+ for(const row of direct){const a=byId.get(row.attemptId);if(a)known.set(a.id,a);}
  const attempts=[...known.values()].sort((a,b)=>b.month.localeCompare(a.month));
  const chosen=attempts.filter(attempt=>(!filters.attempt||filters.attempt===attempt.id)&&
   (!filters.from||attempt.month>=filters.from)&&(!filters.to||attempt.month<=filters.to))
@@ -71,7 +88,6 @@ export async function getAcademicWeightage(filters:WeightageFilters){
  const chosenIds=new Set(chosen.map(attempt=>attempt.id));
  const matched=(documents.results??[]).filter(doc=>chosenIds.has(doc.attemptId));
  const fileIds=matched.flatMap(doc=>doc.available&&doc.fileId?[doc.fileId]:[]);
- const target=targets.some(attempt=>attempt.id===filters.target)?filters.target:"";
  const {results:entries=[]}=fileIds.length?await db.prepare(`${eligibilityCte} SELECT o.id,o.original_file_id AS fileId,o.question_id AS questionId,
   o.question_revision AS revision,o.original_number AS label,o.pdf_page AS page,o.marks_half AS marks,q.chapter,
   coalesce((SELECT json_group_array(DISTINCT CASE WHEN l.relation='topic' THEN m.label ELSE topic.label END)
@@ -109,6 +125,17 @@ export async function getAcademicWeightage(filters:WeightageFilters){
   if(!attempt||!chosenIds.has(attempt.id)||papers.some(p=>p.attemptId===attempt.id&&p.available))continue;
   papers.push({id:doc.id,attemptId:attempt.id,label:attempt.label,month:attempt.month,series:null,href:'/resources/library/'+doc.id,
    available:true,expected:filters.source==='PYQ'&&Boolean(attempt.expected),reviewed:false,attemptable:null,entries:[],structure:[]});
+ }
+ for(const row of direct){
+  const attempt=known.get(row.attemptId);
+  if(!attempt||!chosenIds.has(attempt.id))continue;
+  let matches=papers.filter(p=>p.attemptId===attempt.id&&p.series===row.series);
+  if(!matches.length){
+   const paper:Paper={id:row.id,attemptId:attempt.id,label:attempt.label,month:attempt.month,series:row.series,
+    href:null,expected:filters.source==='PYQ'&&Boolean(attempt.expected),reviewed:false,available:true,attemptable:null,structure:[],entries:[]};
+   papers.push(paper);matches=[paper];
+  }
+  for(const paper of matches){paper.available=true;paper.entries.push({...row,topics:JSON.parse(row.topics) as string[]});}
  }
  for(const attempt of chosen)if(!papers.some(p=>p.attemptId===attempt.id)){
   papers.push({id:attempt.id,attemptId:attempt.id,label:attempt.label,month:attempt.month,series:null,

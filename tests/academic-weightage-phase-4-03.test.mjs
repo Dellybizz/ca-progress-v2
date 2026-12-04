@@ -58,3 +58,14 @@ test('unavailable evidence and repeated or detached structure cannot certify a p
  assert.equal(result.complete,0);
  assert.deepEqual(result.rows[0].cells,[{marks:null,complete:false},{marks:12,complete:false},{marks:12,complete:false}]);
 });
+
+test('verified direct marks in an incomplete paper contribute once without claiming optional totals',()=>{
+ const root=entry('3',28);
+ const partial=paper('September',[root,{...root,id:'second-path'},entry('3(a)',14)],{reviewed:false,structure:[]});
+ const result=analyseWeightage([partial]);
+ assert.equal(result.total,28);
+ assert.equal(result.rows[0].occurrences,1);
+ assert.equal(result.rows[0].average,null);
+ assert.equal(result.papers[0].compulsory,null);
+ assert.equal(result.papers[0].attemptable,null);
+});

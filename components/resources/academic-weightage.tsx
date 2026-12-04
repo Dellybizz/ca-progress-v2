@@ -60,8 +60,9 @@ export function WeightageView({model,filters}:{model:Model;filters:WeightageFilt
      <p>Observed low {marks(row.minimum)} · Observed high {marks(row.maximum)} · Total {marks(row.total)} marks</p>
      <ul>{row.evidence.map(entry=><li key={entry.id}>
       <strong>Question {entry.label}</strong>
-      {' · '}{marks(entry.marks)} marks · PDF page {entry.page}
+      {' · '}{marks(entry.marks)} marks{entry.page!==null&&<> {entry.sourceUrl?'Source':'PDF'} page {entry.page}</>}
       {(()=>{const paper=report.papers.find(p=>p.rows.some(row=>row.id===entry.id));
+        if(entry.sourceUrl)return <> <a href={entry.sourceUrl}>Original source</a></>;
         return paper?.href?<>{' · '}<Link href={paper.href+(paper.pageLinks===false?'':(paper.href.includes('?')?'&':'?')+'page='+entry.page)}>{paper.label}</Link></>:null;})()}
       {filters.target&&' · '+(entry.applicability?.replaceAll('_',' ')??'Applicability unavailable')}
      </li>)}</ul>

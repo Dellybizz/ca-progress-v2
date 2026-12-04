@@ -1,4 +1,4 @@
-export type Evidence={id:string;questionId:string;revision:number;label:string;page:number;marks:number|null;chapter:string;
+export type Evidence={id:string;questionId:string;revision:number;label:string;page:number|null;sourceUrl?:string;marks:number|null;chapter:string;
  topics:string[];applicability:string|null};
 export type Paper={id:string;label:string;month:string;attemptId:string;series:number|null;href:string|null;pageLinks?:boolean;reviewed:boolean;
  choiceMarks?:{offered:number;attemptable:number;compulsory:number}|null;offeredByRoot?:Record<string,number>;

@@ -160,6 +160,16 @@ export async function POST(request) {
     const { action, id, revision, input } = JSON.parse(new TextDecoder().decode(bytes));
     const pin = { id, revision };
     switch (action) {
+      case "direct-question-upload": {
+        const { validateDirectQuestions } = await import("@/lib/academic/question-bank/direct-submission.mjs");
+        try {
+          const questions = validateDirectQuestions(input);
+          return response({ questions: await bank.saveQuestionBatch(actor, questions) }, 201);
+        } catch (error) {
+          if (!error.issues) throw error;
+          return response({ issues: error.issues }, error.status);
+        }
+      }
       case "publish-academic":
       case "retry-publication": {
         const {academicPublication}=await import("@/lib/academic/publishing/service.mjs");
@@ -188,6 +198,8 @@ export async function POST(request) {
       case "review": return response({ revision: await ingestion.decide(actor, id, input) });
       case "scenario": return response(await bank.saveScenario(actor, input));
       case "question": return response(await bank.saveQuestion(actor, input));
+      case "direct-occurrences-verify": return response({ occurrenceIds: await bank.verifyDirectOccurrences(actor, input) }, 201);
+      case "direct-occurrence-verify": return response({ occurrenceId: await bank.verifyDirectOccurrence(actor, id, revision, input) }, 201);
       case "publish-question": await bank.publishQuestion(actor, id, revision, input.evidence); break;
       case "occurrence": return response({ occurrenceId: await bank.addOccurrence(actor, id, revision, input) });
       case "answer-from-pdf": return response(await answers.register(actor,input));
