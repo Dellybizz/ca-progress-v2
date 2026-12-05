@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import {Icon} from '@/components/ui/icon';
 import {filterMaterials,type Material,type PdfLink} from '@/lib/resources/material-rows';
+import {MobileResourceFilters} from './mobile-resource-filters';
 import {PdfCover} from './pdf-cover';
 import styles from './academic-catalogue.module.css';
 
@@ -51,8 +52,9 @@ export function AcademicCatalogue({materials,params,defaultLevel,unavailable=fal
   <h1 className="sr-only">Academic Resource Library</h1>
   <aside className={styles.sidebar} aria-label="Resource filters">
    <nav className={styles.sections} aria-label="Resources">
+    <Link className={styles.resourceBack} href="/" aria-label="Back to home"><Icon name="arrow" size={17}/></Link>
     <span aria-current="page"><Icon name="book" size={15}/> Academic Materials</span>
-    <Link href={libraryHref({view:'weightage',level:filters.level,subject:filters.subject})}><Icon name="chart" size={15}/> Academic Weightage</Link>
+    <Link aria-label="Academic Weightage" href={libraryHref({view:'weightage',level:filters.level,subject:filters.subject})}><Icon name="chart" size={15}/> <span className={styles.weightageLabel}>Academic Weightage</span></Link>
    </nav>
    <nav className={styles.categories} aria-label="Material categories">
     {categories.filter(([code])=>!['mcq','notes','reference'].includes(code)||levelRows.some(row=>row.category===code)).map(([code,label])=>
@@ -73,7 +75,7 @@ export function AcademicCatalogue({materials,params,defaultLevel,unavailable=fal
    </form>
   </aside>
   <section className={styles.content} aria-label="Academic materials">
-   <div className={styles.search}><Icon name="search" size={17}/>
+   <div className={`${styles.search} ${styles.desktopSearch}`}><Icon name="search" size={17}/>
     <input type="search" name="q" form="resource-filters" aria-label="Search academic materials" placeholder="Search academic materials…" defaultValue={filters.q} maxLength={160}/>
     <button form="resource-filters">Search</button>
    </div>
@@ -82,6 +84,8 @@ export function AcademicCatalogue({materials,params,defaultLevel,unavailable=fal
     {subjects.map(subject=><Link key={subject} title={subject} aria-current={filters.subject===subject?'page':undefined}
      href={libraryHref(filters,{subject,chapter:'',topic:''})}>{abbreviations[subject]??subject}</Link>)}
    </nav>
+   <MobileResourceFilters key={libraryHref(filters)} filters={filters} defaultLevel={defaultLevel??"intermediate"}
+    facets={materials.map(({level,group,subject,attempt,series,chapters,topics})=>({level,group,subject,attempt,series,chapters,topics}))}/>
    <div className={styles.sort}><span>{matches.length} {matches.length===1?'material':'materials'}</span>
     <label>Sort by <select name="sort" form="resource-filters" defaultValue={filters.sort||'newest'}>
      <option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title A–Z</option>
