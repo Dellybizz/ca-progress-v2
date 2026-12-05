@@ -24,5 +24,5 @@ export default async function PracticeSessionPage({ params, searchParams }: {
   if(!model) notFound();
   const marked=await db.prepare("SELECT 1 AS marked FROM cp_question_bookmarks WHERE user_id=? AND question_id=?")
     .bind(owner,model.item.questionId).first();
-  return <PracticePlayer key={model.item.id} model={model} owner={owner} bookmarked={Boolean(marked)} initialUpload={query.work==="upload"}/>;
+  return <PracticePlayer key={model.session.id} model={model} owner={owner} bookmarked={Boolean(marked)} initialUpload={query.work==="upload"}/>;
 }

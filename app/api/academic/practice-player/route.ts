@@ -22,6 +22,13 @@ export async function POST(request:Request) {
     }
     const db=getD1RuntimeDatabase();
     const player=createPracticePlayer({db});
+    if(input.action==="read"){
+      const model=await player.read(owner,input.sessionId,input.ordinal);
+      if(!model||model.item.ordinal!==input.ordinal)return reply({error:"Practice question unavailable."},404);
+      const marked=await db.prepare("SELECT 1 AS marked FROM cp_question_bookmarks WHERE user_id=? AND question_id=?")
+        .bind(owner,model.item.questionId).first();
+      return reply({model,bookmarked:Boolean(marked)});
+    }
     if(["note","select","submit"].includes(input.action)) return reply({error:"Upload your work or mark the question done."},409);
     const result=await player.command(owner,input.sessionId,input.ordinal,input);
     return reply(result);

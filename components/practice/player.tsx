@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { StructuredParts } from "@/components/questions/structured-question";
 import { browserTransferApi, runQueuedUpload, type QueuedUpload } from "@/lib/resources/transfer-client";
@@ -121,14 +121,93 @@ function Handwritten({ action, files, owner, itemId, locked, onBusy }: {
   </div>;
 }
 
-export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{model:PlayerModel;owner:string;bookmarked:boolean;initialUpload?:boolean}) {
+type QuestionView={model:PlayerModel;bookmarked:boolean};
+
+export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:QuestionView&{owner:string;initialUpload?:boolean}) {
+  const [view,setView]=useState<QuestionView>({model,bookmarked});
+  const [switching,setSwitching]=useState(false);
+  const [navigationError,setNavigationError]=useState("");
+  const cache=useRef(new Map<number,Promise<QuestionView>>());
+  const pending=useRef(false);
+  const sessionId=model.session.id;
+  const ordinal=view.model.item.ordinal;
+
+  const loadQuestion=useCallback((target:number)=>{
+    const cached=cache.current.get(target);
+    if(cached)return cached;
+    const request=fetch("/api/academic/practice-player",{
+      method:"POST",headers:{"Content-Type":"application/json","x-ca-practice-player":"1"},
+      body:JSON.stringify({action:"read",sessionId,ordinal:target}),
+    }).then(async response=>{
+      const payload=await response.json();
+      if(!response.ok)throw new Error(payload.error??"Could not open this question.");
+      return payload as QuestionView;
+    }).catch(error=>{
+      if(cache.current.get(target)===request)cache.current.delete(target);
+      throw error;
+    });
+    cache.current.set(target,request);
+    if(cache.current.size>8){
+      const oldest=cache.current.keys().next().value;
+      if(oldest!==undefined)cache.current.delete(oldest);
+    }
+    return request;
+  },[sessionId]);
+  const warmQuestion=useCallback((target:number)=>{
+    if(target!==ordinal)void loadQuestion(target).catch(()=>{});
+  },[loadQuestion,ordinal]);
+  useEffect(()=>{
+    const items=view.model.items;
+    const position=items.findIndex(row=>row.ordinal===ordinal);
+    for(const row of [items[position-1],items[position+1]])if(row)warmQuestion(row.ordinal);
+  },[ordinal,view.model.items,warmQuestion]);
+
+  async function switchQuestion(target:number){
+    if(pending.current||target===ordinal)return;
+    pending.current=true;
+    setNavigationError("");
+    if(!cache.current.has(target))setSwitching(true);
+    try{
+      const next=await loadQuestion(target);
+      const url=new URL(window.location.href);
+      url.searchParams.set("question",String(target));
+      url.searchParams.delete("work");
+      window.history.replaceState(null,"",url);
+      setView(next);
+    }catch(error){
+      setNavigationError((error as Error).message);
+    }finally{
+      pending.current=false;
+      setSwitching(false);
+    }
+  }
+
+  async function refreshQuestion(){
+    cache.current.clear();
+    try{
+      setView(await loadQuestion(ordinal));
+    }catch{
+      setNavigationError("Your change was saved. The question status could not be refreshed.");
+    }
+  }
+
+  return <PracticeQuestion key={view.model.item.id} {...view} owner={owner}
+    initialUpload={initialUpload&&view.model.item.id===model.item.id}
+    switching={switching} navigationError={navigationError} onSwitch={switchQuestion}
+    warmQuestion={warmQuestion} refreshQuestion={refreshQuestion}/>;
+}
+
+function PracticeQuestion({model,owner,bookmarked,initialUpload,switching,navigationError,onSwitch,warmQuestion,refreshQuestion}:
+  QuestionView&{owner:string;initialUpload:boolean;switching:boolean;navigationError:string;
+    onSwitch:(target:number)=>Promise<void>;warmQuestion:(target:number)=>void;refreshQuestion:()=>Promise<void>}) {
   const router=useRouter();
   const {session,item,items,question}=model;
   const questionDialog=useRef<HTMLDialogElement>(null);
   const submissionDialog=useRef<HTMLDialogElement>(null);
   const [uploadForm,setUploadForm]=useState(initialUpload);
   const [uploading,setUploading]=useState(false);
-  const [busy,setBusy]=useState(false);
+  const [acting,setBusy]=useState(false);
+  const busy=acting||switching;
   const [message,setMessage]=useState("");
   const [answer,setAnswer]=useState<PracticeAnswer|null>(null);
   const [assessment,setAssessment]=useState<SelfAssessment|null>(null);
@@ -168,7 +247,7 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
     pinHeadings();
     return ()=>{observer.disconnect();pane.removeEventListener("scroll",pinHeadings);};
   },[question]);
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     const dialog=questionDialog.current;
     const submission=submissionDialog.current;
     if(dialog&&!dialog.open)dialog.showModal();
@@ -216,14 +295,13 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
     else if(selected.bottom>viewport.bottom)rail.scrollTop+=selected.bottom-viewport.bottom+4;
   },[questionNumber]);
   const [opened,setOpened]=useState(false);
-  const path=`/practice/session/${session.id}`;
   const action:Action=async(name,values={})=>{
     if(!navigator.onLine) throw new Error("You're offline. Reconnect and try this action again.");
     const response=await fetch("/api/academic/practice-player",{method:"POST",headers:{"Content-Type":"application/json","x-ca-practice-player":"1"},
       body:JSON.stringify({sessionId:session.id,ordinal:item.ordinal,action:name,requestKey:crypto.randomUUID(),...values})});
     const result=await response.json();
     if(!response.ok) throw new Error(result.error??"Try again.");
-    if(!["open","reveal"].includes(name)) router.refresh();
+    if(!["open","reveal"].includes(name)) await refreshQuestion();
     return result;
   };
   useEffect(()=>{
@@ -287,12 +365,13 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
   const go=(ordinal:number)=>{
     if(ordinal===item.ordinal||!items.some(row=>row.ordinal===ordinal))return;
     if(uploading||busy){setMessage("Wait for your work to save before moving to another question.");return;}
-    router.push(`${path}?question=${ordinal}`);
+    void onSwitch(ordinal);
   };
   const progress=items.filter(entry=>entry.done||entry.submitted).length;
   const seconds=Math.floor((session.elapsedMs+(session.timerStartedMs?Math.max(0,clock-session.timerStartedMs):0))/1000);
   const time=`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")}`;
-  const status=message&&<p className={styles.notice} role="status">{message}</p>;
+  const statusText=message||navigationError||(switching?"Opening question…":"");
+  const status=statusText&&<p className={styles.notice} role="status">{statusText}</p>;
   const showSubmission=(upload=false)=>{
     setMessage("");
     setUploadForm(upload);
@@ -340,6 +419,7 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
               aria-label={`Question ${index+1}${row.done||row.submitted?", completed":""}`}
               aria-current={index===currentIndex?"step":undefined}
               data-complete={Boolean(row.done||row.submitted)} disabled={busy||uploading}
+              onPointerEnter={()=>warmQuestion(row.ordinal)} onFocus={()=>warmQuestion(row.ordinal)}
               onClick={()=>go(row.ordinal)}>{index+1}</button>)}
           </nav>
           <div ref={readingPane} className={styles.modalBody} tabIndex={0} role="region" aria-label="Question reading area">
