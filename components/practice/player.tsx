@@ -376,7 +376,7 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
           {answerError&&<p className={styles.notice} role="alert">{answerError}</p>}
           {!answer&&!solutionStatus&&!answerError&&answerOpen&&<p role="status">Loading answer…</p>}
           {solutionStatus&&<SolutionUnavailable status={solutionStatus} canContinue={!busy&&!uploading}
-            onContinue={()=>nextQuestion?go(nextQuestion.ordinal):router.push("/practice/question-bank")}/>}
+            onContinue={closeAnswer}/>}
           {answer&&question&&<>
             <SolutionPanel question={question} answer={answer} compare={false} onCompare={()=>showSubmission(true)}/>
             <AssessmentCard key={answer.id} initial={assessment} maxHalf={question.marksHalf} save={async(values)=>{
