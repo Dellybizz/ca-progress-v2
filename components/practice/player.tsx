@@ -258,12 +258,12 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
       <div className={styles.modalBody}>
         {status}
         <section className={styles.questionPaper} aria-label="Question">
-          <strong className={styles.paperNumber}>{source?.originalNumber??item.ordinal}</strong>
+          <strong className={styles.paperNumber}>{source?.originalNumber??question?.parts[0]?.label??item.ordinal}</strong>
           <div className={styles.paperContent}>
             <h2 className={styles.hidden} ref={questionHeading} tabIndex={-1}>{question?.title??"Question unavailable"}</h2>
             {model.instructions.length>0&&<details className={styles.instructions}><summary>Original instructions</summary>
               {model.instructions.map((line,index)=><p key={index}>{line}</p>)}</details>}
-            {question?<StructuredParts parts={showSharedScenarios(question.parts)} isCorrect={(part,option)=>
+            {question?<StructuredParts parts={showSharedScenarios(question.parts)} hideRootHeading isCorrect={(part,option)=>
               answer?.keys.some(key=>key.partKey===part&&key.optionKey===option)??false}/>:
               <p>This question revision is currently unavailable.</p>}
           </div>

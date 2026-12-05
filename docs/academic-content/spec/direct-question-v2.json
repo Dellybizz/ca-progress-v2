@@ -1,0 +1,732 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CA Progress Direct Rich Question Submission v2",
+  "description": "UTF-8 direct academic question drafts. Backend additionally validates whitespace, merged-cell geometry, image signatures, parent ordering, choice groups, marks, and persisted taxonomy and scenario references.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "questions"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "questions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "$ref": "#/$defs/question"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{1,100}$"
+    },
+    "format": {
+      "enum": [
+        "mcq",
+        "case-mcq",
+        "descriptive",
+        "practical",
+        "legal-case",
+        "multi-part",
+        "true-false",
+        "table"
+      ]
+    },
+    "marks": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 400
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "text",
+                  "paragraph",
+                  "footnote",
+                  "instruction",
+                  "heading"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16000,
+                "pattern": "^[^\\r\\n\\t]*$"
+              },
+              "runs": {
+                "$ref": "#/$defs/runs"
+              },
+              "layout": {
+                "$ref": "#/$defs/layout"
+              },
+              "level": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 6
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "required": [
+                  "text"
+                ]
+              },
+              {
+                "required": [
+                  "runs"
+                ]
+              }
+            ],
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "type": {
+                      "not": {
+                        "const": "heading"
+                      }
+                    }
+                  }
+                },
+                "then": {
+                  "not": {
+                    "required": [
+                      "level"
+                    ]
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "type": {
+                      "not": {
+                        "const": "footnote"
+                      }
+                    }
+                  }
+                },
+                "then": {
+                  "not": {
+                    "required": [
+                      "label"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "formula"
+              },
+              "latex": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16000
+              },
+              "layout": {
+                "$ref": "#/$defs/layout"
+              },
+              "display": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "type",
+              "latex"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "table",
+                  "accounting-statement"
+                ]
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/cell"
+                  },
+                  "minItems": 0,
+                  "maxItems": 30
+                },
+                "minItems": 1,
+                "maxItems": 100
+              },
+              "caption": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16000
+              },
+              "layout": {
+                "$ref": "#/$defs/layout"
+              }
+            },
+            "required": [
+              "type",
+              "rows"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "image",
+                  "diagram"
+                ]
+              },
+              "src": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240000,
+                "pattern": "^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4096
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4096
+              },
+              "caption": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16000
+              },
+              "alt": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "layout": {
+                "$ref": "#/$defs/layout"
+              }
+            },
+            "required": [
+              "type",
+              "src",
+              "alt",
+              "width",
+              "height"
+            ],
+            "additionalProperties": false,
+            "dependentRequired": {
+              "src": [
+                "width",
+                "height"
+              ]
+            }
+          }
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 150
+    },
+    "part": {
+      "type": "object",
+      "required": [
+        "key",
+        "label",
+        "format",
+        "blocks"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "format": {
+          "$ref": "#/$defs/format"
+        },
+        "blocks": {
+          "$ref": "#/$defs/blocks"
+        },
+        "marksHalf": {
+          "$ref": "#/$defs/marks"
+        },
+        "parentKey": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "choiceGroup": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "independent": {
+          "type": "boolean"
+        },
+        "scenario": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "id",
+            "revision"
+          ],
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "options": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "label",
+              "blocks"
+            ],
+            "properties": {
+              "key": {
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32
+              },
+              "blocks": {
+                "$ref": "#/$defs/blocks"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "expectedRevision",
+        "title",
+        "taxonomyRevisionId",
+        "chapterId",
+        "format",
+        "parts"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "taxonomyRevisionId": {
+          "$ref": "#/$defs/id"
+        },
+        "chapterId": {
+          "$ref": "#/$defs/id"
+        },
+        "format": {
+          "$ref": "#/$defs/format"
+        },
+        "marksHalf": {
+          "$ref": "#/$defs/marks"
+        },
+        "parts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 80,
+          "items": {
+            "$ref": "#/$defs/part"
+          }
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "academicLinks": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "nodeId"
+            ],
+            "properties": {
+              "nodeId": {
+                "$ref": "#/$defs/id"
+              },
+              "primary": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "historicalOccurrences": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "originalNumber"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "PYQ",
+            "RTP",
+            "MTP",
+            "SM",
+            "CUSTOM"
+          ]
+        },
+        "originalNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "attemptId": {
+          "$ref": "#/$defs/id"
+        },
+        "documentId": {
+          "$ref": "#/$defs/id"
+        },
+        "series": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "referenceUrl": {
+          "type": "string",
+          "pattern": "^https:",
+          "maxLength": 2000
+        },
+        "pageEnd": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "marksHalf": {
+          "type": "integer",
+          "$ref": "#/$defs/marks"
+        },
+        "evidence": {
+          "minLength": 1,
+          "type": "string",
+          "maxLength": 4000
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "PYQ",
+                  "RTP",
+                  "MTP"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "attemptId"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "not": {
+                  "const": "CUSTOM"
+                }
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "referenceUrl"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "not": {
+                  "const": "MTP"
+                }
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "series"
+              ]
+            }
+          }
+        }
+      ],
+      "dependentRequired": {
+        "pageEnd": [
+          "page"
+        ]
+      }
+    },
+    "alignment": {
+      "enum": [
+        "start",
+        "center",
+        "end"
+      ]
+    },
+    "layout": {
+      "type": "object",
+      "properties": {
+        "indent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8
+        },
+        "spaceBefore": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 96
+        },
+        "spaceAfter": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 96
+        },
+        "align": {
+          "$ref": "#/$defs/alignment"
+        }
+      },
+      "additionalProperties": false
+    },
+    "inlineRun": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "text"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16000,
+              "pattern": "^[^\\r\\n\\t]*$"
+            },
+            "marks": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "bold",
+                  "italic",
+                  "underline",
+                  "strike",
+                  "subscript",
+                  "superscript",
+                  "code"
+                ]
+              },
+              "minItems": 0,
+              "maxItems": 7,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "type",
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "break"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "math"
+            },
+            "latex": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            }
+          },
+          "required": [
+            "type",
+            "latex"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/inlineRun"
+      },
+      "minItems": 1,
+      "maxItems": 200
+    },
+    "cell": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4000,
+          "pattern": "^[^\\r\\n\\t]*$"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 4000,
+              "pattern": "^[^\\r\\n\\t]*$"
+            },
+            "runs": {
+              "$ref": "#/$defs/runs"
+            },
+            "rowSpan": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "colSpan": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "align": {
+              "$ref": "#/$defs/alignment"
+            },
+            "scope": {
+              "enum": [
+                "row",
+                "col",
+                "rowgroup",
+                "colgroup"
+              ]
+            },
+            "rule": {
+              "enum": [
+                "single",
+                "double"
+              ]
+            },
+            "indent": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8
+            }
+          },
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "required": [
+                "text"
+              ]
+            },
+            {
+              "required": [
+                "runs"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

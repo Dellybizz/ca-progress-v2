@@ -34,7 +34,7 @@ export async function ExamBuilder({params,level,view,owner}: {params:SearchParam
         <article className={form.paper}><h2>Original instructions</h2><p className={form.instructions}>{selected.instructions}</p></article>
         {!items.length&&<p className={s.empty}>The original question sequence could not be verified for this paper.</p>}
         {items.map(item=>item.question&&<article className={form.paper} key={item.ordinal}>
-          <h2>{item.originalNumber} · {item.marksHalf/2} marks</h2><StructuredParts parts={item.question.parts}/>
+          <h2>{item.originalNumber} · {item.marksHalf/2} marks</h2><StructuredParts parts={item.question.parts} hideRootHeading/>
         </article>)}
         {!!items.length&&new Set(items.map(item=>item.id)).size===items.length&&<form action={prepare} className={form.builder}>
           <p>{answeringModes.handwritten}</p>

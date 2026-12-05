@@ -245,7 +245,7 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
    {q.structured&&(attempt.answeringMode==="digital"&&q.options?q.structured.map(part=><div key={part.key}>
     {part.scenario&&<StructuredBlocks blocks={part.scenario}/>}<StructuredBlocks blocks={part.blocks}/>
    </div>):<div className={attempt.answeringMode==="digital"?integrity.writtenWorkspace:undefined}>
-    <div><StructuredParts parts={q.structured}/></div>
+    <div><StructuredParts parts={q.structured} hideRootHeading/></div>
     {attempt.answeringMode==="digital"&&<div>{examWrittenParts(q.structured).map(part=><section key={part.key}>
      <ExamResponseEditor label={`Answer ${part.label}`} disabled={disabled||q.locked} value={answers[q.id+':'+part.key]??''} onChange={value=>change(q.id+':'+part.key,value)}/>
     </section>)}</div>}
@@ -311,4 +311,3 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
   <p role="status">{message}</p>
  </div>;
 }
-

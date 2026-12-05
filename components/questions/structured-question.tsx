@@ -30,7 +30,7 @@ function Cell({cell}:{cell:AcademicCell}) {
   const value:Exclude<AcademicCell,string>=typeof cell==='string'?{text:cell}:cell;
   const numeric=typeof cell==='string'&&/^(?:[₹$]\s*)?\(?[-−]?\d[\d,. ]*%?\)?$/.test(cell.trim());
   const Tag=value.scope?'th':'td';
-  return <Tag colSpan={value.colSpan} rowSpan={value.rowSpan} scope={value.scope} data-number={numeric||undefined}
+  return <Tag colSpan={value.colSpan} rowSpan={value.rowSpan} scope={value.scope} data-number={numeric||value.align==="end"||undefined}
     data-rule={value.rule} style={{textAlign:value.align,paddingInlineStart:value.indent==null?undefined:`${.75+value.indent*.65}rem`}}>
     <Inline runs={value.runs} text={value.text}/>
   </Tag>;
@@ -75,18 +75,30 @@ export function StructuredBlocks({blocks}:{blocks:AcademicBlock[]}) {
   })}</div>;
 }
 
-export function StructuredParts({parts,isCorrect}:{parts:AcademicPart[];isCorrect?:(part:string,option:string)=>boolean}) {
-  return parts.map(part=><section key={part.key} className={styles.part}>
-    {part.scenario&&<aside className={styles.scenario}><StructuredBlocks blocks={part.scenario}/></aside>}
-    <header className={styles.partHeader}><h2>{part.label}</h2>{part.marksHalf!=null&&<span>{part.marksHalf/2} marks</span>}</header>
-    {part.choiceGroup&&<p className={styles.choice}>Choose one from {part.choiceGroup}.</p>}
-    <StructuredBlocks blocks={part.blocks}/>
-    {part.options.length>0&&<ol className={styles.options}>{part.options.map(option=>{
-      const correct=isCorrect?.(part.key,option.key);
-      return <li key={option.key} data-correct={correct||undefined}><b>{option.label}</b><div>
-        <StructuredBlocks blocks={option.blocks}/>{correct&&<strong className={styles.correct}>Correct option</strong>}
-      </div></li>;
-    })}</ol>}
-    <StructuredParts parts={part.children} isCorrect={isCorrect}/>
-  </section>);
+export function StructuredParts({parts,isCorrect,hideRootHeading=false}:{
+  parts:AcademicPart[];isCorrect?:(part:string,option:string)=>boolean;hideRootHeading?:boolean;
+}) {
+  return parts.map((part,index)=>{
+    const group=part.choiceGroup;
+    const previous=parts[index-1];
+    const showChoice=group && (!previous || previous.choiceGroup!==group);
+    const showOr=group && previous?.choiceGroup===group;
+    return <Fragment key={part.key}>
+      {showChoice&&<p className={styles.choice}>Answer one of the following alternatives.</p>}
+      {showOr&&<p className={styles.choice}>OR</p>}
+      <section className={styles.part}>
+        {!hideRootHeading&&<header className={styles.partHeader}><h2>{part.label}</h2>
+          {part.marksHalf!=null&&<span>{part.marksHalf/2} marks</span>}</header>}
+        {part.scenario&&<aside className={styles.scenario}><StructuredBlocks blocks={part.scenario}/></aside>}
+        <StructuredBlocks blocks={part.blocks}/>
+        {part.options.length>0&&<ol className={styles.options}>{part.options.map(option=>{
+          const correct=isCorrect?.(part.key,option.key);
+          return <li key={option.key} data-correct={correct||undefined}><b>{option.label}</b><div>
+            <StructuredBlocks blocks={option.blocks}/>{correct&&<strong className={styles.correct}>Correct option</strong>}
+          </div></li>;
+        })}</ol>}
+        <StructuredParts parts={part.children} isCorrect={isCorrect}/>
+      </section>
+    </Fragment>;
+  });
 }

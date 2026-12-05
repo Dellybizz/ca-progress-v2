@@ -396,7 +396,7 @@ test("direct academic questions and answers retain formatting through storage an
     if (index===3) {
       assert.match(html,/alt="Production flow from A to B"/);
       assert.match(html,/Alternative part/);
-      assert.match(html,/Choose one from costing-choice/);
+      assert.match(html,/Answer one of the following alternatives/);
       const answer=await bank.saveAnswer(staff,id,revision,{origin:"ca-progress",blocks:fixtureBlocks[0][1]});
       assert.deepEqual((await bank.getAnswerForReview(staff,answer)).blocks,fixtureBlocks[0][1]);
     }
@@ -413,4 +413,40 @@ test("direct academic questions and answers retain formatting through storage an
   assert.throws(()=>invalid([{type:"table",rows:[[{text:"bad",rowSpan:2}]]}]),/Invalid direct question submission/);
   assert.throws(()=>invalid([{type:"image",src:"data:image/png;base64,PHN2Zz4=",alt:"bad",width:1,height:1}]),/Invalid direct question submission/);
   assert.throws(()=>invalid([{type:"paragraph",runs:[{type:"text",text:"bad",marks:["onclick"]}]}]),/Invalid direct question submission/);
+});
+
+test("rich upload v2 rejects lossy payloads and preserves the published revision", async t => {
+  const {sql, bank} = await fixture(t);
+  for (const name of ["0127_direct_question_submissions", "0128_direct_verified_occurrences",
+    "0129_direct_verified_occurrence_details", "0130_direct_draft_deletion"]) {
+    sql.exec(readFileSync(new URL("../d1/migrations/" + name + ".sql", import.meta.url), "utf8"));
+  }
+  const {validateDirectQuestions} = await import("../lib/academic/question-bank/direct-submission.mjs");
+  const input = JSON.parse(readFileSync(new URL(
+    "../docs/academic-content/spec/advanced-accounting-rich-question-v2.example.json", import.meta.url), "utf8"));
+  const [question] = validateDirectQuestions(input);
+  for (const invalidBlock of [
+    {type:"paragraph",text:"Debit\n₹\n20"},
+    {type:"paragraph",runs:[{type:"text",text:"Balance",style:"font-size:42px"}]},
+    {type:"formula",latex:"\\frac{"},
+    {type:"table",rows:[[{text:"Heading",colSpan:2}],["Only one cell"]]},
+    {type:"diagram",assetId:"missing",alt:"Figure"},
+  ]) {
+    const malformed = structuredClone(input);
+    malformed.questions[0].parts[0].blocks.push(invalidBlock);
+    assert.throws(()=>validateDirectQuestions(malformed),error=>
+      error.status===422 && error.issues[0].path.startsWith("/questions/0/parts/0/blocks/"));
+  }
+  const [pin] = await bank.saveQuestionBatch(staff,[question],{schemaVersion:2,validateOnly:true});
+  assert.equal(await bank.getQuestionForReview(staff,pin.id,pin.revision),null);
+  assert.deepEqual(await bank.saveQuestionBatch(staff,[question],{schemaVersion:2}),[pin]);
+  assert.deepEqual(await bank.saveQuestionBatch(staff,[question],{schemaVersion:2}),[pin]);
+  const preview=await bank.getQuestionForReview(staff,pin.id,pin.revision);
+  assert.equal(preview.schemaVersion,2);
+  assert.deepEqual(preview.parts[0].blocks,question.parts[0].blocks);
+  assert.equal(await bank.getQuestion(pin.id,pin.revision),null);
+  await bank.publishQuestion(staff,pin.id,pin.revision,"Verified synthetic accounting exercise");
+  const published=await bank.getQuestion(pin.id,pin.revision);
+  assert.deepEqual(published.parts,preview.parts);
+  assert.equal(published.parts[0].children[1].children.length,2);
 });

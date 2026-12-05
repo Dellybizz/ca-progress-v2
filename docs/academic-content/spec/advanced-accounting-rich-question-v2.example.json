@@ -1,0 +1,362 @@
+{
+  "schemaVersion": 2,
+  "questions": [
+    {
+      "id": "cp-demo-aa-v2-consolidation-001",
+      "expectedRevision": 0,
+      "title": "Northstar Ltd. and Meridian Ltd.",
+      "taxonomyRevisionId": "intermediate.new-scheme.bos-2026-05.r1",
+      "chapterId": "intermediate.new-scheme.p1.c10",
+      "format": "multi-part",
+      "marksHalf": 28,
+      "source": {
+        "type": "CUSTOM",
+        "originalNumber": "1",
+        "evidence": "Original synthetic verification exercise created for CA Progress. The companies and figures are fictional."
+      },
+      "parts": [
+        {
+          "key": "root",
+          "label": "1",
+          "format": "multi-part",
+          "marksHalf": 28,
+          "blocks": [
+            {
+              "type": "heading",
+              "level": 3,
+              "text": "Consolidated financial statements",
+              "layout": {
+                "align": "center",
+                "spaceAfter": 8
+              }
+            },
+            {
+              "type": "paragraph",
+              "runs": [
+                {
+                  "type": "text",
+                  "text": "Northstar Ltd. acquired "
+                },
+                {
+                  "type": "text",
+                  "text": "80% of the equity shares",
+                  "marks": [
+                    "bold"
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": " of Meridian Ltd. on 1 April 2025 for ₹ 6,40,000 in cash. Meridian’s retained earnings at that date were ₹ 1,50,000."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "text": "The companies prepared the following statements as at 31 March 2026."
+            },
+            {
+              "type": "accounting-statement",
+              "caption": "Summarised balance sheets as at 31 March 2026",
+              "rows": [
+                [
+                  {
+                    "text": "Particulars",
+                    "scope": "col",
+                    "rowSpan": 2
+                  },
+                  {
+                    "text": "Amount (₹ in thousands)",
+                    "scope": "colgroup",
+                    "colSpan": 2,
+                    "align": "center"
+                  }
+                ],
+                [
+                  {
+                    "text": "Northstar Ltd.",
+                    "scope": "col",
+                    "align": "end"
+                  },
+                  {
+                    "text": "Meridian Ltd.",
+                    "scope": "col",
+                    "align": "end"
+                  }
+                ],
+                [
+                  {
+                    "text": "Equity and liabilities",
+                    "scope": "rowgroup",
+                    "colSpan": 3
+                  }
+                ],
+                [
+                  {
+                    "text": "Equity share capital",
+                    "indent": 1
+                  },
+                  {
+                    "text": "900",
+                    "align": "end"
+                  },
+                  {
+                    "text": "500",
+                    "align": "end"
+                  }
+                ],
+                [
+                  {
+                    "text": "Retained earnings",
+                    "indent": 1
+                  },
+                  {
+                    "text": "470",
+                    "align": "end"
+                  },
+                  {
+                    "text": "260",
+                    "align": "end"
+                  }
+                ],
+                [
+                  {
+                    "text": "Trade payables",
+                    "indent": 1
+                  },
+                  {
+                    "text": "310",
+                    "align": "end"
+                  },
+                  {
+                    "text": "140",
+                    "align": "end"
+                  }
+                ],
+                [
+                  {
+                    "text": "Total equity and liabilities",
+                    "scope": "row",
+                    "rule": "double"
+                  },
+                  {
+                    "text": "1,680",
+                    "align": "end",
+                    "rule": "double"
+                  },
+                  {
+                    "text": "900",
+                    "align": "end",
+                    "rule": "double"
+                  }
+                ],
+                [
+                  {
+                    "text": "Assets",
+                    "scope": "rowgroup",
+                    "colSpan": 3
+                  }
+                ],
+                [
+                  {
+                    "text": "Property, plant and equipment",
+                    "indent": 1
+                  },
+                  {
+                    "text": "570",
+                    "align": "end"
+                  },
+                  {
+                    "text": "530",
+                    "align": "end"
+                  }
+                ],
+                [
+                  {
+                    "text": "Investment in Meridian Ltd.",
+                    "indent": 1
+                  },
+                  {
+                    "text": "640",
+                    "align": "end"
+                  },
+                  {
+                    "text": "—",
+                    "align": "end"
+                  }
+                ],
+                [
+                  {
+                    "text": "Inventories",
+                    "indent": 1
+                  },
+                  {
+                    "text": "270",
+                    "align": "end"
+                  },
+                  {
+                    "text": "190",
+                    "align": "end"
+                  }
+                ],
+                [
+                  {
+                    "text": "Trade receivables",
+                    "indent": 1
+                  },
+                  {
+                    "text": "140",
+                    "align": "end"
+                  },
+                  {
+                    "text": "140",
+                    "align": "end"
+                  }
+                ],
+                [
+                  {
+                    "text": "Cash and cash equivalents",
+                    "indent": 1
+                  },
+                  {
+                    "text": "60",
+                    "align": "end"
+                  },
+                  {
+                    "text": "40",
+                    "align": "end"
+                  }
+                ],
+                [
+                  {
+                    "text": "Total assets",
+                    "scope": "row",
+                    "rule": "double"
+                  },
+                  {
+                    "text": "1,680",
+                    "align": "end",
+                    "rule": "double"
+                  },
+                  {
+                    "text": "900",
+                    "align": "end",
+                    "rule": "double"
+                  }
+                ]
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 4,
+              "text": "Additional information",
+              "layout": {
+                "spaceBefore": 10
+              }
+            },
+            {
+              "type": "paragraph",
+              "text": "At acquisition, a machine in Meridian’s books had a fair value ₹ 50,000 above its carrying amount. It had five years of remaining useful life and no residual value.",
+              "layout": {
+                "indent": 1
+              }
+            },
+            {
+              "type": "paragraph",
+              "text": "Northstar’s trade receivables include ₹ 40,000 due from Meridian. Meridian sold inventory costing ₹ 60,000 to Northstar for ₹ 75,000. At year-end 40% of that inventory remained unsold.",
+              "layout": {
+                "indent": 1
+              }
+            },
+            {
+              "type": "formula",
+              "latex": "\\text{Unrealised profit}=(\\text{Transfer price}-\\text{Cost})\\times\\text{Unsold proportion}",
+              "display": true,
+              "layout": {
+                "align": "center",
+                "spaceBefore": 8,
+                "spaceAfter": 8
+              }
+            },
+            {
+              "type": "instruction",
+              "runs": [
+                {
+                  "type": "text",
+                  "text": "Assume straight-line depreciation.",
+                  "marks": [
+                    "italic"
+                  ]
+                },
+                {
+                  "type": "break"
+                },
+                {
+                  "type": "text",
+                  "text": "Ignore deferred tax for this exercise."
+                }
+              ],
+              "layout": {
+                "indent": 1,
+                "spaceAfter": 8
+              }
+            }
+          ]
+        },
+        {
+          "key": "a",
+          "parentKey": "root",
+          "label": "(a)",
+          "format": "practical",
+          "marksHalf": 20,
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Prepare the consolidated balance sheet of Northstar Ltd. as at 31 March 2026, showing goodwill and the non-controlling interest separately."
+            }
+          ]
+        },
+        {
+          "key": "b",
+          "parentKey": "root",
+          "label": "(b)",
+          "format": "multi-part",
+          "marksHalf": 8,
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Show the supporting reconciliation for one of the adjustments below."
+            }
+          ]
+        },
+        {
+          "key": "b-i",
+          "parentKey": "b",
+          "label": "(i)",
+          "choiceGroup": "consolidation-working",
+          "format": "practical",
+          "marksHalf": 8,
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Reconcile Meridian’s reported post-acquisition retained earnings to its adjusted post-acquisition retained earnings."
+            }
+          ]
+        },
+        {
+          "key": "b-ii",
+          "parentKey": "b",
+          "label": "(ii)",
+          "choiceGroup": "consolidation-working",
+          "format": "practical",
+          "marksHalf": 8,
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Explain how the intra-group receivable and the unsold inventory affect the consolidated balances."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

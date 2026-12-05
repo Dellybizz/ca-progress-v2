@@ -94,7 +94,7 @@ export async function preparedMode(testId:string){
    WHERE p.test_id=? AND p.state='frozen' AND json_extract(t.blueprint,'$.selectionVersion')=1`)
   .bind(testId).first<{mode:'digital'|'handwritten'|'self-assessment';instructions:string|null;sourceFileId:string|null;maxAttempts:number;cooldownMs:number}>();
 }
-type PlayerItem={item:Item;question:{title:string;marks_half:number;body:Content};structured?:AcademicPart[];originalNumber?:string};
+type PlayerItem={item:Item;question:{title:string;marks_half:number;body:Content};structured?:AcademicPart[];schemaVersion?:2|null;originalNumber?:string};
 async function testItems(test:Test, mode?: Awaited<ReturnType<typeof preparedMode>>):Promise<PlayerItem[]>{
  const prepared=mode===undefined?await preparedMode(test.id):mode;
  if(prepared){
@@ -117,7 +117,7 @@ async function testItems(test:Test, mode?: Awaited<ReturnType<typeof preparedMod
     item.options=options.map(option=>option.label);
     item.correct=correct;
    }
-   return {item,question:{title:question.title,marks_half:pin.marks_half,body:{caseStudy:[],parts:[]}},structured,originalNumber:saved.get(pin.id)};
+   return {item,question:{title:question.title,marks_half:pin.marks_half,body:{caseStudy:[],parts:[]}},structured,schemaVersion:question.schemaVersion,originalNumber:saved.get(pin.id)};
   }));
  }
  return Promise.all((JSON.parse(test.items) as Item[]).map(async item=>{
@@ -212,7 +212,7 @@ export async function attemptView(user:string,id:string){
   possible:attempt.upload_only?0:items.reduce((n,{item,question})=>n+(item.options?question.marks_half:0),0)/2,
   answers:JSON.parse(attempt.answers) as Answers,scripts:scripts.results??[],
   selfMarks:Object.fromEntries(self.map(row=>[row.question_id,row.earned_half/2])),
-  questions:items.map(({item,question,structured,originalNumber})=>({id:item.id,title:question.title,marks:question.marks_half/2,options:item.options,structured,originalNumber,
+  questions:items.map(({item,question,structured,schemaVersion,originalNumber})=>({id:item.id,title:question.title,marks:question.marks_half/2,options:item.options,structured,schemaVersion,originalNumber,
    locked:locked.includes(item.id),
    review:allowed&&reviewUnlocked(attempt.submitted_at!==null,attempt.mode,locked,item.id)?{
     correct:item.correct,parts:question.body.parts.map(({label,choice,solution,rubric})=>({label,choice,solution,rubric})),
