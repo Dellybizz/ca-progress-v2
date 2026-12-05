@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { StructuredParts } from "@/components/questions/structured-question";
@@ -200,7 +199,6 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:Ques
 function PracticeQuestion({model,owner,bookmarked,initialUpload,switching,navigationError,onSwitch,warmQuestion,refreshQuestion}:
   QuestionView&{owner:string;initialUpload:boolean;switching:boolean;navigationError:string;
     onSwitch:(target:number)=>Promise<void>;warmQuestion:(target:number)=>void;refreshQuestion:()=>Promise<void>}) {
-  const router=useRouter();
   const {session,item,items,question}=model;
   const questionDialog=useRef<HTMLDialogElement>(null);
   const submissionDialog=useRef<HTMLDialogElement>(null);
