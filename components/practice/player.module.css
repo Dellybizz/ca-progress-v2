@@ -63,3 +63,10 @@
 @media(max-width:1000px){.split[data-notes="true"]{grid-template-columns:1fr}}
 @media(max-width:790px){.split[data-compare="true"]{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.option{grid-template-columns:auto auto minmax(0,1fr)}.correct{grid-column:3}.methods button{font-size:.75rem;padding:5px}.player{gap:12px}}
+
+.question { gap: 1rem; padding: clamp(1rem, 3vw, 1.75rem); }
+.questionHeading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; }
+.questionHeading a { font-size: .875rem; }
+.question .partTitle { padding-block-end: .5rem; border-bottom: 1px solid var(--color-border); }
+.question .partTitle span { padding: .2rem .55rem; border-radius: .4rem; background: var(--color-brand-soft); color: var(--color-text); }
+.question p { line-height: 1.7; }

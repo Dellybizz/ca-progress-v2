@@ -277,8 +277,8 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
           {question.marksHalf!=null&&<strong>{question.marksHalf/2} marks</strong>}</div>
           {model.instructions.length>0&&<details className={styles.scenario}><summary>Original instructions</summary>
             {model.instructions.map((line,index)=><p key={index}>{line}</p>)}</details>}
-          <h2 ref={questionHeading} tabIndex={-1}>{question.title}</h2>
-          <Link href={insightsHref(item.questionId,item.revision,session.targetAttemptId??"")} onNavigate={protectNavigation}>Question Insights</Link>
+          <div className={styles.questionHeading}><h2 ref={questionHeading} tabIndex={-1}>{question.title}</h2>
+          <Link href={insightsHref(item.questionId,item.revision,session.targetAttemptId??"")} onNavigate={protectNavigation}>Question Insights</Link></div>
           {showSharedScenarios(question.parts).map(part=><Part key={part.key} part={part} selected={selected} answer={answer} locked={!active||busy||Boolean(item.submitted)}
             choose={(part,option)=>{setBusy(true);void action("select",{part,option}).then(()=>setSelected(value=>({...value,[part]:option}))).catch(error=>setMessage(error.message)).finally(()=>setBusy(false));}}/>)}
           <div className={styles.actions}>
