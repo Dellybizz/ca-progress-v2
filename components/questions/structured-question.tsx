@@ -38,9 +38,20 @@ function Cell({cell}:{cell:AcademicCell}) {
 
 function Presentation({block}:{block:AcademicBlock}) {
   if (block.type==='table'||block.type==='accounting-statement') {
+    const rows=block.rows??[];
+    // Only explicit column headers qualify. Keep any span crossing into the body intact.
+    const firstBodyRow=rows.findIndex(row=>!row.length||row.some(cell=>
+      typeof cell==='string'||!['col','colgroup'].includes(cell.scope??'')));
+    const candidate=firstBodyRow<0?0:firstBodyRow;
+    const headerCount=rows.slice(0,candidate).some((row,i)=>row.some(cell=>
+      typeof cell!=='string'&&i+(cell.rowSpan??1)>candidate))?0:candidate;
+    const renderRows=(entries:AcademicCell[][])=>entries.map((row,i)=><tr key={i}>
+      {row.map((cell,j)=><Cell key={j} cell={cell}/>)}
+    </tr>);
     return <div tabIndex={0} role="region" aria-label={block.caption||'Question table'} className={styles.table}>
-      <table data-statement={block.type==='accounting-statement'||undefined}>{block.caption&&<caption>{block.caption}</caption>}
-        <tbody>{block.rows?.map((row,i)=><tr key={i}>{row.map((cell,j)=><Cell key={j} cell={cell}/>)}</tr>)}</tbody>
+      <table data-question-table data-statement={block.type==='accounting-statement'||undefined}>{block.caption&&<caption>{block.caption}</caption>}
+        {headerCount>0&&<thead>{renderRows(rows.slice(0,headerCount))}</thead>}
+        <tbody>{renderRows(rows.slice(headerCount))}</tbody>
       </table>
     </div>;
   }
@@ -86,8 +97,8 @@ export function StructuredParts({parts,isCorrect,hideRootHeading=false}:{
     return <Fragment key={part.key}>
       {showChoice&&<p className={styles.choice}>Answer one of the following alternatives.</p>}
       {showOr&&<p className={styles.choice}>OR</p>}
-      <section className={styles.part}>
-        {!hideRootHeading&&<header className={styles.partHeader}><h2>{part.label}</h2>
+      <section className={styles.part} data-question-part>
+        {!hideRootHeading&&<header className={styles.partHeader} data-question-part-header><h2>{part.label}</h2>
           {part.marksHalf!=null&&<span>{part.marksHalf/2} marks</span>}</header>}
         {part.scenario&&<aside className={styles.scenario}><StructuredBlocks blocks={part.scenario}/></aside>}
         <StructuredBlocks blocks={part.blocks}/>

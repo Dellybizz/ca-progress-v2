@@ -134,6 +134,35 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
   const [assessment,setAssessment]=useState<SelfAssessment|null>(null);
   const [solutionStatus,setSolutionStatus]=useState<SolutionStatus|null>(null);
   const revealedPanel=useRef<HTMLDivElement>(null);
+  const readingPane=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const pane=readingPane.current;
+    if(!pane)return;
+    const scrollPane=pane;
+    const tables=Array.from(pane.querySelectorAll<HTMLTableElement>("table[data-question-table]"));
+    if(!tables.length)return;
+
+    // The horizontal overflow wrapper keeps wide tables usable on narrow screens.
+    // Offset the real headers against the vertical reading pane, within each table.
+    function pinHeadings(){
+      const top=scrollPane.getBoundingClientRect().top;
+      const offsets=tables.map(table=>{
+        const header=table.tHead;
+        const body=table.tBodies[0];
+        if(!header||!body)return null;
+        const height=header.offsetHeight;
+        const bounds=body.getBoundingClientRect();
+        return {header,offset:Math.max(0,Math.min(top-bounds.top+height,bounds.height))};
+      });
+      for(const entry of offsets)if(entry)entry.header.style.translate=entry.offset?`0 ${entry.offset}px`:"";
+    }
+    const observer=new ResizeObserver(pinHeadings);
+    observer.observe(pane);
+    for(const table of tables)observer.observe(table);
+    pane.addEventListener("scroll",pinHeadings,{passive:true});
+    pinHeadings();
+    return ()=>{observer.disconnect();pane.removeEventListener("scroll",pinHeadings);};
+  },[question]);
   useEffect(()=>{
     const dialog=questionDialog.current;
     const submission=submissionDialog.current;
@@ -270,7 +299,7 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
             data-complete={Boolean(row.done||row.submitted)} disabled={busy||uploading}
             onClick={()=>go(row.ordinal)}>{index+1}</button>)}
         </nav>
-        <div className={styles.modalBody}>
+        <div ref={readingPane} className={styles.modalBody} tabIndex={0} role="region" aria-label="Question reading area">
           {status}
           <section className={styles.questionPaper} aria-label="Question">
             <div className={styles.paperContent}>

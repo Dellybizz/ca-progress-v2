@@ -8,8 +8,14 @@
 
 No database or academic-content change.
 
-## Remaining phases
+## Phase 2 decision and changelog
 
-- Phase 2: Question body, long-table and footer layout.
+- QV-04: Bound the reading pane between the fixed header and footer. The question rail retains its own navigation scroll.
+- QV-05: Size the question card to its content, align subpart labels and marks, and leave clearance below the last line.
+- QV-06: Pin explicit column headers within the current table while preserving horizontal scrolling on narrow screens. Existing unmarked rows retain their academic content and layout.
+
+No database or academic-content change.
+
+## Remaining phases
 - Phase 3: Separate animated answer viewer.
 - Phase 4: Answer writing, submission and full regression checks.

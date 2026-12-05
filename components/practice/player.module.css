@@ -75,7 +75,10 @@
 .modalTitle h2{display:flex;align-items:center;gap:8px;font-size:1.12rem;line-height:1.2;margin:0 0 8px}
 .questionMeta{display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center;font-size:.85rem;font-weight:550}
 .questionMeta strong{padding:4px 8px;background:#e5dffd;color:#443bc4;border-radius:20px;font-size:.66rem;white-space:nowrap}
-.questionLayout{display:grid;grid-template-columns:44px minmax(0,1fr);min-height:0;min-width:0}
+.questionLayout{
+  display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+  min-height:0;min-width:0;overflow:hidden;
+}
 .questionRail{
   display:flex;flex-direction:column;gap:4px;min-height:0;contain:size;padding:6px 4px;
   overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
@@ -101,13 +104,17 @@
 .player .modalHeader>.outlineButton{min-height:30px;font-size:.71rem;white-space:nowrap}
 .modalBody,.submissionBody{min-height:0;overflow:auto;overscroll-behavior:contain}
 .questionDialog :is(.modalHeader,.modalFooter){flex-shrink:0}
-.modalBody{display:grid;gap:10px;padding:7px 7px 11px}
+.modalBody{
+  display:flex;flex-direction:column;gap:12px;min-width:0;
+  overflow-x:hidden;padding:8px 10px 16px;
+}
+.modalBody > *{flex:none}
+.modalBody:focus-visible{outline-offset:-2px}
 .questionPaper{
   display:grid;
   grid-template-columns:minmax(0,1fr);
   gap:12px;
   padding:18px;
-  min-height:330px;
   box-sizing:border-box;
   border:1px solid var(--practice-line);
   border-radius:11px;
@@ -115,15 +122,19 @@
   line-height:1.52;
 }
 .paperContent{display:grid;gap:9px;min-width:0;align-content:start}
-.paperContent .part{display:grid;gap:8px;min-width:0}
-.paperContent .partTitle{font-size:.73rem;color:var(--practice-muted);justify-content:flex-start}
-.paperContent .partTitle span{padding:0}
-.paperContent p{line-height:1.52}
-.paperContent :is(table){border-collapse:separate;border-spacing:0;width:100%;border:1px solid #dddae9;border-radius:7px;overflow:hidden;font-size:.75rem}
+.paperContent p{line-height:1.6}
+.paperContent [data-question-part] [data-question-part]{
+  margin-block-start:.75rem;padding-inline-start:clamp(.4rem,1.5vw,.85rem);
+}
+.paperContent [data-question-part-header]{align-items:center}
+.paperContent [data-question-part-header] h2{font-size:1rem;line-height:1.3}
+.paperContent :is(table){border-collapse:separate;border-spacing:0;width:100%;border:1px solid #dddae9;font-size:.8rem}
 .paperContent :is(td,th){padding:4px 12px;border-block-end:1px solid #e1dfeb;border-inline-end:1px solid #e1dfeb}
 .paperContent tr:last-child td{border-block-end:0}
 .paperContent :is(td,th):last-child{border-inline-end:0}
 .paperContent th{background:#eae6fa}
+.paperContent thead{position:relative;z-index:1}
+.paperContent caption{padding-inline:.65rem}
 .paperContent .option{grid-template-columns:auto minmax(0,1fr) auto;cursor:default}
 .instructions{font-size:.75rem;color:var(--practice-muted)}
 .modalFooter,.submissionFooter{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 9px;border-radius:3px 3px 10px 10px}
@@ -149,6 +160,7 @@
 @media(max-width:560px){
   .modalHeader{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:21px 9px 9px}
   .modalTitle{padding-inline-end:0}
-  .questionPaper{gap:7px;padding:12px 9px;min-height:0}
+  .modalBody{padding:6px 6px 12px}
+  .questionPaper{gap:7px;padding:12px 8px}
   .paperContent :is(td,th){padding:4px}
 }
