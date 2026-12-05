@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
@@ -15,7 +16,10 @@ import { AssessmentCard, SolutionPanel, SolutionUnavailable } from "./solution";
 import { insightsHref } from "./destinations";
 import styles from "./player.module.css";
 
+const ExamResponseEditor = dynamic(() => import("@/components/tests/exam-response-editor").then(module => module.ExamResponseEditor), { ssr: false });
+
 const methods = [
+  {id:"answer",label:"Write answer",icon:"notes"},
   {id:"notes",label:"Type in Notes",icon:"notes"},
   {id:"upload",label:"Write & Upload",icon:"arrow"},
   {id:"done",label:"Just Mark Done",icon:"checklist"},
@@ -155,10 +159,38 @@ function Handwritten({ action, files, owner, itemId, locked, onBusy }: {
   </div>;
 }
 
+function PracticeAnswerWriter({ draftKey, locked }: { draftKey: string; locked: boolean }) {
+  const [value, setValue] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    try {
+      setValue(localStorage.getItem(draftKey) ?? "");
+    } catch {
+      setValue("");
+      setMessage("Draft storage is unavailable on this device.");
+    }
+  }, [draftKey]);
+
+  return <>
+    {value !== null && <ExamResponseEditor label="Your answer" initiallyOpen value={value} disabled={locked} onChange={next => {
+      setValue(next);
+      try {
+        if (next) localStorage.setItem(draftKey, next);
+        else localStorage.removeItem(draftKey);
+        setMessage(next ? "Draft saved on this device." : "");
+      } catch {
+        setMessage("Draft could not be saved. Copy your answer before leaving.");
+      }
+    }} />}
+    <p role="status">{message || "Practice drafts are saved on this device."}</p>
+  </>;
+}
+
 export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{model:PlayerModel;owner:string;bookmarked:boolean;initialUpload?:boolean}) {
   const router=useRouter();
   const {session,item,items,question}=model;
-  const [method,setMethod]=useState<Method>(initialUpload?"upload":"notes");
+  const [method,setMethod]=useState<Method>(initialUpload?"upload":(question && hasParts(question.parts, part => !part.children.length && !part.options.length) ? "answer" : "notes"));
   const [note,setNote]=useState<NoteEditorProps|null>(null);
   const [expanded,setExpanded]=useState(false);
   const [dirty,setDirty]=useState(false);
@@ -304,9 +336,12 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
       </section>
       {hasPersonalWork&&<section className={styles.workspace} aria-label={compare?"Your personal work":"Answer workspace"}>
         <h2>{compare?"Your Practice Notes and working":"Choose your answering method"}</h2>
-        <div className={styles.methods}>{methods.filter(entry=>!compare||entry.id!=="done").map(entry=><button type="button" key={entry.id} aria-pressed={method===entry.id} onClick={()=>setMethod(entry.id)}>
+        <div className={styles.methods}>{methods.filter(entry=>(!compare||entry.id!=="done")&&(written||entry.id!=="answer")).map(entry=><button type="button" key={entry.id} aria-pressed={method===entry.id} onClick={()=>setMethod(entry.id)}>
           <Icon name={entry.icon} size={20}/>{entry.id==="done"&&item.done?"Marked as done":entry.label}
         </button>)}</div>
+        {written&&method==="answer"&&<div className={styles.work}>
+          <PracticeAnswerWriter key={item.id} draftKey={`ca-practice-answer:${owner}:${item.id}`} locked={!active}/>
+        </div>}
         <div hidden={method!=="notes"} className={styles.work}>
           <div className={styles.header}><h3>Practice Notes</h3>{note&&<button aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?"Restore split view":"Expand editor"}</button>}</div>
           {note?<NoteEditor {...note} compact onDirtyChange={setDirty}/>:<><p>Open the existing rich-text editor for your answer and workings.</p>

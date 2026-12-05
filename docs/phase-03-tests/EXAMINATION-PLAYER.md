@@ -1,8 +1,8 @@
-# Phase 3.04 — Examination player
+# Phase 3.04 - Examination player
 
 The strict player displays one question at a time, preserves recorded numbering and marks, and keeps the authoritative countdown visible. The palette distinguishes visited, unanswered, answered and review-marked questions. Students can clear a response, navigate without a successful connection, save and advance after a server acknowledgement, and confirm final submission.
 
-Written responses reuse the Notes editor's Tiptap extensions in a restricted workspace. The document format allows headings, basic formatting, lists, tables and equations. The server validates the document, strips unsupported marks and attributes, and stores it with the attempt's response revision. The workspace does not load the personal Notes library. Prepared digital papers support single-part objective questions and structured written leaves. Objective scoring remains separate from written work awaiting review.
+Each written answer opens in a collapsible panel beside the question. The writer reuses the Notes editor's Tiptap engine for plain text and line breaks, with native editing and undo. Historical rich responses use the compatible schema so saved headings, lists, tables and equations remain readable. The server validates the document, strips unsupported marks and attributes, and stores it with the attempt's response revision. The workspace does not load the personal Notes library. Prepared digital papers support single-part objective questions and structured written leaves. Objective scoring remains separate from written work awaiting review.
 
 Handwritten submissions can be an answer book or pages attached to a question in the paper. The private file route provides preview and download. Page reordering and upload completion both check ownership and the database deadline. Failed transfers leave the selected file available for retry in the form. There is no post-deadline upload allowance. Paper-only self-assessment requires no upload and records separately labelled marks after submission.
 

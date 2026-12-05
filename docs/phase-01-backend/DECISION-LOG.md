@@ -70,3 +70,7 @@ Use published repository and curated records to serve the Resources catalogue. P
   A solution for a corrected paper must identify the exact question PDF by
   checksum. Earlier answer and occurrence versions remain pinned to their
   original records.
+
+## Inline answer writer
+
+Digital tests keep the existing response format and deadline checks. Practice answer drafts are scoped to the signed-in account and session question on the current device.

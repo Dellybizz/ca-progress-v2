@@ -17,7 +17,7 @@ import {Icon} from '@/components/ui/icon';
 import {examWrittenParts} from '@/lib/tests/exam-response.mjs';
 
 const ExamResponseEditor=dynamic(()=>import('./exam-response-editor').then(module=>module.ExamResponseEditor),
- {ssr:false,loading:()=> <p role="status">Opening the examination editor.</p>});
+ {ssr:false,loading:()=> <p role="status">Loading answer writer.</p>});
 
 type Attempt=NonNullable<Awaited<ReturnType<typeof attemptView>>>;
 export function TestAttempt({attempt}:{attempt:Attempt}){
@@ -246,7 +246,6 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
    </div>):<div className={attempt.answeringMode==="digital"?integrity.writtenWorkspace:undefined}>
     <div><StructuredParts parts={q.structured}/></div>
     {attempt.answeringMode==="digital"&&<div>{examWrittenParts(q.structured).map(part=><section key={part.key}>
-     <h3>Examination answer � {part.label}</h3>
      <ExamResponseEditor label={`Answer ${part.label}`} disabled={disabled||q.locked} value={answers[q.id+':'+part.key]??''} onChange={value=>change(q.id+':'+part.key,value)}/>
     </section>)}</div>}
    </div>)}
@@ -302,7 +301,7 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
   {!attempt.submitted&&(!focused||confirm)&&<div className={integrity.actions}>
    {!confirm?<button type="button" className={integrity.primary} disabled={busy||uploading} onClick={()=>setConfirm(true)}>Finish examination</button>:
     <section className={integrity.confirm} aria-label="Confirm submission"><h2 id="exam-submission-heading" tabIndex={-1}>Submit your examination?</h2>
-     <p>{count} answered � {attempt.questions.length-count} unanswered � {review.size} marked for review. Submission locks your responses.</p>
+     <p>{count} answered ? {attempt.questions.length-count} unanswered ? {review.size} marked for review. Submission locks your responses.</p>
      <button type="button" disabled={busy} onClick={()=>{setConfirm(false);document.getElementById('exam-submit')?.focus();}}>Return to questions</button>
      <button type="button" className={integrity.primary} disabled={busy||uploading||conflict} onClick={()=>void submit()}>{seconds===0?'Finalise saved responses':'Confirm submission'}</button>
     </section>}

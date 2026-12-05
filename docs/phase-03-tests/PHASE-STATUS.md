@@ -38,7 +38,7 @@ See the [builder implementation and verification](TEST-BUILDER.md). The local ca
 
 [Run 47043885914](https://github.com/Dellybizz/ca-progress-v2/actions/runs/47043885914) deployed Phases 3.02 and 3.03 in commit `9ac2268`, applied migration `0122`, and passed production smoke checks. CI recorded 1,569 passes, one skip and zero failures. Signed-in checks remain open under REL-016 and REL-017.
 
-## Phases 3.05 and 3.06 — Examination results and analytics
+## Phases 3.05 and 3.06 - Examination results and analytics
 
 See [evaluation and release rules](EXAMINATION-RESULTS.md) and [analytics denominators](EXAMINATION-ANALYTICS.md). The local candidate includes migration 0124. Signed-in and scheduled-release verification remain pending under REL-019 and REL-020.
 
@@ -55,3 +55,7 @@ Local verification passed all 28 focused tests, including the Cloudflare-compati
 ## Phase 3.08 - Integration and visual refinement
 
 The integration branch fixes frozen marks at expiry, refines the exam player and improves results accessibility. [Implementation and verification report](PHASE-3-COMPLETION-REPORT.md). The release remains pending under REL-022.
+
+## Inline answer writer
+
+Digital written answers now open inside a compact panel for each answer part. New responses use a plain-text preset of the Notes editor engine. The attempt continues to own draft recovery, saving and deadline locks. See [Examination player](EXAMINATION-PLAYER.md).
