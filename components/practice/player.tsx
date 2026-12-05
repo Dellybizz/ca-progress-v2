@@ -148,6 +148,21 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
   const active=session.state==="active";
   const opening=useRef<string|null>(null);
   const questionHeading=useRef<HTMLHeadingElement>(null);
+  const questionRail=useRef<HTMLElement>(null);
+  const currentQuestionButton=useRef<HTMLButtonElement>(null);
+  const currentIndex=items.findIndex(row=>row.ordinal===item.ordinal);
+  const questionNumber=currentIndex+1;
+  const previousQuestion=items[currentIndex-1];
+  const nextQuestion=items[currentIndex+1];
+  useEffect(()=>{
+    const rail=questionRail.current;
+    const button=currentQuestionButton.current;
+    if(!rail||!button)return;
+    const viewport=rail.getBoundingClientRect();
+    const selected=button.getBoundingClientRect();
+    if(selected.top<viewport.top)rail.scrollTop+=selected.top-viewport.top-4;
+    else if(selected.bottom>viewport.bottom)rail.scrollTop+=selected.bottom-viewport.bottom+4;
+  },[questionNumber]);
   const [opened,setOpened]=useState(false);
   const path=`/practice/session/${session.id}`;
   const action:Action=async(name,values={})=>{
@@ -200,12 +215,10 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
     finally{setBusy(false);}
   };
   const go=(ordinal:number)=>{
-    if(ordinal<1||ordinal>items.length)return;
+    if(ordinal===item.ordinal||!items.some(row=>row.ordinal===ordinal))return;
     if(uploading||busy){setMessage("Wait for your work to save before moving to another question.");return;}
     router.push(`${path}?question=${ordinal}`);
   };
-  const source=item.occurrenceId?question?.occurrences.find(entry=>entry.id===item.occurrenceId):question?.occurrences[0];
-  const questionName=[question?.subject,source?.attemptId?.split(":").at(-1),question?.title].filter(Boolean).join(" · ");
   const progress=items.filter(entry=>entry.done||entry.submitted).length;
   const seconds=Math.floor((session.elapsedMs+(session.timerStartedMs?Math.max(0,clock-session.timerStartedMs):0))/1000);
   const time=`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")}`;
@@ -226,7 +239,7 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
         {active&&<button disabled={busy||uploading} onClick={()=>void run("pause")}>Pause session</button>}
         {session.state==="paused"&&<button className={styles.primary} disabled={busy} onClick={()=>void run("resume")}>Resume session</button>}
         <button disabled={busy||!active} onClick={()=>void run("timer",{active:!session.timerStartedMs})}>{session.timerStartedMs?`Pause timer · ${time}`:seconds?`Resume timer · ${time}`:"Start timer"}</button></div></header>
-    <div className={styles.progress}><span>Question {item.ordinal} of {items.length}</span><span>{progress} completed</span></div>
+    <div className={styles.progress}><span>Question {questionNumber} of {items.length}</span><span>{progress} completed</span></div>
     <progress aria-label="Practice completion" value={progress} max={items.length}/>
     <div className={styles.actions}>
       <button className={styles.primary} onClick={()=>questionDialog.current?.showModal()}>Open question</button>
@@ -238,16 +251,9 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
       onCancel={event=>{event.preventDefault();closeQuestion();}}>
       <header className={styles.modalHeader}>
         <div className={styles.modalTitle}>
-          <h2 id="practice-session-title"><Icon name="book" size={21}/> Practice Session</h2>
-          <div className={styles.questionMeta}><span>{questionName}</span>
-            {question?.marksHalf!=null&&<strong>{question.marksHalf/2} Marks</strong>}</div>
+          <h2 id="practice-session-title" ref={questionHeading} tabIndex={-1}>Question {questionNumber} <small>of {items.length}</small></h2>
+          {question?.marksHalf!=null&&<div className={styles.questionMeta}><strong>{question.marksHalf/2} marks</strong></div>}
         </div>
-        <nav className={styles.dotNav} aria-label="Questions">
-          <span>Question {item.ordinal} of {items.length}</span>
-          <div className={styles.dots}>{items.map(row=><button key={row.ordinal} type="button"
-            aria-label={`Question ${row.ordinal}${row.done||row.submitted?", completed":""}`} aria-current={item.ordinal===row.ordinal?"step":undefined}
-            data-complete={Boolean(row.done||row.submitted)} disabled={busy||uploading} onClick={()=>go(row.ordinal)}/>)}</div>
-        </nav>
         <button className={styles.outlineButton} type="button" disabled={!question||busy} onClick={()=>void run("reveal")}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
           Show Answer
@@ -255,38 +261,47 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
         <button className={styles.closeButton} aria-label="Close question" disabled={busy||uploading} onClick={closeQuestion}><Icon name="close" size={15}/></button>
       </header>
 
-      <div className={styles.modalBody}>
-        {status}
-        <section className={styles.questionPaper} aria-label="Question">
-          <strong className={styles.paperNumber}>{source?.originalNumber??question?.parts[0]?.label??item.ordinal}</strong>
-          <div className={styles.paperContent}>
-            <h2 className={styles.hidden} ref={questionHeading} tabIndex={-1}>{question?.title??"Question unavailable"}</h2>
-            {model.instructions.length>0&&<details className={styles.instructions}><summary>Original instructions</summary>
-              {model.instructions.map((line,index)=><p key={index}>{line}</p>)}</details>}
-            {question?<StructuredParts parts={showSharedScenarios(question.parts)} hideRootHeading isCorrect={(part,option)=>
-              answer?.keys.some(key=>key.partKey===part&&key.optionKey===option)??false}/>:
-              <p>This question revision is currently unavailable.</p>}
-          </div>
-        </section>
-        {(answer||solutionStatus)&&<div ref={revealedPanel}>
-        {solutionStatus&&<SolutionUnavailable status={solutionStatus} canContinue={!busy&&!uploading}
-          onContinue={()=>item.ordinal<items.length?go(item.ordinal+1):router.push("/practice/question-bank")}/>}
-        {answer&&question&&<>
-          <SolutionPanel question={question} answer={answer} compare={false} onCompare={()=>showSubmission(true)}/>
-          <AssessmentCard key={answer.id} initial={assessment} maxHalf={question.marksHalf} save={async(values)=>{
-            setBusy(true);
-            try{await action("assess",{...values,answerId:answer.id});}finally{setBusy(false);}
-          }}/>
-        </>}
-        </div>}
+      <div className={styles.questionLayout}>
+        <nav ref={questionRail} className={styles.questionRail} aria-label="Jump to question">
+          {items.map((row,index)=><button key={row.ordinal} type="button"
+            ref={index===currentIndex?currentQuestionButton:undefined}
+            aria-label={`Question ${index+1}${row.done||row.submitted?", completed":""}`}
+            aria-current={index===currentIndex?"step":undefined}
+            data-complete={Boolean(row.done||row.submitted)} disabled={busy||uploading}
+            onClick={()=>go(row.ordinal)}>{index+1}</button>)}
+        </nav>
+        <div className={styles.modalBody}>
+          {status}
+          <section className={styles.questionPaper} aria-label="Question">
+            <div className={styles.paperContent}>
+              {model.instructions.length>0&&<details className={styles.instructions}><summary>Original instructions</summary>
+                {model.instructions.map((line,index)=><p key={index}>{line}</p>)}</details>}
+              {question?<StructuredParts parts={showSharedScenarios(question.parts)} hideRootHeading isCorrect={(part,option)=>
+                answer?.keys.some(key=>key.partKey===part&&key.optionKey===option)??false}/>:
+                <p>This question revision is currently unavailable.</p>}
+            </div>
+          </section>
+          {(answer||solutionStatus)&&<div ref={revealedPanel}>
+          {solutionStatus&&<SolutionUnavailable status={solutionStatus} canContinue={!busy&&!uploading}
+            onContinue={()=>nextQuestion?go(nextQuestion.ordinal):router.push("/practice/question-bank")}/>}
+          {answer&&question&&<>
+            <SolutionPanel question={question} answer={answer} compare={false} onCompare={()=>showSubmission(true)}/>
+            <AssessmentCard key={answer.id} initial={assessment} maxHalf={question.marksHalf} save={async(values)=>{
+              setBusy(true);
+              try{await action("assess",{...values,answerId:answer.id});}finally{setBusy(false);}
+            }}/>
+          </>}
+          </div>}
+        </div>
+
       </div>
 
       <footer className={styles.modalFooter}>
-        <button type="button" disabled={item.ordinal<=1||busy||uploading} onClick={()=>go(item.ordinal-1)}><span className={styles.previousIcon}><Icon name="arrow" size={16}/></span> Previous</button>
+        <button type="button" disabled={!previousQuestion||busy||uploading} onClick={()=>previousQuestion&&go(previousQuestion.ordinal)}><span className={styles.previousIcon}><Icon name="arrow" size={16}/></span> Previous</button>
         <div className={styles.actions}>
           {(Boolean(question)&&active||model.attachments.length>0)&&<button type="button" className={styles.primary}
             disabled={busy||uploading} onClick={()=>showSubmission(!active)}><Icon name="check" size={17}/> {active?"Submit":"View upload"}</button>}
-          {item.ordinal<items.length?<button type="button" className={styles.outlineButton} disabled={busy||uploading} onClick={()=>go(item.ordinal+1)}>Next <Icon name="arrow" size={16}/></button>:
+          {nextQuestion?<button type="button" className={styles.outlineButton} disabled={busy||uploading} onClick={()=>go(nextQuestion.ordinal)}>Next <Icon name="arrow" size={16}/></button>:
             active&&<button type="button" className={styles.outlineButton} disabled={busy||uploading} onClick={()=>void run("finish").then(saved=>{if(saved)questionDialog.current?.close();})}>Finish session</button>}
         </div>
       </footer>
