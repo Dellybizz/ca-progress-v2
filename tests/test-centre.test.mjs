@@ -32,6 +32,7 @@ test('test centre resumes saved attempts, enforces ownership and deadlines, and 
     INSERT INTO question_versions VALUES('${questionId}',1,3);`);
   sqlite.exec(readFileSync(new URL('../d1/migrations/0122_strict_exam_integrity.sql',import.meta.url),'utf8'));
   sqlite.exec(readFileSync(new URL('../d1/migrations/0123_exam_answer_pages.sql',import.meta.url),'utf8'));
+  sqlite.exec(readFileSync(new URL('../d1/migrations/0131_upload_only_attempts.sql',import.meta.url),'utf8'));
   const db={prepare(sql){
    const stmt=sqlite.prepare(sql);
    return {all:async()=>({results:stmt.all()}),bind:(...values)=>{
@@ -60,7 +61,8 @@ test('test centre resumes saved attempts, enforces ownership and deadlines, and 
   assert.equal((await centre.centreDashboard('another')).tests.some(test=>test.id==='private'),false);
   await assert.rejects(centre.beginTest('another','private'),/Test unavailable/);
   const {id}=sqlite.prepare('SELECT id FROM centre_tests WHERE owner_id IS NULL').get();
-  const attempt=await centre.beginTest('student',id);
+  const attempt=crypto.randomUUID();
+  sqlite.prepare("INSERT INTO centre_attempts(id,user_id,test_id,deadline,mode) VALUES(?,'student',?,?,'exam')").run(attempt,id,Date.now()+60000);
   assert.equal(await centre.beginTest('student',id),attempt);
   assert.equal(await centre.attemptView('another',attempt),null);
   const started=await centre.attemptView('student',attempt);
@@ -76,13 +78,19 @@ test('test centre resumes saved attempts, enforces ownership and deadlines, and 
   assert.ok((await centre.attemptView('student',attempt)).questions[0].review);
   await assert.rejects(centre.beginTest('another',id,'practice'),/practice access/);
   const free=await centre.beginTest('another',id);
+  assert.equal((await centre.attemptView('another',free)).uploadOnly,true);
+  await assert.rejects(centre.writeAttempt('another',free,{revision:0,answers:{[questionId]:'1'}},false),/Upload your answer sheet/);
+  await assert.rejects(centre.writeAttempt('another',free,undefined,true),/before submitting/);
+  sqlite.prepare("INSERT INTO centre_scripts(id,attempt_id,user_id,mime) VALUES(? ,?,'another','application/pdf')").run(crypto.randomUUID(),free);
   await centre.writeAttempt('another',free,undefined,true);
+  assert.equal((await centre.attemptView('another',free)).score,null);
   assert.equal((await centre.attemptView('another',free)).questions[0].review,undefined);
 
   form.delete('options:'+questionId);
   await centre.publishTest(form,'publisher');
   const written=sqlite.prepare('SELECT id FROM centre_tests WHERE owner_id IS NULL AND id<>?').get(id).id;
-  const practice=await centre.beginTest('student',written,'practice');
+  const practice=crypto.randomUUID();
+  sqlite.prepare("INSERT INTO centre_attempts(id,user_id,test_id,deadline,mode) VALUES(?,'student',?,?,'practice')").run(practice,written,Date.now()+60000);
   const answers={[questionId+':a']:'original'};
   const pending={revision:0,answers};
   await assert.rejects(centre.saveCentreSelfMarks('student',practice,questionId,[[2]]),/access/);

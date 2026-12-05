@@ -59,3 +59,7 @@ The integration branch fixes frozen marks at expiry, refines the exam player and
 ## Inline answer writer
 
 Digital written answers now open inside a compact panel for each answer part. New responses use a plain-text preset of the Notes editor engine. The attempt continues to own draft recovery, saving and deadline locks. See [Examination player](EXAMINATION-PLAYER.md).
+
+## Upload-only answers
+
+New Test Centre attempts accept answer-sheet uploads only. A manual submission requires an accepted file. Server deadlines still close attempts and retain accepted files. Existing attempts retain their original response mode. Practice offers Upload and Mark Done, and its question viewer still shows MCQ options and available solutions.

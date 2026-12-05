@@ -22,10 +22,13 @@ test("server expiry is owner scoped, computes pinned scores and closes exactly o
     INSERT INTO cp_mcq_options VALUES('q',1,'root','a',1),('q',1,'root','b',2);
   `);
   sql.exec(readFileSync(new URL("../d1/migrations/0122_strict_exam_integrity.sql",import.meta.url),"utf8"));
+  sql.exec(readFileSync(new URL("../d1/migrations/0131_upload_only_attempts.sql",import.meta.url),"utf8"));
   const insert=sql.prepare(`INSERT INTO centre_attempts(id,user_id,test_id,mode,deadline,answers) VALUES(?,?,?,'exam',?,'{"q":"1"}')`);
   insert.run("expired","alice","prepared",100);
   insert.run("foreign","bob","legacy",100);
   insert.run("active","alice","legacy",Date.now()+60_000);
+  insert.run("upload","alice","prepared",100);
+  sql.exec("UPDATE centre_attempts SET upload_only=1 WHERE id=\x27upload\x27");
   const db={prepare(statement){return {bind(...args){return {run:async()=>sql.prepare(statement).run(Object.fromEntries(args.map((value,i)=>[`?${i+1}`,value])))}}}}};
   assert.throws(()=>sql.exec("UPDATE centre_attempts SET answers='{}' WHERE id='expired'"),/locked/);
   assert.throws(()=>sql.exec("UPDATE centre_attempts SET deadline=200 WHERE id='expired'"),/immutable/);
@@ -35,7 +38,7 @@ test("server expiry is owner scoped, computes pinned scores and closes exactly o
   await finalizeExpiredExams(db);
   await finalizeExpiredExams(db);
   assert.deepEqual(sql.prepare("SELECT id,submitted_at,score_half,close_reason,revision FROM centre_attempts ORDER BY id").all().map(row=>Object.values(row)),[
-    ["active",null,null,null,0],["expired",100,6,"expired",1],["foreign",100,8,"expired",1]
+    ["active",null,null,null,0],["expired",100,6,"expired",1],["foreign",100,8,"expired",1],["upload",100,null,"expired",1]
   ]);
   assert.throws(()=>sql.exec("UPDATE centre_attempts SET submitted_at=NULL WHERE id='expired'"),/locked/);
 });

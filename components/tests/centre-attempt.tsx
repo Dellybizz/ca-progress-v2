@@ -40,12 +40,12 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
  const pending=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
  const finished=useRef(attempt.submitted);
  const retain=useCallback((value?:Record<string,string>)=>{
-  if(attempt.mode!=='exam')return;
+  if(attempt.mode!=='exam'||attempt.uploadOnly)return;
   try{
    if(value)sessionStorage.setItem(draftKey,JSON.stringify({revision:revision.current,answers:value}));
    else sessionStorage.removeItem(draftKey);
   }catch{/* The component still retains unsaved responses in memory. */}
- },[attempt.mode,draftKey]);
+ },[attempt.mode,attempt.uploadOnly,draftKey]);
 
  const write=useCallback((action:'save'|'submit'|'expire'|'lock-question',snapshot=latest.current,questionId?:string)=>{
   const task=queue.current.then(async()=>{
@@ -139,6 +139,7 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
   clearTimeout(pending.current);pending.current=setTimeout(()=>void write('save'),500);
  }
  async function submit(){
+  if(attempt.uploadOnly&&seconds!==0&&!files.length){setMessage("Upload an answer sheet before submitting.");return;}
   clearTimeout(pending.current);setBusy(true);
   if(!await write(seconds===0?'expire':'submit'))setBusy(false);
  }
@@ -222,8 +223,8 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
       <div><strong>{seconds===0?'Deadline reached':conflict?'Response version changed':connection==='offline'?'Connection interrupted':connection==='reconnecting'?'Reconnecting':dirty?'Responses awaiting sync':'All responses saved'}</strong>
       <p>{seconds===0?'Editing is locked. Only responses accepted by the server count.':conflict?'Another session has newer responses. Reload the server copy to continue.':dirty?'Changes on this device are pending until the server accepts them.':'The timer continues during connection interruptions.'}</p></div>
     </div>
-    {conflict?<button type="button" onClick={()=>{retain();window.location.reload();}}>Load saved server responses</button>:
-    <button disabled={disabled||connection!=='connected'} onClick={()=>void write('save')}>Save answers</button>}
+    {!attempt.uploadOnly&&(conflict?<button type="button" onClick={()=>{retain();window.location.reload();}}>Load saved server responses</button>:
+    <button disabled={disabled||connection!=='connected'} onClick={()=>void write('save')}>Save answers</button>)}
     {focused&&<button type="button" id="exam-submit" className={integrity.finish} disabled={busy||uploading} onClick={()=>{setConfirm(true);requestAnimationFrame(()=>document.getElementById('exam-submission-heading')?.focus());}}>Submit test</button>}
    </section>}
   <div className={focused?integrity.paperLayout:undefined}>
@@ -259,7 +260,7 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
     {q.options.map((option,i)=><div key={i}><label>{paperOnly?<span>{String.fromCharCode(65+i)}.</span>:<input type="radio" name={q.id} checked={answers[q.id]===String(i)} onChange={()=>change(q.id,String(i))}/>} {option}
       {q.structured?.[0]?.options[i]&&<StructuredBlocks blocks={q.structured[0].options[i].blocks}/>}</label></div>)}
    </fieldset>}
-   {attempt.mode==='practice'&&attempt.reviewAllowed&&!attempt.submitted&&!q.locked&&
+   {!attempt.uploadOnly&&attempt.mode==='practice'&&attempt.reviewAllowed&&!attempt.submitted&&!q.locked&&
     <button type="button" disabled={disabled} onClick={async()=>{
      clearTimeout(pending.current);setBusy(true);
      if(!await write('lock-question',latest.current,q.id))setBusy(false);
@@ -272,8 +273,8 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
   {focused&&<div className={integrity.actions}>
    <button type="button" disabled={advancing||cursor===0} onClick={()=>navigate(cursor-1)}>Previous</button>
    <button type="button" disabled={disabled} aria-pressed={review.has(cursor)} onClick={()=>setReview(current=>{const next=new Set(current);if(next.has(cursor))next.delete(cursor);else next.add(cursor);return next;})}>Mark for Review</button>
-   {attempt.questions[cursor]&&<button type="button" disabled={disabled||!answered(attempt.questions[cursor].id)} onClick={()=>clearResponse(attempt.questions[cursor].id)}>Clear response</button>}
-   <button type="button" className={integrity.primary} disabled={disabled||advancing} onClick={()=>void saveAndAdvance()}>{cursor===attempt.questions.length-1?"Save & finish":"Save & next"}</button>
+   {!attempt.uploadOnly&&attempt.questions[cursor]&&<button type="button" disabled={disabled||!answered(attempt.questions[cursor].id)} onClick={()=>clearResponse(attempt.questions[cursor].id)}>Clear response</button>}
+   {!attempt.uploadOnly&&<button type="button" className={integrity.primary} disabled={disabled||advancing} onClick={()=>void saveAndAdvance()}>{cursor===attempt.questions.length-1?"Save & finish":"Save & next"}</button>}
    <button type="button" disabled={advancing||cursor>=attempt.questions.length-1} onClick={()=>navigate(cursor+1)}>Next</button>
   </div>}
   </div></div>
@@ -301,9 +302,10 @@ export function TestAttempt({attempt}:{attempt:Attempt}){
   {!attempt.submitted&&(!focused||confirm)&&<div className={integrity.actions}>
    {!confirm?<button type="button" className={integrity.primary} disabled={busy||uploading} onClick={()=>setConfirm(true)}>Finish examination</button>:
     <section className={integrity.confirm} aria-label="Confirm submission"><h2 id="exam-submission-heading" tabIndex={-1}>Submit your examination?</h2>
-     <p>{count} answered ? {attempt.questions.length-count} unanswered ? {review.size} marked for review. Submission locks your responses.</p>
+     <p>{attempt.uploadOnly?`${files.length} answer ${files.length===1?"file":"files"} uploaded. Submission locks your answer sheets.`:<>{count} answered · {attempt.questions.length-count} unanswered · {review.size} marked for review. Submission locks your responses.</>}</p>
+     {attempt.uploadOnly&&seconds!==0&&!files.length&&<p>Upload an answer sheet before submitting.</p>}
      <button type="button" disabled={busy} onClick={()=>{setConfirm(false);document.getElementById('exam-submit')?.focus();}}>Return to questions</button>
-     <button type="button" className={integrity.primary} disabled={busy||uploading||conflict} onClick={()=>void submit()}>{seconds===0?'Finalise saved responses':'Confirm submission'}</button>
+     <button type="button" className={integrity.primary} disabled={busy||uploading||conflict||(attempt.uploadOnly&&seconds!==0&&!files.length)} onClick={()=>void submit()}>{seconds===0?'Finalise saved responses':'Confirm submission'}</button>
     </section>}
   </div>}
   <p role="status">{message}</p>

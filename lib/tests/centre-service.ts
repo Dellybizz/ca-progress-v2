@@ -22,7 +22,7 @@ type Mode='exam'|'practice';
 type Item={id:string;revision:number; options?:string[]; correct?:number};
 export type Answers=Record<string,string>;
 type Test={id:string;title:string;level:string;kind:string;duration:number;items:string;owner_id:string|null};
-type Attempt={mode:Mode;locked_questions:string;id:string;test_id:string;deadline:number;answers:string;revision:number;submitted_at:number|null;score_half:number|null;started_at_ms:number|null;close_reason:'submitted'|'expired'|null};
+type Attempt={upload_only:number;mode:Mode;locked_questions:string;id:string;test_id:string;deadline:number;answers:string;revision:number;submitted_at:number|null;score_half:number|null;started_at_ms:number|null;close_reason:'submitted'|'expired'|null};
 const metadata='id,title,level,kind,duration';
 
 export async function publishedTestOptions(){
@@ -77,7 +77,7 @@ export async function centreDashboard(user:string){
 
 async function getTest(id:string){return db().prepare('SELECT * FROM centre_tests WHERE id=?').bind(id).first<Test>();}
 export async function ownedAttempt(user:string,id:string){
- return db().prepare('SELECT id,test_id,deadline,answers,revision,submitted_at,score_half,mode,locked_questions,started_at_ms,close_reason FROM centre_attempts WHERE id=? AND user_id=?').bind(id,user).first<Attempt>();
+ return db().prepare('SELECT id,test_id,deadline,answers,revision,submitted_at,score_half,mode,locked_questions,started_at_ms,close_reason,upload_only FROM centre_attempts WHERE id=? AND user_id=?').bind(id,user).first<Attempt>();
 }
 export async function examinationClock(user:string,id:string){
  await finalizeExpiredExams(db(),user,id);
@@ -167,9 +167,9 @@ export async function beginTest(user:string,testId:string,mode:Mode='exam',ackno
   await writeAttempt(user,active.id,undefined,true);
  }
  const id=crypto.randomUUID();
- await db().prepare(`INSERT OR IGNORE INTO centre_attempts(id,user_id,test_id,deadline,mode)
+ await db().prepare(`INSERT OR IGNORE INTO centre_attempts(id,user_id,test_id,deadline,mode,upload_only)
    SELECT ?1,?2,?3,${databaseClock}+60000*(?4+CASE WHEN ?5='exam' THEN
-      COALESCE((SELECT extra_minutes FROM cp_strict_exam_accommodations WHERE user_id=?2 AND test_id=?3),0) ELSE 0 END),?5
+      COALESCE((SELECT extra_minutes FROM cp_strict_exam_accommodations WHERE user_id=?2 AND test_id=?3),0) ELSE 0 END),?5,1
    WHERE ?6=0 OR (
     (SELECT COUNT(*) FROM centre_attempts WHERE user_id=?2 AND test_id=?3 AND mode='exam')<?7
     AND COALESCE((SELECT MAX(submitted_at) FROM centre_attempts WHERE user_id=?2 AND test_id=?3 AND mode='exam'),0)+?8<=${databaseClock})`)
@@ -204,12 +204,12 @@ export async function attemptView(user:string,id:string){
   ?(await db().prepare('SELECT question_id,earned_half FROM centre_self_marks WHERE attempt_id=? AND user_id=?').bind(id,user)
    .all<{question_id:string;earned_half:number}>()).results??[]:[];
  return {
-  id,title:test.title,testId:test.id,mode:attempt.mode,answeringMode:prepared?.mode,instructions:prepared?.instructions,reviewAllowed:allowed,deadline:attempt.deadline,revision:attempt.revision,submitted:attempt.submitted_at!==null,
+  id,title:test.title,testId:test.id,mode:attempt.mode,uploadOnly:Boolean(attempt.upload_only),answeringMode:attempt.upload_only?'handwritten' as const:prepared?.mode,instructions:prepared?.instructions,reviewAllowed:allowed,deadline:attempt.deadline,revision:attempt.revision,submitted:attempt.submitted_at!==null,
   startedAt:attempt.started_at_ms,serverAt:Date.now(),closeReason:attempt.close_reason,duration:test.duration,
   evaluationState:attempt.submitted_at===null?'in_progress':attempt.score_half===null
     ?'evaluation_pending':resultsPending?'evaluated':'results_released',
   isLive:!!live,resultsPending,score:resultsPending||attempt.submitted_at===null||releasedScore===null?null:releasedScore/2,
-  possible:items.reduce((n,{item,question})=>n+(item.options?question.marks_half:0),0)/2,
+  possible:attempt.upload_only?0:items.reduce((n,{item,question})=>n+(item.options?question.marks_half:0),0)/2,
   answers:JSON.parse(attempt.answers) as Answers,scripts:scripts.results??[],
   selfMarks:Object.fromEntries(self.map(row=>[row.question_id,row.earned_half/2])),
   questions:items.map(({item,question,structured,originalNumber})=>({id:item.id,title:question.title,marks:question.marks_half/2,options:item.options,structured,originalNumber,
@@ -242,12 +242,13 @@ export async function writeAttempt(user:string,id:string,input:{revision:number;
  const now=Date.now(),expired=attempt.deadline<=now;
  if(expired&&!submit)throw Error('Time expired. Submit your saved answers.');
  const locked=JSON.parse(attempt.locked_questions) as string[];
- if(lock&&(attempt.mode!=='practice'||expired||!input||!items.some(({item})=>item.id===lock)||!await centreReviewAccess(user)))throw Error('Invalid practice submission.');
+ if(lock&&(attempt.upload_only||attempt.mode!=='practice'||expired||!input||!items.some(({item})=>item.id===lock)||!await centreReviewAccess(user)))throw Error('Invalid practice submission.');
  const previous=JSON.parse(attempt.answers) as Answers;
  let answers=previous;
  if(!expired&&input){
   if(!input.answers||typeof input.answers!=='object'||Array.isArray(input.answers))throw Error('Invalid answers.');
   const incoming=input.answers as Record<string,unknown>;
+  if(attempt.upload_only&&Object.keys(incoming).length)throw Error('Invalid answers. Upload your answer sheet instead.');
   answers={};
   for(const {item,question,structured} of items){
    const labels=prepared?.mode==="digital"&&structured?examWrittenParts(structured).map(part=>part.key):question.body.parts.map(part=>part.label);
@@ -271,10 +272,13 @@ export async function writeAttempt(user:string,id:string,input:{revision:number;
  const row=await db().prepare(`UPDATE centre_attempts SET answers=?,locked_questions=?,revision=revision+1,submitted_at=?,score_half=?,
   close_reason=CASE WHEN mode='exam' AND ? IS NOT NULL THEN 'submitted' ELSE close_reason END
   WHERE id=? AND user_id=? AND revision=? AND submitted_at IS NULL
+  AND (upload_only=0 OR ? IS NULL OR ?=1 OR EXISTS (
+    SELECT 1 FROM centre_scripts WHERE attempt_id=centre_attempts.id AND user_id=centre_attempts.user_id))
   AND ((mode<>'exam' AND ?=1) OR deadline > ${databaseClock}) RETURNING revision`)
   .bind(JSON.stringify(answers),JSON.stringify(locked),submit?now:null,
-   submit&&(!prepared||items.some(({item})=>item.options))?score:null,submit?now:null,id,user,attempt.revision,Number(expired)).first<{revision:number}>();
+   submit&&!attempt.upload_only&&(!prepared||items.some(({item})=>item.options))?score:null,submit?now:null,id,user,attempt.revision,submit?now:null,Number(expired),Number(expired)).first<{revision:number}>();
  if(row)return row.revision;
+ if(attempt.upload_only&&submit&&!expired&&!await db().prepare('SELECT 1 FROM centre_scripts WHERE attempt_id=? AND user_id=?').bind(id,user).first())throw Error('Choose an answer sheet to upload before submitting.');
  if(attempt.mode==='exam')await finalizeExpiredExams(db(),user,id);
  const current=submit?await ownedAttempt(user,id):null;
  if(current?.submitted_at!=null)return current.revision;
@@ -344,7 +348,7 @@ export async function beginChapterRevision(user:string,level:string,subject:stri
  await db().batch([
   db().prepare(`INSERT INTO centre_tests(id,title,level,kind,duration,items,actor_id,published_at,owner_id)
    VALUES(?,?,?,'chapter',?,?,?,?,?)`).bind(testId,`Revision: ${chapter}`,level,duration,JSON.stringify(items),user,new Date(now).toISOString(),user),
-  db().prepare(`INSERT INTO centre_attempts(id,user_id,test_id,deadline,mode) VALUES(?,?,?,?,'practice')`)
+  db().prepare(`INSERT INTO centre_attempts(id,user_id,test_id,deadline,mode,upload_only) VALUES(?,?,?,?,'practice',1)`)
    .bind(attemptId,user,testId,now+duration*60000),
  ]);
  return attemptId;

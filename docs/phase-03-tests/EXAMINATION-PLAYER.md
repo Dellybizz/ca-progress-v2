@@ -14,3 +14,7 @@ Focused tests cover response formatting, rejection of unsupported nodes, answer 
 
 
 Automated choice enforcement for digital original papers, published section-specific navigation restrictions, and signed-in cross-device uploads and preview checks remain open under REL-018. Review marks are local to the current player session.
+
+## Upload-only answers
+
+New Test Centre attempts accept answer-sheet uploads only. A manual submission requires an accepted file. Server deadlines still close attempts and retain accepted files. Existing attempts retain their original response mode. Practice offers Upload and Mark Done, and its question viewer still shows MCQ options and available solutions.

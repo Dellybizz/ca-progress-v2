@@ -74,3 +74,7 @@ Use published repository and curated records to serve the Resources catalogue. P
 ## Inline answer writer
 
 Digital tests keep the existing response format and deadline checks. Practice answer drafts are scoped to the signed-in account and session question on the current device.
+
+## Upload-only answers
+
+New Test Centre attempts accept answer-sheet uploads only. A manual submission requires an accepted file. Server deadlines still close attempts and retain accepted files. Existing attempts retain their original response mode. Practice offers Upload and Mark Done, and its question viewer still shows MCQ options and available solutions.

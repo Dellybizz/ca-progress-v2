@@ -20,10 +20,10 @@ export async function ExamBuilder({params,level,view,owner}: {params:SearchParam
     const selected=papers.find(item=>item.id===params.paperId);
     if(selected){
       const items=await originalBuilderItems(selected);
-      async function prepare(input:FormData) {
+      async function prepare() {
         "use server";
         let id:string;
-        try{id=await freezeOriginalBuilderPaper(params,level,view,value(input.get("mode")));}catch{
+        try{id=await freezeOriginalBuilderPaper(params,level,view,"handwritten");}catch{
           redirect(`/practice/tests?view=${view}&level=${level}&error=freeze`);
         }
         redirect(`/practice/tests?view=custom&level=${level}&paperId=${id}`);
@@ -37,7 +37,7 @@ export async function ExamBuilder({params,level,view,owner}: {params:SearchParam
           <h2>{item.originalNumber} · {item.marksHalf/2} marks</h2><StructuredParts parts={item.question.parts}/>
         </article>)}
         {!!items.length&&new Set(items.map(item=>item.id)).size===items.length&&<form action={prepare} className={form.builder}>
-          <label>Answering mode<select name="mode"><option value="handwritten">{answeringModes.handwritten}</option><option value="self-assessment">{answeringModes["self-assessment"]}</option></select></label>
+          <p>{answeringModes.handwritten}</p>
           <button>Prepare original paper and review instructions</button>
         </form>}
       </section>;
@@ -55,14 +55,14 @@ export async function ExamBuilder({params,level,view,owner}: {params:SearchParam
       {(view==="pyq"?["pyq"]:["rtp","mtp"]).map(source=><Link key={source} href={`/resources?tab=icai&level=${level}&type=${source}`}>Browse {source.toUpperCase()} reference PDFs</Link>)}
     </section>;
   }
-  const model=await getExamBuilder(params,level);
+  const model=await getExamBuilder({...params,mode:"handwritten"},level);
   const saved=owner&&/^[a-f0-9-]{36}$/i.test(value(params.paperId))?await frozenBuilderPaper(owner,value(params.paperId)):null;
   if(saved)return <section className={s.page}>{back}<h1>Examination Instructions</h1><p>{saved.title}</p>
-    <div className={s.metrics}><div><strong>{saved.marksHalf/2}</strong><small>Total marks</small></div><div><strong>{saved.duration} min</strong><small>Duration</small></div><div><strong>Strict</strong><small>{answeringModes[saved.mode]}</small></div></div>
+    <div className={s.metrics}><div><strong>{saved.marksHalf/2}</strong><small>Total marks</small></div><div><strong>{saved.duration} min</strong><small>Duration</small></div><div><strong>Strict</strong><small>{answeringModes.handwritten}</small></div></div>
     <p>Evaluation: {saved.evaluation.replaceAll("-"," ")}</p>
     <ul className={form.rules}><li>The server timer begins when a supported examination starts.</li><li>Answers and hints stay restricted during the examination.</li><li>An interruption does not pause a running timer.</li><li>Follow the original instructions and choices where supplied.</li></ul>
     {saved.instructions&&<article className={form.paper}><h2>Original instructions</h2><p className={form.instructions}>{saved.instructions}</p></article>}
-    <ExamAcknowledgement id={saved.id} mode={saved.mode}/>
+    <ExamAcknowledgement id={saved.id} mode="handwritten"/>
   </section>;
   let result;
   let issue=value(params.error)==="freeze"?"The paper could not be saved. Preview the selection again.":"";
@@ -77,7 +77,7 @@ export async function ExamBuilder({params,level,view,owner}: {params:SearchParam
   async function freeze(){
     "use server";
     let id:string;
-    try{id=await freezeBuilderPaper(params,level);}catch{redirect(`/practice/tests?view=custom&level=${level}&error=freeze`);}
+    try{id=await freezeBuilderPaper({...params,mode:"handwritten"},level);}catch{redirect(`/practice/tests?view=custom&level=${level}&error=freeze`);}
     redirect(`/practice/tests?view=custom&level=${level}&paperId=${id}`);
   }
   const options=(name:string,values:readonly string[]) => <label>{name[0].toUpperCase()+name.slice(1)}<select name={name} defaultValue={value(params[name])}><option value="">Any</option>{values.map(item=><option key={item}>{item}</option>)}</select></label>;
@@ -101,7 +101,7 @@ export async function ExamBuilder({params,level,view,owner}: {params:SearchParam
       {model.filters.paper&&<label>Selected chapters for multiple-chapter or partial syllabus tests<select name="chapters" multiple size={4} defaultValue={selectedChapters.filter((x):x is string=>typeof x==="string")}>
         {chapters.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label>}
       <div className={form.grid}>{[["marks","Total marks",25,"0.5",200],["duration","Duration in minutes",45,1,300],["count","Question count",5,1,40],["minMarks","Minimum marks per question","",0.5,200],["maxMarks","Maximum marks per question","",0.5,200]].map(([name,label,initial,step,max])=><label key={name}>{label}<input name={String(name)} type="number" min={step} max={max} step={step} defaultValue={value(params[String(name)])||initial} required={initial!==""}/></label>)}</div>
-      <fieldset><legend>Answering mode</legend>{Object.entries(answeringModes).map(([mode,label])=><label key={mode}><input type="radio" name="mode" value={mode} defaultChecked={mode===(params.mode??"digital")}/>{label}</label>)}</fieldset>
+      <p>{answeringModes.handwritten}</p><input type="hidden" name="mode" value="handwritten"/>
       {owner?<button>Check question availability</button>:<Link href="/login?next=%2Fpractice%2Ftests%3Fview%3Dcustom">Sign in to prepare a paper</Link>}
     </form>
     {result&&<section className={form.paper}><h2>Examination summary</h2><p>{result.config.marksHalf/2} marks · {result.config.durationMinutes} min · {answeringModes[result.config.mode]}</p>

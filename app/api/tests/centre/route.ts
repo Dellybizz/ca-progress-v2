@@ -43,7 +43,7 @@ export async function POST(request:Request){
    const attempt=await ownedAttempt(user.id,id);
    if(!attempt||attempt.submitted_at!==null||attempt.deadline<=Date.now())throw Error('This attempt is closed.');
    const prepared=await preparedMode(attempt.test_id);
-   if(prepared&&prepared.mode!=='handwritten')throw Error('Invalid upload for this answering mode.');
+   if(!attempt.upload_only&&prepared&&prepared.mode!=='handwritten')throw Error('Invalid upload for this answering mode.');
    const questionId=form.get('questionId')||null;
    if(questionId!==null&&(!uuid(questionId)||!await db().prepare(`SELECT 1 FROM centre_tests t JOIN json_each(t.items) j
      WHERE t.id=? AND json_extract(j.value,'$.id')=?`).bind(attempt.test_id,questionId).first()))throw Error('Invalid answer-page question.');

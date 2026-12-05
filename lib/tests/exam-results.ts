@@ -22,14 +22,14 @@ type Assessment = {questionId:string;method:Method;awarded:number|null;maximum:n
 export async function examinationResult(user:string,id:string,{persist=true}={}) {
  const database=db();
  const base=await database.prepare(`SELECT a.test_id AS testId,a.answers,a.submitted_at AS submittedAt,a.started_at_ms AS startedAt,
-  a.deadline,x.title,x.items,t.blueprint,r.state AS releaseState,r.released_at_ms AS releasedAt
+  a.deadline,a.upload_only AS uploadOnly,x.title,x.items,t.blueprint,r.state AS releaseState,r.released_at_ms AS releasedAt
   FROM centre_attempts a JOIN centre_tests x ON x.id=a.test_id
   JOIN cp_test_papers p ON p.test_id=a.test_id AND p.state='frozen'
   JOIN cp_test_templates t ON (t.id,t.revision)=(p.template_id,p.template_revision)
   LEFT JOIN cp_test_results r ON (r.attempt_id,r.user_id,r.test_id)=(a.id,a.user_id,a.test_id)
   WHERE a.id=? AND a.user_id=? AND a.submitted_at IS NOT NULL AND a.mode='exam'
   AND json_extract(t.blueprint,'$.selectionVersion')=1`).bind(id,user)
-  .first<{testId:string;answers:string;submittedAt:number;startedAt:number|null;deadline:number;title:string;items:string;
+  .first<{testId:string;answers:string;submittedAt:number;startedAt:number|null;deadline:number;uploadOnly:number;title:string;items:string;
     blueprint:string;releaseState:string|null;releasedAt:number|null}>();
  if(!base)return null;
  const blueprint=JSON.parse(base.blueprint) as Blueprint;
@@ -53,7 +53,7 @@ export async function examinationResult(user:string,id:string,{persist=true}={})
   const question=await bank.getQuestion(pin.questionId,pin.revision) as AcademicQuestion|null;
   const answer=await bank.getPinnedExamAnswer(pin.answerId,pin.questionId,pin.revision) as PinnedAnswer|null;
   const paperItem=paper.find(item=>item.id===pin.questionId);
-  const objective=blueprint.mode==='digital' && Array.isArray(paperItem?.options);
+  const objective=!base.uploadOnly&&blueprint.mode==='digital' && Array.isArray(paperItem?.options);
   const optionPart=question?.parts.length===1 && !question.parts[0].children.length ? question.parts[0] : null;
   const definition=blueprint.items?.find(item=>item.key===pin.key);
   const typed=(question ? examWrittenParts(question.parts) : []).flatMap(part=>{
@@ -79,7 +79,7 @@ export async function examinationResult(user:string,id:string,{persist=true}={})
    method='faculty';awarded=facultyAward;
   }else if(canSelf&&personal&&Number.isSafeInteger(personal.awarded)&&personal.awarded>=0&&personal.awarded<=pin.marksHalf){
    method='self';awarded=personal.awarded;
-  }else if(blueprint.mode==='digital'&&question&&!typed.length&&!pages.length&&!(scripts.results??[]).some(page=>page.questionId===null)){
+  }else if(!base.uploadOnly&&blueprint.mode==='digital'&&question&&!typed.length&&!pages.length&&!(scripts.results??[]).some(page=>page.questionId===null)){
    method='omitted';awarded=0;
   }
   const reference=mayReview&&answer?await resolveAnswerReference(database,answer):null;
