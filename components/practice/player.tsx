@@ -164,12 +164,17 @@ function PracticeAnswerWriter({ draftKey, locked }: { draftKey: string; locked: 
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    try {
-      setValue(localStorage.getItem(draftKey) ?? "");
-    } catch {
-      setValue("");
-      setMessage("Draft storage is unavailable on this device.");
-    }
+    let current = true;
+    queueMicrotask(() => {
+      if (!current) return;
+      try {
+        setValue(localStorage.getItem(draftKey) ?? "");
+      } catch {
+        setValue("");
+        setMessage("Draft storage is unavailable on this device.");
+      }
+    });
+    return () => { current = false; };
   }, [draftKey]);
 
   return <>
