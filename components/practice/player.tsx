@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { StructuredParts } from "@/components/questions/structured-question";
 import { browserTransferApi, runQueuedUpload, type QueuedUpload } from "@/lib/resources/transfer-client";
@@ -122,69 +122,75 @@ function Handwritten({ action, files, owner, itemId, locked, onBusy }: {
 
 type QuestionView={model:PlayerModel;bookmarked:boolean};
 
+async function readQuestion(sessionId:string,ordinal:number,signal?:AbortSignal):Promise<QuestionView>{
+  const response=await fetch("/api/academic/practice-player",{
+    method:"POST",headers:{"Content-Type":"application/json","x-ca-practice-player":"1"},
+    body:JSON.stringify({action:"read",sessionId,ordinal}),signal,
+  });
+  const payload=await response.json();
+  if(!response.ok)throw new Error(payload.error??"Could not open this question.");
+  return payload as QuestionView;
+}
+
 export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:QuestionView&{owner:string;initialUpload?:boolean}) {
   const [view,setView]=useState<QuestionView>({model,bookmarked});
-  const [switching,setSwitching]=useState(false);
+  const [cache,setCache]=useState(()=>new Map([[model.item.ordinal,{model,bookmarked}]]));
+  const [preloadFailed,setPreloadFailed]=useState(false);
+  const [retry,setRetry]=useState(0);
   const [navigationError,setNavigationError]=useState("");
-  const cache=useRef(new Map<number,Promise<QuestionView>>());
-  const pending=useRef(false);
+  const loaded=useRef(new Set([model.item.ordinal]));
   const sessionId=model.session.id;
   const ordinal=view.model.item.ordinal;
 
-  const loadQuestion=useCallback((target:number)=>{
-    const cached=cache.current.get(target);
-    if(cached)return cached;
-    const request=fetch("/api/academic/practice-player",{
-      method:"POST",headers:{"Content-Type":"application/json","x-ca-practice-player":"1"},
-      body:JSON.stringify({action:"read",sessionId,ordinal:target}),
-    }).then(async response=>{
-      const payload=await response.json();
-      if(!response.ok)throw new Error(payload.error??"Could not open this question.");
-      return payload as QuestionView;
-    }).catch(error=>{
-      if(cache.current.get(target)===request)cache.current.delete(target);
-      throw error;
-    });
-    cache.current.set(target,request);
-    if(cache.current.size>8){
-      const oldest=cache.current.keys().next().value;
-      if(oldest!==undefined)cache.current.delete(oldest);
-    }
-    return request;
-  },[sessionId]);
-  const warmQuestion=useCallback((target:number)=>{
-    if(target!==ordinal)void loadQuestion(target).catch(()=>{});
-  },[loadQuestion,ordinal]);
   useEffect(()=>{
-    const items=view.model.items;
-    const position=items.findIndex(row=>row.ordinal===ordinal);
-    for(const row of [items[position-1],items[position+1]])if(row)warmQuestion(row.ordinal);
-  },[ordinal,view.model.items,warmQuestion]);
-
-  async function switchQuestion(target:number){
-    if(pending.current||target===ordinal)return;
-    pending.current=true;
-    setNavigationError("");
-    if(!cache.current.has(target))setSwitching(true);
-    try{
-      const next=await loadQuestion(target);
-      const url=new URL(window.location.href);
-      url.searchParams.set("question",String(target));
-      url.searchParams.delete("work");
-      window.history.replaceState(null,"",url);
-      setView(next);
-    }catch(error){
-      setNavigationError((error as Error).message);
-    }finally{
-      pending.current=false;
-      setSwitching(false);
+    const controller=new AbortController();
+    const position=model.items.findIndex(row=>row.ordinal===model.item.ordinal);
+    const queue=[...model.items.slice(position+1),...model.items.slice(0,position).reverse()]
+      .filter(row=>!loaded.current.has(row.ordinal));
+    async function preload(){
+      while(queue.length&&!controller.signal.aborted){
+        const next=queue.shift();
+        if(!next)return;
+        try{
+          const entry=await readQuestion(sessionId,next.ordinal,controller.signal);
+          if(controller.signal.aborted)return;
+          loaded.current.add(next.ordinal);
+          setCache(previous=>new Map(previous).set(next.ordinal,entry));
+        }catch{
+          if(!controller.signal.aborted)setPreloadFailed(true);
+        }
+      }
     }
+    for(let worker=0;worker<Math.min(4,queue.length);worker++)void preload();
+    return ()=>controller.abort();
+  },[model.items,model.item.ordinal,retry,sessionId]);
+
+  function switchQuestion(target:number){
+    const next=cache.get(target);
+    if(!next||target===ordinal)return;
+    const url=new URL(window.location.href);
+    url.searchParams.set("question",String(target));
+    url.searchParams.delete("work");
+    window.history.replaceState(null,"",url);
+    setNavigationError("");
+    setView({bookmarked:next.bookmarked,model:{
+      ...next.model,session:view.model.session,items:view.model.items,
+    }});
   }
 
   async function refreshQuestion(){
-    cache.current.clear();
     try{
-      setView(await loadQuestion(ordinal));
+      const fresh=await readQuestion(sessionId,ordinal);
+      setView(fresh);
+      setCache(previous=>{
+        const updated=new Map(previous).set(ordinal,fresh);
+        for(const [key,entry] of updated){
+          if(entry.model.item.questionId===fresh.model.item.questionId){
+            updated.set(key,{...entry,bookmarked:fresh.bookmarked});
+          }
+        }
+        return updated;
+      });
     }catch{
       setNavigationError("Your change was saved. The question status could not be refreshed.");
     }
@@ -192,20 +198,20 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:Ques
 
   return <PracticeQuestion key={view.model.item.id} {...view} owner={owner}
     initialUpload={initialUpload&&view.model.item.id===model.item.id}
-    switching={switching} navigationError={navigationError} onSwitch={switchQuestion}
-    warmQuestion={warmQuestion} refreshQuestion={refreshQuestion}/>;
+    readyQuestions={cache} navigationError={navigationError} onSwitch={switchQuestion}
+    preloadFailed={preloadFailed} onRetry={()=>{setPreloadFailed(false);setRetry(value=>value+1);}}
+    refreshQuestion={refreshQuestion}/>;
 }
 
-function PracticeQuestion({model,owner,bookmarked,initialUpload,switching,navigationError,onSwitch,warmQuestion,refreshQuestion}:
-  QuestionView&{owner:string;initialUpload:boolean;switching:boolean;navigationError:string;
-    onSwitch:(target:number)=>Promise<void>;warmQuestion:(target:number)=>void;refreshQuestion:()=>Promise<void>}) {
+function PracticeQuestion({model,owner,bookmarked,initialUpload,readyQuestions,navigationError,onSwitch,preloadFailed,onRetry,refreshQuestion}:
+  QuestionView&{owner:string;initialUpload:boolean;readyQuestions:ReadonlyMap<number,QuestionView>;navigationError:string;
+    onSwitch:(target:number)=>void;preloadFailed:boolean;onRetry:()=>void;refreshQuestion:()=>Promise<void>}) {
   const {session,item,items,question}=model;
   const questionDialog=useRef<HTMLDialogElement>(null);
   const submissionDialog=useRef<HTMLDialogElement>(null);
   const [uploadForm,setUploadForm]=useState(initialUpload);
   const [uploading,setUploading]=useState(false);
-  const [acting,setBusy]=useState(false);
-  const busy=acting||switching;
+  const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
   const [answer,setAnswer]=useState<PracticeAnswer|null>(null);
   const [assessment,setAssessment]=useState<SelfAssessment|null>(null);
@@ -363,12 +369,12 @@ function PracticeQuestion({model,owner,bookmarked,initialUpload,switching,naviga
   const go=(ordinal:number)=>{
     if(ordinal===item.ordinal||!items.some(row=>row.ordinal===ordinal))return;
     if(uploading||busy){setMessage("Wait for your work to save before moving to another question.");return;}
-    void onSwitch(ordinal);
+    onSwitch(ordinal);
   };
   const progress=items.filter(entry=>entry.done||entry.submitted).length;
   const seconds=Math.floor((session.elapsedMs+(session.timerStartedMs?Math.max(0,clock-session.timerStartedMs):0))/1000);
   const time=`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")}`;
-  const statusText=message||navigationError||(switching?"Opening question…":"");
+  const statusText=message||navigationError;
   const status=statusText&&<p className={styles.notice} role="status">{statusText}</p>;
   const showSubmission=(upload=false)=>{
     setMessage("");
@@ -416,12 +422,15 @@ function PracticeQuestion({model,owner,bookmarked,initialUpload,switching,naviga
               ref={index===currentIndex?currentQuestionButton:undefined}
               aria-label={`Question ${index+1}${row.done||row.submitted?", completed":""}`}
               aria-current={index===currentIndex?"step":undefined}
-              data-complete={Boolean(row.done||row.submitted)} disabled={busy||uploading}
-              onPointerEnter={()=>warmQuestion(row.ordinal)} onFocus={()=>warmQuestion(row.ordinal)}
+              data-complete={Boolean(row.done||row.submitted)} disabled={busy||uploading||!readyQuestions.has(row.ordinal)}
               onClick={()=>go(row.ordinal)}>{index+1}</button>)}
           </nav>
           <div ref={readingPane} className={styles.modalBody} tabIndex={0} role="region" aria-label="Question reading area">
             {status}
+            {readyQuestions.size<items.length&&<p className={styles.notice} role="status">
+              {preloadFailed?<><span>Some questions could not load. </span><button type="button" onClick={onRetry}>Retry</button></>:
+                <>Preparing questions · {readyQuestions.size} of {items.length} ready</>}
+            </p>}
             <section className={styles.questionPaper} aria-label="Question">
               <div className={styles.paperContent}>
                 {model.instructions.length>0&&<details className={styles.instructions}><summary>Original instructions</summary>
@@ -436,11 +445,11 @@ function PracticeQuestion({model,owner,bookmarked,initialUpload,switching,naviga
         </div>
 
         <footer className={styles.modalFooter}>
-          <button type="button" disabled={!previousQuestion||busy||uploading} onClick={()=>previousQuestion&&go(previousQuestion.ordinal)}><span className={styles.previousIcon}><Icon name="arrow" size={16}/></span> Previous</button>
+          <button type="button" disabled={!previousQuestion||busy||uploading||!readyQuestions.has(previousQuestion.ordinal)} onClick={()=>previousQuestion&&go(previousQuestion.ordinal)}><span className={styles.previousIcon}><Icon name="arrow" size={16}/></span> Previous</button>
           <div className={styles.actions}>
             {(Boolean(question)&&active||model.attachments.length>0)&&<button type="button" className={styles.primary}
               disabled={busy||uploading} onClick={()=>showSubmission(!active)}><Icon name="check" size={17}/> {active?"Submit":"View upload"}</button>}
-            {nextQuestion?<button type="button" className={styles.outlineButton} disabled={busy||uploading} onClick={()=>go(nextQuestion.ordinal)}>Next <Icon name="arrow" size={16}/></button>:
+            {nextQuestion?<button type="button" className={styles.outlineButton} disabled={busy||uploading||!readyQuestions.has(nextQuestion.ordinal)} onClick={()=>go(nextQuestion.ordinal)}>Next <Icon name="arrow" size={16}/></button>:
               active&&<button type="button" className={styles.outlineButton} disabled={busy||uploading} onClick={()=>void run("finish").then(saved=>{if(saved)questionDialog.current?.close();})}>Finish session</button>}
           </div>
         </footer>
