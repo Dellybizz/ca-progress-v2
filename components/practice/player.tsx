@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { StructuredBlocks } from "@/components/questions/structured-question";
 import { browserTransferApi, runQueuedUpload, type QueuedUpload } from "@/lib/resources/transfer-client";
@@ -15,14 +15,9 @@ import { insightsHref } from "./destinations";
 import styles from "./player.module.css";
 
 
-const methods = [
-  {id:"upload",label:"Upload",icon:"arrow"},
-  {id:"done",label:"Mark Done",icon:"checklist"},
-] as const;
-type Method=typeof methods[number]["id"];
 type Action=(action:string,input?:Record<string,unknown>)=>Promise<Record<string,unknown>>;
 type Pending={row:QueuedUpload;progress:number;error?:string};
-const accepted=new Set(["image/jpeg","image/png","image/webp","application/pdf"]);
+
 
 function showSharedScenarios(parts:AcademicPart[]) {
   const seen=new Set<string>();
@@ -85,6 +80,7 @@ function Handwritten({ action, files, owner, itemId, locked, onBusy }: {
       }
       if(!row.resourceId) throw new Error("Missing upload receipt");
       await action("attach",{resourceId:row.resourceId});
+      await action("done");
       await forgetUpload(row,scope);
       setPending(old=>old.filter(value=>value.row.id!==row.id));
     } catch(error) {
@@ -96,7 +92,7 @@ function Handwritten({ action, files, owner, itemId, locked, onBusy }: {
     setError("");setRunning(true);onBusy(true);
     try {
       for(const file of Array.from(list).slice(0,Math.max(0,20-files.length-pending.length))) {
-        if(!accepted.has(file.type)||file.size<=0) {setError("Choose a JPEG, PNG, WebP or PDF file.");continue;}
+        if(file.type!=="application/pdf"||file.size<=0) {setError("Choose an answer PDF.");continue;}
         const row=await queueUpload(owner,file,{filename:file.name,mimeType:file.type,sizeBytes:file.size,title:file.name.slice(0,160),visibility:"private"},scope);
         const item={row,progress:0};setPending(old=>[...old,item]);await upload(item);
       }
@@ -114,9 +110,7 @@ function Handwritten({ action, files, owner, itemId, locked, onBusy }: {
   return <div className={styles.work}>
     <h3>My Handwritten Answer</h3><p>{files.length} private {files.length===1?"file":"files"} saved.</p>
     {!locked&&<div className={styles.actions}>
-      <label className={styles.button}><Icon name="arrow" size={17}/> Add pages<input className={styles.hidden} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple disabled={running}
-        onChange={event=>{void add(event.currentTarget.files);event.currentTarget.value="";}}/></label>
-      <label className={styles.button}>Capture photo<input className={styles.hidden} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" disabled={running}
+      <label className={styles.button}><span className={styles.uploadIcon}><Icon name="download" size={17}/></span> Choose answer PDF<input className={styles.hidden} type="file" accept="application/pdf" disabled={running}
         onChange={event=>{void add(event.currentTarget.files);event.currentTarget.value="";}}/></label>
     </div>}
     {error&&<p role="alert">{error}</p>}
@@ -147,17 +141,29 @@ function Handwritten({ action, files, owner, itemId, locked, onBusy }: {
   </div>;
 }
 
-export function PracticePlayer({model,owner,bookmarked}:{model:PlayerModel;owner:string;bookmarked:boolean;initialUpload?:boolean}) {
+export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{model:PlayerModel;owner:string;bookmarked:boolean;initialUpload?:boolean}) {
   const router=useRouter();
   const {session,item,items,question}=model;
-  const [method,setMethod]=useState<Method>("upload");
+  const questionDialog=useRef<HTMLDialogElement>(null);
+  const submissionDialog=useRef<HTMLDialogElement>(null);
+  const [uploadForm,setUploadForm]=useState(initialUpload);
   const [uploading,setUploading]=useState(false);
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
   const [answer,setAnswer]=useState<PracticeAnswer|null>(null);
   const [assessment,setAssessment]=useState<SelfAssessment|null>(null);
   const [solutionStatus,setSolutionStatus]=useState<SolutionStatus|null>(null);
-  const [compare,setCompare]=useState(false);
+  const revealedPanel=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const dialog=questionDialog.current;
+    const submission=submissionDialog.current;
+    if(dialog&&!dialog.open)dialog.showModal();
+    if(initialUpload&&!submission?.open)submission?.showModal();
+    return ()=>{submission?.close();dialog?.close();};
+  },[initialUpload]);
+  useEffect(()=>{
+    if(answer||solutionStatus)revealedPanel.current?.scrollIntoView({block:"nearest"});
+  },[answer,solutionStatus]);
   const [clock,setClock]=useState(()=>Date.now());
   const active=session.state==="active";
   const opening=useRef<string|null>(null);
@@ -207,7 +213,6 @@ export function PracticePlayer({model,owner,bookmarked}:{model:PlayerModel;owner
         setAnswer((result.answer as PracticeAnswer|undefined)??null);
         setAssessment((result.assessment as SelfAssessment|undefined)??null);
         setSolutionStatus((result.solutionStatus as SolutionStatus|undefined)??null);
-        if(!result.answer)setCompare(false);
       }
       if(name==="done")setMessage("Marked as done. No score recorded.");
       return true;
@@ -219,29 +224,22 @@ export function PracticePlayer({model,owner,bookmarked}:{model:PlayerModel;owner
     if(uploading||busy){setMessage("Wait for your work to save before moving to another question.");return;}
     router.push(`${path}?question=${ordinal}`);
   };
-  let description:ReactNode=null;
   const source=item.occurrenceId?question?.occurrences.find(entry=>entry.id===item.occurrenceId):question?.occurrences[0];
-  if(source)description=[source.sourceType,source.attemptId?.split(":").at(-1),`Question ${source.originalNumber}`,`Source page ${source.page}`].filter(Boolean).join(" · ");
+  const questionName=[question?.subject,source?.attemptId?.split(":").at(-1),question?.title].filter(Boolean).join(" · ");
   const progress=items.filter(entry=>entry.done||entry.submitted).length;
   const seconds=Math.floor((session.elapsedMs+(session.timerStartedMs?Math.max(0,clock-session.timerStartedMs):0))/1000);
   const time=`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")}`;
-  const hasPersonalWork=Boolean(question);
-  const records=[
-    [opened||model.activity.viewed,"Question opened","Recorded on first successful open"],
-    [item.noteId,"Practice note linked","Saved through CA Progress Notes"],
-    [model.attachments.length,"Handwritten work attached",`${model.attachments.length} private ${model.attachments.length===1?"file":"files"}`],
-    [item.submitted,"Response submitted","Saved attempt"],
-    [item.done,"Marked as done","Self-reported completion"],
-    [item.revealed||answer,"Solution previously revealed","Current availability is checked when opened"],
-    [model.activity.assessed,"Self-assessment saved","Personal rating, marks or confidence"],
-    [model.activity.evaluated,"Objective or reviewed evaluation recorded","Verified result"],
-    [model.activity.revisionRequested,"Revision requested","On the revision queue"],
-    [bookmarked,"Bookmarked","Saved to your Practice bookmarks"],
-  ].filter(([present])=>Boolean(present));
-  const solution=question&&answer&&<SolutionPanel question={question} answer={answer} compare={compare} onCompare={()=>{
-    setCompare(value=>!value);
-    if(!compare)setMethod("upload");
-  }}/>;
+  const status=message&&<p className={styles.notice} role="status">{message}</p>;
+  const showSubmission=(upload=false)=>{
+    setMessage("");
+    setUploadForm(upload);
+    submissionDialog.current?.showModal();
+  };
+  const closeSubmission=()=>{if(!busy&&!uploading)submissionDialog.current?.close();};
+  const closeQuestion=()=>{
+    if(busy||uploading)return;
+    questionDialog.current?.close();
+  };
   return <div className={styles.player}>
     <header className={styles.header}><div><Link href="/practice/question-bank" onNavigate={protectNavigation}>Question Bank</Link><h1><Icon name="book" size={21}/> Practice Session</h1></div>
       <div className={styles.actions}><button disabled={busy||!active} aria-pressed={bookmarked} onClick={()=>void run("bookmark",{active:!bookmarked})}><Icon name="book" size={16}/>{bookmarked?"Saved":"Save"}</button>
@@ -250,57 +248,94 @@ export function PracticePlayer({model,owner,bookmarked}:{model:PlayerModel;owner
         <button disabled={busy||!active} onClick={()=>void run("timer",{active:!session.timerStartedMs})}>{session.timerStartedMs?`Pause timer · ${time}`:seconds?`Resume timer · ${time}`:"Start timer"}</button></div></header>
     <div className={styles.progress}><span>Question {item.ordinal} of {items.length}</span><span>{progress} completed</span></div>
     <progress aria-label="Practice completion" value={progress} max={items.length}/>
-    {message&&<p className={styles.notice} role="status">{message}</p>}
-    <div className={styles.readingLayout}>
-    <nav className={styles.palette} aria-label="Question list"><h2>Question list</h2><div className={styles.questionNumbers}>{items.map(row=><button type="button" key={row.ordinal}
-      aria-current={item.ordinal===row.ordinal?"step":undefined} data-complete={Boolean(row.done||row.submitted)}
-      aria-label={`Question ${row.ordinal}${row.done||row.submitted?", completed":row.skipped?", skipped":""}`} onClick={()=>go(row.ordinal)}><span className={styles.questionNumber}>{row.ordinal}</span><span>{row.done||row.submitted?"Completed":row.skipped?"Skipped":"Question "+row.ordinal}</span></button>)}</div></nav>
-    <div className={styles.split} data-notes={true} data-compare={compare}>
-      <section className={styles.question} aria-label="Question">
-        {question?<><div className={styles.meta}><span>{question.subject}{description&&` · ${description}`}</span>
-          {question.marksHalf!=null&&<strong>{question.marksHalf/2} marks</strong>}</div>
-          {model.instructions.length>0&&<details className={styles.scenario}><summary>Original instructions</summary>
-            {model.instructions.map((line,index)=><p key={index}>{line}</p>)}</details>}
-          <div className={styles.questionHeading}><h2 ref={questionHeading} tabIndex={-1}>{question.title}</h2>
-          <Link href={insightsHref(item.questionId,item.revision,session.targetAttemptId??"")} onNavigate={protectNavigation}>Question Insights</Link></div>
-          {showSharedScenarios(question.parts).map(part=><Part key={part.key} part={part} answer={answer}/>)}
-          <div className={styles.actions}>
-            <button className={styles.primary} disabled={busy} onClick={()=>void run("reveal")}>{answer?"Show answer again":"View answer"}</button>
+    <div className={styles.actions}>
+      <button className={styles.primary} onClick={()=>questionDialog.current?.showModal()}>Open question</button>
+      <Link href={insightsHref(item.questionId,item.revision,session.targetAttemptId??"")} onNavigate={protectNavigation}>Question Insights</Link>
+      {!active&&<Link href="/practice/history">Practice History</Link>}
+    </div>
+
+    <dialog ref={questionDialog} className={styles.questionDialog} aria-labelledby="practice-session-title"
+      onCancel={event=>{event.preventDefault();closeQuestion();}}>
+      <header className={styles.modalHeader}>
+        <div className={styles.modalTitle}>
+          <h2 id="practice-session-title"><Icon name="book" size={21}/> Practice Session</h2>
+          <div className={styles.questionMeta}><span>{questionName}</span>
+            {question?.marksHalf!=null&&<strong>{question.marksHalf/2} Marks</strong>}</div>
+        </div>
+        <nav className={styles.dotNav} aria-label="Questions">
+          <span>Question {item.ordinal} of {items.length}</span>
+          <div className={styles.dots}>{items.map(row=><button key={row.ordinal} type="button"
+            aria-label={`Question ${row.ordinal}${row.done||row.submitted?", completed":""}`} aria-current={item.ordinal===row.ordinal?"step":undefined}
+            data-complete={Boolean(row.done||row.submitted)} disabled={busy||uploading} onClick={()=>go(row.ordinal)}/>)}</div>
+        </nav>
+        <button className={styles.outlineButton} type="button" disabled={!question||busy} onClick={()=>void run("reveal")}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+          Show Answer
+        </button>
+        <button className={styles.closeButton} aria-label="Close question" disabled={busy||uploading} onClick={closeQuestion}><Icon name="close" size={15}/></button>
+      </header>
+
+      <div className={styles.modalBody}>
+        {status}
+        <section className={styles.questionPaper} aria-label="Question">
+          <strong className={styles.paperNumber}>{source?.originalNumber??item.ordinal}</strong>
+          <div className={styles.paperContent}>
+            <h2 className={styles.hidden} ref={questionHeading} tabIndex={-1}>{question?.title??"Question unavailable"}</h2>
+            {model.instructions.length>0&&<details className={styles.instructions}><summary>Original instructions</summary>
+              {model.instructions.map((line,index)=><p key={index}>{line}</p>)}</details>}
+            {question?showSharedScenarios(question.parts).map(part=><Part key={part.key} part={part} answer={answer}/>):
+              <p>This question revision is currently unavailable.</p>}
           </div>
-          {!compare&&solution}
-          {solutionStatus&&<SolutionUnavailable status={solutionStatus} canContinue={!busy&&!uploading}
-            onContinue={()=>item.ordinal<items.length?go(item.ordinal+1):router.push("/practice/question-bank")}/>}
-        </>:<p>This pinned question revision is currently unavailable. Use the question list to continue.</p>}
-    <footer className={styles.footer}><button onClick={()=>go(item.ordinal-1)} disabled={item.ordinal<=1}>Previous</button>
-      <div className={styles.actions}>
-        {active&&<button disabled={busy||uploading} onClick={()=>{void run("skip").then(saved=>{if(saved&&item.ordinal<items.length)go(item.ordinal+1);});}}>Skip</button>}
-        {item.ordinal<items.length?<button className={styles.primary} onClick={()=>go(item.ordinal+1)}>Next</button>:
-          active&&<button className={styles.primary} disabled={busy||uploading} onClick={()=>void run("finish")}>Finish session</button>}
+        </section>
+        {(answer||solutionStatus)&&<div ref={revealedPanel}>
+        {solutionStatus&&<SolutionUnavailable status={solutionStatus} canContinue={!busy&&!uploading}
+          onContinue={()=>item.ordinal<items.length?go(item.ordinal+1):router.push("/practice/question-bank")}/>}
+        {answer&&question&&<>
+          <SolutionPanel question={question} answer={answer} compare={false} onCompare={()=>showSubmission(true)}/>
+          <AssessmentCard key={answer.id} initial={assessment} maxHalf={question.marksHalf} save={async(values)=>{
+            setBusy(true);
+            try{await action("assess",{...values,answerId:answer.id});}finally{setBusy(false);}
+          }}/>
+        </>}
+        </div>}
       </div>
-    </footer>
-      </section>
-      {hasPersonalWork&&<section className={styles.workspace} aria-label={compare?"Your personal work":"Answer workspace"}>
-        <h2>{compare?"Your uploaded work":"Choose your answering method"}</h2>
-        <div className={styles.methods}>{methods.filter(entry=>!compare||entry.id!=="done").map(entry=><button type="button" key={entry.id} aria-pressed={method===entry.id} onClick={()=>setMethod(entry.id)}>
-          <Icon name={entry.icon} size={20}/>{entry.id==="done"&&item.done?"Marked as done":entry.label}
-        </button>)}</div>
-        <div hidden={method!=="upload"}><Handwritten action={action} files={model.attachments} owner={owner} itemId={item.id} locked={!active} onBusy={setUploading}/></div>
-        {!compare&&method==="done"&&<div className={styles.work}><h3>Self-reported completion</h3><p>Complete this question without an answer or upload.</p>
-          <button className={styles.primary} disabled={busy||!active||Boolean(item.done)} onClick={()=>void run("done")}>{item.done?"Marked as done":"Mark as done"}</button></div>}
-      </section>}
-      {compare&&solution}
-    </div>
-    </div>
-    {answer&&question&&<AssessmentCard key={answer.id} initial={assessment} maxHalf={question.marksHalf} save={async(values)=>{
-      setBusy(true);
-      try{await action("assess",{...values,answerId:answer.id});}finally{setBusy(false);}
-    }}/>}
-    <section className={styles.activity} aria-labelledby="question-activity">
-      <h2 id="question-activity">Question Activity</h2>
-      <p>{question?.subject} · Question {item.ordinal}</p>
-      {records.length?<ol>{records.map(([,label,detail])=><li key={String(label)}><strong>{String(label)}</strong><small>{String(detail)}</small></li>)}</ol>:
-        <p>No activity has been saved for this question yet.</p>}
-    </section>
-    {!active&&<p role="status">{session.state==="paused"?"Session paused. Work is saved.":"Completed session · Review your saved work."} <Link href="/practice/history">Practice History</Link></p>}
+
+      <footer className={styles.modalFooter}>
+        <button type="button" disabled={item.ordinal<=1||busy||uploading} onClick={()=>go(item.ordinal-1)}><span className={styles.previousIcon}><Icon name="arrow" size={16}/></span> Previous</button>
+        <div className={styles.actions}>
+          {(Boolean(question)&&active||model.attachments.length>0)&&<button type="button" className={styles.primary}
+            disabled={busy||uploading} onClick={()=>showSubmission(!active)}><Icon name="check" size={17}/> {active?"Submit":"View upload"}</button>}
+          {item.ordinal<items.length?<button type="button" className={styles.outlineButton} disabled={busy||uploading} onClick={()=>go(item.ordinal+1)}>Next <Icon name="arrow" size={16}/></button>:
+            active&&<button type="button" className={styles.outlineButton} disabled={busy||uploading} onClick={()=>void run("finish").then(saved=>{if(saved)questionDialog.current?.close();})}>Finish session</button>}
+        </div>
+      </footer>
+    </dialog>
+
+    <dialog ref={submissionDialog} className={styles.submissionDialog} aria-labelledby="submission-title"
+      onCancel={event=>{event.preventDefault();closeSubmission();}}>
+      <header className={styles.submissionHeader}>
+        <Icon name={uploadForm?"book":"notes"} size={24}/>
+        <h2 id="submission-title">{uploadForm?"Submit Answer PDF":"Choose submission method"}</h2>
+        <button className={styles.closeButton} aria-label="Close submission" disabled={busy||uploading} onClick={closeSubmission}><Icon name="close" size={15}/></button>
+      </header>
+      <div className={styles.submissionBody}>
+        {status}
+        {uploadForm?<Handwritten action={action} files={model.attachments} owner={owner} itemId={item.id} locked={!active} onBusy={setUploading}/>:
+          <><p>You can either mark this question as completed without uploading, or submit a handwritten answer PDF.</p>
+            <div className={styles.submissionChoices}>
+              <button type="button" className={styles.doneChoice} disabled={busy||Boolean(item.done||item.submitted)}
+                onClick={()=>void run("done").then(saved=>{if(saved)submissionDialog.current?.close();})}>
+                <span className={styles.checkCircle}><Icon name="check" size={16}/></span>{item.done||item.submitted?"Marked as Done":"Mark as Done"}
+              </button>
+              <button type="button" className={styles.uploadChoice} onClick={()=>setUploadForm(true)}>
+                <span className={styles.uploadIcon}><Icon name="download" size={23}/></span>Submit Answer PDF
+              </button>
+            </div>
+          </>}
+      </div>
+      <footer className={styles.submissionFooter}>
+        <button type="button" className={styles.outlineButton} disabled={busy||uploading} onClick={closeSubmission}>{uploadForm?"Close":"Cancel"}</button>
+      </footer>
+    </dialog>
   </div>;
 }
