@@ -16,6 +16,13 @@ No database or academic-content change.
 
 No database or academic-content change.
 
+## Phase 3 decision and changelog
+
+- QV-07: Open a separately scrollable Answer Viewer beside the question on desktop and as a full-width panel on mobile. Use the existing answer authorization and unavailable states.
+- QV-08: Reveal the panel from the question viewer’s middle-right edge. Reverse the transition on close and honor reduced motion.
+- QV-09: Retain the question reading position, scope keyboard focus to the visible mobile view, and let Escape close the answer first.
+
+No database or academic-content change.
+
 ## Remaining phases
-- Phase 3: Separate animated answer viewer.
 - Phase 4: Answer writing, submission and full regression checks.
