@@ -8,7 +8,7 @@ import { StructuredParts } from "@/components/questions/structured-question";
 import { browserTransferApi, runQueuedUpload, type QueuedUpload } from "@/lib/resources/transfer-client";
 import { forgetUpload, queueUpload, saveUpload, uploadQueue, uploadSource } from "@/lib/resources/transfer-queue";
 import type { AcademicPart } from "@/lib/academic/question-bank/server.mjs";
-import type { PlayerModel, PracticeAnswer, SelfAssessment, SolutionStatus } from "@/lib/academic/practice-player/service.mjs";
+import type { PlayerModel, PracticeSessionView, PracticeAnswer, SelfAssessment, SolutionStatus } from "@/lib/academic/practice-player/service.mjs";
 import { AssessmentCard, SolutionPanel, SolutionUnavailable } from "./solution";
 import { insightsHref } from "./destinations";
 import styles from "./player.module.css";
@@ -122,48 +122,24 @@ function Handwritten({ action, files, owner, itemId, locked, onBusy }: {
 
 type QuestionView={model:PlayerModel;bookmarked:boolean};
 
-async function readQuestion(sessionId:string,ordinal:number,signal?:AbortSignal):Promise<QuestionView>{
+async function readQuestion(sessionId:string,ordinal:number):Promise<QuestionView>{
   const response=await fetch("/api/academic/practice-player",{
     method:"POST",headers:{"Content-Type":"application/json","x-ca-practice-player":"1"},
-    body:JSON.stringify({action:"read",sessionId,ordinal}),signal,
+    body:JSON.stringify({action:"read",sessionId,ordinal}),
   });
   const payload=await response.json();
   if(!response.ok)throw new Error(payload.error??"Could not open this question.");
   return payload as QuestionView;
 }
 
-export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:QuestionView&{owner:string;initialUpload?:boolean}) {
-  const [view,setView]=useState<QuestionView>({model,bookmarked});
-  const [cache,setCache]=useState(()=>new Map([[model.item.ordinal,{model,bookmarked}]]));
-  const [preloadFailed,setPreloadFailed]=useState(false);
-  const [retry,setRetry]=useState(0);
+export function PracticePlayer({initial,owner,initialUpload=false}:{initial:PracticeSessionView;owner:string;initialUpload?:boolean}) {
+  const [cache,setCache]=useState(()=>new Map(initial.entries.map(({data,bookmarked})=>[
+    data.item.ordinal,{model:{session:initial.session,items:initial.items,...data},bookmarked},
+  ])));
+  const [view,setView]=useState(()=>cache.get(initial.ordinal)!);
   const [navigationError,setNavigationError]=useState("");
-  const loaded=useRef(new Set([model.item.ordinal]));
-  const sessionId=model.session.id;
+  const sessionId=initial.session.id;
   const ordinal=view.model.item.ordinal;
-
-  useEffect(()=>{
-    const controller=new AbortController();
-    const position=model.items.findIndex(row=>row.ordinal===model.item.ordinal);
-    const queue=[...model.items.slice(position+1),...model.items.slice(0,position).reverse()]
-      .filter(row=>!loaded.current.has(row.ordinal));
-    async function preload(){
-      while(queue.length&&!controller.signal.aborted){
-        const next=queue.shift();
-        if(!next)return;
-        try{
-          const entry=await readQuestion(sessionId,next.ordinal,controller.signal);
-          if(controller.signal.aborted)return;
-          loaded.current.add(next.ordinal);
-          setCache(previous=>new Map(previous).set(next.ordinal,entry));
-        }catch{
-          if(!controller.signal.aborted)setPreloadFailed(true);
-        }
-      }
-    }
-    for(let worker=0;worker<Math.min(4,queue.length);worker++)void preload();
-    return ()=>controller.abort();
-  },[model.items,model.item.ordinal,retry,sessionId]);
 
   function switchQuestion(target:number){
     const next=cache.get(target);
@@ -197,15 +173,14 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:Ques
   }
 
   return <PracticeQuestion key={view.model.item.id} {...view} owner={owner}
-    initialUpload={initialUpload&&view.model.item.id===model.item.id}
-    readyQuestions={cache} navigationError={navigationError} onSwitch={switchQuestion}
-    preloadFailed={preloadFailed} onRetry={()=>{setPreloadFailed(false);setRetry(value=>value+1);}}
+    initialUpload={initialUpload&&ordinal===initial.ordinal}
+    navigationError={navigationError} onSwitch={switchQuestion}
     refreshQuestion={refreshQuestion}/>;
 }
 
-function PracticeQuestion({model,owner,bookmarked,initialUpload,readyQuestions,navigationError,onSwitch,preloadFailed,onRetry,refreshQuestion}:
-  QuestionView&{owner:string;initialUpload:boolean;readyQuestions:ReadonlyMap<number,QuestionView>;navigationError:string;
-    onSwitch:(target:number)=>void;preloadFailed:boolean;onRetry:()=>void;refreshQuestion:()=>Promise<void>}) {
+function PracticeQuestion({model,owner,bookmarked,initialUpload,navigationError,onSwitch,refreshQuestion}:
+  QuestionView&{owner:string;initialUpload:boolean;navigationError:string;
+    onSwitch:(target:number)=>void;refreshQuestion:()=>Promise<void>}) {
   const {session,item,items,question}=model;
   const questionDialog=useRef<HTMLDialogElement>(null);
   const submissionDialog=useRef<HTMLDialogElement>(null);
@@ -422,15 +397,11 @@ function PracticeQuestion({model,owner,bookmarked,initialUpload,readyQuestions,n
               ref={index===currentIndex?currentQuestionButton:undefined}
               aria-label={`Question ${index+1}${row.done||row.submitted?", completed":""}`}
               aria-current={index===currentIndex?"step":undefined}
-              data-complete={Boolean(row.done||row.submitted)} disabled={busy||uploading||!readyQuestions.has(row.ordinal)}
+              data-complete={Boolean(row.done||row.submitted)} disabled={busy||uploading}
               onClick={()=>go(row.ordinal)}>{index+1}</button>)}
           </nav>
           <div ref={readingPane} className={styles.modalBody} tabIndex={0} role="region" aria-label="Question reading area">
             {status}
-            {readyQuestions.size<items.length&&<p className={styles.notice} role="status">
-              {preloadFailed?<><span>Some questions could not load. </span><button type="button" onClick={onRetry}>Retry</button></>:
-                <>Preparing questions · {readyQuestions.size} of {items.length} ready</>}
-            </p>}
             <section className={styles.questionPaper} aria-label="Question">
               <div className={styles.paperContent}>
                 {model.instructions.length>0&&<details className={styles.instructions}><summary>Original instructions</summary>
@@ -445,11 +416,11 @@ function PracticeQuestion({model,owner,bookmarked,initialUpload,readyQuestions,n
         </div>
 
         <footer className={styles.modalFooter}>
-          <button type="button" disabled={!previousQuestion||busy||uploading||!readyQuestions.has(previousQuestion.ordinal)} onClick={()=>previousQuestion&&go(previousQuestion.ordinal)}><span className={styles.previousIcon}><Icon name="arrow" size={16}/></span> Previous</button>
+          <button type="button" disabled={!previousQuestion||busy||uploading} onClick={()=>previousQuestion&&go(previousQuestion.ordinal)}><span className={styles.previousIcon}><Icon name="arrow" size={16}/></span> Previous</button>
           <div className={styles.actions}>
             {(Boolean(question)&&active||model.attachments.length>0)&&<button type="button" className={styles.primary}
               disabled={busy||uploading} onClick={()=>showSubmission(!active)}><Icon name="check" size={17}/> {active?"Submit":"View upload"}</button>}
-            {nextQuestion?<button type="button" className={styles.outlineButton} disabled={busy||uploading||!readyQuestions.has(nextQuestion.ordinal)} onClick={()=>go(nextQuestion.ordinal)}>Next <Icon name="arrow" size={16}/></button>:
+            {nextQuestion?<button type="button" className={styles.outlineButton} disabled={busy||uploading} onClick={()=>go(nextQuestion.ordinal)}>Next <Icon name="arrow" size={16}/></button>:
               active&&<button type="button" className={styles.outlineButton} disabled={busy||uploading} onClick={()=>void run("finish").then(saved=>{if(saved)questionDialog.current?.close();})}>Finish session</button>}
           </div>
         </footer>

@@ -20,9 +20,7 @@ export default async function PracticeSessionPage({ params, searchParams }: {
   const query=await searchParams;
   const requested=Number(query.question);
   const db=getD1RuntimeDatabase();
-  const model=await createPracticePlayer({db}).read(owner,id,Number.isInteger(requested)&&requested>0?requested:null);
-  if(!model) notFound();
-  const marked=await db.prepare("SELECT 1 AS marked FROM cp_question_bookmarks WHERE user_id=? AND question_id=?")
-    .bind(owner,model.item.questionId).first();
-  return <PracticePlayer key={model.session.id} model={model} owner={owner} bookmarked={Boolean(marked)} initialUpload={query.work==="upload"}/>;
+  const initial=await createPracticePlayer({db}).readSession(owner,id,Number.isInteger(requested)&&requested>0?requested:null);
+  if(!initial) notFound();
+  return <PracticePlayer key={initial.session.id} initial={initial} owner={owner} initialUpload={query.work==="upload"}/>;
 }
