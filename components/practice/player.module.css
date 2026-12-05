@@ -70,3 +70,20 @@
 .question .partTitle { padding-block-end: .5rem; border-bottom: 1px solid var(--color-border); }
 .question .partTitle span { padding: .2rem .55rem; border-radius: .4rem; background: var(--color-brand-soft); color: var(--color-text); }
 .question p { line-height: 1.7; }
+
+.readingLayout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+.readingLayout .palette{display:block;min-width:0;margin:0;padding:12px;border:1px solid var(--color-border);border-radius:12px}
+.palette h2{margin-block-end:8px;font-size:.95rem}
+.questionNumbers{display:flex;flex-wrap:wrap;gap:5px}
+.questionNumbers button{justify-content:flex-start;text-align:start}
+.questionNumbers button[aria-current="step"]{background:var(--color-brand-soft)}
+.questionNumber{min-width:1.5rem;text-align:center;font-variant-numeric:tabular-nums;font-weight:700}
+.questionNumbers button span+span{display:none}
+.question .footer{padding-block-start:12px;border-block-start:1px solid var(--color-border)}
+@media(min-width:1050px){
+ .readingLayout{grid-template-columns:9rem minmax(0,1fr);align-items:start}
+ .readingLayout .palette{position:sticky;inset-block-start:12px;max-height:70vh;overflow:auto}
+ .questionNumbers{display:grid}
+ .questionNumbers button span+span{display:inline}
+ .readingLayout .split[data-notes="true"]:not([data-expanded="true"]):not([data-compare="true"]){grid-template-columns:repeat(2,minmax(0,1fr))}
+}

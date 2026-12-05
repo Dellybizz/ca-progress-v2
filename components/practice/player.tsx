@@ -271,6 +271,10 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
     <div className={styles.progress}><span>Question {item.ordinal} of {items.length}</span><span>{progress} completed</span></div>
     <progress aria-label="Practice completion" value={progress} max={items.length}/>
     {message&&<p className={styles.notice} role="status">{message}</p>}
+    <div className={styles.readingLayout}>
+    <nav className={styles.palette} aria-label="Question list"><h2>Question list</h2><div className={styles.questionNumbers}>{items.map(row=><button type="button" key={row.ordinal}
+      aria-current={item.ordinal===row.ordinal?"step":undefined} data-complete={Boolean(row.done||row.submitted)}
+      aria-label={`Question ${row.ordinal}${row.done||row.submitted?", completed":row.skipped?", skipped":""}`} onClick={()=>go(row.ordinal)}><span className={styles.questionNumber}>{row.ordinal}</span><span>{row.done||row.submitted?"Completed":row.skipped?"Skipped":"Question "+row.ordinal}</span></button>)}</div></nav>
     <div className={styles.split} data-notes={Boolean(written&&method!=="done")} data-expanded={expanded&&method==="notes"} data-compare={compare}>
       <section className={styles.question} aria-label="Question">
         {question?<><div className={styles.meta}><span>{question.subject}{description&&` · ${description}`}</span>
@@ -289,7 +293,14 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
           {!compare&&solution}
           {solutionStatus&&<SolutionUnavailable status={solutionStatus} canContinue={!busy&&!dirty&&!uploading}
             onContinue={()=>item.ordinal<items.length?go(item.ordinal+1):router.push("/practice/question-bank")}/>}
-        </>:<p>This pinned question revision is currently unavailable. Use the palette to continue.</p>}
+        </>:<p>This pinned question revision is currently unavailable. Use the question list to continue.</p>}
+    <footer className={styles.footer}><button onClick={()=>go(item.ordinal-1)} disabled={item.ordinal<=1}>Previous</button>
+      <div className={styles.actions}>
+        {active&&<button disabled={busy||uploading||dirty} onClick={()=>{void run("skip").then(saved=>{if(saved&&item.ordinal<items.length)go(item.ordinal+1);});}}>Skip</button>}
+        {item.ordinal<items.length?<button className={styles.primary} onClick={()=>go(item.ordinal+1)}>Next</button>:
+          active&&<button className={styles.primary} disabled={busy||dirty||uploading} onClick={()=>void run("finish")}>Finish session</button>}
+      </div>
+    </footer>
       </section>
       {hasPersonalWork&&<section className={styles.workspace} aria-label={compare?"Your personal work":"Answer workspace"}>
         <h2>{compare?"Your Practice Notes and working":"Choose your answering method"}</h2>
@@ -307,20 +318,11 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
       </section>}
       {compare&&solution}
     </div>
+    </div>
     {answer&&question&&<AssessmentCard key={answer.id} initial={assessment} maxHalf={question.marksHalf} save={async(values)=>{
       setBusy(true);
       try{await action("assess",{...values,answerId:answer.id});}finally{setBusy(false);}
     }}/>}
-    <nav className={styles.palette} aria-label="Question palette">{items.map(row=><button type="button" key={row.ordinal}
-      aria-current={item.ordinal===row.ordinal?"step":undefined} data-complete={Boolean(row.done||row.submitted)}
-      aria-label={`Question ${row.ordinal}${row.done||row.submitted?", completed":row.skipped?", skipped":""}`} onClick={()=>go(row.ordinal)}>{row.ordinal}</button>)}</nav>
-    <footer className={styles.footer}><button onClick={()=>go(item.ordinal-1)} disabled={item.ordinal<=1}>Previous</button>
-      <div className={styles.actions}>
-        {active&&<button disabled={busy||uploading||dirty} onClick={()=>{void run("skip").then(saved=>{if(saved&&item.ordinal<items.length)go(item.ordinal+1);});}}>Skip</button>}
-        {item.ordinal<items.length?<button className={styles.primary} onClick={()=>go(item.ordinal+1)}>Next</button>:
-          active&&<button className={styles.primary} disabled={busy||dirty||uploading} onClick={()=>void run("finish")}>Finish session</button>}
-      </div>
-    </footer>
     <section className={styles.activity} aria-labelledby="question-activity">
       <h2 id="question-activity">Question Activity</h2>
       <p>{question?.subject} · Question {item.ordinal}</p>
