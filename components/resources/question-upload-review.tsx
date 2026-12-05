@@ -1,14 +1,14 @@
 "use client";
 
 import {Fragment,useEffect,useState} from "react";
-import {Content,type Block} from "./direct-question-upload";
+import {StructuredParts} from "@/components/questions/structured-question";
+import type {AcademicPart} from "@/lib/academic/question-bank/server.mjs";
 import styles from "./question-upload-review.module.css";
 import manager from "./resource-manager.module.css";
 
 const api="/api/admin/academic/pipeline";
 type Revision={id:string;revision:number;title:string;state:string;chapter:string;attempt:string|null};
-type Part={key:string;label:string;marksHalf:number|null;choiceGroup:string|null;blocks:Block[];scenario:Block[]|null;children:Part[];options:{key:string;label:string;blocks:Block[]}[]};
-type Preview={title:string;parts:Part[]};
+type Preview={title:string;parts:AcademicPart[]};
 const pin=(r:Revision)=>r.id+":"+r.revision;
 
 async function request(url:string, options?:RequestInit){
@@ -16,16 +16,6 @@ async function request(url:string, options?:RequestInit){
  const result=await response.json();
  if(!response.ok||!result)throw Error(result?.error??"The requested record is unavailable.");
  return result;
-}
-
-function Parts({parts}:{parts:Part[]}){
- return parts.map(part=><section key={part.key} className={styles.part}>
-  <h4>{part.label}{part.marksHalf!==null&&" · "+part.marksHalf/2+" marks"}{part.choiceGroup&&" · Choice "+part.choiceGroup}</h4>
-  {part.scenario&&<Content blocks={part.scenario}/>}
-  <Content blocks={part.blocks}/>
-  {part.options.map(option=><div key={option.key}><strong>{option.label}</strong><Content blocks={option.blocks}/></div>)}
-  <Parts parts={part.children}/>
- </section>);
 }
 
 export function QuestionUploadReview(){
@@ -157,7 +147,7 @@ export function QuestionUploadReview(){
    <span>Page {offset/50+1}</span>
    <button className="ui-button" disabled={!more||working||loading} onClick={()=>{setOffset(offset+50);resetView();}}>Next</button>
   </div>
-  {preview&&<article className={styles.preview}><h3>{preview.title}</h3><button className="ui-button" onClick={()=>setPreview(null)}>Close preview</button><Parts parts={preview.parts}/></article>}
+  {preview&&<article className={styles.preview}><h3>{preview.title}</h3><button className="ui-button" onClick={()=>setPreview(null)}>Close preview</button><StructuredParts parts={preview.parts}/></article>}
   {canPublish&&selectedDrafts.length>0&&<form className={styles.publish} onSubmit={e=>{e.preventDefault();void publish();}}>
    <label>Academic review notes<textarea required maxLength={16000} value={evidence} onChange={e=>setEvidence(e.target.value)} placeholder="Record the source checks supporting publication."/></label>
    <button className="ui-button" disabled={working||loading||!selected.length||!evidence.trim()}>Publish selected ({selectedDrafts.length})</button>

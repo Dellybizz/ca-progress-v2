@@ -19,3 +19,7 @@ Implemented behind migration 0117 and verified locally with synthetic PDF, SQLit
 ## R4 follow-up: Integrated backend verification
 
 The synthetic prepared-PDF lifecycle and targeted regressions passed. The full suite did not complete cleanly, and Windows denied writes in the Worker build. Deployment and Phase 2 readiness remain pending. See the [revised Phase 1 completion report](REVISED-PHASE-1-COMPLETION-REPORT.md) for the evidence, corrections, hosted release gates and real-material verification still due.
+
+## Structured question rendering
+
+The direct question contract supports rich runs, merged table cells, accounting rules, equations, footnotes and embedded raster figures. The structured renderer is used in staff review, Practice, Tests and solutions. No database migration or Resource PDF dependency is needed.

@@ -1,28 +1,27 @@
 "use client";
 
 import {useState} from "react";
-import katex from "katex";
+import {StructuredParts} from "@/components/questions/structured-question";
+import type {AcademicBlock,AcademicPart} from "@/lib/academic/question-bank/server.mjs";
 
-export type Block = {type:string; text?:string; latex?:string; rows?:string[][]; caption?:string; alt?:string; assetId?:string};
-type Part = {key:string; label:string; parentKey?:string; marksHalf?:number; blocks:Block[]; choiceGroup?:string;
-  options?:{key:string; label:string; blocks:Block[]}[]};
+type Part = {key:string; label:string; parentKey?:string; marksHalf?:number; blocks:AcademicBlock[]; choiceGroup?:string;
+  options?:{key:string; label:string; blocks:AcademicBlock[]}[]};
 type Draft = {id:string; title:string; format:string; chapterId:string; marksHalf?:number; parts:Part[]};
 type Submission = {schemaVersion:number; questions:Draft[]};
 type Issue = {code:string; path:string};
 type Entry = {filename:string; input?:Submission; state:"validated"|"registered"|"failed"; issues?:Issue[]};
 
-export function Content({blocks}:{blocks:Block[]}) {
-  return blocks.map((block,index)=>{
-    if(block.type==="table") return <div key={index} className="overflow-x-auto"><table>
-      {block.caption && <caption>{block.caption}</caption>}
-      <tbody>{block.rows?.map((row,i)=><tr key={i}>{row.map((cell,j)=><td key={j}>{cell}</td>)}</tr>)}</tbody>
-    </table></div>;
-    if(block.type==="formula") return <div key={index} dangerouslySetInnerHTML={{__html:katex.renderToString(block.latex??"",{
-      displayMode:true,trust:false,throwOnError:false,
-    })}}/>;
-    if(block.type==="diagram"||block.type==="image") return <p key={index}>{block.alt} · Asset {block.assetId}</p>;
-    return <p key={index} style={{whiteSpace:"pre-wrap"}}>{block.text}</p>;
-  });
+function previewParts(parts:Part[]) {
+  const byKey=new Map<string,AcademicPart>();
+  const roots:AcademicPart[]=[];
+  for(const raw of parts){
+    const part:AcademicPart={key:raw.key,label:raw.label,marksHalf:raw.marksHalf??null,choiceGroup:raw.choiceGroup??null,
+      blocks:raw.blocks,scenario:null,options:raw.options??[],children:[]};
+    byKey.set(raw.key,part);
+    const parent=raw.parentKey?byKey.get(raw.parentKey):undefined;
+    (parent?.children??roots).push(part);
+  }
+  return roots;
 }
 
 export function DirectQuestionUpload({showHistory=true}:{showHistory?:boolean}) {
@@ -131,11 +130,7 @@ export function DirectQuestionUpload({showHistory=true}:{showHistory?:boolean}) 
         {entry.input && <p>{entry.input.questions.length} questions</p>}
         {entry.input?.questions.map(question=><details key={question.id}>
           <summary>{question.title} · {question.format} · {question.chapterId}{question.marksHalf!=null?` · ${question.marksHalf/2} marks`:""}</summary>
-          {question.parts.map(part=><section key={part.key}>
-            <h4>{part.label}{part.marksHalf!=null?` · ${part.marksHalf/2} marks`:""}{part.choiceGroup?` · Choice ${part.choiceGroup}`:""}</h4>
-            <Content blocks={part.blocks}/>
-            {part.options?.map(option=><div key={option.key}><strong>{option.label}</strong><Content blocks={option.blocks}/></div>)}
-          </section>)}
+          <StructuredParts parts={previewParts(question.parts)}/>
         </details>)}
       </section>)}
     </div>

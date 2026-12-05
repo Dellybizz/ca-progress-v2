@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
-import { StructuredBlocks } from "@/components/questions/structured-question";
+import { StructuredParts } from "@/components/questions/structured-question";
 import { browserTransferApi, runQueuedUpload, type QueuedUpload } from "@/lib/resources/transfer-client";
 import { forgetUpload, queueUpload, saveUpload, uploadQueue, uploadSource } from "@/lib/resources/transfer-queue";
 import type { AcademicPart } from "@/lib/academic/question-bank/server.mjs";
@@ -28,26 +28,6 @@ function showSharedScenarios(parts:AcademicPart[]) {
     return {...part,scenario,children:part.children.map(visit)};
   }
   return parts.map(visit);
-}
-
-function Part({ part, answer }: { part: AcademicPart; answer: PracticeAnswer | null }) {
-  return <section className={styles.part}>
-    {part.scenario&&<div className={styles.scenario}><StructuredBlocks blocks={part.scenario}/></div>}
-    <div className={styles.partTitle}><strong>{part.label}</strong>{part.marksHalf!=null&&<span>{part.marksHalf/2} marks</span>}</div>
-    {part.choiceGroup&&<p>Choose one from {part.choiceGroup}.</p>}
-    <StructuredBlocks blocks={part.blocks}/>
-    {part.options.length>0&&<fieldset className={styles.options}>
-      <legend className={styles.hidden}>Options for {part.label}</legend>
-      {part.options.map(option=>{
-        const correct=answer?.keys.some(key=>key.partKey===part.key&&key.optionKey===option.key);
-        return <div className={styles.option} key={option.key} data-correct={correct||undefined}>
-          <span className={styles.letter}>{option.label}</span><div><StructuredBlocks blocks={option.blocks}/></div>
-          {correct&&<strong className={styles.correct}>Correct option</strong>}
-        </div>;
-      })}
-    </fieldset>}
-    {part.children.map(child=><Part key={child.key} part={child} answer={answer}/>)}
-  </section>;
 }
 
 function Handwritten({ action, files, owner, itemId, locked, onBusy }: {
@@ -283,7 +263,8 @@ export function PracticePlayer({model,owner,bookmarked,initialUpload=false}:{mod
             <h2 className={styles.hidden} ref={questionHeading} tabIndex={-1}>{question?.title??"Question unavailable"}</h2>
             {model.instructions.length>0&&<details className={styles.instructions}><summary>Original instructions</summary>
               {model.instructions.map((line,index)=><p key={index}>{line}</p>)}</details>}
-            {question?showSharedScenarios(question.parts).map(part=><Part key={part.key} part={part} answer={answer}/>):
+            {question?<StructuredParts parts={showSharedScenarios(question.parts)} isCorrect={(part,option)=>
+              answer?.keys.some(key=>key.partKey===part&&key.optionKey===option)??false}/>:
               <p>This question revision is currently unavailable.</p>}
           </div>
         </section>

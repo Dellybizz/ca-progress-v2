@@ -15,3 +15,29 @@
 .partHeader span { padding: .2rem .55rem; border-radius: .4rem; background: var(--color-brand-soft); font-size: .85rem; }
 .options { display: grid; gap: .55rem; list-style: none; padding: 0; margin: 0; }
 .options li { display: grid; grid-template-columns: auto minmax(0,1fr); gap: .75rem; border: 1px solid var(--color-border); border-radius: .6rem; padding: .65rem .8rem; }
+
+.blocks{display:grid;gap:.65rem;min-width:0}
+.block{min-width:0}
+.contentHeading,.paragraph,.figure,.scenario{margin:0}
+.contentHeading{white-space:pre-wrap;overflow-wrap:anywhere}
+.paragraph[data-kind=footnote]{font-size:.87em;color:var(--color-text-soft)}
+.paragraph[data-kind=instruction]{font-style:italic}
+.displayMath{display:block;overflow-x:auto}
+.figure{display:grid;justify-items:start;gap:.35rem}
+.figure img{max-inline-size:100%;block-size:auto;object-fit:contain}
+.figure figcaption,.choice{font-size:.88em;color:var(--color-text-soft);white-space:pre-wrap}
+.table{max-inline-size:100%;overscroll-behavior-inline:contain}
+.table table{min-width:100%}
+.table :is(td,th){padding:.5rem .75rem;border:1px solid var(--color-border);vertical-align:top;white-space:pre-wrap}
+.table th{background:var(--color-brand-soft);text-align:start;font-weight:700}
+.table [data-rule=single]{border-block-end:1px solid currentColor}
+.table [data-rule=double]{border-block-end:3px double currentColor}
+.table [data-statement] td{font-variant-numeric:tabular-nums}
+.scenario{border-inline-start:2px solid var(--color-brand);padding-inline-start:.85rem}
+.options [data-correct=true]{border-color:var(--color-brand)}
+.correct{font-size:.8rem;color:var(--color-brand-strong)}
+@media(max-width:600px){
+ .paragraph{font-size:.94rem}
+ .part .part{padding-inline-start:.45rem}
+ .table :is(td,th){padding:.35rem .5rem}
+}

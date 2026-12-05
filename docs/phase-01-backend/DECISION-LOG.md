@@ -78,3 +78,7 @@ Digital tests keep the existing response format and deadline checks. Practice an
 ## Upload-only answers
 
 New Test Centre attempts accept answer-sheet uploads only. A manual submission requires an accepted file. Server deadlines still close attempts and retain accepted files. Existing attempts retain their original response mode. Practice offers Upload and Mark Done, and its question viewer still shows MCQ options and available solutions.
+
+## Shared structured academic rendering
+
+Extend the existing block allowlist and stored JSON with typed rich runs, table cells, layout and standalone raster figures. Existing structured content keeps its current revision identity. Staff previews, Practice, Tests and solutions render the same block types. Repetition continues to derive searchable text from the stored blocks.

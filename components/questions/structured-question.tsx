@@ -1,28 +1,92 @@
+import {Fragment, type CSSProperties, type ReactNode} from 'react';
+import Image from 'next/image';
 import katex from 'katex';
+import 'katex/dist/katex.min.css';
 import styles from './structured-question.module.css';
-import type { AcademicBlock, AcademicPart } from '@/lib/academic/question-bank/server.mjs';
+import type {AcademicBlock, AcademicCell, AcademicPart, AcademicRun} from '@/lib/academic/question-bank/server.mjs';
 
-export function StructuredBlocks({ blocks }: { blocks: AcademicBlock[] }) {
- return blocks.map((block, index) => {
-  if (block.type === 'table') return <div key={index} tabIndex={0} role="region" aria-label={block.caption || 'Question table'} className={styles.table}><table>
-   {block.caption && <caption>{block.caption}</caption>}
-   <tbody>{block.rows?.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex} data-number={/^(?:[₹$]\s*)?\(?[-−]?\d[\d,. ]*%?\)?$/.test(cell.trim())||undefined}>{cell}</td>)}</tr>)}</tbody>
-  </table></div>;
-  if (block.type === 'formula' && block.latex) return <p key={index} dangerouslySetInnerHTML={{
-   __html: katex.renderToString(block.latex, { trust: false, throwOnError: false }),
+const tags = {bold:'strong', italic:'em', underline:'u', strike:'s', subscript:'sub', superscript:'sup', code:'code'} as const;
+
+function MathContent({latex,display=false}:{latex:string;display?:boolean}) {
+  return <span className={display?styles.displayMath:undefined} dangerouslySetInnerHTML={{
+    __html:katex.renderToString(latex,{displayMode:display,trust:false,throwOnError:false,maxExpand:500,maxSize:12}),
   }}/>;
-  if (block.type === 'image' || block.type === 'diagram') return <p key={index}>{block.alt}</p>;
-  return <p key={index} className={styles.paragraph}>{block.text?.replace(/\s*₹[ \t]*\r?\n[ \t]*(?=\d)/gu, ' ₹')}</p>;
- });
 }
 
-export function StructuredParts({ parts }: { parts: AcademicPart[] }) {
- return parts.map(part => <section key={part.key} className={styles.part}>
-  {part.scenario && <StructuredBlocks blocks={part.scenario}/>}
-  <header className={styles.partHeader}><h2>{part.label}</h2>{part.marksHalf !== null && <span>{part.marksHalf / 2} marks</span>}</header>
-  {part.choiceGroup && <p>Choose one part from {part.choiceGroup}.</p>}
-  <StructuredBlocks blocks={part.blocks}/>
-  {part.options.length > 0 && <ul className={styles.options}>{part.options.map(option => <li key={option.key}><b>{option.label}</b><div><StructuredBlocks blocks={option.blocks}/></div></li>)}</ul>}
-  <StructuredParts parts={part.children}/>
- </section>);
+function Inline({runs,text}:{runs?:AcademicRun[];text?:string}) {
+  if (!runs) return text;
+  return runs.map((run,index)=>{
+    if (run.type==='break') return <br key={index}/>;
+    if (run.type==='math') return <MathContent key={index} latex={run.latex}/>;
+    const content=(run.marks??[]).reduce<ReactNode>((children,mark)=>{
+      const Tag=tags[mark];
+      return <Tag>{children}</Tag>;
+    },run.text);
+    return <Fragment key={index}>{content}</Fragment>;
+  });
+}
+
+function Cell({cell}:{cell:AcademicCell}) {
+  const value:Exclude<AcademicCell,string>=typeof cell==='string'?{text:cell}:cell;
+  const numeric=typeof cell==='string'&&/^(?:[₹$]\s*)?\(?[-−]?\d[\d,. ]*%?\)?$/.test(cell.trim());
+  const Tag=value.scope?'th':'td';
+  return <Tag colSpan={value.colSpan} rowSpan={value.rowSpan} scope={value.scope} data-number={numeric||undefined}
+    data-rule={value.rule} style={{textAlign:value.align,paddingInlineStart:value.indent==null?undefined:`${.75+value.indent*.65}rem`}}>
+    <Inline runs={value.runs} text={value.text}/>
+  </Tag>;
+}
+
+function Presentation({block}:{block:AcademicBlock}) {
+  if (block.type==='table'||block.type==='accounting-statement') {
+    return <div tabIndex={0} role="region" aria-label={block.caption||'Question table'} className={styles.table}>
+      <table data-statement={block.type==='accounting-statement'||undefined}>{block.caption&&<caption>{block.caption}</caption>}
+        <tbody>{block.rows?.map((row,i)=><tr key={i}>{row.map((cell,j)=><Cell key={j} cell={cell}/>)}</tr>)}</tbody>
+      </table>
+    </div>;
+  }
+  if (block.type==='formula'&&block.latex) return <MathContent latex={block.latex} display={block.display??true}/>;
+  if (block.type==='image'||block.type==='diagram') {
+    const src=block.src;
+    const safe=src&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(src);
+    return <figure className={styles.figure}>
+      {safe&&block.width&&block.height?<Image src={src} width={block.width} height={block.height}
+        alt={block.alt??''} unoptimized loading="lazy"/>:<p>{block.alt}</p>}
+      {block.caption&&<figcaption>{block.caption}</figcaption>}
+    </figure>;
+  }
+  if (block.type==='heading') {
+    const Heading=({2:'h2',3:'h3',4:'h4',5:'h5',6:'h6'} as const)[(block.level??3) as 2|3|4|5|6]??'h3';
+    return <Heading className={styles.contentHeading}><Inline runs={block.runs} text={block.text}/></Heading>;
+  }
+  return <p className={styles.paragraph} data-kind={block.type}>
+    {block.type==='footnote'&&block.label&&<><sup>{block.label}</sup>{' '}</>}
+    <Inline runs={block.runs} text={block.text}/>
+  </p>;
+}
+
+export function StructuredBlocks({blocks}:{blocks:AcademicBlock[]}) {
+  return <div className={styles.blocks}>{blocks.map((block,index)=>{
+    const {indent,spaceBefore,spaceAfter,align}=block.layout??{};
+    const layout:CSSProperties={
+      paddingInlineStart:indent==null?undefined:`min(${indent*.8}rem, 20%)`,
+      marginBlockStart:spaceBefore,marginBlockEnd:spaceAfter,textAlign:align,
+    };
+    return <div key={index} className={styles.block} style={layout}><Presentation block={block}/></div>;
+  })}</div>;
+}
+
+export function StructuredParts({parts,isCorrect}:{parts:AcademicPart[];isCorrect?:(part:string,option:string)=>boolean}) {
+  return parts.map(part=><section key={part.key} className={styles.part}>
+    {part.scenario&&<aside className={styles.scenario}><StructuredBlocks blocks={part.scenario}/></aside>}
+    <header className={styles.partHeader}><h2>{part.label}</h2>{part.marksHalf!=null&&<span>{part.marksHalf/2} marks</span>}</header>
+    {part.choiceGroup&&<p className={styles.choice}>Choose one from {part.choiceGroup}.</p>}
+    <StructuredBlocks blocks={part.blocks}/>
+    {part.options.length>0&&<ol className={styles.options}>{part.options.map(option=>{
+      const correct=isCorrect?.(part.key,option.key);
+      return <li key={option.key} data-correct={correct||undefined}><b>{option.label}</b><div>
+        <StructuredBlocks blocks={option.blocks}/>{correct&&<strong className={styles.correct}>Correct option</strong>}
+      </div></li>;
+    })}</ol>}
+    <StructuredParts parts={part.children} isCorrect={isCorrect}/>
+  </section>);
 }

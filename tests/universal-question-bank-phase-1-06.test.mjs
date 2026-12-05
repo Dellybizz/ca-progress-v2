@@ -1,4 +1,8 @@
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import ts from "typescript";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
@@ -319,4 +323,94 @@ test("a deleted direct-upload draft must be restored before publication",async t
   sql.prepare("UPDATE cp_direct_question_submissions SET deleted_at=NULL,deleted_by=NULL WHERE question_id=? AND revision=?").run(pin.id,pin.revision);
   await bank.publishQuestion(staff,pin.id,pin.revision,"Reviewed source");
   assert.ok(await bank.getQuestion(pin.id,pin.revision));
+});
+
+
+test("direct academic questions and answers retain formatting through storage and shared rendering", async t => {
+  const {sql,bank} = await fixture(t);
+  sql.exec(readFileSync(new URL("../d1/migrations/0127_direct_question_submissions.sql",import.meta.url),"utf8"));
+  const {validateDirectQuestions} = await import("../lib/academic/question-bank/direct-submission.mjs");
+  const source = readFileSync(new URL("../components/questions/structured-question.tsx",import.meta.url),"utf8");
+  const {outputText} = ts.transpileModule(source,{
+    compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true},
+  });
+  const require = createRequire(import.meta.url);
+  const renderer = {};
+  new Function("require","exports",outputText)(name=>{
+    if (name.endsWith(".module.css")) return new Proxy({}, {get:(_target,key)=>key==="__esModule"?false:key});
+    if (name.endsWith(".min.css")) return {};
+    if (name==="next/image") return function TestImage({unoptimized,...props}){
+      assert.equal(unoptimized,true);
+      return createElement("img",props);
+    };
+    return require(name);
+  },renderer);
+  const tex = (latex)=>({type:"math",latex});
+  const img = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXxkAAAAASUVORK5CYII=";
+  const fixtureBlocks = [
+    ["Advanced Accounting", [{type:"accounting-statement",caption:"Statement of profit and loss",
+      rows:[[{text:"Particulars",scope:"row",rowSpan:2},{text:"Amount",scope:"colgroup",colSpan:2}],
+        [{text:"2026",scope:"col"},{text:"2025",scope:"col"}],
+        [{text:"Total",indent:1},{text:"₹ 42,000",align:"end",rule:"double"},"₹ 35,000"]]}]],
+    ["Law", [{type:"heading",text:"Conditions for a valid resolution",level:4},
+      {type:"paragraph",runs:[{type:"text",text:"Read  ",marks:["bold","underline"]},{type:"break"},
+        {type:"text",text:"<script>not markup</script>",marks:["italic"]}],layout:{indent:2,spaceBefore:12,spaceAfter:5}},
+      {type:"footnote",label:"1",text:"Assume proper notice."}]],
+    ["Taxation", [{type:"paragraph",runs:[{type:"text",text:"Taxable income = "},tex("G-D")]},
+      {type:"formula",latex:"T=\\frac{G-D}{100}",display:true}]],
+    ["Costing", [{type:"diagram",src:img,width:1,height:1,alt:"Production flow from A to B",caption:"Process flow"},
+      {type:"table",rows:[["Process","Units"],["A","5,000"]]}]],
+  ];
+  const questions = fixtureBlocks.map(([title,blocks],index)=>{
+    const input = example(index===3?"multi-part":"descriptive");
+    input.id="structured-rendering-"+index;
+    input.expectedRevision=0;
+    input.title=title;
+    input.parts[0].blocks=blocks;
+    if (index===3) {
+      input.parts[1].choiceGroup="costing-choice";
+      input.parts.push({...input.parts[1],key:"alternative",label:"Alternative part"});
+    }
+    return input;
+  });
+  const pins = await bank.saveQuestionBatch(staff,validateDirectQuestions({schemaVersion:1,questions}));
+  for (const [index,question] of questions.entries()) {
+    const {id,revision}=pins[index];
+    await bank.publishQuestion(staff,id,revision,"Reviewed sample academic formatting");
+    const stored=await bank.getQuestion(id,revision);
+    assert.deepEqual(stored.parts[0].blocks,question.parts[0].blocks);
+    const html=renderToStaticMarkup(createElement(renderer.StructuredParts,{parts:stored.parts}));
+    if (index===0) {
+      assert.match(html,/rowSpan="2"/i);
+      assert.match(html,/colSpan="2"/i);
+      assert.match(html,/data-rule="double"/);
+    }
+    if (index===1) {
+      assert.match(html,/<h4[^>]*>Conditions/);
+      assert.match(html,/<u><strong>Read  <\/strong><\/u>/);
+      assert.match(html,/&lt;script&gt;not markup&lt;\/script&gt;/);
+      assert.match(html,/<sup>1<\/sup>/);
+      assert.match(html,/margin-block-start:12px/);
+    }
+    if (index===2) assert.match(html,/katex-display/);
+    if (index===3) {
+      assert.match(html,/alt="Production flow from A to B"/);
+      assert.match(html,/Alternative part/);
+      assert.match(html,/Choose one from costing-choice/);
+      const answer=await bank.saveAnswer(staff,id,revision,{origin:"ca-progress",blocks:fixtureBlocks[0][1]});
+      assert.deepEqual((await bank.getAnswerForReview(staff,answer)).blocks,fixtureBlocks[0][1]);
+    }
+  }
+  const mcq=structuredClone(example("mcq"));
+  mcq.parts[0].options[0].blocks=fixtureBlocks[2][1];
+  const pin=await publish(bank,mcq);
+  const html=renderToStaticMarkup(createElement(renderer.StructuredParts,{parts:(await bank.getQuestion(pin.id,pin.revision)).parts}));
+  assert.match(html,/<ol/);
+  assert.match(html,/katex-display/);
+  const invalid=blocks=>validateDirectQuestions({schemaVersion:1,questions:[
+    {...questions[0],parts:questions[0].parts.map(part=>({...part,blocks}))},
+  ]});
+  assert.throws(()=>invalid([{type:"table",rows:[[{text:"bad",rowSpan:2}]]}]),/Invalid direct question submission/);
+  assert.throws(()=>invalid([{type:"image",src:"data:image/png;base64,PHN2Zz4=",alt:"bad",width:1,height:1}]),/Invalid direct question submission/);
+  assert.throws(()=>invalid([{type:"paragraph",runs:[{type:"text",text:"bad",marks:["onclick"]}]}]),/Invalid direct question submission/);
 });
