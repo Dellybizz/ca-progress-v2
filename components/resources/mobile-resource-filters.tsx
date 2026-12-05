@@ -47,7 +47,7 @@ export function MobileResourceFilters({filters,defaultLevel,facets}:{filters:Fil
  const select=(key:string,label:string,icon:IconName,placeholder:string,options:string[])=><label className={styles.filterRow}>
   <span><Icon name={icon} size={20}/>{label}</span>
   <select name={key} value={draft[key]||''} onChange={event=>{
-   const changes=key==='attempt'?{series:'',chapter:'',topic:''}:key==='chapter'?{topic:''}:{};
+   const changes:Filters=key==='attempt'?{series:'',chapter:'',topic:''}:key==='chapter'?{topic:''}:{};
    setDraft({...draft,...changes,[key]:event.target.value});
   }}>
    {placeholder&&<option value="">{placeholder}</option>}
