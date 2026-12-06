@@ -83,24 +83,25 @@ export function QuestionUploadReview(){
    for(const row of targets){
     try {
      await request(api,{method:"POST",headers:{"content-type":"application/json","x-ca-academic-editor":"1"},
-      body:JSON.stringify({action:deleting?"delete-direct-draft":"restore-direct-draft",id:row.id,revision:row.revision})});
+      body:JSON.stringify({action:deleting?(row.state==="published"?"archive-published-question":"delete-direct-draft"):(row.state==="archived"?"restore-published-question":"restore-direct-draft"),id:row.id,revision:row.revision})});
      count++;
     } catch(error){failures.push(pin(row)+" — "+(error instanceof Error?error.message:"Update failed"));}
    }
-   setOffset(0);resetView();setMessage([count+(deleting?" drafts deleted. Restore them from Deleted.":" drafts restored."),...failures].join("\n"));
+   setOffset(0);resetView();setMessage([count+(deleting?" drafts deleted. Restore them from Deleted.":" questions restored."),...failures].join("\n"));
   } catch(error){setMessage(error instanceof Error?error.message:"Could not update draft.");}
   finally{setWorking(false);}
  }
 
- const selectable=rows.filter(row=>row.state==="draft"||row.state==="deleted");
+ const selectable=rows.filter(row=>["draft","deleted","published","archived"].includes(row.state));
+ const selectedRemovable=selectable.filter(row=>["draft","published"].includes(row.state)&&selected.includes(pin(row)));
  const selectedDrafts=selectable.filter(row=>row.state==="draft"&&selected.includes(pin(row)));
- const selectedDeleted=selectable.filter(row=>row.state==="deleted"&&selected.includes(pin(row)));
+ const selectedDeleted=selectable.filter(row=>["deleted","archived"].includes(row.state)&&selected.includes(pin(row)));
  return <section className={manager.card} aria-labelledby="review-heading" aria-busy={loading||working}>
   <h2 id="review-heading" className={styles.reviewHeading}>Review question uploads</h2>
   <form className={manager.toolbar} onSubmit={event=>{event.preventDefault();setOffset(0);setQuery(search.trim());resetView();}}>
    <label>Search by title or ID<input maxLength={160} value={search} onChange={e=>setSearch(e.target.value)}/></label>
    <label>Status<select value={filter} disabled={working} onChange={e=>{setFilter(e.target.value);setOffset(0);resetView();}}>
-    <option value="draft">Draft</option><option value="published">Published</option><option value="deleted">Deleted</option><option value="all">All statuses</option>
+    <option value="draft">Draft</option><option value="published">Published</option><option value="deleted">Deleted drafts</option><option value="archived">Archived published</option><option value="all">All statuses</option>
    </select></label>
    <button className="ui-button" disabled={working}>Search</button>
   </form>
@@ -108,31 +109,31 @@ export function QuestionUploadReview(){
   {canPublish&&selected.length>0&&<div className={styles.controls}>
    <strong>{selected.length} selected</strong>
    <button type="button" className="ui-button" disabled={working||loading} onClick={()=>{setSelected([]);setBulkDelete(false);}}>Clear selection</button>
-   {selectedDrafts.length>0&&<button type="button" className="ui-button" disabled={working||loading} onClick={()=>setBulkDelete(true)}>Delete selected ({selectedDrafts.length})</button>}
+   {selectedRemovable.length>0&&<button type="button" className="ui-button" disabled={working||loading} onClick={()=>setBulkDelete(true)}>Delete selected ({selectedRemovable.length})</button>}
    {selectedDeleted.length>0&&<button type="button" className="ui-button" disabled={working||loading} onClick={()=>void changeDeletion(selectedDeleted,false)}>Restore selected ({selectedDeleted.length})</button>}
   </div>}
-  {bulkDelete&&selectedDrafts.length>0&&<section className={styles.preview} aria-labelledby="delete-selected-heading">
-   <h3 id="delete-selected-heading">Delete {selectedDrafts.length} selected drafts?</h3>
-   <p>You can restore them from the Deleted filter.</p>
+  {bulkDelete&&selectedRemovable.length>0&&<section className={styles.preview} aria-labelledby="delete-selected-heading">
+   <h3 id="delete-selected-heading">Delete {selectedRemovable.length} selected questions?</h3>
+   <p>Published questions will be removed from the active catalogue; historical revisions remain available for existing submissions.</p>
    <div className={styles.controls}>
     <button className="ui-button" disabled={working} onClick={()=>setBulkDelete(false)}>Cancel</button>
-    <button className="ui-button" disabled={working} onClick={()=>void changeDeletion(selectedDrafts,true)}>Confirm delete</button>
+    <button className="ui-button" disabled={working} onClick={()=>void changeDeletion(selectedRemovable,true)}>Confirm delete</button>
    </div>
   </section>}
   <div className={styles.scroll}><table className={manager.table}>
    <thead><tr>{canPublish&&<th scope="col"><input type="checkbox" aria-label="Select all manageable revisions on this page" disabled={working||loading||!selectable.length} checked={selectable.length>0&&selectable.every(row=>selected.includes(pin(row)))} onChange={e=>setSelected(e.target.checked?selectable.map(pin):[])}/></th>}<th scope="col">Question</th><th scope="col">Revision</th><th scope="col">Status</th><th scope="col">Review</th></tr></thead>
    <tbody>{rows.map(row=><Fragment key={pin(row)}><tr>
-    {canPublish&&<td>{(row.state==="draft"||row.state==="deleted")&&<input aria-label={"Select "+row.title} type="checkbox" disabled={working||loading} checked={selected.includes(pin(row))} onChange={e=>setSelected(e.target.checked?[...selected,pin(row)]:selected.filter(key=>key!==pin(row)))}/>}</td>}
+    {canPublish&&<td>{["draft","deleted","published","archived"].includes(row.state)&&<input aria-label={"Select "+row.title} type="checkbox" disabled={working||loading} checked={selected.includes(pin(row))} onChange={e=>setSelected(e.target.checked?[...selected,pin(row)]:selected.filter(key=>key!==pin(row)))}/>}</td>}
     <th scope="row">{row.title}<small>{row.chapter}{row.attempt&&" · "+row.attempt}</small></th><td>{row.revision}</td><td><span className={manager.badge} data-state={row.state}>{row.state}</span></td>
     <td><div className={styles.rowActions}><button type="button" className="ui-button" disabled={working||loading} onClick={()=>void openPreview(row)}>Preview</button>
-     {canPublish&&row.state==="draft"&&<button type="button" className="ui-button" disabled={working||loading} onClick={()=>{setDeleteTarget(row);setMessage("");}} aria-expanded={deleteTarget!==null&&pin(deleteTarget)===pin(row)}>Delete draft</button>}
-     {canPublish&&row.state==="deleted"&&<button type="button" className="ui-button" disabled={working||loading} onClick={()=>void changeDeletion([row],false)}>Restore draft</button>}
+     {canPublish&&["draft","published"].includes(row.state)&&<button type="button" className="ui-button" disabled={working||loading} onClick={()=>{setDeleteTarget(row);setMessage("");}} aria-expanded={deleteTarget!==null&&pin(deleteTarget)===pin(row)}>{row.state==="published"?"Delete published question":"Delete draft"}</button>}
+     {canPublish&&["deleted","archived"].includes(row.state)&&<button type="button" className="ui-button" disabled={working||loading} onClick={()=>void changeDeletion([row],false)}>Restore question</button>}
     </div></td>
    </tr>
    {deleteTarget&&pin(deleteTarget)===pin(row)&&<tr><td colSpan={canPublish?6:5}>
     <section className={styles.preview} aria-labelledby="delete-draft-heading">
-     <h3 id="delete-draft-heading">Delete this draft?</h3>
-     <p>{row.title} · revision {row.revision}. You can restore it from the Deleted filter.</p>
+     <h3 id="delete-draft-heading">Delete this question?</h3>
+     <p>{row.title} · revision {row.revision}. You can restore it from the Deleted or Archived filter.</p>
      <div className={styles.controls}>
       <button className="ui-button" disabled={working} onClick={()=>setDeleteTarget(null)}>Cancel</button>
       <button className="ui-button" disabled={working} onClick={()=>void changeDeletion([row],true)}>Confirm delete</button>

@@ -94,7 +94,7 @@ export async function preparedMode(testId:string){
    WHERE p.test_id=? AND p.state='frozen' AND json_extract(t.blueprint,'$.selectionVersion')=1`)
   .bind(testId).first<{mode:'digital'|'handwritten'|'self-assessment';instructions:string|null;sourceFileId:string|null;maxAttempts:number;cooldownMs:number}>();
 }
-type PlayerItem={item:Item;question:{title:string;marks_half:number;body:Content};structured?:AcademicPart[];schemaVersion?:2|null;originalNumber?:string};
+type PlayerItem={item:Item;question:{title:string;marks_half:number;body:Content};structured?:AcademicPart[];schemaVersion?:2|3|null;originalNumber?:string};
 async function testItems(test:Test, mode?: Awaited<ReturnType<typeof preparedMode>>):Promise<PlayerItem[]>{
  const prepared=mode===undefined?await preparedMode(test.id):mode;
  if(prepared){

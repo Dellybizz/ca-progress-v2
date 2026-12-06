@@ -17,7 +17,7 @@ export type AcademicPart = {
 };
 export type AcademicQuestion = {
   id: string; revision: number; title: string; level: string; subject: string; chapter: string;
-  schemaVersion?: 2 | null; marksHalf: number | null; parts: AcademicPart[];
+  schemaVersion?: 2 | 3 | null; difficultyScore?:number|null; estimatedMinutes?:number|null; timeLengthinessScore?:number|null; marksHalf: number | null; parts: AcademicPart[];
   occurrences: {id: string; originalNumber: string; page: number; attemptId: string | null; sourceType: string}[];
 };
 export function getQuestionBankContext(): Promise<{ bank: {
