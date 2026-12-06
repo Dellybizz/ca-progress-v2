@@ -4,7 +4,7 @@ import { getBankContext } from "@/lib/academic/practice-bank/page-data";
 import type { SearchParams } from "@/lib/academic/practice-bank/urls";
 import { getD1RuntimeDatabase } from "@/lib/data/d1/client";
 import { createQuestionBank } from "@/lib/academic/question-bank/service.mjs";
-import { builderConfig, choosePaper, paperTemplate } from "./paper-builder.mjs";
+import { builderConfig, choosePaper, paperTemplate, type BuilderConfig } from "./paper-builder.mjs";
 
 export async function getExamBuilder(params:SearchParams,level:string) {
   const {service,facets,filters,owner}=await getBankContext(params);
@@ -46,14 +46,20 @@ export async function getExamBuilder(params:SearchParams,level:string) {
   return {facets,filters,owner,plan};
 }
 
+type FrozenSelection={config:BuilderConfig;items:{id:string;revision:number;occurrenceId:string|null;format:string;answerId:string;marksHalf:number}[];owner:string;target:string;difficulty:string|null};
+type PaperIdentity={id:string;request:string};
+
 export async function freezeBuilderPaper(params:SearchParams,level:string) {
   const {plan}=await getExamBuilder(params,level);
-  const {config,items,owner,target,difficulty}=await plan();
+  return freezeSelectedPaper(await plan(),level);
+}
+
+export async function freezeSelectedPaper({config,items,owner,target,difficulty}:FrozenSelection,level:string,identity?:PaperIdentity){
   const db=getD1RuntimeDatabase();
-  const id=crypto.randomUUID();
+  const id=identity?.id??crypto.randomUUID();
   const pins=items.map(({id,revision,occurrenceId},index)=>({id,revision,occurrenceId,ordinal:index+1}));
   const hasWritten=items.some(item=>!["mcq","case-mcq","true-false"].includes(item.format));
-  const template={...paperTemplate(config),release:{mode:"immediate",answers:"on-result-release"},target,difficulty,pins,
+  const template={...paperTemplate(config),release:{mode:"immediate",answers:"on-result-release"},target,difficulty,pins,...(identity?{unifiedPractice:JSON.parse(identity.request)}:{}),
     evaluation:config.mode==="digital"&&hasWritten?"objective and reviewed written work":config.evaluation};
   const sql=(query:string,...args:unknown[])=>db.prepare(query).bind(...args);
   await db.batch([
@@ -79,7 +85,7 @@ export async function frozenBuilderPaper(owner:string,id:string) {
     .first<{title:string;id:string;mode:string;evaluation:string;marksHalf:number;duration:number;instructions:string|null}>();
 }
 
-export async function originalBuilderPapers(level:string,view:string) {
+export async function originalBuilderPapers(level:string,view:string,paperId:string|null=null,target:string|null=null) {
   const {results=[]}=await getD1RuntimeDatabase().prepare(`SELECT t.id,t.title,b.duration_minutes AS duration,d.source_type AS source,
     d.attempt_id AS attempt, f.id AS fileId,json_extract(b.blueprint,'$.marksHalf') AS marksHalf,
     json_extract(b.blueprint,'$.source.instructions') AS instructions
@@ -87,7 +93,7 @@ export async function originalBuilderPapers(level:string,view:string) {
     JOIN centre_tests t ON t.id=p.test_id
     JOIN cp_document_files f ON f.id=json_extract(b.blueprint,'$.source.fileId') AND f.role='original'
     JOIN cp_source_documents d ON d.id=f.document_id
-    WHERE t.level=? AND t.owner_id IS NULL AND p.state='frozen' AND d.rights_state='authorized'
+    WHERE t.level=?1 AND t.owner_id IS NULL AND p.state='frozen' AND d.rights_state='authorized'
       AND t.duration=b.duration_minutes AND d.document_kind IN ('question-paper','combined')
       AND (json_extract(b.blueprint,'$.source.automated') IS NOT 1 OR EXISTS(
         SELECT 1 FROM cp_document_repository_state s WHERE s.document_id=d.id AND s.stage='published'
@@ -97,8 +103,9 @@ export async function originalBuilderPapers(level:string,view:string) {
       AND json_extract(b.blueprint,'$.source.approved')=1
       AND json_type(b.blueprint,'$.marksHalf')='integer' AND json_extract(b.blueprint,'$.marksHalf')>0
       AND length(trim(json_extract(b.blueprint,'$.source.instructions')))>0
-      AND ((?='pyq' AND d.source_type='PYQ') OR (?='rtp' AND d.source_type IN ('RTP','MTP')))
-    ORDER BY d.attempt_id DESC,t.id LIMIT 40`).bind(level,view,view)
+      AND ((?2='pyq' AND d.source_type='PYQ') OR (?2='rtp' AND d.source_type IN ('RTP','MTP')))
+      AND (?3 IS NULL OR d.paper_node_id=?3) AND (?4 IS NULL OR d.attempt_id=?4)
+    ORDER BY d.attempt_id DESC,t.id LIMIT 40`).bind(level,view,paperId,target)
     .all<{id:string;title:string;duration:number;source:string;attempt:string;fileId:string;marksHalf:number;instructions:string}>();
   return results;
 }
@@ -126,17 +133,21 @@ export async function freezeOriginalBuilderPaper(params:SearchParams,level:strin
   if(!owner||!["handwritten","self-assessment"].includes(mode))throw new Error("Choose a physical examination mode.");
   const source=(await originalBuilderPapers(level,view)).find(paper=>paper.id===params.paperId);
   if(!source)throw new Error("Original examination unavailable.");
+  return freezeReviewedOriginal(owner,source,mode);
+}
+
+export async function freezeReviewedOriginal(owner:string,source:Awaited<ReturnType<typeof originalBuilderPapers>>[number],mode:string,identity?:PaperIdentity){
   const items=await originalBuilderItems(source);
   if(!items.length||new Set(items.map(item=>item.id)).size!==items.length)throw new Error("Original examination sequence needs review.");
   const db=getD1RuntimeDatabase();
-  const id=crypto.randomUUID();
+  const id=identity?.id??crypto.randomUUID();
   const pins=items.map(({id,revision,ordinal,originalNumber,occurrenceId})=>({id,revision,ordinal,originalNumber,occurrenceId}));
   const bind=(sql:string,...args:unknown[])=>db.prepare(sql).bind(...args);
   await db.batch([
     bind(`INSERT INTO cp_test_templates(id,revision,title,duration_minutes,blueprint)
       SELECT ?,1,b.title,b.duration_minutes,json_patch(b.blueprint,json_object('selectionVersion',1,'mode',?,
-        'evaluation',?,'pins',json(?))) FROM cp_test_papers p JOIN cp_test_templates b ON (b.id,b.revision)=(p.template_id,p.template_revision)
-      WHERE p.test_id=? AND p.state='frozen'`,id,mode,mode==="handwritten"?"reviewed-rubric":"self-assessed",JSON.stringify(pins),source.id),
+        'evaluation',?,'pins',json(?),'unifiedPractice',json(?))) FROM cp_test_papers p JOIN cp_test_templates b ON (b.id,b.revision)=(p.template_id,p.template_revision)
+      WHERE p.test_id=? AND p.state='frozen'`,id,mode,mode==="handwritten"?"reviewed-rubric":"self-assessed",JSON.stringify(pins),identity?.request??"null",source.id),
     bind(`INSERT INTO centre_tests(id,title,level,kind,duration,items,actor_id,published_at,owner_id)
       SELECT ?,title,level,kind,duration,?, ?,CURRENT_TIMESTAMP,? FROM centre_tests WHERE id=? AND owner_id IS NULL`,
       id,JSON.stringify(pins),owner,owner,source.id),
