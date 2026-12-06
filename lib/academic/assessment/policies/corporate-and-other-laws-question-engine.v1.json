@@ -1,0 +1,715 @@
+{
+  "schemaVersion": 1,
+  "kind": "ca-progress.subject-question-engine-policy",
+  "policyVersion": "corporate-and-other-laws.v1.0",
+  "status": "preview",
+  "paperId": "intermediate.new-scheme.p2",
+  "levelId": "intermediate",
+  "activation": {
+    "requireVerifiedChoiceNormalizedLedger": true,
+    "requireCurrentSyllabusPin": true,
+    "requireApplicableExamBlueprint": true,
+    "requireVerifiedTaxonomyMapping": true
+  },
+  "history": {
+    "rollingAttemptCount": 6,
+    "sourceType": "PYQ",
+    "seedStatus": "secondary-indexed-marks",
+    "seedUse": "preview-only",
+    "attempts": [
+      {
+        "id": "intermediate.new-scheme:2025-01",
+        "indexedMarks": 119
+      },
+      {
+        "id": "intermediate.new-scheme:2025-05",
+        "indexedMarks": 119
+      },
+      {
+        "id": "intermediate.new-scheme:2025-09",
+        "indexedMarks": 119
+      },
+      {
+        "id": "intermediate.new-scheme:2026-01",
+        "indexedMarks": 119
+      },
+      {
+        "id": "intermediate.new-scheme:2026-05",
+        "indexedMarks": 119
+      },
+      {
+        "id": "intermediate.new-scheme:2026-09",
+        "indexedMarks": 119
+      }
+    ],
+    "sources": {
+      "historical": "https://studycaller.com/past-paper-analysis/ca-inter/corporate-and-other-laws",
+      "officialPapers": "https://www.icai.org/post/question-papers-intermediate-course",
+      "syllabusBands": "https://resource.cdn.icai.org/76830bos61899-inter.pdf",
+      "syllabus": "https://www.icai.org/post/section-wise-weightages-nset"
+    },
+    "verifiedMethod": {
+      "attemptAggregation": "equal-average-of-attempt-shares",
+      "choiceAggregation": "uniform-within-each-choice-group-recursively",
+      "mixedTopicMarks": "verified-splits-or-nearest-common-taxonomy-ancestor",
+      "missingCoverage": "use-verified-attempts-and-syllabus-guidance",
+      "refreshOn": "verified-pyq-registration",
+      "taxonomyLevels": [
+        "paper",
+        "chapter",
+        "unit",
+        "topic",
+        "subtopic"
+      ]
+    }
+  },
+  "chapters": [
+    {
+      "id": "intermediate.new-scheme.p2.c1",
+      "name": "Preliminary",
+      "section": 1,
+      "indexedMarksByAttempt": [
+        4,
+        2,
+        2,
+        0,
+        0,
+        0
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 4
+      },
+      "historicalShare": 0.011204481792717087,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 4
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p2.c2",
+      "name": "Incorporation of Company and Matters Incidental Thereto",
+      "section": 1,
+      "indexedMarksByAttempt": [
+        10,
+        5,
+        0,
+        5,
+        5,
+        5
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 10
+      },
+      "historicalShare": 0.042016806722689086,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 8
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p2.c3",
+      "name": "Prospectus and Allotment of Securities",
+      "section": 1,
+      "indexedMarksByAttempt": [
+        7,
+        10,
+        7,
+        7,
+        5,
+        5
+      ],
+      "observedIndexedRange": {
+        "min": 5,
+        "max": 10
+      },
+      "historicalShare": 0.05742296918767508,
+      "preferredFullMockMarks": {
+        "min": 3,
+        "max": 9
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p2.c4",
+      "name": "Share Capital and Debentures",
+      "section": 1,
+      "indexedMarksByAttempt": [
+        5,
+        4,
+        12,
+        7,
+        10,
+        13
+      ],
+      "observedIndexedRange": {
+        "min": 4,
+        "max": 13
+      },
+      "historicalShare": 0.07142857142857142,
+      "preferredFullMockMarks": {
+        "min": 3,
+        "max": 12
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p2.c5",
+      "name": "Acceptance of Deposits by Companies",
+      "section": 2,
+      "indexedMarksByAttempt": [
+        5,
+        5,
+        7,
+        7,
+        9,
+        7
+      ],
+      "observedIndexedRange": {
+        "min": 5,
+        "max": 9
+      },
+      "historicalShare": 0.056022408963585436,
+      "preferredFullMockMarks": {
+        "min": 3,
+        "max": 8
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p2.c6",
+      "name": "Registration of Charges",
+      "section": 2,
+      "indexedMarksByAttempt": [
+        0,
+        15,
+        0,
+        7,
+        5,
+        10
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 15
+      },
+      "historicalShare": 0.05182072829131653,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 12
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p2.c7",
+      "name": "Management and Administration",
+      "section": 2,
+      "indexedMarksByAttempt": [
+        7,
+        6,
+        17,
+        12,
+        9,
+        0
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 17
+      },
+      "historicalShare": 0.07142857142857142,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 14
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p2.c8",
+      "name": "Declaration and Payment of Dividend",
+      "section": 3,
+      "indexedMarksByAttempt": [
+        7,
+        0,
+        0,
+        5,
+        7,
+        6
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 7
+      },
+      "historicalShare": 0.03501400560224089,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 7
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p2.c9",
+      "name": "Accounts of Companies",
+      "section": 3,
+      "indexedMarksByAttempt": [
+        11,
+        10,
+        10,
+        10,
+        11,
+        15
+      ],
+      "observedIndexedRange": {
+        "min": 10,
+        "max": 15
+      },
+      "historicalShare": 0.0938375350140056,
+      "preferredFullMockMarks": {
+        "min": 7,
+        "max": 13
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p2.c10",
+      "name": "Audit and Auditors",
+      "section": 3,
+      "indexedMarksByAttempt": [
+        14,
+        5,
+        10,
+        6,
+        5,
+        5
+      ],
+      "observedIndexedRange": {
+        "min": 5,
+        "max": 14
+      },
+      "historicalShare": 0.06302521008403363,
+      "preferredFullMockMarks": {
+        "min": 3,
+        "max": 11
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p2.c11",
+      "name": "Companies Incorporated Outside India",
+      "section": 3,
+      "indexedMarksByAttempt": [
+        5,
+        9,
+        6,
+        5,
+        5,
+        5
+      ],
+      "observedIndexedRange": {
+        "min": 5,
+        "max": 9
+      },
+      "historicalShare": 0.04901960784313727,
+      "preferredFullMockMarks": {
+        "min": 3,
+        "max": 8
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p2.c12",
+      "name": "Limited Liability Partnership Act, 2008",
+      "section": 4,
+      "indexedMarksByAttempt": [
+        12,
+        14,
+        12,
+        14,
+        14,
+        14
+      ],
+      "observedIndexedRange": {
+        "min": 12,
+        "max": 14
+      },
+      "historicalShare": 0.11204481792717087,
+      "preferredFullMockMarks": {
+        "min": 10.5,
+        "max": 14
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p2.c13",
+      "name": "General Clauses Act, 1897",
+      "section": 5,
+      "indexedMarksByAttempt": [
+        10,
+        12,
+        14,
+        12,
+        12,
+        12
+      ],
+      "observedIndexedRange": {
+        "min": 10,
+        "max": 14
+      },
+      "historicalShare": 0.10084033613445377,
+      "preferredFullMockMarks": {
+        "min": 10.5,
+        "max": 12
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p2.c14",
+      "name": "Interpretation of Statutes",
+      "section": 6,
+      "indexedMarksByAttempt": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "observedIndexedRange": {
+        "min": 8,
+        "max": 8
+      },
+      "historicalShare": 0.06722689075630252,
+      "preferredFullMockMarks": {
+        "min": 7.5,
+        "max": 9
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p2.c15",
+      "name": "Foreign Exchange Management Act, 1999",
+      "section": 7,
+      "indexedMarksByAttempt": [
+        14,
+        14,
+        14,
+        14,
+        14,
+        14
+      ],
+      "observedIndexedRange": {
+        "min": 14,
+        "max": 14
+      },
+      "historicalShare": 0.11764705882352942,
+      "preferredFullMockMarks": {
+        "min": 9,
+        "max": 12
+      }
+    }
+  ],
+  "modes": {
+    "full": {
+      "marks": 100,
+      "durationMinutes": 180,
+      "objectiveMarks": 30,
+      "descriptive": {
+        "compulsoryQuestionCount": 1,
+        "optionalQuestionCount": 5,
+        "chooseOptional": 4,
+        "marksPerQuestion": 14,
+        "attemptableMarks": 70
+      },
+      "syllabusBands": [
+        {
+          "section": 1,
+          "part": 1,
+          "sectionWithinPart": 1,
+          "minPercentOfPart": 20,
+          "maxPercentOfPart": 30,
+          "min": 14,
+          "max": 21,
+          "target": 17,
+          "chapterIds": [
+            "intermediate.new-scheme.p2.c1",
+            "intermediate.new-scheme.p2.c2",
+            "intermediate.new-scheme.p2.c3",
+            "intermediate.new-scheme.p2.c4"
+          ]
+        },
+        {
+          "section": 2,
+          "part": 1,
+          "sectionWithinPart": 2,
+          "minPercentOfPart": 20,
+          "maxPercentOfPart": 30,
+          "min": 14,
+          "max": 21,
+          "target": 17,
+          "chapterIds": [
+            "intermediate.new-scheme.p2.c5",
+            "intermediate.new-scheme.p2.c6",
+            "intermediate.new-scheme.p2.c7"
+          ]
+        },
+        {
+          "section": 3,
+          "part": 1,
+          "sectionWithinPart": 3,
+          "minPercentOfPart": 30,
+          "maxPercentOfPart": 35,
+          "min": 21,
+          "max": 24.5,
+          "target": 23,
+          "chapterIds": [
+            "intermediate.new-scheme.p2.c8",
+            "intermediate.new-scheme.p2.c9",
+            "intermediate.new-scheme.p2.c10",
+            "intermediate.new-scheme.p2.c11"
+          ]
+        },
+        {
+          "section": 4,
+          "part": 1,
+          "sectionWithinPart": 4,
+          "minPercentOfPart": 15,
+          "maxPercentOfPart": 20,
+          "min": 10.5,
+          "max": 14,
+          "target": 13,
+          "chapterIds": [
+            "intermediate.new-scheme.p2.c12"
+          ]
+        },
+        {
+          "section": 5,
+          "part": 2,
+          "sectionWithinPart": 1,
+          "minPercentOfPart": 35,
+          "maxPercentOfPart": 40,
+          "min": 10.5,
+          "max": 12,
+          "target": 11,
+          "chapterIds": [
+            "intermediate.new-scheme.p2.c13"
+          ]
+        },
+        {
+          "section": 6,
+          "part": 2,
+          "sectionWithinPart": 2,
+          "minPercentOfPart": 25,
+          "maxPercentOfPart": 30,
+          "min": 7.5,
+          "max": 9,
+          "target": 8,
+          "chapterIds": [
+            "intermediate.new-scheme.p2.c14"
+          ]
+        },
+        {
+          "section": 7,
+          "part": 2,
+          "sectionWithinPart": 3,
+          "minPercentOfPart": 30,
+          "maxPercentOfPart": 40,
+          "min": 9,
+          "max": 12,
+          "target": 11,
+          "chapterIds": [
+            "intermediate.new-scheme.p2.c15"
+          ]
+        }
+      ],
+      "chapterRangeBasis": "mean-attemptable-marks-across-valid-choice-routes",
+      "studentWeaknessWeight": 0,
+      "profiles": [
+        {
+          "id": "charges-led",
+          "targets": {
+            "intermediate.new-scheme.p2.c5": 5,
+            "intermediate.new-scheme.p2.c6": 8,
+            "intermediate.new-scheme.p2.c7": 4
+          }
+        },
+        {
+          "id": "management-led",
+          "targets": {
+            "intermediate.new-scheme.p2.c5": 5,
+            "intermediate.new-scheme.p2.c6": 2,
+            "intermediate.new-scheme.p2.c7": 10
+          }
+        },
+        {
+          "id": "balanced",
+          "targets": {
+            "intermediate.new-scheme.p2.c5": 5,
+            "intermediate.new-scheme.p2.c6": 6,
+            "intermediate.new-scheme.p2.c7": 6
+          }
+        }
+      ],
+      "profileSelection": "rotate-among-feasible-profiles",
+      "tradeoffs": [
+        {
+          "ifChapter": "intermediate.new-scheme.p2.c6",
+          "ifAtLeastMarks": 8,
+          "preferLowerHalfOf": "intermediate.new-scheme.p2.c7"
+        },
+        {
+          "ifChapter": "intermediate.new-scheme.p2.c7",
+          "ifAtLeastMarks": 10,
+          "preferLowerHalfOf": "intermediate.new-scheme.p2.c6"
+        }
+      ],
+      "anchorChapterIds": [
+        "intermediate.new-scheme.p2.c9",
+        "intermediate.new-scheme.p2.c12",
+        "intermediate.new-scheme.p2.c13",
+        "intermediate.new-scheme.p2.c14",
+        "intermediate.new-scheme.p2.c15"
+      ],
+      "coverageRotationChapterIds": [
+        "intermediate.new-scheme.p2.c1",
+        "intermediate.new-scheme.p2.c2",
+        "intermediate.new-scheme.p2.c8"
+      ],
+      "syllabusParts": [
+        {
+          "part": 1,
+          "name": "Company Law and LLP Law",
+          "targetMarks": 70
+        },
+        {
+          "part": 2,
+          "name": "Other Laws",
+          "targetMarks": 30
+        }
+      ],
+      "patternEvidence": [
+        {
+          "id": "charges-management-rotation",
+          "strength": "exploratory",
+          "evidence": {
+            "chapterIds": [
+              "intermediate.new-scheme.p2.c6",
+              "intermediate.new-scheme.p2.c7"
+            ],
+            "indexedPairs": [
+              [
+                0,
+                7
+              ],
+              [
+                15,
+                6
+              ],
+              [
+                0,
+                17
+              ],
+              [
+                7,
+                12
+              ],
+              [
+                5,
+                9
+              ],
+              [
+                10,
+                0
+              ]
+            ]
+          },
+          "use": "soft-profile-preference"
+        },
+        {
+          "id": "share-capital-recent-rise",
+          "strength": "exploratory",
+          "evidence": {
+            "chapterId": "intermediate.new-scheme.p2.c4",
+            "firstFourAverage": 7,
+            "lastTwoAverage": 11.5
+          },
+          "use": "soft-recency-tiebreaker"
+        },
+        {
+          "id": "preliminary-and-dividend-rotation",
+          "strength": "observed-frequency",
+          "evidence": {
+            "chapterIds": [
+              "intermediate.new-scheme.p2.c1",
+              "intermediate.new-scheme.p2.c8"
+            ],
+            "appearances": [
+              3,
+              4
+            ]
+          },
+          "use": "retain-eligibility-and-rotate"
+        },
+        {
+          "id": "llp-and-other-laws-anchors",
+          "strength": "observed-frequency",
+          "evidence": {
+            "chapterIds": [
+              "intermediate.new-scheme.p2.c12",
+              "intermediate.new-scheme.p2.c13",
+              "intermediate.new-scheme.p2.c14",
+              "intermediate.new-scheme.p2.c15"
+            ],
+            "appearances": [
+              6,
+              6,
+              6,
+              6
+            ]
+          },
+          "use": "schedule-early-within-official-part-bands"
+        }
+      ]
+    },
+    "chapter": {
+      "chapterCount": 1,
+      "defaultMarks": 25,
+      "defaultDurationMinutes": 45,
+      "allocation": "relative-verified-topic-weight-within-chapter"
+    },
+    "custom": {
+      "minChapterCount": 2,
+      "maxChapterCount": 15,
+      "allocation": "renormalize-verified-marks-across-selected-chapters",
+      "requireEachSelectedChapter": true
+    }
+  },
+  "selection": {
+    "priorityWeights": {
+      "historicalRepetition": 30,
+      "topicWeightage": 25,
+      "recentAppearances": 15,
+      "studentWeakness": 15,
+      "freshness": 10,
+      "rtpMtpRelevance": 5
+    },
+    "renormalizeApplicablePriorityWeights": true,
+    "sourceTargetPercentByMarks": {
+      "PYQ": 60,
+      "RTP": 25,
+      "MTP": 15
+    },
+    "sourceTargetsAreSoft": true,
+    "requiredChecks": [
+      "current-syllabus-applicability",
+      "exact-attemptable-marks-on-every-valid-route",
+      "question-family-uniqueness",
+      "intact-case-and-linked-subparts",
+      "preserve-original-item-marks",
+      "valid-section-and-choice-structure",
+      "target-attempt-legislative-amendment-applicability",
+      "preserve-case-facts-and-linked-legal-subparts"
+    ],
+    "onInfeasible": "PAPER_UNAVAILABLE",
+    "strategy": "weighted-random",
+    "randomization": {
+      "scope": "valid-paper-candidates",
+      "weightBy": [
+        "chapter-target-fit",
+        "question-priority"
+      ],
+      "positiveWeightForEveryValidCandidate": true,
+      "recentQuestionFamilyPreference": "prefer-unseen-when-feasible",
+      "includeFreshnessOnce": true,
+      "seedScope": "new-test-start-request",
+      "persistSeedWithFrozenPaper": true,
+      "reuseFrozenPaperOnRetryOrResume": true
+    }
+  }
+}

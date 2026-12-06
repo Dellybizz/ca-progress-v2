@@ -1,0 +1,702 @@
+{
+  "schemaVersion": 1,
+  "kind": "ca-progress.subject-question-engine-policy",
+  "policyVersion": "cost-and-management-accounting.v1.0",
+  "status": "preview",
+  "paperId": "intermediate.new-scheme.p4",
+  "levelId": "intermediate",
+  "activation": {
+    "requireVerifiedChoiceNormalizedLedger": true,
+    "requireCurrentSyllabusPin": true,
+    "requireApplicableExamBlueprint": true,
+    "requireVerifiedTaxonomyMapping": true
+  },
+  "history": {
+    "rollingAttemptCount": 6,
+    "sourceType": "PYQ",
+    "seedStatus": "secondary-indexed-marks",
+    "seedUse": "preview-only",
+    "attempts": [
+      {
+        "id": "intermediate.new-scheme:2025-01",
+        "indexedMarks": 99
+      },
+      {
+        "id": "intermediate.new-scheme:2025-05",
+        "indexedMarks": 114
+      },
+      {
+        "id": "intermediate.new-scheme:2025-09",
+        "indexedMarks": 118
+      },
+      {
+        "id": "intermediate.new-scheme:2026-01",
+        "indexedMarks": 118
+      },
+      {
+        "id": "intermediate.new-scheme:2026-05",
+        "indexedMarks": 118
+      },
+      {
+        "id": "intermediate.new-scheme:2026-09",
+        "indexedMarks": 103
+      }
+    ],
+    "sources": {
+      "historical": "https://studycaller.com/past-paper-analysis/ca-inter/cost-and-management-accounting",
+      "officialPapers": "https://www.icai.org/post/question-papers-intermediate-course",
+      "syllabusBands": "https://resource.cdn.icai.org/76830bos61899-inter.pdf",
+      "syllabus": "https://www.icai.org/post/section-wise-weightages-nset"
+    },
+    "verifiedMethod": {
+      "attemptAggregation": "equal-average-of-attempt-shares",
+      "choiceAggregation": "uniform-within-each-choice-group-recursively",
+      "mixedTopicMarks": "verified-splits-or-nearest-common-taxonomy-ancestor",
+      "missingCoverage": "use-verified-attempts-and-syllabus-guidance",
+      "refreshOn": "verified-pyq-registration",
+      "taxonomyLevels": [
+        "paper",
+        "chapter",
+        "unit",
+        "topic",
+        "subtopic"
+      ]
+    }
+  },
+  "chapters": [
+    {
+      "key": "cost-1",
+      "taxonomyNodeId": null,
+      "name": "Introduction to Cost and Management Accounting",
+      "section": 1,
+      "indexedMarksByAttempt": [
+        5,
+        9,
+        5,
+        5,
+        5,
+        5
+      ],
+      "observedIndexedRange": {
+        "min": 5,
+        "max": 9
+      },
+      "historicalShare": 0.05085245871904801,
+      "preferredFullMockMarks": {
+        "min": 3,
+        "max": 8
+      }
+    },
+    {
+      "key": "cost-2",
+      "taxonomyNodeId": null,
+      "name": "Material Cost",
+      "section": 2,
+      "indexedMarksByAttempt": [
+        8,
+        20,
+        17,
+        12,
+        11,
+        8
+      ],
+      "observedIndexedRange": {
+        "min": 8,
+        "max": 20
+      },
+      "historicalShare": 0.11214993850989796,
+      "preferredFullMockMarks": {
+        "min": 6,
+        "max": 15
+      }
+    },
+    {
+      "key": "cost-3",
+      "taxonomyNodeId": null,
+      "name": "Employee Cost and Direct Expenses",
+      "section": 2,
+      "indexedMarksByAttempt": [
+        7,
+        9,
+        9,
+        17,
+        11,
+        4
+      ],
+      "observedIndexedRange": {
+        "min": 4,
+        "max": 17
+      },
+      "historicalShare": 0.08367478543638872,
+      "preferredFullMockMarks": {
+        "min": 3,
+        "max": 13
+      }
+    },
+    {
+      "key": "cost-4",
+      "taxonomyNodeId": null,
+      "name": "Overheads: Absorption Costing",
+      "section": 2,
+      "indexedMarksByAttempt": [
+        10,
+        0,
+        9,
+        2,
+        10,
+        7
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 10
+      },
+      "historicalShare": 0.057822894625593334,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 10
+      }
+    },
+    {
+      "key": "cost-5",
+      "taxonomyNodeId": null,
+      "name": "Activity-Based Costing",
+      "section": 2,
+      "indexedMarksByAttempt": [
+        10,
+        13,
+        8,
+        4,
+        10,
+        10
+      ],
+      "observedIndexedRange": {
+        "min": 4,
+        "max": 13
+      },
+      "historicalShare": 0.08309554088937961,
+      "preferredFullMockMarks": {
+        "min": 3,
+        "max": 12
+      }
+    },
+    {
+      "key": "cost-6",
+      "taxonomyNodeId": null,
+      "name": "Cost Sheet",
+      "section": 1,
+      "indexedMarksByAttempt": [
+        9,
+        7,
+        15,
+        21,
+        7,
+        9
+      ],
+      "observedIndexedRange": {
+        "min": 7,
+        "max": 21
+      },
+      "historicalShare": 0.10068300335312276,
+      "preferredFullMockMarks": {
+        "min": 5,
+        "max": 12
+      }
+    },
+    {
+      "key": "cost-7",
+      "taxonomyNodeId": null,
+      "name": "Cost Accounting Systems",
+      "section": 2,
+      "indexedMarksByAttempt": [
+        9,
+        10,
+        5,
+        0,
+        4,
+        7
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 10
+      },
+      "historicalShare": 0.053810123440654424,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 9
+      }
+    },
+    {
+      "key": "cost-8",
+      "taxonomyNodeId": null,
+      "name": "Unit and Batch Costing",
+      "section": 3,
+      "indexedMarksByAttempt": [
+        2,
+        0,
+        0,
+        0,
+        5,
+        0
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 5
+      },
+      "historicalShare": 0.010429150259658735,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 5
+      }
+    },
+    {
+      "key": "cost-9",
+      "taxonomyNodeId": null,
+      "name": "Job Costing",
+      "section": 3,
+      "indexedMarksByAttempt": [
+        0,
+        3,
+        5,
+        2,
+        2,
+        7
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 7
+      },
+      "historicalShare": 0.02842469016048431,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 7
+      }
+    },
+    {
+      "key": "cost-10",
+      "taxonomyNodeId": null,
+      "name": "Process and Operation Costing",
+      "section": 3,
+      "indexedMarksByAttempt": [
+        8,
+        10,
+        2,
+        5,
+        10,
+        4
+      ],
+      "observedIndexedRange": {
+        "min": 2,
+        "max": 10
+      },
+      "historicalShare": 0.0585716878533625,
+      "preferredFullMockMarks": {
+        "min": 2,
+        "max": 10
+      }
+    },
+    {
+      "key": "cost-11",
+      "taxonomyNodeId": null,
+      "name": "Joint Products and By-Products",
+      "section": 3,
+      "indexedMarksByAttempt": [
+        2,
+        3,
+        2,
+        5,
+        8,
+        2
+      ],
+      "observedIndexedRange": {
+        "min": 2,
+        "max": 8
+      },
+      "historicalShare": 0.03217565491194272,
+      "preferredFullMockMarks": {
+        "min": 1,
+        "max": 8
+      }
+    },
+    {
+      "key": "cost-12",
+      "taxonomyNodeId": null,
+      "name": "Service Costing",
+      "section": 3,
+      "indexedMarksByAttempt": [
+        6,
+        15,
+        10,
+        14,
+        2,
+        7
+      ],
+      "observedIndexedRange": {
+        "min": 2,
+        "max": 15
+      },
+      "historicalShare": 0.08008085934564547,
+      "preferredFullMockMarks": {
+        "min": 2,
+        "max": 12
+      }
+    },
+    {
+      "key": "cost-13",
+      "taxonomyNodeId": null,
+      "name": "Standard Costing",
+      "section": 4,
+      "indexedMarksByAttempt": [
+        5,
+        6,
+        6,
+        9,
+        11,
+        9
+      ],
+      "observedIndexedRange": {
+        "min": 5,
+        "max": 11
+      },
+      "historicalShare": 0.06847570887999424,
+      "preferredFullMockMarks": {
+        "min": 4,
+        "max": 10
+      }
+    },
+    {
+      "key": "cost-14",
+      "taxonomyNodeId": null,
+      "name": "Marginal Costing",
+      "section": 4,
+      "indexedMarksByAttempt": [
+        8,
+        7,
+        16,
+        13,
+        13,
+        7
+      ],
+      "observedIndexedRange": {
+        "min": 7,
+        "max": 16
+      },
+      "historicalShare": 0.09435082633639746,
+      "preferredFullMockMarks": {
+        "min": 5,
+        "max": 14
+      }
+    },
+    {
+      "key": "cost-15",
+      "taxonomyNodeId": null,
+      "name": "Budgets and Budgetary Control",
+      "section": 4,
+      "indexedMarksByAttempt": [
+        10,
+        2,
+        9,
+        9,
+        9,
+        17
+      ],
+      "observedIndexedRange": {
+        "min": 2,
+        "max": 17
+      },
+      "historicalShare": 0.08540267727842969,
+      "preferredFullMockMarks": {
+        "min": 2,
+        "max": 14
+      }
+    }
+  ],
+  "modes": {
+    "full": {
+      "marks": 100,
+      "durationMinutes": 180,
+      "objectiveMarks": 30,
+      "descriptive": {
+        "compulsoryQuestionCount": 1,
+        "optionalQuestionCount": 5,
+        "chooseOptional": 4,
+        "marksPerQuestion": 14,
+        "attemptableMarks": 70
+      },
+      "syllabusBands": [
+        {
+          "section": 1,
+          "chapterKeys": [
+            "cost-1",
+            "cost-6"
+          ],
+          "min": 10,
+          "max": 15,
+          "target": 13
+        },
+        {
+          "section": 2,
+          "chapterKeys": [
+            "cost-2",
+            "cost-3",
+            "cost-4",
+            "cost-5",
+            "cost-7"
+          ],
+          "min": 35,
+          "max": 40,
+          "target": 37
+        },
+        {
+          "section": 3,
+          "chapterKeys": [
+            "cost-8",
+            "cost-9",
+            "cost-10",
+            "cost-11",
+            "cost-12"
+          ],
+          "min": 20,
+          "max": 25,
+          "target": 23
+        },
+        {
+          "section": 4,
+          "chapterKeys": [
+            "cost-13",
+            "cost-14",
+            "cost-15"
+          ],
+          "min": 25,
+          "max": 30,
+          "target": 27
+        }
+      ],
+      "chapterRangeBasis": "mean-attemptable-marks-across-valid-choice-routes",
+      "studentWeaknessWeight": 0,
+      "profiles": [
+        {
+          "id": "service-led",
+          "targets": {
+            "cost-8": 1,
+            "cost-9": 3,
+            "cost-10": 5,
+            "cost-11": 3,
+            "cost-12": 11
+          }
+        },
+        {
+          "id": "process-led",
+          "targets": {
+            "cost-8": 1,
+            "cost-9": 3,
+            "cost-10": 10,
+            "cost-11": 6,
+            "cost-12": 3
+          }
+        },
+        {
+          "id": "balanced",
+          "targets": {
+            "cost-8": 1,
+            "cost-9": 4,
+            "cost-10": 7,
+            "cost-11": 4,
+            "cost-12": 7
+          }
+        }
+      ],
+      "profileSelection": "rotate-among-feasible-profiles",
+      "tradeoffs": [
+        {
+          "ifChapterKey": "cost-12",
+          "ifAtLeastMarks": 10,
+          "preferLowerHalfOfChapterKey": "cost-10"
+        },
+        {
+          "ifChapterKey": "cost-10",
+          "ifAtLeastMarks": 9,
+          "preferLowerHalfOfChapterKey": "cost-12"
+        }
+      ],
+      "patternEvidence": [
+        {
+          "id": "service-versus-process-and-joint-products",
+          "strength": "exploratory",
+          "chapterKeys": [
+            "cost-12",
+            "cost-10",
+            "cost-11"
+          ],
+          "indexedPairs": [
+            [
+              6,
+              10
+            ],
+            [
+              15,
+              13
+            ],
+            [
+              10,
+              4
+            ],
+            [
+              14,
+              10
+            ],
+            [
+              2,
+              18
+            ],
+            [
+              7,
+              6
+            ]
+          ],
+          "use": "soft-profile-preference"
+        },
+        {
+          "id": "control-chapter-rotation",
+          "strength": "exploratory",
+          "chapterKeys": [
+            "cost-13",
+            "cost-14",
+            "cost-15"
+          ],
+          "indexedTriples": [
+            [
+              5,
+              8,
+              10
+            ],
+            [
+              6,
+              7,
+              2
+            ],
+            [
+              6,
+              16,
+              9
+            ],
+            [
+              9,
+              13,
+              9
+            ],
+            [
+              11,
+              13,
+              9
+            ],
+            [
+              9,
+              7,
+              17
+            ]
+          ],
+          "use": "rotate-larger-standard-marginal-or-budget-slot-within-section-IV"
+        },
+        {
+          "id": "unit-and-batch-rotation",
+          "chapterKeys": [
+            "cost-8"
+          ],
+          "appearances": 2,
+          "use": "retain-eligibility-and-rotate"
+        },
+        {
+          "id": "recurring-anchors",
+          "chapterKeys": [
+            "cost-2",
+            "cost-3",
+            "cost-5",
+            "cost-6",
+            "cost-13",
+            "cost-14",
+            "cost-15"
+          ],
+          "appearances": [
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6
+          ],
+          "use": "protect-coverage-across-feasible-full-mocks"
+        }
+      ],
+      "anchorChapterKeys": [
+        "cost-2",
+        "cost-3",
+        "cost-5",
+        "cost-6",
+        "cost-13",
+        "cost-14",
+        "cost-15"
+      ],
+      "coverageRotationChapterKeys": [
+        "cost-4",
+        "cost-7",
+        "cost-8",
+        "cost-9"
+      ]
+    },
+    "chapter": {
+      "chapterCount": 1,
+      "defaultMarks": 25,
+      "defaultDurationMinutes": 45,
+      "allocation": "relative-verified-topic-weight-within-chapter"
+    },
+    "custom": {
+      "minChapterCount": 2,
+      "maxChapterCount": 15,
+      "allocation": "renormalize-verified-marks-across-selected-chapters",
+      "requireEachSelectedChapter": true
+    }
+  },
+  "selection": {
+    "priorityWeights": {
+      "historicalRepetition": 30,
+      "topicWeightage": 25,
+      "recentAppearances": 15,
+      "studentWeakness": 15,
+      "freshness": 10,
+      "rtpMtpRelevance": 5
+    },
+    "renormalizeApplicablePriorityWeights": true,
+    "sourceTargetPercentByMarks": {
+      "PYQ": 60,
+      "RTP": 25,
+      "MTP": 15
+    },
+    "sourceTargetsAreSoft": true,
+    "requiredChecks": [
+      "current-syllabus-applicability",
+      "exact-attemptable-marks-on-every-valid-route",
+      "question-family-uniqueness",
+      "intact-case-and-linked-subparts",
+      "preserve-original-item-marks",
+      "valid-section-and-choice-structure",
+      "preserve-numerical-case-tables-units-and-linked-workings",
+      "conserve-marks-in-multi-chapter-costing-cases"
+    ],
+    "onInfeasible": "PAPER_UNAVAILABLE",
+    "strategy": "weighted-random",
+    "randomization": {
+      "scope": "valid-paper-candidates",
+      "weightBy": [
+        "chapter-target-fit",
+        "question-priority"
+      ],
+      "positiveWeightForEveryValidCandidate": true,
+      "recentQuestionFamilyPreference": "prefer-unseen-when-feasible",
+      "includeFreshnessOnce": true,
+      "seedScope": "new-test-start-request",
+      "persistSeedWithFrozenPaper": true,
+      "reuseFrozenPaperOnRetryOrResume": true
+    }
+  }
+}

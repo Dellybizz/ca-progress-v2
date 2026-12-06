@@ -29,3 +29,13 @@ test("automatic count preserves exact marks, distinct families and chapter cover
   assert.ok(!items.some(item=>item.id==="a")||!items.some(item=>item.id==="b"));
   assert.deepEqual(choosePaper(candidates,[],{count:null,marksHalf:35},["a","b"]),[]);
 });
+
+test("custom accepts one chapter or every chapter, including beyond a 32-bit mask",()=>{
+  const chapters=Array.from({length:35},(_,index)=>`chapter-${index}`);
+  const raw={...base,type:"custom",marks:35,duration:90};
+  assert.equal(parseUnifiedPractice({...raw,chapters:["chapter-0"]}).chapters.length,1);
+  assert.equal(parseUnifiedPractice({...raw,chapters}).chapters.length,35);
+  const candidates=chapters.map(chapter=>({id:chapter,chapter,marksHalf:2}));
+  assert.equal(choosePaper(candidates,[],{count:null,marksHalf:70},chapters).length,35);
+  assert.deepEqual(choosePaper(candidates.slice(1),[],{count:null,marksHalf:70},chapters),[]);
+});

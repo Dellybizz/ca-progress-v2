@@ -1,9 +1,12 @@
+import { matchesOriginalPaperPattern } from "@/lib/academic/assessment/original-paper-pattern";
 import { getBankContext } from "@/lib/academic/practice-bank/page-data";
 import { getD1RuntimeDatabase } from "@/lib/data/d1/client";
 import { boundedBytes } from "@/lib/resources/inspection";
 import { beginTest } from "@/lib/tests/centre-service";
 import { eligibilityCte } from "@/lib/academic/applicability/service.mjs";
 import { freezeReviewedOriginal, freezeSelectedPaper, originalBuilderPapers } from "@/lib/academic/assessment/builder-page";
+import { policies } from "@/lib/academic/assessment/policy-catalogue";
+import { chooseWeightedPaper } from "@/lib/academic/assessment/weighted-selection.mjs";
 import { choosePaper } from "@/lib/academic/assessment/paper-builder.mjs";
 import { parseUnifiedPractice, unifiedPracticePolicy } from "@/lib/academic/assessment/unified-practice-policy.mjs";
 
@@ -24,7 +27,7 @@ export async function POST(request:Request){
   let input:ReturnType<typeof parseUnifiedPractice>;
   try{
     if(!request.body)return reply({error:"Missing test setup."},400);
-    input=parseUnifiedPractice(JSON.parse(new TextDecoder().decode(await boundedBytes(request.body,8192))));
+    input=parseUnifiedPractice(JSON.parse(new TextDecoder().decode(await boundedBytes(request.body,65536))));
   }catch(error){
     return reply({error:error instanceof SyntaxError?"Invalid test setup.":(error as Error).message},400);
   }
@@ -61,7 +64,10 @@ export async function POST(request:Request){
       if(syllabus.results?.length!==input.chapters.length+1)return unavailable("The selected subject or chapters are outside the reviewed syllabus for this attempt.");
       const allowed=new Set(facets.nodes.filter(node=>node.kind==="chapter"&&node.path.includes(input.paper)).map(node=>node.id));
       if(input.chapters.some(chapter=>!allowed.has(chapter)))return reply({error:"Choose chapters within the selected subject."},400);
-      const identity={id,request:JSON.stringify({setup,target,policyVersion:unifiedPracticePolicy.version})};
+      const policy=policies.find(item=>item.paperId===input.paper&&item.levelId===input.level);
+      const seed=parseInt(id.slice(0,8),16);
+      const identity={id,request:JSON.stringify({setup,target,policyVersion:unifiedPracticePolicy.version,
+        ...(policy&&input.type!=="full"?{subjectPolicyVersion:policy.policyVersion,seed}:{})})};
 
       try{
         if(input.type==="full"){
@@ -74,25 +80,41 @@ export async function POST(request:Request){
               FROM cp_test_paper_items i LEFT JOIN eligibility e ON e.id=i.question_id AND e.revision=i.question_revision
               WHERE i.test_id=?`).bind(target,source.id).first<{total:number;eligible:number}>();
             if(!pins?.total||pins.eligible!==pins.total)continue;
+            if(policy){
+              if(source.duration!==policy.modes.full.durationMinutes||source.marksHalf!==policy.modes.full.marks*2)continue;
+              const [paperItems,template]=await Promise.all([
+                db.prepare(`SELECT i.item_key AS key,i.marks_half AS marksHalf,q.format
+                  FROM cp_test_paper_items i JOIN cp_question_bank_versions q
+                  ON q.question_id=i.question_id AND q.revision=i.question_revision WHERE i.test_id=?`)
+                  .bind(source.id).all<{key:string;marksHalf:number;format:string}>(),
+                db.prepare(`SELECT b.blueprint FROM cp_test_papers p JOIN cp_test_templates b
+                  ON (b.id,b.revision)=(p.template_id,p.template_revision) WHERE p.test_id=?`)
+                  .bind(source.id).first<{blueprint:string}>(),
+              ]);
+              if(!template||!matchesOriginalPaperPattern(paperItems.results??[],JSON.parse(template.blueprint),policy.modes.full))continue;
+            }
             await freezeReviewedOriginal(owner,source,"handwritten",identity);
             frozen=true;
             break;
           }
-          if(!frozen)return unavailable("No verified full subject paper is available for this examination attempt.");
+          if(!frozen)return unavailable("No verified full paper with the required sections and choices is available for this examination attempt.");
         }else{
           const marksHalf=input.marksHalf!,durationMinutes=input.durationMinutes!;
+          if(input.chapters.length>marksHalf)return unavailable("Increase the test marks to include a question from each selected chapter.");
           const pools=await Promise.all(input.chapters.map(async chapter=>{
-            const items=await service.examinationCandidates({...filters,chapter,target},input.level,false);
+            const items=await service.examinationCandidates({...filters,chapter,target,...(policy?{source:["PYQ","RTP","MTP"]}:{})},input.level,false);
             return items.map(item=>({...item,chapter}));
           }));
-          const candidates=[...new Map(pools.flat().map(item=>[item.id,item])).values()];
+          const candidates=pools.flat();
           if(candidates.length>400)return unavailable("The selected chapter scope exceeds the current paper selection limit.");
           candidates.sort((left,right)=>(right.priorityScore??-1)-(left.priorityScore??-1)||
             right.repeatCount-left.repeatCount||left.id.localeCompare(right.id));
           let items;
           try{
-            items=choosePaper(candidates,await service.examinationVariants(candidates),
-              {count:null,marksHalf},input.chapters);
+            const variants=await service.examinationVariants(candidates);
+            items=policy
+              ?chooseWeightedPaper(candidates,variants,marksHalf,input.chapters,policy.selection.sourceTargetPercentByMarks,seed)
+              :choosePaper(candidates,variants,{count:null,marksHalf},input.chapters);
           }catch(error){
             if(!(error instanceof Error)||!error.message.startsWith("Narrow the filters"))throw error;
             return unavailable("An exact paper could not be verified for the selected chapters and marks.");

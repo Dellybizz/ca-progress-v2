@@ -1,0 +1,592 @@
+{
+  "schemaVersion": 1,
+  "kind": "ca-progress.subject-question-engine-policy",
+  "policyVersion": "auditing-and-ethics.v1.0",
+  "status": "preview",
+  "paperId": "intermediate.new-scheme.p5",
+  "levelId": "intermediate",
+  "activation": {
+    "requireVerifiedChoiceNormalizedLedger": true,
+    "requireCurrentSyllabusPin": true,
+    "requireApplicableExamBlueprint": true,
+    "requireVerifiedTaxonomyMapping": true
+  },
+  "history": {
+    "rollingAttemptCount": 6,
+    "sourceType": "PYQ",
+    "seedStatus": "secondary-indexed-marks",
+    "seedUse": "preview-only",
+    "attempts": [
+      {
+        "id": "intermediate.new-scheme:2025-01",
+        "indexedMarks": 118
+      },
+      {
+        "id": "intermediate.new-scheme:2025-05",
+        "indexedMarks": 119
+      },
+      {
+        "id": "intermediate.new-scheme:2025-09",
+        "indexedMarks": 118
+      },
+      {
+        "id": "intermediate.new-scheme:2026-01",
+        "indexedMarks": 118
+      },
+      {
+        "id": "intermediate.new-scheme:2026-05",
+        "indexedMarks": 118
+      },
+      {
+        "id": "intermediate.new-scheme:2026-09",
+        "indexedMarks": 118
+      }
+    ],
+    "sources": {
+      "historical": "https://studycaller.com/past-paper-analysis/ca-inter/auditing-and-ethics",
+      "officialPapers": "https://www.icai.org/post/question-papers-intermediate-course",
+      "syllabusBands": "https://resource.cdn.icai.org/76830bos61899-inter.pdf",
+      "syllabus": "https://www.icai.org/post/section-wise-weightages-nset"
+    },
+    "verifiedMethod": {
+      "attemptAggregation": "equal-average-of-attempt-shares",
+      "choiceAggregation": "uniform-within-each-choice-group-recursively",
+      "mixedTopicMarks": "verified-splits-or-nearest-common-taxonomy-ancestor",
+      "missingCoverage": "use-verified-attempts-and-syllabus-guidance",
+      "refreshOn": "verified-pyq-registration",
+      "taxonomyLevels": [
+        "paper",
+        "chapter",
+        "unit",
+        "topic",
+        "subtopic"
+      ]
+    }
+  },
+  "chapters": [
+    {
+      "key": "audit-1",
+      "taxonomyNodeId": null,
+      "name": "Nature, Objective and Scope of Audit",
+      "section": 1,
+      "indexedMarksByAttempt": [
+        5,
+        5,
+        6,
+        7,
+        4,
+        8
+      ],
+      "observedIndexedRange": {
+        "min": 4,
+        "max": 8
+      },
+      "historicalShare": 0.049375682476380384,
+      "preferredFullMockMarks": {
+        "min": 4,
+        "max": 6
+      }
+    },
+    {
+      "key": "audit-2",
+      "taxonomyNodeId": null,
+      "name": "Audit Strategy, Planning and Programme",
+      "section": 2,
+      "indexedMarksByAttempt": [
+        12,
+        6,
+        5,
+        9,
+        11,
+        6
+      ],
+      "observedIndexedRange": {
+        "min": 5,
+        "max": 12
+      },
+      "historicalShare": 0.06913782462137397,
+      "preferredFullMockMarks": {
+        "min": 8,
+        "max": 12
+      }
+    },
+    {
+      "key": "audit-3",
+      "taxonomyNodeId": null,
+      "name": "Risk Assessment and Internal Control",
+      "section": 3,
+      "indexedMarksByAttempt": [
+        10,
+        18,
+        11,
+        9,
+        16,
+        14
+      ],
+      "observedIndexedRange": {
+        "min": 9,
+        "max": 18
+      },
+      "historicalShare": 0.10995584674547786,
+      "preferredFullMockMarks": {
+        "min": 8,
+        "max": 12
+      }
+    },
+    {
+      "key": "audit-4",
+      "taxonomyNodeId": null,
+      "name": "Audit Evidence",
+      "section": 4,
+      "indexedMarksByAttempt": [
+        22,
+        17,
+        27,
+        13,
+        14,
+        17
+      ],
+      "observedIndexedRange": {
+        "min": 13,
+        "max": 27
+      },
+      "historicalShare": 0.15516545601291365,
+      "preferredFullMockMarks": {
+        "min": 10,
+        "max": 18
+      }
+    },
+    {
+      "key": "audit-5",
+      "taxonomyNodeId": null,
+      "name": "Audit of Items of Financial Statements",
+      "section": 5,
+      "indexedMarksByAttempt": [
+        14,
+        24,
+        12,
+        13,
+        21,
+        17
+      ],
+      "observedIndexedRange": {
+        "min": 12,
+        "max": 24
+      },
+      "historicalShare": 0.1423705075250439,
+      "preferredFullMockMarks": {
+        "min": 12,
+        "max": 20
+      }
+    },
+    {
+      "key": "audit-6",
+      "taxonomyNodeId": null,
+      "name": "Audit Documentation",
+      "section": 4,
+      "indexedMarksByAttempt": [
+        0,
+        4,
+        5,
+        7,
+        4,
+        2
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 7
+      },
+      "historicalShare": 0.031025969709917865,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 6
+      }
+    },
+    {
+      "key": "audit-7",
+      "taxonomyNodeId": null,
+      "name": "Completion and Review",
+      "section": 6,
+      "indexedMarksByAttempt": [
+        12,
+        12,
+        9,
+        14,
+        10,
+        13
+      ],
+      "observedIndexedRange": {
+        "min": 9,
+        "max": 14
+      },
+      "historicalShare": 0.0987276266438779,
+      "preferredFullMockMarks": {
+        "min": 8,
+        "max": 12
+      }
+    },
+    {
+      "key": "audit-8",
+      "taxonomyNodeId": null,
+      "name": "Audit Report",
+      "section": 7,
+      "indexedMarksByAttempt": [
+        11,
+        14,
+        10,
+        11,
+        14,
+        9
+      ],
+      "observedIndexedRange": {
+        "min": 9,
+        "max": 14
+      },
+      "historicalShare": 0.09729145895646395,
+      "preferredFullMockMarks": {
+        "min": 8,
+        "max": 12
+      }
+    },
+    {
+      "key": "audit-9",
+      "taxonomyNodeId": null,
+      "name": "Special Features of Audit of Different Types of Entities",
+      "section": 8,
+      "indexedMarksByAttempt": [
+        11,
+        6,
+        9,
+        13,
+        4,
+        9
+      ],
+      "observedIndexedRange": {
+        "min": 4,
+        "max": 13
+      },
+      "historicalShare": 0.0733751127569672,
+      "preferredFullMockMarks": {
+        "min": 4,
+        "max": 12
+      }
+    },
+    {
+      "key": "audit-10",
+      "taxonomyNodeId": null,
+      "name": "Audit of Banks",
+      "section": 8,
+      "indexedMarksByAttempt": [
+        8,
+        4,
+        8,
+        7,
+        6,
+        7
+      ],
+      "observedIndexedRange": {
+        "min": 4,
+        "max": 8
+      },
+      "historicalShare": 0.05644969852347719,
+      "preferredFullMockMarks": {
+        "min": 3,
+        "max": 8
+      }
+    },
+    {
+      "key": "audit-11",
+      "taxonomyNodeId": null,
+      "name": "Ethics and Terms of Audit Engagements",
+      "section": 9,
+      "indexedMarksByAttempt": [
+        13,
+        9,
+        16,
+        15,
+        14,
+        16
+      ],
+      "observedIndexedRange": {
+        "min": 9,
+        "max": 16
+      },
+      "historicalShare": 0.11712481602810615,
+      "preferredFullMockMarks": {
+        "min": 8,
+        "max": 10
+      }
+    }
+  ],
+  "modes": {
+    "full": {
+      "marks": 100,
+      "durationMinutes": 180,
+      "objectiveMarks": 30,
+      "descriptive": {
+        "compulsoryQuestionCount": 1,
+        "optionalQuestionCount": 5,
+        "chooseOptional": 4,
+        "marksPerQuestion": 14,
+        "attemptableMarks": 70
+      },
+      "syllabusBands": [
+        {
+          "section": 1,
+          "chapterKeys": [
+            "audit-1"
+          ],
+          "min": 4,
+          "max": 6,
+          "target": 5
+        },
+        {
+          "section": 2,
+          "chapterKeys": [
+            "audit-2"
+          ],
+          "min": 8,
+          "max": 12,
+          "target": 10
+        },
+        {
+          "section": 3,
+          "chapterKeys": [
+            "audit-3"
+          ],
+          "min": 8,
+          "max": 12,
+          "target": 10
+        },
+        {
+          "section": 4,
+          "chapterKeys": [
+            "audit-4",
+            "audit-6"
+          ],
+          "min": 12,
+          "max": 18,
+          "target": 16
+        },
+        {
+          "section": 5,
+          "chapterKeys": [
+            "audit-5"
+          ],
+          "min": 12,
+          "max": 20,
+          "target": 16
+        },
+        {
+          "section": 6,
+          "chapterKeys": [
+            "audit-7"
+          ],
+          "min": 8,
+          "max": 12,
+          "target": 10
+        },
+        {
+          "section": 7,
+          "chapterKeys": [
+            "audit-8"
+          ],
+          "min": 8,
+          "max": 12,
+          "target": 10
+        },
+        {
+          "section": 8,
+          "chapterKeys": [
+            "audit-9",
+            "audit-10"
+          ],
+          "min": 12,
+          "max": 18,
+          "target": 14
+        },
+        {
+          "section": 9,
+          "chapterKeys": [
+            "audit-11"
+          ],
+          "min": 8,
+          "max": 10,
+          "target": 9
+        }
+      ],
+      "chapterRangeBasis": "mean-attemptable-marks-across-valid-choice-routes",
+      "studentWeaknessWeight": 0,
+      "profiles": [
+        {
+          "id": "evidence-led",
+          "targets": {
+            "audit-4": 17,
+            "audit-6": 1,
+            "audit-5": 14
+          }
+        },
+        {
+          "id": "financial-statement-items-led",
+          "targets": {
+            "audit-4": 12,
+            "audit-6": 2,
+            "audit-5": 19
+          }
+        },
+        {
+          "id": "balanced",
+          "targets": {
+            "audit-4": 14,
+            "audit-6": 2,
+            "audit-5": 16
+          }
+        }
+      ],
+      "profileSelection": "rotate-among-feasible-profiles",
+      "tradeoffs": [
+        {
+          "ifChapterKey": "audit-4",
+          "ifAtLeastMarks": 16,
+          "preferLowerHalfOfChapterKey": "audit-5"
+        },
+        {
+          "ifChapterKey": "audit-5",
+          "ifAtLeastMarks": 18,
+          "preferLowerHalfOfChapterKey": "audit-4"
+        }
+      ],
+      "patternEvidence": [
+        {
+          "id": "evidence-versus-financial-statement-items",
+          "strength": "exploratory",
+          "chapterKeys": [
+            "audit-4",
+            "audit-5"
+          ],
+          "indexedPairs": [
+            [
+              22,
+              14
+            ],
+            [
+              17,
+              24
+            ],
+            [
+              27,
+              12
+            ],
+            [
+              13,
+              13
+            ],
+            [
+              14,
+              21
+            ],
+            [
+              17,
+              17
+            ]
+          ],
+          "use": "soft-profile-preference"
+        },
+        {
+          "id": "documentation-rotation",
+          "chapterKeys": [
+            "audit-6"
+          ],
+          "appearances": 5,
+          "use": "share-section-IV-budget-with-evidence"
+        },
+        {
+          "id": "recurring-coverage",
+          "chapterKeys": [
+            "audit-3",
+            "audit-4",
+            "audit-5",
+            "audit-7",
+            "audit-8",
+            "audit-11"
+          ],
+          "appearances": [
+            6,
+            6,
+            6,
+            6,
+            6,
+            6
+          ],
+          "use": "schedule-early-within-syllabus-bands"
+        }
+      ],
+      "anchorChapterKeys": [
+        "audit-3",
+        "audit-4",
+        "audit-5",
+        "audit-7",
+        "audit-8",
+        "audit-11"
+      ],
+      "coverageRotationChapterKeys": [
+        "audit-6"
+      ]
+    },
+    "chapter": {
+      "chapterCount": 1,
+      "defaultMarks": 25,
+      "defaultDurationMinutes": 45,
+      "allocation": "relative-verified-topic-weight-within-chapter"
+    },
+    "custom": {
+      "minChapterCount": 2,
+      "maxChapterCount": 15,
+      "allocation": "renormalize-verified-marks-across-selected-chapters",
+      "requireEachSelectedChapter": true
+    }
+  },
+  "selection": {
+    "priorityWeights": {
+      "historicalRepetition": 30,
+      "topicWeightage": 25,
+      "recentAppearances": 15,
+      "studentWeakness": 15,
+      "freshness": 10,
+      "rtpMtpRelevance": 5
+    },
+    "renormalizeApplicablePriorityWeights": true,
+    "sourceTargetPercentByMarks": {
+      "PYQ": 60,
+      "RTP": 25,
+      "MTP": 15
+    },
+    "sourceTargetsAreSoft": true,
+    "requiredChecks": [
+      "current-syllabus-applicability",
+      "exact-attemptable-marks-on-every-valid-route",
+      "question-family-uniqueness",
+      "intact-case-and-linked-subparts",
+      "preserve-original-item-marks",
+      "valid-section-and-choice-structure",
+      "target-attempt-auditing-standards-and-ethics-applicability",
+      "preserve-case-facts-and-linked-audit-subparts",
+      "conserve-marks-in-mixed-standard-cases"
+    ],
+    "onInfeasible": "PAPER_UNAVAILABLE",
+    "strategy": "weighted-random",
+    "randomization": {
+      "scope": "valid-paper-candidates",
+      "weightBy": [
+        "chapter-target-fit",
+        "question-priority"
+      ],
+      "positiveWeightForEveryValidCandidate": true,
+      "recentQuestionFamilyPreference": "prefer-unseen-when-feasible",
+      "includeFreshnessOnce": true,
+      "seedScope": "new-test-start-request",
+      "persistSeedWithFrozenPaper": true,
+      "reuseFrozenPaperOnRetryOrResume": true
+    }
+  }
+}

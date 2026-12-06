@@ -92,7 +92,8 @@ function Reader({source,title,filename,close,actions,searchKey,initialPage=1,onR
    const path='/resource-preview/pdfjs.mjs';
    const engine=await import(/* webpackIgnore: true */ path) as Engine;
    if(!active)return;
-   task=engine.getDocument({url:source,rangeChunkSize:65536,disableAutoFetch:true,disableStream:true,maxImageSize:24000000,isEvalSupported:false,useSystemFonts:true});
+   (engine as typeof engine & {GlobalWorkerOptions:{workerSrc:string}}).GlobalWorkerOptions.workerSrc='/resource-preview/pdf.worker.min.mjs';
+   task=engine.getDocument({url:source,wasmUrl:new URL("/resource-preview/wasm/",window.location.origin).href,useWorkerFetch:true,rangeChunkSize:65536,disableAutoFetch:true,disableStream:true,maxImageSize:24000000,isEvalSupported:false,useSystemFonts:true});
    const job=task;
    const pdf=await Promise.race([job.promise,new Promise<never>((_,reject)=>timeout.addEventListener('abort',()=>reject(new Error('The PDF took too long to open. Reopen it to retry.')),{once:true}))]);
    if(!active)return;

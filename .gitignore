@@ -30,6 +30,8 @@ android/app/src/androidTest/assets/onboarding-sql.json
 cloudflare-env.d.ts
 
 /public/resource-preview/pdfjs.mjs
+/public/resource-preview/pdf.worker.min.mjs
+/public/resource-preview/wasm/
 /public/resource-preview/academic-submission-v1.json
 
 /native-shell/resource-preview/

@@ -1,0 +1,20 @@
+.workspace { padding: clamp(1rem,3vw,2rem); border: 1px solid var(--color-border); border-radius: 1rem; }
+.header, .selectors, .cards { display: grid; gap: .75rem; }
+.header { grid-template-columns: 1fr auto; align-items: center; margin-bottom: 1rem; }
+.header h1 { margin: 0; }
+.selectors { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.cards { grid-template-columns: repeat(3,minmax(0,1fr)); margin: 1rem 0; }
+.fields { border: 0; margin: 0; padding: 0; min-width: 0; }
+.fields label { display: grid; gap: .35rem; }
+.fields select, .fields input:not([type=checkbox]), .cards button, .setup button {
+  font: inherit; color: inherit; background: transparent; border: 1px solid var(--color-border); padding: .65rem; border-radius: .55rem;
+}
+.cards button { text-align: left; display: grid; gap: .35rem; cursor: pointer; }
+.cards button[aria-pressed=true] { border-color: currentColor; outline: 1px solid currentColor; outline-offset: -1px; }
+.cards span, .setup p { font-size: .9rem; }
+.setup { display: grid; gap: .75rem; justify-items: start; }
+.setup p { margin: 0; }
+.checklist { display: grid; gap: .35rem; border: 1px solid var(--color-border); border-radius: .55rem; }
+.checklist label { display: flex; align-items: baseline; }
+@media (max-width: 620px) { .cards, .selectors { grid-template-columns: minmax(0,1fr); } }
+.fields .acknowledge { display: flex; align-items: baseline; }

@@ -11,7 +11,7 @@ const labels:Record<string,string>={active:'In progress',expired:'Time expired',
 const display=(name:string)=>name.replaceAll('-',' ');
 const fmt=(value:number|null|undefined)=>value==null?'—':Math.round(value)+'%';
 const stamp=(date:number)=>new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeZone:'Asia/Kolkata'}).format(date);
-const url=(mode:string,changes:Params={})=>'/tests/centre?'+new URLSearchParams({mode,...Object.fromEntries(Object.entries(changes).filter(([,value])=>value))});
+
 function Chart({trend}:{trend:History['summary']['cohorts'][number]['trend']}){
  if(trend.length<2)return <p>Two comparable evaluated attempts are required for a trend.</p>;
  const coord=(index:number,value:number)=>[42+index*610/(trend.length-1),145-128*Math.min(100,Math.max(0,value))/100];
@@ -28,7 +28,12 @@ function Chart({trend}:{trend:History['summary']['cohorts'][number]['trend']}){
  </svg><figcaption>Overall · Objective · Descriptive. Dates and values appear on chart points.</figcaption></figure>;
 }
 
-export async function ExamHistory({data,mode,params}:{data:History;mode:'attempts'|'performance';params:Params}){
+export async function ExamHistory({data,mode,params,historyPath}:{data:History;historyPath?:string;mode:'attempts'|'performance';params:Params}){
+ const url=(view:string,changes:Params={})=>{
+  const query=Object.fromEntries(Object.entries(changes).filter(([,value])=>value));
+  if(view==='attempts'&&historyPath)return historyPath+'?'+new URLSearchParams(query);
+  return '/tests/centre?'+new URLSearchParams({mode:view,...query});
+ };
  const {attempts}=data;
  const ref=attempts.find(row=>row.id===params.ref);
  const summary=ref?summarizeExams([ref]):data.summary;
