@@ -39,13 +39,16 @@ export async function GET(request) {
       const state=params.get("state")??"draft";
       const search=(params.get("q")??"").trim();
       const offset=Number(params.get("offset")??0);
-      if (!["all","draft","published","deleted"].includes(state)||search.length>160||!Number.isSafeInteger(offset)||offset<0)
+      if (!["all","draft","published","deleted","archived"].includes(state)||search.length>160||!Number.isSafeInteger(offset)||offset<0)
         return response({error:"Invalid upload filters."},400);
-      const {results}=await db.prepare(`SELECT s.question_id AS id,s.revision,q.title,CASE WHEN s.deleted_at IS NULL THEN q.state ELSE 'deleted' END AS state,q.chapter,
-        json_extract(s.source_json,'$.primary.attemptId') AS attempt, s.created_at AS uploaded
-        FROM cp_direct_question_submissions s JOIN question_versions q ON q.question_id=s.question_id AND q.revision=s.revision
-        WHERE (?1='all' OR (CASE WHEN s.deleted_at IS NULL THEN q.state ELSE 'deleted' END)=?1) AND (?2='' OR instr(lower(q.title),lower(?2))>0 OR instr(lower(s.question_id),lower(?2))>0)
-        ORDER BY s.created_at DESC,s.question_id,s.revision DESC LIMIT 51 OFFSET ?3`).bind(state,search,offset).all();
+      const {results}=await db.prepare(`SELECT q.question_id AS id,q.revision,q.title,CASE WHEN a.question_id IS NOT NULL THEN 'archived' WHEN s.deleted_at IS NOT NULL THEN 'deleted' ELSE q.state END AS state,q.chapter,
+        json_extract(s.source_json,'$.primary.attemptId') AS attempt,coalesce(s.created_at,q.created_at) AS uploaded
+        FROM question_versions q LEFT JOIN cp_direct_question_submissions s USING(question_id,revision)
+        LEFT JOIN cp_question_publication_archive a USING(question_id,revision)
+        WHERE (q.state='published' OR s.question_id IS NOT NULL)
+        AND (?1='all' OR (CASE WHEN a.question_id IS NOT NULL THEN 'archived' WHEN s.deleted_at IS NOT NULL THEN 'deleted' ELSE q.state END)=?1)
+        AND (?2='' OR instr(lower(q.title),lower(?2))>0 OR instr(lower(q.question_id),lower(?2))>0)
+        ORDER BY coalesce(s.created_at,q.created_at) DESC,q.question_id,q.revision DESC LIMIT 51 OFFSET ?3`).bind(state,search,offset).all();
       return response({records:results.slice(0,50),hasMore:results.length>50,canPublish:actor.capabilities.includes("academic.publish")&&actor.capabilities.includes("academic.edit")});
     }
     if (params.has("direct-upload-history")) {
@@ -223,6 +226,18 @@ export async function POST(request) {
       case "question": return response(await bank.saveQuestion(actor, input));
       case "direct-occurrences-verify": return response({ occurrenceIds: await bank.verifyDirectOccurrences(actor, input) }, 201);
       case "direct-occurrence-verify": return response({ occurrenceId: await bank.verifyDirectOccurrence(actor, id, revision, input) }, 201);
+      case "archive-published-question":
+      case "restore-published-question": {
+        if (!actor.capabilities.includes("academic.publish")) return response({error:"Academic publication permission required."},403);
+        if(typeof id!=="string"||!Number.isSafeInteger(revision)||revision<1) return response({error:"Valid question revision required."},422);
+        const result=action==="archive-published-question"?
+          await db.prepare(`INSERT INTO cp_question_publication_archive(question_id,revision,archived_by,reason)
+            SELECT question_id,revision,?, 'Staff removed published question' FROM question_versions
+            WHERE question_id=? AND revision=? AND state='published' ON CONFLICT DO NOTHING`).bind(actor.id,id,revision).run():
+          await db.prepare("DELETE FROM cp_question_publication_archive WHERE question_id=? AND revision=?").bind(id,revision).run();
+        if(!result.meta.changes)return response({error:"Question status has changed."},409);
+        return response({ok:true});
+      }
       case "delete-direct-draft":
       case "restore-direct-draft": {
         if (!actor.capabilities.includes("academic.publish")) return response({error:"Academic publication permission required."},403);

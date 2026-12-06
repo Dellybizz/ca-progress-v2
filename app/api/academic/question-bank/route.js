@@ -23,7 +23,9 @@ export async function GET(request) {
   } else if (answer && practiceItem) {
     result = await bank.getPracticeAnswer(actor, practiceItem, params.get("answerId"));
   } else if (!answer && params.has("question") && Number.isSafeInteger(Number(params.get("revision")))) {
-    result = await bank.getQuestion(params.get("question"), Number(params.get("revision")));
+    const id=params.get("question"), revision=Number(params.get("revision"));
+    const visible=await db.prepare("SELECT 1 FROM cp_public_question_headers WHERE question_id=? AND revision=?").bind(id,revision).first();
+    if(visible) result = await bank.getQuestion(id,revision);
   }
   if (answer && result) {
     if (pin && pin !== result.id) result = null;

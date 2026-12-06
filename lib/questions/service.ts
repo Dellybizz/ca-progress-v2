@@ -23,7 +23,7 @@ export async function practiceQuestions(level:string,subject:string,chapter:stri
  v.source_page,v.source_number,r.id AS resource_id,r.category AS source_category,
  json_extract(v.content,'$.questionType') AS question_type,json_extract(v.content,'$.topic') AS topic
  FROM question_versions v LEFT JOIN curated_resources r ON r.id=v.resource_id AND r.state='published' AND r.paper_key=v.source_paper_key
- WHERE v.state='published' AND json_extract(v.content,'$.structuredBank') IS NULL AND v.level=?1 AND (?2='' OR v.subject=?2 COLLATE NOCASE)
+ WHERE v.state='published' AND EXISTS(SELECT 1 FROM cp_public_question_headers h WHERE h.question_id=v.question_id AND h.revision=v.revision) AND json_extract(v.content,'$.structuredBank') IS NULL AND v.level=?1 AND (?2='' OR v.subject=?2 COLLATE NOCASE)
  AND (?3='' OR v.chapter=?3 COLLATE NOCASE) AND (?4='' OR r.category=?4)
  AND (?5='' OR json_extract(v.content,'$.questionType')=?5)
  AND (?6='' OR json_extract(v.content,'$.topic')=?6 COLLATE NOCASE)
@@ -36,7 +36,7 @@ export async function practiceQuestions(level:string,subject:string,chapter:stri
 }
 export async function questionFacets(level:string) {
  return (await db().prepare(`SELECT DISTINCT subject,chapter,json_extract(content,'$.topic') AS topic
- FROM question_versions v WHERE state='published' AND json_extract(v.content,'$.structuredBank') IS NULL AND level=?
+ FROM question_versions v WHERE state='published' AND EXISTS(SELECT 1 FROM cp_public_question_headers h WHERE h.question_id=v.question_id AND h.revision=v.revision) AND json_extract(v.content,'$.structuredBank') IS NULL AND level=?
  AND revision=(SELECT MAX(r.revision) FROM question_versions r WHERE r.question_id=v.question_id AND r.state='published')
  ORDER BY subject,chapter`).bind(level).all<{subject:string;chapter:string;topic:string|null}>()).results??[];
 }
