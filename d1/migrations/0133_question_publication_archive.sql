@@ -53,4 +53,8 @@ WHERE q.state='published'
              (s.current_original_id IS NOT NULL AND s.current_original_id<>o.original_file_id)))
   )
 ) src WHERE NOT EXISTS(SELECT 1 FROM cp_question_publication_archive a WHERE a.question_id=src.question_id AND a.revision=src.question_revision);
+CREATE TABLE cp_question_replacement_guards (
+ id TEXT PRIMARY KEY, expected_count INTEGER NOT NULL, actual_count INTEGER NOT NULL,
+ CHECK(expected_count=actual_count)
+);
 INSERT INTO _ca_schema_migrations(version,description,source_freeze_commit) VALUES('0133','Recoverable published question removal','schema-v3-question-bank');

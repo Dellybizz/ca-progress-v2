@@ -35,6 +35,10 @@ export async function GET(request) {
   try {
     const { actor, ingestion, repository, intelligence, applicability, answers, coverage, bank, db } = await context("academic.read");
     const params = new URL(request.url).searchParams;
+    if (params.has("staged-sep2026")) {
+      const {stagedFiles}=await import("@/lib/academic/question-bank/staged-replacement.mjs");
+      return response({files:stagedFiles,canPublish:actor.capabilities.includes("academic.edit")&&actor.capabilities.includes("academic.publish")});
+    }
     if (params.has("direct-upload-review")) {
       const state=params.get("state")??"draft";
       const search=(params.get("q")??"").trim();
@@ -184,6 +188,16 @@ export async function POST(request) {
     const { action, id, revision, input } = JSON.parse(new TextDecoder().decode(bytes));
     const pin = { id, revision };
     switch (action) {
+      case "register-staged-sep2026": {
+        const {registerStaged}=await import("@/lib/academic/question-bank/staged-replacement.mjs");
+        const {env}=getCloudflareContext();
+        return response({questions:await registerStaged({actor,bank,bucket:env.USER_RESOURCES_R2},input?.name)},201);
+      }
+      case "replace-staged-sep2026": {
+        const {replaceStaged}=await import("@/lib/academic/question-bank/staged-replacement.mjs");
+        const {env}=getCloudflareContext();
+        return response(await replaceStaged({actor,db,bucket:env.USER_RESOURCES_R2},input));
+      }
       case "direct-question-validate":
       case "direct-question-upload": {
         const { validateDirectQuestions } = await import("@/lib/academic/question-bank/direct-submission.mjs");

@@ -108,7 +108,7 @@ export function DirectQuestionUpload({showHistory=true}:{showHistory?:boolean}) 
     window.setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
 
-  return <><details className="academic-publication-panel">
+  return <><StagedSeptemberReplacement/><details className="academic-publication-panel">
     <summary className="academic-publication-heading">Upload Questions</summary>
     <div className="academic-publication-form">
       <a href="/api/admin/academic/pipeline?direct-question-spec" download="direct-question-v1.json">Download submission schema</a>
@@ -171,4 +171,46 @@ function AnswerUploadAndHistory({showHistory}:{showHistory:boolean}){
     <button type="button" onClick={()=>void loadHistory()}>Refresh history</button>
     {history.map(row=><p key={row.id+":"+row.revision}>{row.title} · {row.id} · revision {row.revision} · {row.state} · {row.uploaded}</p>)}
   </details>}<p role="status">{status}</p></>;
+}
+
+function StagedSeptemberReplacement(){
+ const [files,setFiles]=useState<{name:string;count:number}[]>([]);
+ const [canPublish,setCanPublish]=useState(false);
+ const [status,setStatus]=useState("");
+ const [working,setWorking]=useState(false);
+ const [registered,setRegistered]=useState(false);
+ const [evidence,setEvidence]=useState("");
+ const [rights,setRights]=useState("");
+ const [confirmation,setConfirmation]=useState("");
+ async function load(){
+  setWorking(true);setStatus("");
+  try{const r=await fetch("/api/admin/academic/pipeline?staged-sep2026");const d=await r.json();if(!r.ok)throw Error(d.error??"Staged files unavailable");setFiles(d.files);setCanPublish(d.canPublish);}
+  catch(e){setStatus(e instanceof Error?e.message:"Unable to load staged inventory");}
+  finally{setWorking(false);}
+ }
+ async function send(action:string,input:unknown){const r=await fetch("/api/admin/academic/pipeline",{method:"POST",headers:{"content-type":"application/json","x-ca-academic-editor":"1"},body:JSON.stringify({action,input})});const d=await r.json();if(!r.ok)throw Error(d.error??JSON.stringify(d.issues??"Request failed"));return d;}
+ async function register(){
+  setWorking(true);setRegistered(false);
+  try{let count=0;for(const file of files){const r=await send("register-staged-sep2026",{name:file.name});count+=r.questions.length;setStatus(count+" of 153 questions registered");}setRegistered(count===153);}
+  catch(e){setStatus(e instanceof Error?e.message:"Registration failed");}
+  finally{setWorking(false);}
+ }
+ async function replace(){
+  setWorking(true);
+  try{const r=await send("replace-staged-sep2026",{confirmation,evidence,rightsReference:rights});setStatus(r.published+" published; "+r.removed+" previous versions removed from the active catalogue.");setRegistered(false);}
+  catch(e){setStatus(e instanceof Error?e.message:"Replacement failed; previous bank retained");}
+  finally{setWorking(false);}
+ }
+ return <details className="academic-publication-panel"><summary className="academic-publication-heading">September 2026 staged question replacement</summary>
+ <p>Ten private files, 153 questions, Papers 1–5. Paper 6 is not included. The current bank stays live until the replacement succeeds.</p>
+ <button type="button" className="ui-button" disabled={working} onClick={()=>void load()}>Load staged inventory</button>
+ {files.length>0&&<><p>{files.length} files · {files.reduce((sum,f)=>sum+f.count,0)} questions</p>
+ <button type="button" className="ui-button" disabled={working} onClick={()=>void register()}>Register all staged drafts</button></>}
+ {canPublish&&registered&&<form onSubmit={e=>{e.preventDefault();void replace();}}>
+ <label>Academic review evidence<textarea required maxLength={16000} value={evidence} onChange={e=>setEvidence(e.target.value)}/></label>
+ <label>Private publication rights reference<input required maxLength={2000} value={rights} onChange={e=>setRights(e.target.value)}/></label>
+ <label>Type REPLACE 153 QUESTIONS to confirm removal of every other published question<input required value={confirmation} onChange={e=>setConfirmation(e.target.value)}/></label>
+ <button className="ui-button" disabled={working||confirmation!=="REPLACE 153 QUESTIONS"||!evidence.trim()||!rights.trim()}>Publish and replace question bank</button>
+ </form>}
+ <p role="status">{status}</p></details>;
 }
