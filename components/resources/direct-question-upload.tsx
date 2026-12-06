@@ -7,7 +7,7 @@ import type {AcademicBlock,AcademicPart} from "@/lib/academic/question-bank/serv
 type Part = {key:string; label:string; parentKey?:string; marksHalf?:number; blocks:AcademicBlock[]; choiceGroup?:string;
   options?:{key:string; label:string; blocks:AcademicBlock[]}[]};
 type Draft = {id:string; title:string; format:string; chapterId:string; marksHalf?:number; parts:Part[]};
-type Submission = {schemaVersion:number; questions:Draft[]};
+type Submission = {schemaVersion:number; questions:Draft[]; paper?:unknown; section?:unknown};
 type Issue = {code:string; path:string};
 type Entry = {filename:string; input?:Submission; state:"validated"|"registered"|"failed"; issues?:Issue[]};
 
@@ -59,12 +59,13 @@ export function DirectQuestionUpload({showHistory=true}:{showHistory?:boolean}) 
         checked.push({filename:file.name,state:"failed",issues:[{code:"INVALID_JSON",path:""}]});
         continue;
       }
-      if (!Array.isArray(parsed?.questions) || ![1,2].includes(parsed.schemaVersion) || Object.keys(parsed).some(key=>!["questions","schemaVersion"].includes(key))) {
+      if (!Array.isArray(parsed?.questions) || ![1,2,3].includes(parsed.schemaVersion) || Object.keys(parsed).some(key=>!(parsed.schemaVersion===3?["questions","schemaVersion","paper","section"]:["questions","schemaVersion"]).includes(key))) {
         checked.push({filename:file.name,state:"failed",issues:[{code:"INVALID_SUBMISSION",path:""}]});continue;
       }
       if(!parsed.questions.length || parsed.questions.length>1000){
         checked.push({filename:file.name,state:"failed",issues:[{code:"INVALID_BATCH_SIZE",path:"/questions"}]});continue;
       }
+      const metadata=parsed.schemaVersion===3?{paper:parsed.paper,section:parsed.section}:{};
       const seen=new Set<string>();
       const unique:{question:Draft;label:string}[]=[];
       for(const [index,question] of parsed.questions.entries()){
@@ -78,9 +79,9 @@ export function DirectQuestionUpload({showHistory=true}:{showHistory?:boolean}) 
       for(let start=0;start<unique.length;start+=20){
         const batch=unique.slice(start,start+20);
         const name=batch.length===1?batch[0].label:file.name+" · "+batch.length+" records starting at "+batch[0].label;
-        const result=await send(name,{schemaVersion:parsed.schemaVersion,questions:batch.map(item=>item.question)},true);
+        const result=await send(name,{schemaVersion:parsed.schemaVersion,...metadata,questions:batch.map(item=>item.question)},true);
         if(result.state==="validated" || batch.length===1){checked.push(result);continue;}
-        for(const item of batch)checked.push(await send(item.label,{schemaVersion:parsed.schemaVersion,questions:[item.question]},true));
+        for(const item of batch)checked.push(await send(item.label,{schemaVersion:parsed.schemaVersion,...metadata,questions:[item.question]},true));
       }
     }
     setEntries(checked);

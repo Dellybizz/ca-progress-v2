@@ -187,7 +187,7 @@ export async function POST(request) {
         try {
           const questions = validateDirectQuestions(input);
           const validateOnly = action === "direct-question-validate";
-          return response({ questions: await bank.saveQuestionBatch(actor, questions, { validateOnly, schemaVersion: input.schemaVersion }) }, validateOnly ? 200 : 201);
+          return response({ questions: await bank.saveQuestionBatch(actor, questions, { validateOnly, schemaVersion: input.schemaVersion, paper:input.paper, section:input.section }) }, validateOnly ? 200 : 201);
         } catch (error) {
           if (!error.issues) throw error;
           return response({ issues: error.issues }, error.status);
