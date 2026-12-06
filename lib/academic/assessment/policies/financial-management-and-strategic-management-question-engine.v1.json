@@ -1,0 +1,811 @@
+{
+  "schemaVersion": 1,
+  "kind": "ca-progress.subject-question-engine-policy",
+  "policyVersion": "financial-management-and-strategic-management.v1.0",
+  "status": "preview",
+  "paperId": "intermediate.new-scheme.p6",
+  "levelId": "intermediate",
+  "activation": {
+    "requireVerifiedChoiceNormalizedLedger": true,
+    "requireCurrentSyllabusPin": true,
+    "requireApplicableExamBlueprint": true,
+    "requireVerifiedTaxonomyMapping": true
+  },
+  "history": {
+    "rollingAttemptCount": 6,
+    "sourceType": "PYQ",
+    "seedStatus": "secondary-indexed-marks",
+    "seedUse": "preview-only",
+    "attempts": [
+      {
+        "id": "intermediate.new-scheme:2025-01",
+        "indexedMarks": 129,
+        "indexedFmMarks": 63,
+        "indexedSmMarks": 66
+      },
+      {
+        "id": "intermediate.new-scheme:2025-05",
+        "indexedMarks": 127,
+        "indexedFmMarks": 62,
+        "indexedSmMarks": 65
+      },
+      {
+        "id": "intermediate.new-scheme:2025-09",
+        "indexedMarks": 127,
+        "indexedFmMarks": 62,
+        "indexedSmMarks": 65
+      },
+      {
+        "id": "intermediate.new-scheme:2026-01",
+        "indexedMarks": 129,
+        "indexedFmMarks": 63,
+        "indexedSmMarks": 66
+      },
+      {
+        "id": "intermediate.new-scheme:2026-05",
+        "indexedMarks": 127,
+        "indexedFmMarks": 62,
+        "indexedSmMarks": 65
+      },
+      {
+        "id": "intermediate.new-scheme:2026-09",
+        "indexedMarks": 130,
+        "indexedFmMarks": 65,
+        "indexedSmMarks": 65
+      }
+    ],
+    "sources": {
+      "historical": "https://studycaller.com/past-paper-analysis/ca-inter/financial-management-and-strategic-management",
+      "officialPapers": "https://www.icai.org/post/question-papers-intermediate-course",
+      "syllabusBands": "https://resource.cdn.icai.org/76830bos61899-inter.pdf"
+    },
+    "verifiedMethod": {
+      "attemptAggregation": "equal-average-of-attempt-shares-within-each-paper-part",
+      "choiceAggregation": "uniform-within-each-choice-group-recursively",
+      "mixedTopicMarks": "verified-splits-or-nearest-common-taxonomy-ancestor",
+      "missingCoverage": "use-verified-attempts-and-syllabus-guidance",
+      "refreshOn": "verified-pyq-registration",
+      "taxonomyLevels": [
+        "paper",
+        "chapter",
+        "unit",
+        "topic",
+        "subtopic"
+      ],
+      "computationAttribution": "conserve-marks-and-use-verified-subparts-or-common-parent"
+    }
+  },
+  "chapters": [
+    {
+      "key": "fm-1",
+      "taxonomyNodeId": null,
+      "name": "Scope and Objectives of Financial Management",
+      "part": 1,
+      "section": 1,
+      "indexedMarksByAttempt": [
+        4,
+        4,
+        4,
+        2,
+        2,
+        2
+      ],
+      "observedIndexedRange": {
+        "min": 2,
+        "max": 4
+      },
+      "historicalShareWithinPart": 0.04788294143132852,
+      "preferredFullMockMarks": {
+        "min": 1,
+        "max": 4
+      }
+    },
+    {
+      "key": "fm-2",
+      "taxonomyNodeId": null,
+      "name": "Types of Financing",
+      "part": 1,
+      "section": 2,
+      "indexedMarksByAttempt": [
+        4,
+        4,
+        4,
+        4,
+        2,
+        9
+      ],
+      "observedIndexedRange": {
+        "min": 2,
+        "max": 9
+      },
+      "historicalShareWithinPart": 0.07112266467105176,
+      "preferredFullMockMarks": {
+        "min": 1,
+        "max": 8
+      }
+    },
+    {
+      "key": "fm-3",
+      "taxonomyNodeId": null,
+      "name": "Financial Analysis and Planning: Ratio Analysis",
+      "part": 1,
+      "section": 1,
+      "indexedMarksByAttempt": [
+        8,
+        5,
+        6,
+        15,
+        5,
+        8
+      ],
+      "observedIndexedRange": {
+        "min": 5,
+        "max": 15
+      },
+      "historicalShareWithinPart": 0.12437013404755339,
+      "preferredFullMockMarks": {
+        "min": 3,
+        "max": 7.5
+      }
+    },
+    {
+      "key": "fm-4",
+      "taxonomyNodeId": null,
+      "name": "Cost of Capital",
+      "part": 1,
+      "section": 2,
+      "indexedMarksByAttempt": [
+        7,
+        9,
+        8,
+        10,
+        7,
+        5
+      ],
+      "observedIndexedRange": {
+        "min": 5,
+        "max": 10
+      },
+      "historicalShareWithinPart": 0.12231018682631585,
+      "preferredFullMockMarks": {
+        "min": 4,
+        "max": 10
+      }
+    },
+    {
+      "key": "fm-5",
+      "taxonomyNodeId": null,
+      "name": "Capital Structure",
+      "part": 1,
+      "section": 2,
+      "indexedMarksByAttempt": [
+        10,
+        6,
+        16,
+        5,
+        10,
+        12
+      ],
+      "observedIndexedRange": {
+        "min": 5,
+        "max": 16
+      },
+      "historicalShareWithinPart": 0.15647327582811452,
+      "preferredFullMockMarks": {
+        "min": 4,
+        "max": 13
+      }
+    },
+    {
+      "key": "fm-6",
+      "taxonomyNodeId": null,
+      "name": "Leverages",
+      "part": 1,
+      "section": 2,
+      "indexedMarksByAttempt": [
+        5,
+        9,
+        0,
+        7,
+        5,
+        4
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 9
+      },
+      "historicalShareWithinPart": 0.07963685060459254,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 8
+      }
+    },
+    {
+      "key": "fm-7",
+      "taxonomyNodeId": null,
+      "name": "Investment Decisions",
+      "part": 1,
+      "section": 3,
+      "indexedMarksByAttempt": [
+        8,
+        8,
+        7,
+        5,
+        8,
+        16
+      ],
+      "observedIndexedRange": {
+        "min": 5,
+        "max": 16
+      },
+      "historicalShareWithinPart": 0.13724513240642275,
+      "preferredFullMockMarks": {
+        "min": 4,
+        "max": 12.5
+      }
+    },
+    {
+      "key": "fm-8",
+      "taxonomyNodeId": null,
+      "name": "Dividend Decision",
+      "part": 1,
+      "section": 3,
+      "indexedMarksByAttempt": [
+        5,
+        7,
+        7,
+        4,
+        8,
+        0
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 8
+      },
+      "historicalShareWithinPart": 0.08294930875576037,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 8
+      }
+    },
+    {
+      "key": "fm-9",
+      "taxonomyNodeId": null,
+      "name": "Management of Working Capital",
+      "part": 1,
+      "section": 4,
+      "indexedMarksByAttempt": [
+        12,
+        10,
+        10,
+        11,
+        15,
+        9
+      ],
+      "observedIndexedRange": {
+        "min": 9,
+        "max": 15
+      },
+      "historicalShareWithinPart": 0.17800950542886027,
+      "preferredFullMockMarks": {
+        "min": 7.5,
+        "max": 10
+      }
+    },
+    {
+      "key": "sm-1",
+      "taxonomyNodeId": null,
+      "name": "Introduction to Strategic Management",
+      "part": 2,
+      "section": 5,
+      "indexedMarksByAttempt": [
+        7,
+        14,
+        9,
+        14,
+        14,
+        9
+      ],
+      "observedIndexedRange": {
+        "min": 7,
+        "max": 14
+      },
+      "historicalShareWithinPart": 0.17097902097902098,
+      "preferredFullMockMarks": {
+        "min": 7.5,
+        "max": 12.5
+      }
+    },
+    {
+      "key": "sm-2",
+      "taxonomyNodeId": null,
+      "name": "Strategic Analysis: External Environment",
+      "part": 2,
+      "section": 6,
+      "indexedMarksByAttempt": [
+        19,
+        12,
+        24,
+        17,
+        17,
+        17
+      ],
+      "observedIndexedRange": {
+        "min": 12,
+        "max": 24
+      },
+      "historicalShareWithinPart": 0.2703962703962704,
+      "preferredFullMockMarks": {
+        "min": 7.5,
+        "max": 12.5
+      }
+    },
+    {
+      "key": "sm-3",
+      "taxonomyNodeId": null,
+      "name": "Strategic Analysis: Internal Environment",
+      "part": 2,
+      "section": 7,
+      "indexedMarksByAttempt": [
+        12,
+        7,
+        7,
+        9,
+        10,
+        5
+      ],
+      "observedIndexedRange": {
+        "min": 5,
+        "max": 12
+      },
+      "historicalShareWithinPart": 0.1273892773892774,
+      "preferredFullMockMarks": {
+        "min": 7.5,
+        "max": 12.5
+      }
+    },
+    {
+      "key": "sm-4",
+      "taxonomyNodeId": null,
+      "name": "Strategic Choices",
+      "part": 2,
+      "section": 8,
+      "indexedMarksByAttempt": [
+        16,
+        19,
+        13,
+        9,
+        12,
+        10
+      ],
+      "observedIndexedRange": {
+        "min": 9,
+        "max": 19
+      },
+      "historicalShareWithinPart": 0.20159285159285156,
+      "preferredFullMockMarks": {
+        "min": 7.5,
+        "max": 12.5
+      }
+    },
+    {
+      "key": "sm-5",
+      "taxonomyNodeId": null,
+      "name": "Strategy Implementation and Evaluation",
+      "part": 2,
+      "section": 9,
+      "indexedMarksByAttempt": [
+        12,
+        13,
+        12,
+        17,
+        12,
+        24
+      ],
+      "observedIndexedRange": {
+        "min": 12,
+        "max": 24
+      },
+      "historicalShareWithinPart": 0.22964257964257964,
+      "preferredFullMockMarks": {
+        "min": 7.5,
+        "max": 12.5
+      }
+    }
+  ],
+  "modes": {
+    "full": {
+      "marks": 100,
+      "durationMinutes": 180,
+      "objectiveMarks": 30,
+      "descriptive": {
+        "attemptableMarks": 70,
+        "choiceScope": "within-each-exam-section",
+        "sections": [
+          {
+            "part": 1,
+            "marks": 50,
+            "objectiveMarks": 15,
+            "descriptiveMarks": 35,
+            "compulsoryQuestionNumber": 1,
+            "optionalQuestionNumbers": [
+              2,
+              3,
+              4
+            ],
+            "chooseOptional": 2,
+            "usePinnedSlotMarks": true
+          },
+          {
+            "part": 2,
+            "marks": 50,
+            "objectiveMarks": 15,
+            "descriptiveMarks": 35,
+            "compulsoryQuestionNumber": 5,
+            "optionalQuestionNumbers": [
+              6,
+              7,
+              8
+            ],
+            "chooseOptional": 2,
+            "usePinnedSlotMarks": true
+          }
+        ]
+      },
+      "syllabusBands": [
+        {
+          "section": 1,
+          "part": 1,
+          "chapterKeys": [
+            "fm-1",
+            "fm-3"
+          ],
+          "min": 5,
+          "max": 7.5,
+          "target": 7
+        },
+        {
+          "section": 2,
+          "part": 1,
+          "chapterKeys": [
+            "fm-2",
+            "fm-4",
+            "fm-5",
+            "fm-6"
+          ],
+          "min": 22.5,
+          "max": 25,
+          "target": 23
+        },
+        {
+          "section": 3,
+          "part": 1,
+          "chapterKeys": [
+            "fm-7",
+            "fm-8"
+          ],
+          "min": 10,
+          "max": 12.5,
+          "target": 11
+        },
+        {
+          "section": 4,
+          "part": 1,
+          "chapterKeys": [
+            "fm-9"
+          ],
+          "min": 7.5,
+          "max": 10,
+          "target": 9
+        },
+        {
+          "section": 5,
+          "part": 2,
+          "chapterKeys": [
+            "sm-1"
+          ],
+          "min": 7.5,
+          "max": 12.5,
+          "target": 10
+        },
+        {
+          "section": 6,
+          "part": 2,
+          "chapterKeys": [
+            "sm-2"
+          ],
+          "min": 7.5,
+          "max": 12.5,
+          "target": 10
+        },
+        {
+          "section": 7,
+          "part": 2,
+          "chapterKeys": [
+            "sm-3"
+          ],
+          "min": 7.5,
+          "max": 12.5,
+          "target": 10
+        },
+        {
+          "section": 8,
+          "part": 2,
+          "chapterKeys": [
+            "sm-4"
+          ],
+          "min": 7.5,
+          "max": 12.5,
+          "target": 10
+        },
+        {
+          "section": 9,
+          "part": 2,
+          "chapterKeys": [
+            "sm-5"
+          ],
+          "min": 7.5,
+          "max": 12.5,
+          "target": 10
+        }
+      ],
+      "chapterRangeBasis": "mean-attemptable-marks-across-valid-choice-routes",
+      "studentWeaknessWeight": 0,
+      "profiles": [
+        {
+          "id": "external-led",
+          "part": 2,
+          "targets": {
+            "sm-1": 10,
+            "sm-2": 12,
+            "sm-3": 9,
+            "sm-4": 9,
+            "sm-5": 10
+          }
+        },
+        {
+          "id": "implementation-led",
+          "part": 2,
+          "targets": {
+            "sm-1": 10,
+            "sm-2": 10,
+            "sm-3": 9,
+            "sm-4": 9,
+            "sm-5": 12
+          }
+        },
+        {
+          "id": "choices-led",
+          "part": 2,
+          "targets": {
+            "sm-1": 9,
+            "sm-2": 10,
+            "sm-3": 9,
+            "sm-4": 12,
+            "sm-5": 10
+          }
+        },
+        {
+          "id": "balanced",
+          "part": 2,
+          "targets": {
+            "sm-1": 10,
+            "sm-2": 10,
+            "sm-3": 10,
+            "sm-4": 10,
+            "sm-5": 10
+          }
+        }
+      ],
+      "profileSelection": "rotate-among-feasible-profiles",
+      "tradeoffs": [
+        {
+          "ifChapterKey": "fm-7",
+          "ifAtLeastMarks": 10,
+          "preferLowerHalfOfChapterKey": "fm-8"
+        }
+      ],
+      "syllabusParts": [
+        {
+          "part": 1,
+          "name": "Financial Management",
+          "targetMarks": 50
+        },
+        {
+          "part": 2,
+          "name": "Strategic Management",
+          "targetMarks": 50
+        }
+      ],
+      "patternEvidence": [
+        {
+          "id": "sm-lead-rotation",
+          "chapterKeys": [
+            "sm-2",
+            "sm-4",
+            "sm-5"
+          ],
+          "indexedTriples": [
+            [
+              19,
+              16,
+              12
+            ],
+            [
+              12,
+              19,
+              13
+            ],
+            [
+              24,
+              13,
+              12
+            ],
+            [
+              17,
+              9,
+              17
+            ],
+            [
+              17,
+              12,
+              12
+            ],
+            [
+              17,
+              10,
+              24
+            ]
+          ],
+          "use": "soft-profile-preference"
+        },
+        {
+          "id": "investment-dividend-rotation",
+          "chapterKeys": [
+            "fm-7",
+            "fm-8"
+          ],
+          "indexedPairs": [
+            [
+              8,
+              5
+            ],
+            [
+              8,
+              7
+            ],
+            [
+              7,
+              7
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              8,
+              8
+            ],
+            [
+              16,
+              0
+            ]
+          ],
+          "use": "soft-preference-within-fm-investment-and-dividend-band"
+        },
+        {
+          "id": "financing-mix",
+          "chapterKeys": [
+            "fm-4",
+            "fm-5",
+            "fm-6"
+          ],
+          "indexedTriples": [
+            [
+              7,
+              10,
+              5
+            ],
+            [
+              9,
+              6,
+              9
+            ],
+            [
+              8,
+              16,
+              0
+            ],
+            [
+              10,
+              5,
+              7
+            ],
+            [
+              7,
+              10,
+              5
+            ],
+            [
+              5,
+              12,
+              4
+            ]
+          ],
+          "use": "vary-leading-financing-topic-within-shared-band"
+        }
+      ],
+      "anchorChapterKeys": [
+        "fm-4",
+        "fm-5",
+        "fm-7",
+        "fm-9",
+        "sm-1",
+        "sm-2",
+        "sm-3",
+        "sm-4",
+        "sm-5"
+      ],
+      "coverageRotationChapterKeys": [
+        "fm-6",
+        "fm-8"
+      ]
+    },
+    "chapter": {
+      "chapterCount": 1,
+      "defaultMarks": 25,
+      "defaultDurationMinutes": 45,
+      "allocation": "relative-verified-topic-weight-within-chapter"
+    },
+    "custom": {
+      "minChapterCount": 2,
+      "maxChapterCount": 15,
+      "allocation": "renormalize-verified-marks-across-selected-chapters",
+      "requireEachSelectedChapter": true,
+      "crossPartAllocation": "renormalize-selected-weight-in-attemptable-mark-units"
+    }
+  },
+  "selection": {
+    "priorityWeights": {
+      "historicalRepetition": 30,
+      "topicWeightage": 25,
+      "recentAppearances": 15,
+      "studentWeakness": 15,
+      "freshness": 10,
+      "rtpMtpRelevance": 5
+    },
+    "renormalizeApplicablePriorityWeights": true,
+    "sourceTargetPercentByMarks": {
+      "PYQ": 60,
+      "RTP": 25,
+      "MTP": 15
+    },
+    "sourceTargetsAreSoft": true,
+    "requiredChecks": [
+      "current-syllabus-applicability",
+      "exact-attemptable-marks-on-every-valid-route",
+      "question-family-uniqueness",
+      "intact-case-and-linked-subparts",
+      "preserve-original-item-marks",
+      "valid-section-and-choice-structure",
+      "preserve-fm-cash-flow-tables-units-and-linked-workings",
+      "preserve-sm-case-facts-and-linked-subparts",
+      "validate-fm-and-sm-marks-on-every-valid-choice-route"
+    ],
+    "onInfeasible": "PAPER_UNAVAILABLE",
+    "strategy": "weighted-random",
+    "randomization": {
+      "scope": "valid-paper-candidates",
+      "weightBy": [
+        "chapter-target-fit",
+        "question-priority"
+      ],
+      "positiveWeightForEveryValidCandidate": true,
+      "recentQuestionFamilyPreference": "prefer-unseen-when-feasible",
+      "includeFreshnessOnce": true,
+      "seedScope": "new-test-start-request",
+      "persistSeedWithFrozenPaper": true,
+      "reuseFrozenPaperOnRetryOrResume": true
+    }
+  }
+}

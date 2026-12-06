@@ -1,3 +1,4 @@
+import { ExamHistory } from "@/components/tests/exam-history";
 import {examHistory,examRevisionRequests} from '@/lib/tests/exam-history';
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -46,6 +47,15 @@ export default async function PracticeSection({ params, searchParams }: {
     const data=await getPersonalPractice(section);
     if (!data) return <section className={styles.overview}><h1>{destination.label}</h1><Link href={`/login?next=${encodeURIComponent(practiceHref(section))}`}>Sign in to open your private workspace</Link></section>;
     const {question}=await searchParams;
+    if(section==="history"&&process.env.CA_UNIFIED_PRACTICE==="1"){
+      const student=await optionalUser();
+      const input=await searchParams;
+      const filters=Object.fromEntries(Object.entries(input).filter((entry):entry is [string,string]=>typeof entry[1]==="string"));
+      return <><Link href="/practice">Back to Practice</Link>
+        {student&&<ExamHistory data={await examHistory(student.id)} params={filters} mode="attempts" historyPath="/practice/history"/>}
+        <PracticeHistory sessions={data.sessions}/>
+      </>;
+    }
     return section==="history"?<PracticeHistory sessions={data.sessions}/>:
       <PracticeNotes notes={data.notes} question={typeof question==="string"?question:undefined}/>;
   }

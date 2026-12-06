@@ -4,6 +4,8 @@ import { boundedBytes } from "@/lib/resources/inspection";
 import { beginTest } from "@/lib/tests/centre-service";
 import { eligibilityCte } from "@/lib/academic/applicability/service.mjs";
 import { freezeReviewedOriginal, freezeSelectedPaper, originalBuilderPapers } from "@/lib/academic/assessment/builder-page";
+import { policies } from "@/lib/academic/assessment/policy-catalogue";
+import { chooseWeightedPaper } from "@/lib/academic/assessment/weighted-selection.mjs";
 import { choosePaper } from "@/lib/academic/assessment/paper-builder.mjs";
 import { parseUnifiedPractice, unifiedPracticePolicy } from "@/lib/academic/assessment/unified-practice-policy.mjs";
 
@@ -61,7 +63,10 @@ export async function POST(request:Request){
       if(syllabus.results?.length!==input.chapters.length+1)return unavailable("The selected subject or chapters are outside the reviewed syllabus for this attempt.");
       const allowed=new Set(facets.nodes.filter(node=>node.kind==="chapter"&&node.path.includes(input.paper)).map(node=>node.id));
       if(input.chapters.some(chapter=>!allowed.has(chapter)))return reply({error:"Choose chapters within the selected subject."},400);
-      const identity={id,request:JSON.stringify({setup,target,policyVersion:unifiedPracticePolicy.version})};
+      const policy=policies.find(item=>item.paperId===input.paper&&item.levelId===input.level);
+      const seed=parseInt(id.slice(0,8),16);
+      const identity={id,request:JSON.stringify({setup,target,policyVersion:unifiedPracticePolicy.version,
+        ...(policy&&input.type!=="full"?{subjectPolicyVersion:policy.policyVersion,seed}:{})})};
 
       try{
         if(input.type==="full"){
@@ -82,17 +87,19 @@ export async function POST(request:Request){
         }else{
           const marksHalf=input.marksHalf!,durationMinutes=input.durationMinutes!;
           const pools=await Promise.all(input.chapters.map(async chapter=>{
-            const items=await service.examinationCandidates({...filters,chapter,target},input.level,false);
+            const items=await service.examinationCandidates({...filters,chapter,target,...(policy?{source:["PYQ","RTP","MTP"]}:{})},input.level,false);
             return items.map(item=>({...item,chapter}));
           }));
-          const candidates=[...new Map(pools.flat().map(item=>[item.id,item])).values()];
+          const candidates=pools.flat();
           if(candidates.length>400)return unavailable("The selected chapter scope exceeds the current paper selection limit.");
           candidates.sort((left,right)=>(right.priorityScore??-1)-(left.priorityScore??-1)||
             right.repeatCount-left.repeatCount||left.id.localeCompare(right.id));
           let items;
           try{
-            items=choosePaper(candidates,await service.examinationVariants(candidates),
-              {count:null,marksHalf},input.chapters);
+            const variants=await service.examinationVariants(candidates);
+            items=policy
+              ?chooseWeightedPaper(candidates,variants,marksHalf,input.chapters,policy.selection.sourceTargetPercentByMarks,seed)
+              :choosePaper(candidates,variants,{count:null,marksHalf},input.chapters);
           }catch(error){
             if(!(error instanceof Error)||!error.message.startsWith("Narrow the filters"))throw error;
             return unavailable("An exact paper could not be verified for the selected chapters and marks.");

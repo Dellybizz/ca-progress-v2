@@ -1,0 +1,1122 @@
+{
+  "schemaVersion": 1,
+  "kind": "ca-progress.subject-question-engine-policy",
+  "policyVersion": "taxation.v1.0",
+  "status": "preview",
+  "paperId": "intermediate.new-scheme.p3",
+  "levelId": "intermediate",
+  "activation": {
+    "requireVerifiedChoiceNormalizedLedger": true,
+    "requireCurrentSyllabusPin": true,
+    "requireApplicableExamBlueprint": true,
+    "requireVerifiedTaxonomyMapping": true,
+    "requireTargetAttemptStatutoryVersion": true
+  },
+  "history": {
+    "rollingAttemptCount": 6,
+    "sourceType": "PYQ",
+    "seedStatus": "secondary-indexed-marks",
+    "seedUse": "preview-only",
+    "attempts": [
+      {
+        "id": "intermediate.new-scheme:2025-01",
+        "indexedMarks": 119,
+        "indexedIncomeTaxMarks": 60,
+        "indexedGstMarks": 59
+      },
+      {
+        "id": "intermediate.new-scheme:2025-05",
+        "indexedMarks": 120,
+        "indexedIncomeTaxMarks": 60,
+        "indexedGstMarks": 60
+      },
+      {
+        "id": "intermediate.new-scheme:2025-09",
+        "indexedMarks": 120,
+        "indexedIncomeTaxMarks": 60,
+        "indexedGstMarks": 60
+      },
+      {
+        "id": "intermediate.new-scheme:2026-01",
+        "indexedMarks": 121,
+        "indexedIncomeTaxMarks": 60,
+        "indexedGstMarks": 61
+      },
+      {
+        "id": "intermediate.new-scheme:2026-05",
+        "indexedMarks": 118,
+        "indexedIncomeTaxMarks": 58,
+        "indexedGstMarks": 60
+      },
+      {
+        "id": "intermediate.new-scheme:2026-09",
+        "indexedMarks": 118,
+        "indexedIncomeTaxMarks": 60,
+        "indexedGstMarks": 58
+      }
+    ],
+    "sources": {
+      "historical": "https://studycaller.com/past-paper-analysis/ca-inter/taxation",
+      "officialPapers": "https://www.icai.org/post/question-papers-intermediate-course",
+      "syllabusBands": "https://resource.cdn.icai.org/76830bos61899-inter.pdf",
+      "incomeTaxApplicableMaterial": "https://www.icai.org/post/sm-intermediate-paper3-seca"
+    },
+    "verifiedMethod": {
+      "attemptAggregation": "equal-average-of-attempt-shares-within-each-tax-part",
+      "choiceAggregation": "uniform-within-each-choice-group-recursively",
+      "mixedTopicMarks": "verified-splits-or-nearest-common-taxonomy-ancestor",
+      "missingCoverage": "use-verified-attempts-and-syllabus-guidance",
+      "refreshOn": "verified-pyq-registration",
+      "taxonomyLevels": [
+        "paper",
+        "chapter",
+        "unit",
+        "topic",
+        "subtopic"
+      ],
+      "computationAttribution": "conserve-marks-and-use-verified-subparts-or-common-parent"
+    }
+  },
+  "chapters": [
+    {
+      "key": "tax-1",
+      "taxonomyNodeId": null,
+      "name": "Basic Concepts",
+      "part": 1,
+      "section": 1,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/basic-concepts",
+      "indexedMarksByAttempt": [
+        6,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 6
+      },
+      "historicalShareWithinPart": 0.016666666666666666,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 5
+      }
+    },
+    {
+      "key": "tax-2",
+      "taxonomyNodeId": null,
+      "name": "Residence and Scope of Total Income",
+      "part": 1,
+      "section": 1,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/residence-and-scope-of-total-income",
+      "indexedMarksByAttempt": [
+        0,
+        6,
+        7,
+        8,
+        6,
+        6
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 8
+      },
+      "historicalShareWithinPart": 0.09224137931034482,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 7
+      }
+    },
+    {
+      "key": "tax-3",
+      "taxonomyNodeId": null,
+      "name": "Salaries",
+      "part": 1,
+      "section": 2,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/salaries",
+      "indexedMarksByAttempt": [
+        0,
+        0,
+        4,
+        6,
+        6,
+        6
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 6
+      },
+      "historicalShareWithinPart": 0.06168582375478928,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 6
+      }
+    },
+    {
+      "key": "tax-4",
+      "taxonomyNodeId": null,
+      "name": "Income from House Property",
+      "part": 1,
+      "section": 2,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/income-from-house-property",
+      "indexedMarksByAttempt": [
+        0,
+        2,
+        4,
+        0,
+        0,
+        0
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 4
+      },
+      "historicalShareWithinPart": 0.016666666666666666,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 5
+      }
+    },
+    {
+      "key": "tax-5",
+      "taxonomyNodeId": null,
+      "name": "Profits and Gains of Business or Profession",
+      "part": 1,
+      "section": 2,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/profits-and-gains-of-business-or-profession",
+      "indexedMarksByAttempt": [
+        6,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 6
+      },
+      "historicalShareWithinPart": 0.019444444444444445,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 6
+      }
+    },
+    {
+      "key": "tax-6",
+      "taxonomyNodeId": null,
+      "name": "Capital Gains",
+      "part": 1,
+      "section": 2,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/capital-gains",
+      "indexedMarksByAttempt": [
+        6,
+        2,
+        6,
+        2,
+        5,
+        8
+      ],
+      "observedIndexedRange": {
+        "min": 2,
+        "max": 8
+      },
+      "historicalShareWithinPart": 0.08103448275862069,
+      "preferredFullMockMarks": {
+        "min": 1,
+        "max": 7
+      }
+    },
+    {
+      "key": "tax-7",
+      "taxonomyNodeId": null,
+      "name": "Income from Other Sources",
+      "part": 1,
+      "section": 2,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/income-from-other-sources",
+      "indexedMarksByAttempt": [
+        2,
+        5,
+        2,
+        6,
+        4,
+        1
+      ],
+      "observedIndexedRange": {
+        "min": 1,
+        "max": 6
+      },
+      "historicalShareWithinPart": 0.055938697318007664,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 5
+      }
+    },
+    {
+      "key": "tax-8",
+      "taxonomyNodeId": null,
+      "name": "Clubbing of Income",
+      "part": 1,
+      "section": 3,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/income-of-other-persons-included-in-assessee-s-total-income",
+      "indexedMarksByAttempt": [
+        6,
+        0,
+        4,
+        0,
+        4,
+        2
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 6
+      },
+      "historicalShareWithinPart": 0.04482758620689656,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 5
+      }
+    },
+    {
+      "key": "tax-9",
+      "taxonomyNodeId": null,
+      "name": "Set-off and Carry Forward of Losses",
+      "part": 1,
+      "section": 3,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/aggregation-of-income-set-off-and-carry-forward-of-losses",
+      "indexedMarksByAttempt": [
+        6,
+        8,
+        6,
+        6,
+        4,
+        6
+      ],
+      "observedIndexedRange": {
+        "min": 4,
+        "max": 8
+      },
+      "historicalShareWithinPart": 0.10038314176245211,
+      "preferredFullMockMarks": {
+        "min": 2,
+        "max": 7
+      }
+    },
+    {
+      "key": "tax-10",
+      "taxonomyNodeId": null,
+      "name": "Deductions from Gross Total Income",
+      "part": 1,
+      "section": 3,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/deductions-from-gross-total-income",
+      "indexedMarksByAttempt": [
+        0,
+        0,
+        2,
+        0,
+        2,
+        0
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 2
+      },
+      "historicalShareWithinPart": 0.011302681992337166,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 4
+      }
+    },
+    {
+      "key": "tax-11",
+      "taxonomyNodeId": null,
+      "name": "Advance Tax, TDS and TCS",
+      "part": 1,
+      "section": 4,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/advance-tax-tax-deduction-at-source-and-tax-collection-at-source",
+      "indexedMarksByAttempt": [
+        4,
+        6,
+        10,
+        8,
+        8,
+        10
+      ],
+      "observedIndexedRange": {
+        "min": 4,
+        "max": 10
+      },
+      "historicalShareWithinPart": 0.12854406130268198,
+      "preferredFullMockMarks": {
+        "min": 4,
+        "max": 9
+      }
+    },
+    {
+      "key": "tax-12",
+      "taxonomyNodeId": null,
+      "name": "Filing Return and Self-Assessment",
+      "part": 1,
+      "section": 4,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/provisions-for-filing-return-of-income-and-self-assessment",
+      "indexedMarksByAttempt": [
+        4,
+        4,
+        0,
+        4,
+        4,
+        6
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 6
+      },
+      "historicalShareWithinPart": 0.061494252873563214,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 6
+      }
+    },
+    {
+      "key": "tax-13",
+      "taxonomyNodeId": null,
+      "name": "Income Tax Liability Computation and Optimisation",
+      "part": 1,
+      "section": 5,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/income-tax-liability-computation-and-optimisation",
+      "indexedMarksByAttempt": [
+        20,
+        27,
+        15,
+        19,
+        15,
+        15
+      ],
+      "observedIndexedRange": {
+        "min": 15,
+        "max": 27
+      },
+      "historicalShareWithinPart": 0.3097701149425287,
+      "preferredFullMockMarks": {
+        "min": 10,
+        "max": 12.5
+      }
+    },
+    {
+      "key": "tax-14",
+      "taxonomyNodeId": null,
+      "name": "GST Introduction",
+      "part": 2,
+      "section": 6,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/gst-in-india-an-introduction",
+      "indexedMarksByAttempt": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 0
+      },
+      "historicalShareWithinPart": 0,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 2
+      }
+    },
+    {
+      "key": "tax-15",
+      "taxonomyNodeId": null,
+      "name": "Supply under GST",
+      "part": 2,
+      "section": 7,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/supply-under-gst",
+      "indexedMarksByAttempt": [
+        5,
+        7,
+        0,
+        5,
+        7,
+        0
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 7
+      },
+      "historicalShareWithinPart": 0.06667438485999198,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 7
+      }
+    },
+    {
+      "key": "tax-16",
+      "taxonomyNodeId": null,
+      "name": "Charge of GST",
+      "part": 2,
+      "section": 7,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/charge-of-gst",
+      "indexedMarksByAttempt": [
+        5,
+        2,
+        3,
+        2,
+        4,
+        0
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 5
+      },
+      "historicalShareWithinPart": 0.04458877465962768,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 5
+      }
+    },
+    {
+      "key": "tax-17",
+      "taxonomyNodeId": null,
+      "name": "Place of Supply",
+      "part": 2,
+      "section": 7,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/place-of-supply",
+      "indexedMarksByAttempt": [
+        7,
+        2,
+        5,
+        0,
+        17,
+        2
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 17
+      },
+      "historicalShareWithinPart": 0.09218780440288331,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 12
+      }
+    },
+    {
+      "key": "tax-18",
+      "taxonomyNodeId": null,
+      "name": "GST Exemptions",
+      "part": 2,
+      "section": 7,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/exemptions-from-gst",
+      "indexedMarksByAttempt": [
+        2,
+        5,
+        2,
+        0,
+        0,
+        5
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 5
+      },
+      "historicalShareWithinPart": 0.03946197805052276,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 5
+      }
+    },
+    {
+      "key": "tax-19",
+      "taxonomyNodeId": null,
+      "name": "Time of Supply",
+      "part": 2,
+      "section": 7,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/time-of-supply",
+      "indexedMarksByAttempt": [
+        5,
+        0,
+        0,
+        5,
+        0,
+        7
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 7
+      },
+      "historicalShareWithinPart": 0.047900438499838716,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 6
+      }
+    },
+    {
+      "key": "tax-20",
+      "taxonomyNodeId": null,
+      "name": "Value of Supply",
+      "part": 2,
+      "section": 7,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/value-of-supply",
+      "indexedMarksByAttempt": [
+        2,
+        5,
+        0,
+        20,
+        0,
+        7
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 20
+      },
+      "historicalShareWithinPart": 0.09429835767491822,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 13
+      }
+    },
+    {
+      "key": "tax-21",
+      "taxonomyNodeId": null,
+      "name": "Input Tax Credit",
+      "part": 2,
+      "section": 7,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/input-tax-credit",
+      "indexedMarksByAttempt": [
+        2,
+        5,
+        12,
+        6,
+        5,
+        5
+      ],
+      "observedIndexedRange": {
+        "min": 2,
+        "max": 12
+      },
+      "historicalShareWithinPart": 0.09752208734014024,
+      "preferredFullMockMarks": {
+        "min": 3,
+        "max": 10
+      }
+    },
+    {
+      "key": "tax-22",
+      "taxonomyNodeId": null,
+      "name": "Registration",
+      "part": 2,
+      "section": 8,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/registration",
+      "indexedMarksByAttempt": [
+        5,
+        5,
+        7,
+        0,
+        2,
+        7
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 7
+      },
+      "historicalShareWithinPart": 0.07312812520293525,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 6
+      }
+    },
+    {
+      "key": "tax-23",
+      "taxonomyNodeId": null,
+      "name": "Tax Invoice, Credit and Debit Notes",
+      "part": 2,
+      "section": 8,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/tax-invoice-credit-and-debit-notes",
+      "indexedMarksByAttempt": [
+        2,
+        3,
+        2,
+        10,
+        7,
+        1
+      ],
+      "observedIndexedRange": {
+        "min": 1,
+        "max": 10
+      },
+      "historicalShareWithinPart": 0.06917901843743314,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 8
+      }
+    },
+    {
+      "key": "tax-24",
+      "taxonomyNodeId": null,
+      "name": "Accounts and Records",
+      "part": 2,
+      "section": 8,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/accounts-and-records",
+      "indexedMarksByAttempt": [
+        2,
+        0,
+        0,
+        2,
+        5,
+        3
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 5
+      },
+      "historicalShareWithinPart": 0.033623776932502535,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 4
+      }
+    },
+    {
+      "key": "tax-25",
+      "taxonomyNodeId": null,
+      "name": "E-Way Bill",
+      "part": 2,
+      "section": 8,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/e-way-bill",
+      "indexedMarksByAttempt": [
+        3,
+        7,
+        5,
+        2,
+        0,
+        7
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 7
+      },
+      "historicalShareWithinPart": 0.06738733300757234,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 6
+      }
+    },
+    {
+      "key": "tax-26",
+      "taxonomyNodeId": null,
+      "name": "Payment of Tax",
+      "part": 2,
+      "section": 8,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/payment-of-tax",
+      "indexedMarksByAttempt": [
+        12,
+        19,
+        17,
+        0,
+        7,
+        10
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 19
+      },
+      "historicalShareWithinPart": 0.1820783817130983,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 13
+      }
+    },
+    {
+      "key": "tax-27",
+      "taxonomyNodeId": null,
+      "name": "GST TDS and TCS",
+      "part": 2,
+      "section": 8,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/tax-deduction-at-source-and-collection-of-tax-at-source",
+      "indexedMarksByAttempt": [
+        2,
+        0,
+        2,
+        2,
+        6,
+        2
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 6
+      },
+      "historicalShareWithinPart": 0.039083547047445065,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 5
+      }
+    },
+    {
+      "key": "tax-28",
+      "taxonomyNodeId": null,
+      "name": "Returns",
+      "part": 2,
+      "section": 8,
+      "sourceUrl": "https://studycaller.com/past-paper-analysis/ca-inter/taxation/returns",
+      "indexedMarksByAttempt": [
+        5,
+        0,
+        5,
+        7,
+        0,
+        2
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 7
+      },
+      "historicalShareWithinPart": 0.05288599217109052,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 6
+      }
+    }
+  ],
+  "modes": {
+    "full": {
+      "marks": 100,
+      "durationMinutes": 180,
+      "objectiveMarks": 30,
+      "descriptive": {
+        "attemptableMarks": 70,
+        "choiceScope": "within-each-exam-section",
+        "sections": [
+          {
+            "part": 1,
+            "marks": 50,
+            "objectiveMarks": 15,
+            "descriptiveMarks": 35,
+            "compulsoryQuestionNumber": 1,
+            "optionalQuestionNumbers": [
+              2,
+              3,
+              4
+            ],
+            "chooseOptional": 2,
+            "usePinnedSlotMarks": true
+          },
+          {
+            "part": 2,
+            "marks": 50,
+            "objectiveMarks": 15,
+            "descriptiveMarks": 35,
+            "compulsoryQuestionNumber": 5,
+            "optionalQuestionNumbers": [
+              6,
+              7,
+              8
+            ],
+            "chooseOptional": 2,
+            "usePinnedSlotMarks": true
+          }
+        ]
+      },
+      "syllabusBands": [
+        {
+          "section": 1,
+          "part": 1,
+          "min": 5,
+          "max": 10,
+          "target": 7,
+          "chapterKeys": [
+            "tax-1",
+            "tax-2"
+          ]
+        },
+        {
+          "section": 2,
+          "part": 1,
+          "min": 12.5,
+          "max": 15,
+          "target": 14,
+          "chapterKeys": [
+            "tax-3",
+            "tax-4",
+            "tax-5",
+            "tax-6",
+            "tax-7"
+          ]
+        },
+        {
+          "section": 3,
+          "part": 1,
+          "min": 7.5,
+          "max": 10,
+          "target": 8.5,
+          "chapterKeys": [
+            "tax-8",
+            "tax-9",
+            "tax-10"
+          ]
+        },
+        {
+          "section": 4,
+          "part": 1,
+          "min": 7.5,
+          "max": 10,
+          "target": 8,
+          "chapterKeys": [
+            "tax-11",
+            "tax-12"
+          ]
+        },
+        {
+          "section": 5,
+          "part": 1,
+          "min": 10,
+          "max": 12.5,
+          "target": 12.5,
+          "chapterKeys": [
+            "tax-13"
+          ]
+        },
+        {
+          "section": 6,
+          "part": 2,
+          "min": 0,
+          "max": 2.5,
+          "target": 0,
+          "chapterKeys": [
+            "tax-14"
+          ]
+        },
+        {
+          "section": 7,
+          "part": 2,
+          "min": 25,
+          "max": 40,
+          "target": 32,
+          "chapterKeys": [
+            "tax-15",
+            "tax-16",
+            "tax-17",
+            "tax-18",
+            "tax-19",
+            "tax-20",
+            "tax-21"
+          ]
+        },
+        {
+          "section": 8,
+          "part": 2,
+          "min": 10,
+          "max": 22.5,
+          "target": 18,
+          "chapterKeys": [
+            "tax-22",
+            "tax-23",
+            "tax-24",
+            "tax-25",
+            "tax-26",
+            "tax-27",
+            "tax-28"
+          ]
+        }
+      ],
+      "chapterRangeBasis": "mean-attemptable-marks-across-valid-choice-routes",
+      "studentWeaknessWeight": 0,
+      "profiles": [
+        {
+          "id": "place-led",
+          "targets": {
+            "tax-17": 10,
+            "tax-20": 3
+          }
+        },
+        {
+          "id": "value-led",
+          "targets": {
+            "tax-17": 3,
+            "tax-20": 10
+          }
+        },
+        {
+          "id": "balanced",
+          "targets": {
+            "tax-17": 6,
+            "tax-20": 7
+          }
+        }
+      ],
+      "profileSelection": "rotate-among-feasible-profiles",
+      "tradeoffs": [
+        {
+          "ifChapterKey": "tax-17",
+          "ifAtLeastMarks": 9,
+          "preferLowerHalfOfChapterKey": "tax-20"
+        },
+        {
+          "ifChapterKey": "tax-20",
+          "ifAtLeastMarks": 9,
+          "preferLowerHalfOfChapterKey": "tax-17"
+        }
+      ],
+      "syllabusParts": [
+        {
+          "part": 1,
+          "name": "Income-tax Law",
+          "targetMarks": 50
+        },
+        {
+          "part": 2,
+          "name": "Goods and Services Tax",
+          "targetMarks": 50
+        }
+      ],
+      "patternEvidence": [
+        {
+          "id": "gst-place-versus-value",
+          "chapterKeys": [
+            "tax-17",
+            "tax-20"
+          ],
+          "indexedPairs": [
+            [
+              7,
+              2
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              5,
+              0
+            ],
+            [
+              0,
+              20
+            ],
+            [
+              17,
+              0
+            ],
+            [
+              2,
+              7
+            ]
+          ],
+          "strength": "exploratory",
+          "use": "soft-profile-preference"
+        },
+        {
+          "id": "recurring-anchors",
+          "chapterKeys": [
+            "tax-9",
+            "tax-11",
+            "tax-13",
+            "tax-21"
+          ],
+          "appearances": [
+            6,
+            6,
+            6,
+            6
+          ],
+          "use": "protect-coverage-in-feasible-full-mocks"
+        },
+        {
+          "id": "gst-payment-variation",
+          "chapterKeys": [
+            "tax-26"
+          ],
+          "indexedMarks": [
+            12,
+            19,
+            17,
+            0,
+            7,
+            10
+          ],
+          "use": "vary-payment-within-compliance-budget"
+        },
+        {
+          "id": "embedded-direct-tax-topics",
+          "chapterKeys": [
+            "tax-4",
+            "tax-5",
+            "tax-10"
+          ],
+          "use": "rotate-standalone-questions-and-retain-verified-integrated-subparts"
+        }
+      ],
+      "anchorChapterKeys": [
+        "tax-9",
+        "tax-11",
+        "tax-13",
+        "tax-21"
+      ],
+      "coverageRotationChapterKeys": [
+        "tax-1",
+        "tax-4",
+        "tax-5",
+        "tax-10",
+        "tax-14",
+        "tax-24"
+      ]
+    },
+    "chapter": {
+      "chapterCount": 1,
+      "defaultMarks": 25,
+      "defaultDurationMinutes": 45,
+      "allocation": "relative-verified-topic-weight-within-chapter"
+    },
+    "custom": {
+      "minChapterCount": 2,
+      "maxChapterCount": 15,
+      "allocation": "renormalize-verified-marks-across-selected-chapters",
+      "requireEachSelectedChapter": true,
+      "crossPartAllocation": "renormalize-selected-weight-in-attemptable-mark-units"
+    }
+  },
+  "selection": {
+    "priorityWeights": {
+      "historicalRepetition": 30,
+      "topicWeightage": 25,
+      "recentAppearances": 15,
+      "studentWeakness": 15,
+      "freshness": 10,
+      "rtpMtpRelevance": 5
+    },
+    "renormalizeApplicablePriorityWeights": true,
+    "sourceTargetPercentByMarks": {
+      "PYQ": 60,
+      "RTP": 25,
+      "MTP": 15
+    },
+    "sourceTargetsAreSoft": true,
+    "requiredChecks": [
+      "current-syllabus-applicability",
+      "exact-attemptable-marks-on-every-valid-route",
+      "question-family-uniqueness",
+      "intact-case-and-linked-subparts",
+      "preserve-original-item-marks",
+      "valid-section-and-choice-structure",
+      "preserve-integrated-tax-computations-and-linked-case-facts",
+      "verify-applicable-assessment-year-and-gst-amendment-cutoff",
+      "no-double-counting-integrated-computation-marks"
+    ],
+    "onInfeasible": "PAPER_UNAVAILABLE",
+    "strategy": "weighted-random",
+    "randomization": {
+      "scope": "valid-paper-candidates",
+      "weightBy": [
+        "chapter-target-fit",
+        "question-priority"
+      ],
+      "positiveWeightForEveryValidCandidate": true,
+      "recentQuestionFamilyPreference": "prefer-unseen-when-feasible",
+      "includeFreshnessOnce": true,
+      "seedScope": "new-test-start-request",
+      "persistSeedWithFrozenPaper": true,
+      "reuseFrozenPaperOnRetryOrResume": true
+    }
+  }
+}

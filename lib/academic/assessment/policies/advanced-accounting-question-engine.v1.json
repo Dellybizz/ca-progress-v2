@@ -1,0 +1,538 @@
+{
+  "schemaVersion": 1,
+  "kind": "ca-progress.subject-question-engine-policy",
+  "policyVersion": "advanced-accounting.v1.1",
+  "status": "preview",
+  "paperId": "intermediate.new-scheme.p1",
+  "levelId": "intermediate",
+  "activation": {
+    "requireVerifiedChoiceNormalizedLedger": true,
+    "requireCurrentSyllabusPin": true,
+    "requireApplicableExamBlueprint": true
+  },
+  "history": {
+    "rollingAttemptCount": 6,
+    "sourceType": "PYQ",
+    "seedStatus": "secondary-indexed-marks",
+    "seedUse": "preview-only",
+    "attempts": [
+      {
+        "id": "intermediate.new-scheme:2025-01",
+        "indexedMarks": 118
+      },
+      {
+        "id": "intermediate.new-scheme:2025-05",
+        "indexedMarks": 118
+      },
+      {
+        "id": "intermediate.new-scheme:2025-09",
+        "indexedMarks": 118
+      },
+      {
+        "id": "intermediate.new-scheme:2026-01",
+        "indexedMarks": 118
+      },
+      {
+        "id": "intermediate.new-scheme:2026-05",
+        "indexedMarks": 119
+      },
+      {
+        "id": "intermediate.new-scheme:2026-09",
+        "indexedMarks": 118
+      }
+    ],
+    "sources": {
+      "historical": "https://studycaller.com/past-paper-analysis/ca-inter/advanced-accounting",
+      "officialPapers": "https://www.icai.org/post/question-papers-intermediate-course",
+      "syllabusBands": "https://www.icai.org/post/section-wise-weightages-nset"
+    },
+    "verifiedMethod": {
+      "attemptAggregation": "equal-average-of-attempt-shares",
+      "choiceAggregation": "uniform-within-each-choice-group-recursively",
+      "mixedTopicMarks": "verified-splits-or-nearest-common-taxonomy-ancestor",
+      "missingCoverage": "use-verified-attempts-and-syllabus-guidance",
+      "refreshOn": "verified-pyq-registration",
+      "taxonomyLevels": [
+        "paper",
+        "chapter",
+        "unit",
+        "topic",
+        "subtopic"
+      ]
+    }
+  },
+  "chapters": [
+    {
+      "id": "intermediate.new-scheme.p1.c1",
+      "name": "Introduction to Accounting Standards",
+      "section": 1,
+      "indexedMarksByAttempt": [
+        0,
+        4,
+        0,
+        0,
+        4,
+        0
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 4
+      },
+      "historicalShare": 0.011251958410482836,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 4
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c2",
+      "name": "Framework for Financial Statements",
+      "section": 1,
+      "indexedMarksByAttempt": [
+        0,
+        0,
+        4,
+        0,
+        0,
+        2
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 4
+      },
+      "historicalShare": 0.00847457627118644,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 4
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c3",
+      "name": "Applicability of Accounting Standards",
+      "section": 1,
+      "indexedMarksByAttempt": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 0
+      },
+      "historicalShare": 0,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 2
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c4",
+      "name": "Presentation and Disclosure Standards",
+      "section": 1,
+      "indexedMarksByAttempt": [
+        28,
+        9,
+        8,
+        21,
+        26,
+        10
+      ],
+      "observedIndexedRange": {
+        "min": 8,
+        "max": 28
+      },
+      "historicalShare": 0.1437591985946921,
+      "preferredFullMockMarks": {
+        "min": 6,
+        "max": 20
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c5",
+      "name": "Assets-Based Accounting Standards",
+      "section": 1,
+      "indexedMarksByAttempt": [
+        15,
+        24,
+        18,
+        20,
+        15,
+        20
+      ],
+      "observedIndexedRange": {
+        "min": 15,
+        "max": 24
+      },
+      "historicalShare": 0.15801405307885866,
+      "preferredFullMockMarks": {
+        "min": 12,
+        "max": 20
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c6",
+      "name": "Liabilities-Based Accounting Standards",
+      "section": 1,
+      "indexedMarksByAttempt": [
+        11,
+        2,
+        2,
+        6,
+        5,
+        8
+      ],
+      "observedIndexedRange": {
+        "min": 2,
+        "max": 11
+      },
+      "historicalShare": 0.0479632530978493,
+      "preferredFullMockMarks": {
+        "min": 2,
+        "max": 8
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c7",
+      "name": "Standards on Items Impacting Financial Statements",
+      "section": 1,
+      "indexedMarksByAttempt": [
+        8,
+        2,
+        9,
+        4,
+        10,
+        2
+      ],
+      "observedIndexedRange": {
+        "min": 2,
+        "max": 10
+      },
+      "historicalShare": 0.0493163367041732,
+      "preferredFullMockMarks": {
+        "min": 2,
+        "max": 8
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c8",
+      "name": "Revenue-Based Accounting Standards",
+      "section": 1,
+      "indexedMarksByAttempt": [
+        2,
+        8,
+        4,
+        2,
+        2,
+        4
+      ],
+      "observedIndexedRange": {
+        "min": 2,
+        "max": 8
+      },
+      "historicalShare": 0.031049708018800738,
+      "preferredFullMockMarks": {
+        "min": 2,
+        "max": 6
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c9",
+      "name": "Other Accounting Standards",
+      "section": 1,
+      "indexedMarksByAttempt": [
+        0,
+        0,
+        4,
+        0,
+        0,
+        2
+      ],
+      "observedIndexedRange": {
+        "min": 0,
+        "max": 4
+      },
+      "historicalShare": 0.00847457627118644,
+      "preferredFullMockMarks": {
+        "min": 0,
+        "max": 4
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c10",
+      "name": "Consolidated Financial Statements Standards",
+      "section": 1,
+      "indexedMarksByAttempt": [
+        14,
+        14,
+        14,
+        18,
+        7,
+        14
+      ],
+      "observedIndexedRange": {
+        "min": 7,
+        "max": 18
+      },
+      "historicalShare": 0.11432369557992689,
+      "preferredFullMockMarks": {
+        "min": 6,
+        "max": 14
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c11",
+      "name": "Financial Statements of Companies",
+      "section": 2,
+      "indexedMarksByAttempt": [
+        2,
+        27,
+        23,
+        4,
+        14,
+        22
+      ],
+      "observedIndexedRange": {
+        "min": 2,
+        "max": 27
+      },
+      "historicalShare": 0.12977733466267863,
+      "preferredFullMockMarks": {
+        "min": 2,
+        "max": 20
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c12",
+      "name": "Buyback of Securities",
+      "section": 2,
+      "indexedMarksByAttempt": [
+        4,
+        6,
+        8,
+        7,
+        4,
+        6
+      ],
+      "observedIndexedRange": {
+        "min": 4,
+        "max": 8
+      },
+      "historicalShare": 0.04938755163082181,
+      "preferredFullMockMarks": {
+        "min": 3,
+        "max": 7
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c13",
+      "name": "Amalgamation of Companies",
+      "section": 2,
+      "indexedMarksByAttempt": [
+        14,
+        14,
+        14,
+        16,
+        16,
+        18
+      ],
+      "observedIndexedRange": {
+        "min": 14,
+        "max": 18
+      },
+      "historicalShare": 0.12975359635379577,
+      "preferredFullMockMarks": {
+        "min": 10,
+        "max": 16
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c14",
+      "name": "Internal Reconstruction",
+      "section": 2,
+      "indexedMarksByAttempt": [
+        14,
+        2,
+        4,
+        14,
+        10,
+        4
+      ],
+      "observedIndexedRange": {
+        "min": 2,
+        "max": 14
+      },
+      "historicalShare": 0.06767791862507716,
+      "preferredFullMockMarks": {
+        "min": 2,
+        "max": 14
+      }
+    },
+    {
+      "id": "intermediate.new-scheme.p1.c15",
+      "name": "Branch Accounting",
+      "section": 3,
+      "indexedMarksByAttempt": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "observedIndexedRange": {
+        "min": 6,
+        "max": 6
+      },
+      "historicalShare": 0.05077624270047002,
+      "preferredFullMockMarks": {
+        "min": 5,
+        "max": 8
+      },
+      "preferredCenterMarks": 6
+    }
+  ],
+  "modes": {
+    "full": {
+      "marks": 100,
+      "durationMinutes": 180,
+      "objectiveMarks": 30,
+      "descriptive": {
+        "compulsoryQuestionCount": 1,
+        "optionalQuestionCount": 5,
+        "chooseOptional": 4,
+        "marksPerQuestion": 14,
+        "attemptableMarks": 70
+      },
+      "syllabusBands": [
+        {
+          "section": 1,
+          "min": 55,
+          "max": 65,
+          "target": 60
+        },
+        {
+          "section": 2,
+          "min": 30,
+          "max": 35,
+          "target": 33
+        },
+        {
+          "section": 3,
+          "min": 5,
+          "max": 10,
+          "target": 7
+        }
+      ],
+      "chapterRangeBasis": "mean-attemptable-marks-across-valid-choice-routes",
+      "studentWeaknessWeight": 0,
+      "profiles": [
+        {
+          "id": "financial-statements-led",
+          "targets": {
+            "intermediate.new-scheme.p1.c11": 16,
+            "intermediate.new-scheme.p1.c14": 3
+          }
+        },
+        {
+          "id": "reconstruction-led",
+          "targets": {
+            "intermediate.new-scheme.p1.c11": 5,
+            "intermediate.new-scheme.p1.c14": 14
+          }
+        },
+        {
+          "id": "balanced",
+          "targets": {
+            "intermediate.new-scheme.p1.c11": 10,
+            "intermediate.new-scheme.p1.c14": 9
+          }
+        }
+      ],
+      "profileSelection": "rotate-among-feasible-profiles",
+      "tradeoffs": [
+        {
+          "ifChapter": "intermediate.new-scheme.p1.c11",
+          "ifAtLeastMarks": 16,
+          "preferLowerHalfOf": "intermediate.new-scheme.p1.c4"
+        },
+        {
+          "ifChapter": "intermediate.new-scheme.p1.c5",
+          "ifAtLeastMarks": 17,
+          "preferLowerHalfOf": "intermediate.new-scheme.p1.c7"
+        },
+        {
+          "ifChapter": "intermediate.new-scheme.p1.c5",
+          "ifAtMostMarks": 15,
+          "preferUpperHalfOf": "intermediate.new-scheme.p1.c7"
+        }
+      ],
+      "anchorChapterIds": [
+        "intermediate.new-scheme.p1.c5",
+        "intermediate.new-scheme.p1.c10",
+        "intermediate.new-scheme.p1.c13",
+        "intermediate.new-scheme.p1.c15"
+      ],
+      "coverageRotationChapterIds": [
+        "intermediate.new-scheme.p1.c1",
+        "intermediate.new-scheme.p1.c2",
+        "intermediate.new-scheme.p1.c3",
+        "intermediate.new-scheme.p1.c9"
+      ]
+    },
+    "chapter": {
+      "chapterCount": 1,
+      "defaultMarks": 25,
+      "defaultDurationMinutes": 45,
+      "allocation": "relative-verified-topic-weight-within-chapter"
+    },
+    "custom": {
+      "minChapterCount": 2,
+      "maxChapterCount": 15,
+      "allocation": "renormalize-verified-marks-across-selected-chapters",
+      "requireEachSelectedChapter": true
+    }
+  },
+  "selection": {
+    "priorityWeights": {
+      "historicalRepetition": 30,
+      "topicWeightage": 25,
+      "recentAppearances": 15,
+      "studentWeakness": 15,
+      "freshness": 10,
+      "rtpMtpRelevance": 5
+    },
+    "renormalizeApplicablePriorityWeights": true,
+    "sourceTargetPercentByMarks": {
+      "PYQ": 60,
+      "RTP": 25,
+      "MTP": 15
+    },
+    "sourceTargetsAreSoft": true,
+    "requiredChecks": [
+      "current-syllabus-applicability",
+      "exact-attemptable-marks-on-every-valid-route",
+      "question-family-uniqueness",
+      "intact-case-and-linked-subparts",
+      "preserve-original-item-marks",
+      "valid-section-and-choice-structure"
+    ],
+    "onInfeasible": "PAPER_UNAVAILABLE",
+    "strategy": "weighted-random",
+    "randomization": {
+      "scope": "valid-paper-candidates",
+      "weightBy": [
+        "chapter-target-fit",
+        "question-priority"
+      ],
+      "positiveWeightForEveryValidCandidate": true,
+      "recentQuestionFamilyPreference": "prefer-unseen-when-feasible",
+      "includeFreshnessOnce": true,
+      "seedScope": "new-test-start-request",
+      "persistSeedWithFrozenPaper": true,
+      "reuseFrozenPaperOnRetryOrResume": true
+    }
+  }
+}

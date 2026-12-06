@@ -55,3 +55,9 @@ The comprehensive authenticated security audit is deferred until final public re
       target-attempt pins and frozen evaluation history.
 - [ ] Verify PDF rights, extraction boundaries and academic source identities
       individually before reconciling the 12 published PYQs.
+
+## Unified Practice rollout
+
+| ID | Affected service | Acceptance criteria | Status | Dependencies | Verification evidence |
+|---|---|---|---|---|---|
+| REL-UNIFIED-001 | Practice and strict Tests | Generate all three modes for Advanced Accounting using the applicable syllabus, verify valid choice routes, exact marks, pinned answers, concurrent Start retries, timer, submissions and History. Repeat on desktop and mobile in staging and production. | Pending | Verified full-paper blueprint, choice-normalized ledger, sufficient verified eligible questions, release workflow | See [Unified Practice](../academic-content/UNIFIED-PRACTICE.md). |
