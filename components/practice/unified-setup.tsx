@@ -56,7 +56,7 @@ export function UnifiedSetup({ subjects, initialLevel, signedIn }: {
   }
 
   return <section className={styles.workspace}>
-    <div className={styles.header}><h1>Practice</h1><Link href="/practice/history">History</Link></div>
+    <div className={styles.header}><h1>Test Builder</h1><Link href="/practice/history">History</Link></div>
     <form onSubmit={start}>
       <fieldset disabled={busy} className={styles.fields}>
         <div className={styles.selectors}>
@@ -97,7 +97,7 @@ export function UnifiedSetup({ subjects, initialLevel, signedIn }: {
             <p>The timer starts when you select Start test. You can upload handwritten answers before time expires.</p>
             {signedIn&&<label className={styles.acknowledge}><input type="checkbox" checked={acknowledged} onChange={event=>setAcknowledged(event.target.checked)}/>I understand that this is a timed examination.</label>}
             {signedIn ? <button type="submit" disabled={!acknowledged||chapters.length < (mode==="full"?0:1)}>{busy?"Starting…":"Start test"}</button>
-              : <Link href="/login?next=%2Fpractice">Sign in to start</Link>}
+              : <Link href="/login?next=%2Fpractice%2Ftest-builder">Sign in to start</Link>}
           </div>}
       </fieldset>
       {error&&<p role="alert">{error}</p>}

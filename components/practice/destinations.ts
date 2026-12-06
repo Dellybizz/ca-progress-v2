@@ -1,7 +1,8 @@
 import type { IconName } from "@/components/ui/icon";
 
 export const practiceDestinations = [
-  { slug: "", label: "Overview", icon: "chart", description: "Your practice activity" },
+  { slug: "", label: "Classic Practice", icon: "chart", description: "Your practice activity" },
+  { slug: "test-builder", label: "Test Builder", icon: "timer", description: "Start a full subject, chapter, or custom test" },
   { slug: "question-bank", label: "Question Bank", icon: "layers", description: "Find questions by subject and chapter" },
   { slug: "smart", label: "Smart Practice", icon: "sparkles", description: "Explore exam patterns and review due questions" },
   { slug: "tests", label: "Tests & Mocks", icon: "timer", description: "Open Test Centre and your test archive" },
