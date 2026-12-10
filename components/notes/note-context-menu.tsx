@@ -1,4 +1,5 @@
 'use client';
+import {viewportToLayout} from '@/lib/ui/desktop-density';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import type {Editor} from '@tiptap/react';
 import {NodeSelection,TextSelection} from '@tiptap/pm/state';
@@ -22,7 +23,7 @@ export function NoteContextMenu({editor,children,edit,actions}:{editor:Editor;ch
   return()=>{close();editor.view.dom.removeEventListener('ca-note-dismiss-context',close);studio.removeEventListener('mousedown',preserveOnRightClick,true);studio.removeEventListener('contextmenu',context);document.removeEventListener('pointerdown',down,true);document.removeEventListener('pointermove',move,true);document.removeEventListener('pointerup',end,true);document.removeEventListener('pointercancel',end,true);studio.removeEventListener('click',click,true);document.removeEventListener('keydown',key);};
  },[editor]);
  useEffect(()=>{if(position)ref.current?.focus({preventScroll:true});},[position]);
- return <section onKeyDown={event=>{if((event.ctrlKey||event.metaKey)&&['z','y'].includes(event.key.toLowerCase())){event.preventDefault();event.stopPropagation();if(event.key.toLowerCase()==='y'||event.shiftKey)editor.commands.redo();else editor.commands.undo();}}} ref={ref} tabIndex={-1} className="note-editing-dock" role="dialog" aria-label="Selected content options" hidden={!position} style={position?{left:position.x,top:position.y}:undefined}>
+ return <section onKeyDown={event=>{if((event.ctrlKey||event.metaKey)&&['z','y'].includes(event.key.toLowerCase())){event.preventDefault();event.stopPropagation();if(event.key.toLowerCase()==='y'||event.shiftKey)editor.commands.redo();else editor.commands.undo();}}} ref={ref} tabIndex={-1} className="note-editing-dock" role="dialog" aria-label="Selected content options" hidden={!position} style={position?{left:viewportToLayout(position.x),top:viewportToLayout(position.y)}:undefined}>
  <header><strong>Selected content</strong><button type="button" aria-label="Close content options" onClick={()=>{setPosition(null);editor.view.dom.closest('.note-studio')?.removeAttribute('data-context-open');}}>×</button></header>
  <div className="note-context-actions"><button type="button" onClick={()=>{setPosition(null);editor.view.dom.closest('.note-studio')?.removeAttribute('data-context-open');edit();}}>Edit format</button><button type="button" disabled={!editor.can().undo()} onClick={()=>editor.commands.undo()}>Undo</button><button type="button" disabled={!editor.can().redo()} onClick={()=>editor.commands.redo()}>Redo</button></div>
  {actions}<details><summary>Position and size</summary><div data-context-layout/></details><details><summary>Appearance and content</summary><div data-context-content>{children}</div></details>

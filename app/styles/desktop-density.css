@@ -1,0 +1,20 @@
+/* Approved smaller desktop interface. Scale layout, not a painted transform:
+   widths reflow naturally, browser zoom remains available, and touch layouts retain
+   their original size. Keep viewport-bound panes at their full visible height. */
+:root { --desktop-interface-scale: 1; --interface-viewport-height: 100dvh; }
+@media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
+  :root:has(.app-shell--floating) {
+    --desktop-interface-scale: .9;
+    --interface-viewport-height: calc(100dvh / var(--desktop-interface-scale));
+    zoom: var(--desktop-interface-scale);
+  }
+  :root:has(.app-shell--floating) body { min-height: var(--interface-viewport-height); }
+  .app-shell--floating { min-height: var(--interface-viewport-height); }
+  body:has(.environment-banner) .app-shell--floating { min-height: calc(var(--interface-viewport-height) - 28px); }
+  .app-shell--floating .app-main:has(> .content-wrap > [data-progress-workspace]) { height: var(--interface-viewport-height); }
+  body:has(.environment-banner) .app-shell--floating .app-main:has(> .content-wrap > [data-progress-workspace]) { height: calc(var(--interface-viewport-height) - 28px); }
+  :root:has(.app-shell--floating) .ui-dialog--drawer { height: var(--interface-viewport-height); }
+  :root:has(.app-shell--floating) .ui-dialog { max-height: min(760px, calc(var(--interface-viewport-height) - 32px)); }
+  :root:has(.app-shell--floating) .ui-dialog--drawer { max-height: none; }
+  .app-shell--floating .resource-workspace { min-height: calc(var(--interface-viewport-height) - 160px); }
+}
