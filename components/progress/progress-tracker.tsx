@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { dependentStages, applyStageToggle } from "@/lib/progress/stage-toggle.mjs";
+import { rollupChapterStates } from "@/lib/progress/rollup.mjs";
 import styles from "./progress-preview.module.css";
 import { Icon } from "@/components/ui/icon";
 import type { ProgressChapter, ProgressReadyModel, ProgressStage, ProgressState } from "@/lib/progress/types";
@@ -123,7 +124,7 @@ export function ProgressTracker({
     [chapters],
   );
   const parentRows=useMemo(()=>chapters.filter(chapter=>!chapter.parentChapterId),[chapters]);
-  const savedParents=useMemo(()=>savedChapters.filter(chapter=>!chapter.parentChapterId),[savedChapters]);
+  const savedParents=useMemo(()=>rollupChapterStates(savedChapters.filter(chapter=>!chapter.parentChapterId),savedChapters.filter(chapter=>Boolean(chapter.parentChapterId))),[savedChapters]);
   const unitsByParent=useMemo(()=>{const map=new Map<string,ProgressChapter[]>();for(const chapter of chapters){if(!chapter.parentChapterId)continue;const list=map.get(chapter.parentChapterId)??[];list.push(chapter);map.set(chapter.parentChapterId,list);}return map;},[chapters]);
   const completedIds = useMemo(() => new Set(savedParents.filter((chapter) => chapter.state.completed_at).map((chapter) => chapter.id)), [savedParents]);
   const q=query.trim().toLocaleLowerCase();
@@ -175,7 +176,7 @@ export function ProgressTracker({
   }
   function discardChanges(){setChapters(savedChapters);setSaveState("idle");setMessage(null);}
   function exportRows(){
-    return parentRows.flatMap(chapter=>[chapter,...(unitsByParent.get(chapter.id)??[])]).map((chapter)=>({Subject:shortSubjectTitle(chapter.subjectTitle),Chapter:`${chapter.parentChapterId?"↳ ":""}${chapter.number}${chapter.number.startsWith("AS ")?" — ":". "}${chapter.title}`,Done:chapter.state.completed_at?.slice(0,10)??"",["Rev. 1"]:chapter.state.revision_1_at?.slice(0,10)??"",["Rev. 2"]:chapter.state.revision_2_at?.slice(0,10)??"",["Test 1"]:chapter.state.test_1_at?.slice(0,10)??"",["Test 2"]:chapter.state.test_2_at?.slice(0,10)??""}));
+    return parentRows.flatMap(chapter=>unitsByParent.get(chapter.id)??[chapter]).map((chapter)=>({Subject:shortSubjectTitle(chapter.subjectTitle),Chapter:`${chapter.parentChapterId?"↳ ":""}${chapter.number}${chapter.number.startsWith("AS ")?" — ":". "}${chapter.title}`,Done:chapter.state.completed_at?.slice(0,10)??"",["Rev. 1"]:chapter.state.revision_1_at?.slice(0,10)??"",["Rev. 2"]:chapter.state.revision_2_at?.slice(0,10)??"",["Test 1"]:chapter.state.test_1_at?.slice(0,10)??"",["Test 2"]:chapter.state.test_2_at?.slice(0,10)??""}));
   }
   function excelEscape(value:string){return value.replace(/[&<>"]/g,(character)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[character]??character));}
   function downloadExcel(){
@@ -186,7 +187,7 @@ export function ProgressTracker({
       table{border-collapse:collapse;table-layout:fixed;width:100%}th{background:#5b50d8;color:#fff;font-weight:700;text-align:left}th,td{border:1px solid #d8dbe8;padding:7px 9px;vertical-align:middle}
       col.subject{width:150px}col.chapter{width:340px}col.date{width:92px}tbody tr:nth-child(even) td{background:#f8f9fc}
     </style></head><body>
-    <div class="title">CA Progress Report</div><div class="meta">Generated ${excelEscape(new Date().toLocaleString("en-IN"))} · ${rows.length} chapters</div>
+    <div class="title">CA Progress Report</div><div class="meta">Generated ${excelEscape(new Date().toLocaleString("en-IN"))} · ${rows.length} tracked items</div>
     <table><colgroup><col class="subject"><col class="chapter">${stageKeys.map(()=>'<col class="date">').join("")}</colgroup><thead><tr><th>Subject</th><th>Chapter</th>${stageKeys.map((stage)=>`<th>${stage}</th>`).join("")}</tr></thead><tbody>${rows.map((row)=>`<tr><td>${excelEscape(row.Subject)}</td><td>${excelEscape(row.Chapter)}</td>${stageKeys.map((stage)=>`<td>${excelEscape(row[stage])}</td>`).join("")}</tr>`).join("")}</tbody></table>
     </body></html>`;
     const url=URL.createObjectURL(new Blob(["\ufeff",report],{type:"application/vnd.ms-excel;charset=utf-8"}));const link=document.createElement("a");link.href=url;link.download="ca-progress-report.xls";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),0);
@@ -197,19 +198,24 @@ export function ProgressTracker({
 
   const groupFilter = !subjectLocked && groups.length > 1 ? <nav className="progress-group-tabs" aria-label="Group"><button type="button" aria-pressed={group === "all"} className={group === "all" ? "is-active" : ""} onClick={() => setGroup("all")}>Both groups</button>{groups.map((item) => <button type="button" key={item.code} aria-pressed={group === item.code} className={group === item.code ? "is-active" : ""} onClick={() => { setGroup(item.code); setSubject("all"); }}>{item.name}</button>)}</nav> : null;
   const subjectFilter = !subjectLocked ? <nav className="progress-subject-tabs" aria-label="Subject"><span>Subjects</span><button type="button" aria-pressed={subject === "all"} className={subject === "all" ? "is-active" : ""} onClick={() => setSubject("all")}>All subjects</button>{subjects.filter((item) => group === "all" || chapters.some((chapter) => chapter.subjectId === item.id && chapter.groupCode === group)).map((item) => <button type="button" key={item.id} aria-pressed={subject === item.id} className={subject === item.id ? "is-active" : ""} onClick={() => setSubject(item.id)}>{shortSubjectTitle(item.title)}</button>)}</nav> : null;
-  const searchFilter = <label className="progress-search progress-search--standalone"><Icon name="search" size={17}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search chapters" aria-label="Search chapters" /></label>;
+  const searchFilter = <label className="progress-search progress-search--standalone"><Icon name="search" size={17}/><input value={query} onChange={(event) => {const value=event.target.value;setQuery(value);const term=value.trim().toLocaleLowerCase();if(term)setExpanded(new Set(chapters.filter(chapter=>chapter.parentChapterId&&`${chapter.number} ${chapter.title} ${chapter.subjectTitle}`.toLocaleLowerCase().includes(term)).map(chapter=>chapter.parentChapterId!)));}} placeholder="Search chapters" aria-label="Search chapters" /></label>;
 
   function renderRow(chapter:ProgressChapter,isUnit=false,children:ProgressChapter[]=[]){
-    const open=expanded.has(chapter.id)||Boolean(q&&children.some(matches));
+    if(children.length){
+      const open=expanded.has(chapter.id);
+      return <button type="button" className={styles.chapterDisclosure} aria-expanded={open} aria-controls={`units-${chapter.id}`} onClick={()=>toggleExpanded(chapter.id)}>
+        <span className={styles.chapterNumber}>{chapter.number}</span>
+        <span className={styles.disclosureTitle}>{chapter.title}</span>
+        <span aria-hidden="true" className={styles.disclosureChevron}>{open?"▾":"▸"}</span>
+      </button>;
+    }
     return <article className={`progress-chapter-card ${isUnit?styles.unitRow:styles.parentRow}`} key={chapter.id} data-canonical-chapter-id={chapter.parentChapterId??chapter.id}>
       <div className={`progress-chapter-heading ${styles.rowHeading}`}>
         <div className={styles.nameLine}>
-          {children.length>0?<button type="button" className={styles.expandButton} aria-expanded={open} aria-controls={`units-${chapter.id}`} aria-label={`${open?"Collapse":"Expand"} ${chapter.title} sub-units`} onClick={()=>toggleExpanded(chapter.id)}><span aria-hidden="true">{open?"▾":"▸"}</span></button>:<span className={styles.rowSpacer} aria-hidden="true"/>}
           <h3><b>{chapter.number}</b><span>{chapter.title}</span></h3>
         </div>
         {!isUnit&&<div className={styles.rowMeta}>
-          {children.length>0&&<button type="button" className={styles.unitCount} aria-expanded={open} aria-controls={`units-${chapter.id}`} onClick={()=>toggleExpanded(chapter.id)}>{children.filter(unit=>unit.state.completed_at).length}/{children.length} units complete</button>}
-          <Link className={styles.hubLink} href={`/chapters/${chapter.id}`}>Chapter Hub <Icon name="arrow" size={11}/></Link>
+          <Link className={styles.hubLink} href={`/chapters/${chapter.id}`}>Go to Chapter Hub <Icon name="arrow" size={11}/></Link>
         </div>}
       </div>
       <div className="progress-stage-controls" role="group" aria-label={`${chapter.title} stages`}>
@@ -263,7 +269,7 @@ export function ProgressTracker({
       </section>}
       {message ? <div className={`progress-save-error${saveState==="saved"?" progress-save-state--saved":""}`} role="status"><span><Icon name="bell" size={15}/>{message}</span></div> : null}
 
-      {filtered.length ? <div className="progress-subject-sections">{grouped.map((subjectSection) => <section className="progress-subject-section" key={subjectSection.title}><h2>{shortSubjectTitle(subjectSection.title)}</h2>{subjectSection.sections.map((section) => <div className="progress-syllabus-section" key={section.title ?? "chapters"}>{section.title ? <h3>{section.title}</h3> : null}<div className="progress-chapter-list">{section.chapters.map(chapter=>{const children=unitsByParent.get(chapter.id)??[];const open=expanded.has(chapter.id)||Boolean(q&&children.some(matches));return <div key={chapter.id} className={styles.chapterGroup}>{renderRow(chapter,false,children)}{children.length>0&&<div className={styles.unitList} id={`units-${chapter.id}`} hidden={!open}>{children.map(unit=>renderRow(unit,true))}</div>}</div>;})}</div></div>)}</section>)}</div> : <div className="progress-empty"><Icon name="search"/><h3>No chapters match these filters</h3><p>{redesign ? "Try a different search or filter." : "Clear the search or broaden the subject/group selection."}</p></div>}
+      {filtered.length ? <div className="progress-subject-sections">{grouped.map((subjectSection) => <section className="progress-subject-section" key={subjectSection.title}><h2>{shortSubjectTitle(subjectSection.title)}</h2>{subjectSection.sections.map((section) => <div className="progress-syllabus-section" key={section.title ?? "chapters"}>{section.title ? <h3>{section.title}</h3> : null}<div className="progress-chapter-list">{section.chapters.map(chapter=>{const children=unitsByParent.get(chapter.id)??[];const open=expanded.has(chapter.id);return <div key={chapter.id} className={styles.chapterGroup}>{renderRow(chapter,false,children)}{children.length>0&&<div className={styles.unitList} id={`units-${chapter.id}`} hidden={!open}>{children.map(unit=>renderRow(unit,true))}</div>}</div>;})}</div></div>)}</section>)}</div> : <div className="progress-empty"><Icon name="search"/><h3>No chapters match these filters</h3><p>{redesign ? "Try a different search or filter." : "Clear the search or broaden the subject/group selection."}</p></div>}
 
       {redesign&&!subjectLocked&&<Link className={styles.performanceLink} href="/practice/performance">View Practice Performance <Icon name="arrow" size={12}/></Link>}
       </div>

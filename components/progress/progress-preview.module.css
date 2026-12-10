@@ -89,12 +89,8 @@
 .workspace .rowHeading h3 { display: flex; align-items: baseline; min-width: 0; gap: 7px; margin: 0; font-size: 13px; line-height: 1.35; }
 .workspace .rowHeading h3 span { min-width: 0; overflow-wrap: anywhere; }
 .workspace .rowHeading h3 b { flex-shrink: 0; min-width: 24px; width: max-content; min-height: 22px; height: auto; padding: 3px 5px; border-radius: 6px; white-space: nowrap; font-size: 11px; }
-.expandButton, .rowSpacer { display: inline-grid; flex: 0 0 21px; width: 21px; height: 24px; place-items: center; }
-.expandButton { border: 0; background: var(--color-bg-subtle, #f4f5f7); border-radius: 5px; color: var(--tracker-muted); font-size: 14px; cursor: pointer; }
-.expandButton:hover { color: var(--color-brand); background: var(--color-brand-soft); }
-.rowMeta { margin-left: 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; min-width: 0; }
-.unitCount { background: none; border: 0; padding: 0; color: var(--tracker-muted); font: inherit; font-size: 11px; cursor: pointer; text-align: left; }
-.unitCount:hover, .hubLink:hover { text-decoration: underline; }
+.rowMeta { margin-left: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; min-width: 0; }
+.hubLink:hover { text-decoration: underline; }
 .hubLink, .performanceLink { display: inline-flex; gap: 4px; align-items: center; font-size: 11px; color: var(--color-brand); text-decoration: none; }
 .performanceLink { align-self: flex-start; padding: 4px; }
 .unitList { background: var(--color-bg-subtle, #f5f6f8); border-radius: 8px; overflow: hidden; min-width: 0; margin: 0 0 8px; }
@@ -154,3 +150,12 @@
   .workspace :global(.progress-stage-controls) { gap: 2px; }
   .workspace :global(.progress-stage-controls button) { flex-direction: column; gap: 1px; }
 }
+
+/* Expandable chapters are disclosure headers, not progress rows. */
+.chapterDisclosure { display:flex; width:100%; min-width:0; align-items:center; gap:9px; padding:11px 6px; border:0; border-radius:7px; background:transparent; color:var(--color-text); font:inherit; text-align:left; cursor:pointer; }
+.chapterDisclosure:hover, .chapterDisclosure[aria-expanded=true] { background:var(--color-bg-subtle,#f5f6f8); }
+.chapterDisclosure:focus-visible { outline:2px solid var(--color-brand); outline-offset:-2px; }
+.chapterNumber { flex:0 0 auto; display:inline-grid; place-items:center; min-width:24px; min-height:22px; padding:3px 5px; border-radius:6px; background:var(--color-brand-soft,#f1f1ff); color:var(--color-brand-strong,#5a55d5); font-size:11px; font-weight:700; }
+.disclosureTitle { flex:1; min-width:0; overflow-wrap:anywhere; font-size:13px; font-weight:650; line-height:1.35; }
+.disclosureChevron { flex:0 0 auto; display:grid; place-items:center; width:24px; color:var(--tracker-muted); font-size:15px; }
+@media(max-width:660px){.chapterDisclosure{padding:9px 3px;gap:6px}.disclosureTitle{font-size:12px}.disclosureChevron{width:16px}}
