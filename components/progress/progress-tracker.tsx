@@ -213,7 +213,6 @@ export function ProgressTracker({
           <span className={styles.chapterNumber}>{chapter.number}</span>
           <span className={styles.disclosureTitle}>{chapter.title}</span>
         </button>
-        <Link className={`${styles.hubLink} ${styles.disclosureHub}`} href={`/chapters/${chapter.id}`}>Go to Chapter Hub <Icon name="arrow" size={13}/></Link>
       </div>;
     }
     return <article className={`progress-chapter-card ${isUnit?styles.unitRow:styles.parentRow}`} key={chapter.id} data-canonical-chapter-id={chapter.parentChapterId??chapter.id}>
