@@ -5,7 +5,7 @@ export type IconName =
   | "community" | "settings" | "shield" | "search" | "bell" | "more" | "close"
   | "chevron" | "arrow" | "download" | "check" | "sparkles" | "clock" | "target" | "layers"
   | "undo" | "redo" | "highlight" | "list" | "ordered-list" | "checklist" | "link" | "table" | "format" | "portrait" | "landscape" | "type" | "align-left" | "align-center" | "align-right" | "justify" | "outline" | "expand" | "image" | "equation"
-  | "plus" | "sun" | "moon" | "command" | "lock" | "alert" | "cloud-off";
+  | "filter" | "sort" | "plus" | "sun" | "moon" | "command" | "lock" | "alert" | "cloud-off";
 
 const paths: Record<IconName, ReactNode> = {
   undo: <><path d="m8 3-5 5 5 5M3 8h10a7 7 0 0 1 0 14"/></>,
@@ -51,6 +51,8 @@ const paths: Record<IconName, ReactNode> = {
   clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
   target: <><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></>,
   layers: <><path d="m12 2 9 5-9 5-9-5Z"/><path d="m3 12 9 5 9-5M3 17l9 5 9-5"/></>,
+  filter: <path d="M3 4h18l-7 8v7l-4 2v-9Z"/>,
+  sort: <path d="M8 20V4m-4 4 4-4 4 4M16 4v16m-4-4 4 4 4-4"/>,
   plus: <path d="M12 5v14M5 12h14"/>,
   sun: <><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/></>,
   moon: <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/>,
