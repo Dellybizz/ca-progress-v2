@@ -24,6 +24,7 @@ export type ChapterHubReadyModel = {
   viewerName: string;
   attemptKey: string;
   academic: ChapterHubAcademic;
+  unit?: { id: string; parentTitle: string };
   topics: ChapterHubTopic[];
   progress: ProgressState;
   progressUpdatedAt: string | null;
