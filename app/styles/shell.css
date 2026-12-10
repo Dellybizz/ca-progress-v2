@@ -387,3 +387,19 @@ kbd { padding: 2px 5px; border: 1px solid var(--color-border); border-radius: va
 .app-shell--floating .content-wrap .academic-context-bar {
   display: none;
 }
+
+/* Progress is a viewport-bounded workspace. Keep navigation and the two
+   internal scroll panes in normal layout, so no list can bleed above a bar. */
+.app-main:has(> .content-wrap > [data-progress-workspace]) {
+  height: 100dvh; min-height: 0; display: flex; flex-direction: column;
+}
+body:has(.environment-banner) .app-main:has(> .content-wrap > [data-progress-workspace]) { height: calc(100dvh - 28px); }
+.app-main:has(> .content-wrap > [data-progress-workspace]) > .topbar { flex: 0 0 auto; background: var(--color-bg); }
+.app-shell > .app-main:has(> .content-wrap > [data-progress-workspace]) > .content-wrap {
+  flex: 1 1 0; min-height: 0; overflow: hidden; padding-block: var(--app-content-inset, 2px) 8px;
+}
+@media(max-width:899px) {
+  .app-shell > .app-main:has(> .content-wrap > [data-progress-workspace]) > .content-wrap {
+    padding-bottom: calc(var(--bottom-nav-height,54px) + env(safe-area-inset-bottom,0px) + 6px);
+  }
+}

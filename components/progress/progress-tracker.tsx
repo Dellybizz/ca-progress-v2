@@ -201,11 +201,16 @@ export function ProgressTracker({
 
   function renderRow(chapter:ProgressChapter,isUnit=false,children:ProgressChapter[]=[]){
     const open=expanded.has(chapter.id)||Boolean(q&&children.some(matches));
-    return <article className={`progress-chapter-card ${isUnit?styles.unitRow:""}`} key={chapter.id} data-canonical-chapter-id={chapter.parentChapterId??chapter.id}>
-      <div className="progress-chapter-heading">
-        <h3><b>{chapter.number}</b>{chapter.title}</h3>
-        {children.length>0&&<button type="button" className={styles.expandButton} aria-expanded={open} aria-controls={`units-${chapter.id}`} onClick={()=>toggleExpanded(chapter.id)}><span aria-hidden="true">{open?"▾":"▸"}</span> {children.length} sub-units · {children.filter(unit=>unit.state.completed_at).length} done</button>}
-        {!isUnit&&<Link href={`/chapters/${chapter.id}`}><span className="progress-hub-label--desktop">Go to Chapter Hub</span><span className="progress-hub-label--mobile">Chapter Hub</span><Icon name="arrow" size={12}/></Link>}
+    return <article className={`progress-chapter-card ${isUnit?styles.unitRow:styles.parentRow}`} key={chapter.id} data-canonical-chapter-id={chapter.parentChapterId??chapter.id}>
+      <div className={`progress-chapter-heading ${styles.rowHeading}`}>
+        <div className={styles.nameLine}>
+          {children.length>0?<button type="button" className={styles.expandButton} aria-expanded={open} aria-controls={`units-${chapter.id}`} aria-label={`${open?"Collapse":"Expand"} ${chapter.title} sub-units`} onClick={()=>toggleExpanded(chapter.id)}><span aria-hidden="true">{open?"▾":"▸"}</span></button>:<span className={styles.rowSpacer} aria-hidden="true"/>}
+          <h3><b>{chapter.number}</b><span>{chapter.title}</span></h3>
+        </div>
+        {!isUnit&&<div className={styles.rowMeta}>
+          {children.length>0&&<button type="button" className={styles.unitCount} aria-expanded={open} aria-controls={`units-${chapter.id}`} onClick={()=>toggleExpanded(chapter.id)}>{children.filter(unit=>unit.state.completed_at).length}/{children.length} units complete</button>}
+          <Link className={styles.hubLink} href={`/chapters/${chapter.id}`}>Chapter Hub <Icon name="arrow" size={11}/></Link>
+        </div>}
       </div>
       <div className="progress-stage-controls" role="group" aria-label={`${chapter.title} stages`}>
         {STAGES.map(stage=>{const active=stageEnabled(chapter.state,stage.key);const locked=saveState==="saving"||(!active&&stageLocked(chapter.state,stage.key));return <button key={stage.key} type="button" className={active?"is-active":""} disabled={locked} onClick={()=>mutate(chapter,stage.key)} title={locked?"Complete the required earlier stage first.":`${active?"Clear":"Mark"} ${stage.label}`} aria-pressed={active} aria-label={`${stage.label}${active?", completed":""}`}><span>{stage.short}</span>{locked?<Icon name="lock" size={12}/>:active?<Icon name="check" size={12}/>:null}</button>;})}
@@ -214,17 +219,6 @@ export function ProgressTracker({
   }
   return (
     <div className={redesign ? `progress-workspace ${styles.workspace}` : "progress-workspace"}>
-      {redesign && <section className={styles.overview} aria-label="Syllabus progress">
-        <div>
-          <h2>First completion</h2>
-          <strong>{completedIds.size}<small> / {savedParents.length} chapters</small></strong>
-          <progress value={completedIds.size} max={savedParents.length} aria-label="Chapters completed" />
-        </div>
-        <dl>
-          <div><dt>Revision 1</dt><dd>{revised} <small>chapters</small></dd></div>
-          <div><dt>Test 1</dt><dd>{tested} <small>chapters</small></dd></div>
-        </dl>
-      </section>}
       {redesign ? <aside className={styles.sidebar} aria-label="Chapter filters">
         <h2>Filters</h2>
         {searchFilter}
@@ -255,10 +249,24 @@ export function ProgressTracker({
         </div>
       </div>
 
+      <div className={redesign?styles.scrollBody:undefined} style={redesign?undefined:{display:"contents"}} tabIndex={redesign?0:undefined} role={redesign?"region":undefined} aria-label={redesign?"Chapter progress list":undefined}>
+      {redesign && <section className={styles.overview} aria-label="Syllabus progress">
+        <div>
+          <h2>First completion</h2>
+          <strong>{completedIds.size}<small> / {savedParents.length} chapters</small></strong>
+          <progress value={completedIds.size} max={savedParents.length} aria-label="Chapters completed" />
+        </div>
+        <dl>
+          <div><dt>Revision 1</dt><dd>{revised} <small>chapters</small></dd></div>
+          <div><dt>Test 1</dt><dd>{tested} <small>chapters</small></dd></div>
+        </dl>
+      </section>}
       {message ? <div className={`progress-save-error${saveState==="saved"?" progress-save-state--saved":""}`} role="status"><span><Icon name="bell" size={15}/>{message}</span></div> : null}
 
       {filtered.length ? <div className="progress-subject-sections">{grouped.map((subjectSection) => <section className="progress-subject-section" key={subjectSection.title}><h2>{shortSubjectTitle(subjectSection.title)}</h2>{subjectSection.sections.map((section) => <div className="progress-syllabus-section" key={section.title ?? "chapters"}>{section.title ? <h3>{section.title}</h3> : null}<div className="progress-chapter-list">{section.chapters.map(chapter=>{const children=unitsByParent.get(chapter.id)??[];const open=expanded.has(chapter.id)||Boolean(q&&children.some(matches));return <div key={chapter.id} className={styles.chapterGroup}>{renderRow(chapter,false,children)}{children.length>0&&<div className={styles.unitList} id={`units-${chapter.id}`} hidden={!open}>{children.map(unit=>renderRow(unit,true))}</div>}</div>;})}</div></div>)}</section>)}</div> : <div className="progress-empty"><Icon name="search"/><h3>No chapters match these filters</h3><p>{redesign ? "Try a different search or filter." : "Clear the search or broaden the subject/group selection."}</p></div>}
 
+      {redesign&&!subjectLocked&&<Link className={styles.performanceLink} href="/practice/performance">View Practice Performance <Icon name="arrow" size={12}/></Link>}
+      </div>
       </div>
       <dialog ref={resetDialog} className={styles.resetDialog} onCancel={()=>setReset(null)} aria-labelledby="progress-reset-title">
         {reset&&resetRow&&<><h2 id="progress-reset-title">Clear progress?</h2><p>Unticking {STAGES.find(stage=>stage.key===reset.stage)?.label} for <strong>{resetRow.title}</strong> will also clear:</p><ul>{resetStages.map(stage=><li key={stage}>{STAGES.find(item=>item.key===stage)?.label}</li>)}</ul><p>Recorded test marks and attempts will not be deleted. Other chapter and sub-unit milestones are unchanged.</p><div className={styles.dialogActions}><button type="button" className="ui-button ui-button--secondary" autoFocus onClick={()=>setReset(null)}>Cancel</button><button type="button" className="ui-button ui-button--primary" onClick={()=>{applyToggle(reset.chapterId,reset.stage,false);setReset(null);}}>Clear progress</button></div></>}

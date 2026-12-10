@@ -23,7 +23,7 @@ export function ProgressPage({ model, subjectLocked = false, next = "/progress",
   );
 
   return (
-    <div className={redesign ? styles.page : "progress-page"}>
+    <div className={redesign ? styles.page : "progress-page"} data-progress-workspace={redesign&&model.chapters.length>0?true:undefined}>
       {redesign && <h1 className="sr-only">Progress</h1>}
       {model.chapters.length ? <ProgressTracker model={model} redesign={redesign} subjectLocked={subjectLocked} initialChapterId={initialChapterId}/> : <Card><CardBody><div className="progress-empty"><Icon name="book"/><h2>No applicable chapters</h2><p>No chapter structure is currently mapped to this academic selection.</p><Link href="/settings/profile" className="ui-text-link">Review academic profile</Link></div></CardBody></Card>}
     </div>
