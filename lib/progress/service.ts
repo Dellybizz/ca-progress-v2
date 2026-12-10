@@ -2,7 +2,7 @@ import "server-only";
 
 import { getAcademicCatalog } from "@/lib/academic/query";
 import { getStudentContext, selectionForAcademicQuery } from "@/lib/academic/student-context";
-import { getHotProgressRows, getHotDashboardProgress } from "@/lib/data/d1/hot-screens";
+import { getHotProgressRows, getHotDashboardProgress, getHotProgressUnits } from "@/lib/data/d1/hot-screens";
 import type { Database } from "@/lib/data/database.types";
 import type {
   ProgressAnalytics,
@@ -127,14 +127,17 @@ export async function getProgressPageModel(subjectSlug?: string | null): Promise
   const subjects = subjectSlug ? catalog.subjects.filter((subject) => subject.slug === subjectSlug) : catalog.subjects;
   const chapterIds = subjects.flatMap((subject) => subject.chapters.map((chapter) => chapter.id));
   const sevenDaysAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
-  const hot = await getHotProgressRows(context.userId, chapterIds, sevenDaysAgo);
+  const [hot,units] = await Promise.all([getHotProgressRows(context.userId, chapterIds, sevenDaysAgo),getHotProgressUnits(context.userId,chapterIds)]);
   const rowByChapter = new Map(hot.progress.map((row) => [row.chapter_id, row]));
   const groupsById = new Map(catalog.groups.map((group) => [group.id, group]));
-  const chapters: ProgressChapter[] = subjects.flatMap((subject) => {
+  const baseChapters: ProgressChapter[] = subjects.flatMap((subject) => {
     const group = groupsById.get(subject.groupId);
     return subject.chapters.map((chapter) => ({ id: chapter.id, number: chapter.number, title: chapter.title, subjectId: subject.id, subjectTitle: subject.title, subjectSlug: subject.slug, groupCode: group?.code ?? "all", groupName: group?.name ?? "All papers", sectionKey: chapter.sectionKey, state: stateFromRow(rowByChapter.get(chapter.id) as ProgressRow | undefined), updatedAt: rowByChapter.get(chapter.id)?.updated_at ?? null }));
   });
-  const titleByChapter = new Map(chapters.map((chapter) => [chapter.id, chapter.title]));
+  const unitsByChapter=new Map<string,typeof units>();
+  for(const unit of units){const list=unitsByChapter.get(unit.chapter_id)??[];list.push(unit);unitsByChapter.set(unit.chapter_id,list);}
+  const chapters:ProgressChapter[]=baseChapters.flatMap(chapter=>{const entries=unitsByChapter.get(chapter.id);return entries?.length?entries.map(unit=>({...chapter,id:unit.id,parentChapterId:chapter.id,number:unit.topic_kind==="accounting_standard"?(unit.unit_number??chapter.number):`${chapter.number}.${unit.unit_number??""}`,title:unit.title,state:stateFromRow(unit as unknown as ProgressRow),updatedAt:unit.updated_at})): [chapter];});
+  const titleByChapter = new Map([...baseChapters,...chapters].map((chapter) => [chapter.id, chapter.title]));
   return { mode: "ready", viewerName: name, levelName: catalog.selectedLevel.name, attemptKey: context.selection.attemptKey, groupLabel: groupLabel(context.selection.group, catalog.groups), chapters, analytics: buildAnalytics(chapters, hot.weeklyEvents as EventRow[]), history: (hot.events as EventRow[]).slice(0, 20).map((event) => ({ id: event.id, chapterId: event.chapter_id, chapterTitle: titleByChapter.get(event.chapter_id) ?? "Chapter", stage: event.stage as ProgressHistoryItem["stage"], action: event.action as ProgressHistoryItem["action"], createdAt: event.created_at, canUndo: event.action !== "undo" && !event.undone_at })) } satisfies ProgressReadyModel;
 }
 

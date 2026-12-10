@@ -11,6 +11,7 @@ export type ProgressState = {
 
 export type ProgressChapter = {
   id: string;
+  parentChapterId?: string;
   number: string;
   title: string;
   subjectId: string;
