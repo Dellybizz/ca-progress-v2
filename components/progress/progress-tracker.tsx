@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { dependentStages, applyStageToggle } from "@/lib/progress/stage-toggle.mjs";
 import styles from "./progress-preview.module.css";
 import { Icon } from "@/components/ui/icon";
 import type { ProgressChapter, ProgressReadyModel, ProgressStage, ProgressState } from "@/lib/progress/types";
@@ -42,15 +43,8 @@ function stageLocked(state: ProgressState, stage: ProgressStage) {
   return false;
 }
 
-function clearLocked(state: ProgressState, stage: ProgressStage) {
-  if (stage === "completed") return Boolean(state.revision_1_at || state.test_1_at);
-  if (stage === "revision_1") return Boolean(state.revision_2_at);
-  if (stage === "test_1") return Boolean(state.test_2_at);
-  return false;
-}
-
 function optimisticState(state: ProgressState, stage: ProgressStage, enabled: boolean): ProgressState {
-  return { ...state, [fieldForStage[stage]]: enabled ? new Date().toISOString() : null };
+  return applyStageToggle(state,stage,enabled,new Date().toISOString());
 }
 
 function shortSubjectTitle(title: string) {
@@ -88,10 +82,14 @@ export function ProgressTracker({
   initialChapterId?: string;
   redesign?: boolean;
 }) {
-  const initialChapter = initialChapterId ? model.chapters.find((chapter) => chapter.id === initialChapterId || chapter.parentChapterId === initialChapterId) ?? null : null;
-  const [chapters, setChapters] = useState(model.chapters);
-  const [savedChapters, setSavedChapters] = useState(model.chapters);
-  const [query, setQuery] = useState(initialChapter ? (initialChapter.parentChapterId ? "" : `${initialChapter.number} ${initialChapter.title}`) : "");
+  const initialChapter = initialChapterId ? model.chapters.find((chapter) => chapter.id === initialChapterId) ?? null : null;
+  const [chapters, setChapters] = useState(()=>[...model.chapters,...(model.units??[])]);
+  const [savedChapters, setSavedChapters] = useState(()=>[...model.chapters,...(model.units??[])]);
+  const [expanded,setExpanded]=useState<Set<string>>(()=>new Set(initialChapterId?[initialChapterId]:[]));
+  const [reset,setReset]=useState<{chapterId:string;stage:ProgressStage}|null>(null);
+  const resetDialog=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{const dialog=resetDialog.current;if(reset&&dialog&&!dialog.open)dialog.showModal();else if(!reset&&dialog?.open)dialog.close();},[reset]);
+  const [query, setQuery] = useState(initialChapter ? `${initialChapter.number} ${initialChapter.title}` : "");
   const [subject, setSubject] = useState(subjectLocked && model.chapters[0] ? model.chapters[0].subjectId : "all");
   const [group, setGroup] = useState("all");
   const [completion, setCompletion] = useState("all");
@@ -124,23 +122,34 @@ export function ProgressTracker({
     () => [...new Map(chapters.map((chapter) => [chapter.groupCode, { code: chapter.groupCode, name: chapter.groupName }])).values()],
     [chapters],
   );
-  const completedIds = useMemo(() => new Set(savedChapters.filter((chapter) => chapter.state.completed_at).map((chapter) => chapter.id)), [savedChapters]);
-  const filtered = useMemo(() => chapters.filter((chapter) => {
+  const parentRows=useMemo(()=>chapters.filter(chapter=>!chapter.parentChapterId),[chapters]);
+  const savedParents=useMemo(()=>savedChapters.filter(chapter=>!chapter.parentChapterId),[savedChapters]);
+  const unitsByParent=useMemo(()=>{const map=new Map<string,ProgressChapter[]>();for(const chapter of chapters){if(!chapter.parentChapterId)continue;const list=map.get(chapter.parentChapterId)??[];list.push(chapter);map.set(chapter.parentChapterId,list);}return map;},[chapters]);
+  const completedIds = useMemo(() => new Set(savedParents.filter((chapter) => chapter.state.completed_at).map((chapter) => chapter.id)), [savedParents]);
+  const q=query.trim().toLocaleLowerCase();
+  const matches=(chapter:ProgressChapter)=>`${chapter.number} ${chapter.title} ${chapter.subjectTitle}`.toLocaleLowerCase().includes(q);
+  const filtered = parentRows.filter((chapter) => {
     if (completion !== "all" && completedIds.has(chapter.id) !== (completion === "done")) return false;
     if (subject !== "all" && chapter.subjectId !== subject) return false;
     if (group !== "all" && chapter.groupCode !== group) return false;
-    const q = query.trim().toLocaleLowerCase();
-    return !q || `${chapter.number} ${chapter.title} ${chapter.subjectTitle}`.toLocaleLowerCase().includes(q);
-  }), [chapters, completedIds, completion, group, query, subject]);
-  const grouped = useMemo(() => [...new Map(filtered.map((chapter) => [chapter.subjectId, { title: chapter.subjectTitle, chapters: filtered.filter((item) => item.subjectId === chapter.subjectId) }])).values()].map((item) => ({ ...item, sections: [...new Map(item.chapters.map((chapter) => [sectionTitle(item.title, chapter.sectionKey) ?? "", { title: sectionTitle(item.title, chapter.sectionKey), chapters: item.chapters.filter((candidate) => (sectionTitle(item.title, candidate.sectionKey) ?? "") === (sectionTitle(item.title, chapter.sectionKey) ?? "")) }])).values()] })), [filtered]);
+    return !q || matches(chapter) || (unitsByParent.get(chapter.id)??[]).some(matches);
+  });
+  const grouped = [...new Map(filtered.map((chapter) => [chapter.subjectId, { title: chapter.subjectTitle, chapters: filtered.filter((item) => item.subjectId === chapter.subjectId) }])).values()].map((item) => ({ ...item, sections: [...new Map(item.chapters.map((chapter) => [sectionTitle(item.title, chapter.sectionKey) ?? "", { title: sectionTitle(item.title, chapter.sectionKey), chapters: item.chapters.filter((candidate) => (sectionTitle(item.title, candidate.sectionKey) ?? "") === (sectionTitle(item.title, chapter.sectionKey) ?? "")) }])).values()] }));
 
-  function mutate(chapter: ProgressChapter, stage: ProgressStage) {
-    const enabled = !stageEnabled(chapter.state, stage);
-    if ((enabled && stageLocked(chapter.state, stage)) || (!enabled && clearLocked(chapter.state, stage))) return;
-    setSaveState("idle");
-    setMessage(null);
-    setChapters((items)=>items.map((item)=>item.id===chapter.id?{...item,state:optimisticState(item.state,stage,enabled)}:item));
+  function applyToggle(chapterId:string,stage:ProgressStage,enabled:boolean){
+    setSaveState("idle");setMessage(null);
+    setChapters(items=>items.map(item=>item.id===chapterId?{...item,state:optimisticState(item.state,stage,enabled)}:item));
   }
+  function mutate(chapter: ProgressChapter, stage: ProgressStage) {
+    if(saveState==="saving")return;
+    const enabled = !stageEnabled(chapter.state, stage);
+    if(enabled&&stageLocked(chapter.state,stage))return;
+    if(!enabled&&dependentStages(chapter.state,stage).length){setReset({chapterId:chapter.id,stage});return;}
+    applyToggle(chapter.id,stage,enabled);
+  }
+  const resetRow=reset?chapters.find(chapter=>chapter.id===reset.chapterId):null;
+  const resetStages=reset&&resetRow?dependentStages(resetRow.state,reset.stage):[];
+  function toggleExpanded(id:string){setExpanded(current=>{const next=new Set(current);if(next.has(id))next.delete(id);else next.add(id);return next;});}
 
   async function saveChanges(){
     const changes:{chapterId:string;stage:ProgressStage;enabled:boolean}[]=[];
@@ -166,7 +175,7 @@ export function ProgressTracker({
   }
   function discardChanges(){setChapters(savedChapters);setSaveState("idle");setMessage(null);}
   function exportRows(){
-    return chapters.map((chapter)=>({Subject:shortSubjectTitle(chapter.subjectTitle),Chapter:`${chapter.number}${chapter.number.startsWith("AS ")?" — ":". "}${chapter.title}`,Done:chapter.state.completed_at?.slice(0,10)??"",["Rev. 1"]:chapter.state.revision_1_at?.slice(0,10)??"",["Rev. 2"]:chapter.state.revision_2_at?.slice(0,10)??"",["Test 1"]:chapter.state.test_1_at?.slice(0,10)??"",["Test 2"]:chapter.state.test_2_at?.slice(0,10)??""}));
+    return parentRows.flatMap(chapter=>[chapter,...(unitsByParent.get(chapter.id)??[])]).map((chapter)=>({Subject:shortSubjectTitle(chapter.subjectTitle),Chapter:`${chapter.parentChapterId?"↳ ":""}${chapter.number}${chapter.number.startsWith("AS ")?" — ":". "}${chapter.title}`,Done:chapter.state.completed_at?.slice(0,10)??"",["Rev. 1"]:chapter.state.revision_1_at?.slice(0,10)??"",["Rev. 2"]:chapter.state.revision_2_at?.slice(0,10)??"",["Test 1"]:chapter.state.test_1_at?.slice(0,10)??"",["Test 2"]:chapter.state.test_2_at?.slice(0,10)??""}));
   }
   function excelEscape(value:string){return value.replace(/[&<>"]/g,(character)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[character]??character));}
   function downloadExcel(){
@@ -183,20 +192,33 @@ export function ProgressTracker({
     const url=URL.createObjectURL(new Blob(["\ufeff",report],{type:"application/vnd.ms-excel;charset=utf-8"}));const link=document.createElement("a");link.href=url;link.download="ca-progress-report.xls";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),0);
   }
 
-  const revised = savedChapters.filter((chapter) => chapter.state.revision_1_at).length;
-  const tested = savedChapters.filter((chapter) => chapter.state.test_1_at).length;
+  const revised = savedParents.filter((chapter) => chapter.state.revision_1_at).length;
+  const tested = savedParents.filter((chapter) => chapter.state.test_1_at).length;
 
   const groupFilter = !subjectLocked && groups.length > 1 ? <nav className="progress-group-tabs" aria-label="Group"><button type="button" aria-pressed={group === "all"} className={group === "all" ? "is-active" : ""} onClick={() => setGroup("all")}>Both groups</button>{groups.map((item) => <button type="button" key={item.code} aria-pressed={group === item.code} className={group === item.code ? "is-active" : ""} onClick={() => { setGroup(item.code); setSubject("all"); }}>{item.name}</button>)}</nav> : null;
   const subjectFilter = !subjectLocked ? <nav className="progress-subject-tabs" aria-label="Subject"><span>Subjects</span><button type="button" aria-pressed={subject === "all"} className={subject === "all" ? "is-active" : ""} onClick={() => setSubject("all")}>All subjects</button>{subjects.filter((item) => group === "all" || chapters.some((chapter) => chapter.subjectId === item.id && chapter.groupCode === group)).map((item) => <button type="button" key={item.id} aria-pressed={subject === item.id} className={subject === item.id ? "is-active" : ""} onClick={() => setSubject(item.id)}>{shortSubjectTitle(item.title)}</button>)}</nav> : null;
   const searchFilter = <label className="progress-search progress-search--standalone"><Icon name="search" size={17}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search chapters" aria-label="Search chapters" /></label>;
 
+  function renderRow(chapter:ProgressChapter,isUnit=false,children:ProgressChapter[]=[]){
+    const open=expanded.has(chapter.id)||Boolean(q&&children.some(matches));
+    return <article className={`progress-chapter-card ${isUnit?styles.unitRow:""}`} key={chapter.id} data-canonical-chapter-id={chapter.parentChapterId??chapter.id}>
+      <div className="progress-chapter-heading">
+        <h3><b>{chapter.number}</b>{chapter.title}</h3>
+        {children.length>0&&<button type="button" className={styles.expandButton} aria-expanded={open} aria-controls={`units-${chapter.id}`} onClick={()=>toggleExpanded(chapter.id)}><span aria-hidden="true">{open?"▾":"▸"}</span> {children.length} sub-units · {children.filter(unit=>unit.state.completed_at).length} done</button>}
+        {!isUnit&&<Link href={`/chapters/${chapter.id}`}><span className="progress-hub-label--desktop">Go to Chapter Hub</span><span className="progress-hub-label--mobile">Chapter Hub</span><Icon name="arrow" size={12}/></Link>}
+      </div>
+      <div className="progress-stage-controls" role="group" aria-label={`${chapter.title} stages`}>
+        {STAGES.map(stage=>{const active=stageEnabled(chapter.state,stage.key);const locked=saveState==="saving"||(!active&&stageLocked(chapter.state,stage.key));return <button key={stage.key} type="button" className={active?"is-active":""} disabled={locked} onClick={()=>mutate(chapter,stage.key)} title={locked?"Complete the required earlier stage first.":`${active?"Clear":"Mark"} ${stage.label}`} aria-pressed={active} aria-label={`${stage.label}${active?", completed":""}`}><span>{stage.short}</span>{locked?<Icon name="lock" size={12}/>:active?<Icon name="check" size={12}/>:null}</button>;})}
+      </div>
+    </article>;
+  }
   return (
     <div className={redesign ? `progress-workspace ${styles.workspace}` : "progress-workspace"}>
       {redesign && <section className={styles.overview} aria-label="Syllabus progress">
         <div>
           <h2>First completion</h2>
-          <strong>{completedIds.size}<small> / {savedChapters.length} chapters</small></strong>
-          <progress value={completedIds.size} max={savedChapters.length} aria-label="Chapters completed" />
+          <strong>{completedIds.size}<small> / {savedParents.length} chapters</small></strong>
+          <progress value={completedIds.size} max={savedParents.length} aria-label="Chapters completed" />
         </div>
         <dl>
           <div><dt>Revision 1</dt><dd>{revised} <small>chapters</small></dd></div>
@@ -235,36 +257,12 @@ export function ProgressTracker({
 
       {message ? <div className={`progress-save-error${saveState==="saved"?" progress-save-state--saved":""}`} role="status"><span><Icon name="bell" size={15}/>{message}</span></div> : null}
 
-      {filtered.length ? <div className="progress-subject-sections">{grouped.map((subjectSection) => <section className="progress-subject-section" key={subjectSection.title}><h2>{shortSubjectTitle(subjectSection.title)}</h2>{subjectSection.sections.map((section) => <div className="progress-syllabus-section" key={section.title ?? "chapters"}>{section.title ? <h3>{section.title}</h3> : null}<div className="progress-chapter-list">{section.chapters.map((chapter) => (
-        <article className="progress-chapter-card" key={chapter.id} data-canonical-chapter-id={chapter.parentChapterId ?? chapter.id}>
-          <div className="progress-chapter-heading">
-            <h3><b>{chapter.number}</b>{chapter.title}</h3>
-            <Link href={`/chapters/${chapter.parentChapterId ?? chapter.id}`}><span className="progress-hub-label--desktop">Go to Chapter Hub</span><span className="progress-hub-label--mobile">Chapter Hub</span><Icon name="arrow" size={12}/></Link>
-          </div>
-          <div className="progress-stage-controls" role="group" aria-label={`${chapter.title} stages`}>
-            {STAGES.map((stage) => {
-              const active = stageEnabled(chapter.state, stage.key);
-              const locked = saveState === "saving" || (active ? clearLocked(chapter.state, stage.key) : stageLocked(chapter.state, stage.key));
-              const title = locked ? "Complete the required earlier stage first, or clear the later stage first." : `${active ? "Clear" : "Mark"} ${stage.label}`;
-              return <button
-                key={stage.key}
-                type="button"
-                className={active ? "is-active" : ""}
-                disabled={locked}
-                onClick={() => void mutate(chapter, stage.key)}
-                title={title}
-                aria-pressed={active}
-                aria-label={`${stage.label}${active ? ", completed" : ""}`}
-              >
-                <span>{stage.short}</span>
-                {locked ? <Icon name="lock" size={12}/> : active ? <Icon name="check" size={12}/> : null}
-              </button>;
-            })}
-          </div>
-        </article>
-      ))}</div></div>)}</section>)}</div> : <div className="progress-empty"><Icon name="search"/><h3>No chapters match these filters</h3><p>{redesign ? "Try a different search or filter." : "Clear the search or broaden the subject/group selection."}</p></div>}
+      {filtered.length ? <div className="progress-subject-sections">{grouped.map((subjectSection) => <section className="progress-subject-section" key={subjectSection.title}><h2>{shortSubjectTitle(subjectSection.title)}</h2>{subjectSection.sections.map((section) => <div className="progress-syllabus-section" key={section.title ?? "chapters"}>{section.title ? <h3>{section.title}</h3> : null}<div className="progress-chapter-list">{section.chapters.map(chapter=>{const children=unitsByParent.get(chapter.id)??[];const open=expanded.has(chapter.id)||Boolean(q&&children.some(matches));return <div key={chapter.id} className={styles.chapterGroup}>{renderRow(chapter,false,children)}{children.length>0&&<div className={styles.unitList} id={`units-${chapter.id}`} hidden={!open}>{children.map(unit=>renderRow(unit,true))}</div>}</div>;})}</div></div>)}</section>)}</div> : <div className="progress-empty"><Icon name="search"/><h3>No chapters match these filters</h3><p>{redesign ? "Try a different search or filter." : "Clear the search or broaden the subject/group selection."}</p></div>}
 
       </div>
+      <dialog ref={resetDialog} className={styles.resetDialog} onCancel={()=>setReset(null)} aria-labelledby="progress-reset-title">
+        {reset&&resetRow&&<><h2 id="progress-reset-title">Clear progress?</h2><p>Unticking {STAGES.find(stage=>stage.key===reset.stage)?.label} for <strong>{resetRow.title}</strong> will also clear:</p><ul>{resetStages.map(stage=><li key={stage}>{STAGES.find(item=>item.key===stage)?.label}</li>)}</ul><p>Recorded test marks and attempts will not be deleted. Other chapter and sub-unit milestones are unchanged.</p><div className={styles.dialogActions}><button type="button" className="ui-button ui-button--secondary" autoFocus onClick={()=>setReset(null)}>Cancel</button><button type="button" className="ui-button ui-button--primary" onClick={()=>{applyToggle(reset.chapterId,reset.stage,false);setReset(null);}}>Clear progress</button></div></>}
+      </dialog>
     </div>
   );
 }
