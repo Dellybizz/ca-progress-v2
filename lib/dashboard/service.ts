@@ -178,7 +178,7 @@ async function getDashboardPageModelUncached(
       code: group.code,
       name: group.name,
       subjectCount: subjects.length,
-      chapterCount: subjects.reduce(
+      chapterCount: progressGroup.get(group.code)?.chapterCount ?? subjects.reduce(
         (sum, subject) => sum + subject.chapterCount,
         0,
       ),
@@ -204,7 +204,7 @@ async function getDashboardPageModelUncached(
       attemptKey,
       attemptLabel: live.attempt?.label ?? attemptKey,
       subjectCount: academic.subjects.length,
-      chapterCount: academic.totalChapters,
+      chapterCount: groups.reduce((sum,group)=>sum+group.chapterCount,0),
     },
     countdown,
     today: {
@@ -220,6 +220,7 @@ async function getDashboardPageModelUncached(
       groups,
       subjects: academic.subjects.map((subject) => ({
         ...subject,
+        chapterCount: progressSubject.get(subject.id)?.chapterCount ?? subject.chapterCount,
         percent: progressSubject.get(subject.id)?.overallPercent ?? 0,
       })),
     },
