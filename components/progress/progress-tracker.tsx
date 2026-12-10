@@ -331,14 +331,19 @@ export function ProgressTracker({
 
       <div ref={scrollPane} className={redesign?styles.scrollBody:undefined} style={redesign?undefined:{display:"contents"}} tabIndex={redesign?0:undefined} role={redesign?"region":undefined} aria-label={redesign?"Chapter progress list":undefined}>
       {redesign && <section className={styles.overview} aria-label={`Syllabus progress: ${overviewScope}`}>
-        <div>
-          <h2>Completion <small>· {overviewScope} ({overviewChapterCount} {overviewChapterCount===1?"chapter":"chapters"})</small></h2>
-          <strong>{overview.completed}<small> / {overview.total} {overview.total===1?"unit":"units"}</small></strong>
-          <progress value={overview.completed} max={Math.max(1,overview.total)} aria-label={`Units completed: ${overviewScope}`} />
+        <div className={styles.overviewMain}>
+          <span className={styles.overviewBook}><Icon name="book" size={25}/></span>
+          <div className={styles.overviewDetails}>
+            <h2>Completion <small>· {overviewScope} ({overviewChapterCount} {overviewChapterCount===1?"chapter":"chapters"})</small></h2>
+            <div className={styles.overviewMeasure}>
+              <strong>{overview.completed}<small> / {overview.total} {overview.total===1?"unit":"units"}</small></strong>
+              <progress value={overview.completed} max={Math.max(1,overview.total)} aria-label={`Units completed: ${overviewScope}`} />
+            </div>
+          </div>
         </div>
         <dl>
-          <div><dt>Revision 1</dt><dd>{overview.revision1} <small>{overview.revision1===1?"unit":"units"}</small></dd></div>
-          <div><dt>Test 1</dt><dd>{overview.test1} <small>{overview.test1===1?"unit":"units"}</small></dd></div>
+          <div><Icon name="refresh" size={26}/><dt>Revision 1</dt><dd>{overview.revision1} <small>{overview.revision1===1?"unit":"units"}</small></dd></div>
+          <div><Icon name="notes" size={26}/><dt>Test 1</dt><dd>{overview.test1} <small>{overview.test1===1?"unit":"units"}</small></dd></div>
         </dl>
       </section>}
       {message ? <div className={`progress-save-error${saveState==="saved"?" progress-save-state--saved":""}`} role="status"><span><Icon name="bell" size={15}/>{message}</span></div> : null}
