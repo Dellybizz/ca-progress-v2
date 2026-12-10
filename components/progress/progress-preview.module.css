@@ -297,10 +297,10 @@
 .filterToggle { display:grid; place-items:center; width:29px; height:29px; border:0; border-radius:50%; background:var(--filter-active); color:var(--color-text); cursor:pointer; }
 .sidebar .filterForm { flex:1 1 0; min-height:0; display:flex; flex-direction:column; gap:0; }
 .filterBody { flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; scrollbar-width:thin; padding:0 1px; }
-.filterSearch { display:flex; align-items:center; gap:7px; border:1px solid var(--tracker-border); border-radius:9px; padding:8px 9px; margin-bottom:10px; }
-.filterSearch svg { flex-shrink:0; color:var(--tracker-muted); }
-.filterSearch input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:inherit; font:inherit; font-size:12px; }
-.filterSearch:focus-within { border-color:var(--filter-accent); outline:1px solid var(--filter-accent); }
+.toolbarSearch { display:flex; align-items:center; gap:7px; border:1px solid var(--tracker-border); border-radius:9px; padding:8px 9px; margin:0; }
+.toolbarSearch svg { flex-shrink:0; color:var(--tracker-muted); }
+.toolbarSearch input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:inherit; font:inherit; font-size:12px; }
+.toolbarSearch:focus-within { border-color:var(--filter-accent); outline:1px solid var(--filter-accent); }
 .filterSection { border-top:1px solid var(--tracker-border); padding:12px 0; }
 .filterSection summary { list-style:none; display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer; }
 .filterSection summary::-webkit-details-marker { display:none; }
@@ -328,7 +328,7 @@
   .filterBackdrop { display:block; position:absolute; inset:0; z-index:5; border:0; background:rgb(0 0 0 / .25); cursor:pointer; }
   .filterGroupGrid button,.filterSubjectGrid button { min-height:40px; font-size:13px; }
   .filterSection summary { font-size:14px; }
-  .filterSearch input,.filterSelect select { font-size:13px; }
+  .toolbarSearch input,.filterSelect select { font-size:13px; }
 
 }
 @media(prefers-reduced-motion:reduce) { .filterSection summary > svg:last-child { transition:none; } }
@@ -358,4 +358,18 @@
 }
 @media(prefers-reduced-motion:reduce) {
   .page .workspace,.workspace .sidebar,.filterHeader h2,.sidebar .filterForm { transition:none!important; }
+}
+
+/* Search lives in the fixed toolbar, independently of filter rail visibility. */
+.content :global(.progress-action-bar) .toolbarSearch {
+  flex:1 1 210px; max-width:340px; min-width:110px; min-height:36px;
+  box-sizing:border-box; background:var(--tracker-surface);
+}
+.toolbarSearch:focus-within { border-color:var(--color-brand); outline:1px solid var(--color-brand); }
+.content .trackerTitle { flex:0 1 auto; margin-right:auto; min-width:0; }
+.content :global(.progress-export-actions), .content :global(.progress-draft-actions) { flex-shrink:0; }
+.sidebar .filterBody > .filterSection:first-child { border-top:0; padding-top:2px; }
+@media(max-width:660px) {
+  .content .trackerTitle { flex:1 1 100%; }
+  .content :global(.progress-action-bar) .toolbarSearch { order:1; flex:1 1 100%; max-width:none; min-height:34px; }
 }
