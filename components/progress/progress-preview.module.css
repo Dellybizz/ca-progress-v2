@@ -344,20 +344,31 @@
 .filterGroupGrid button,.filterSubjectGrid button { min-width:0; min-height:33px; padding:6px 3px; border:1px solid var(--tracker-border); background:var(--tracker-surface); color:var(--color-text); border-radius:8px; font:inherit; font-size:11px; font-weight:550; line-height:1.25; overflow-wrap:anywhere; cursor:pointer; }
 .filterGroupGrid button[aria-pressed=true] { background:#6244dc; border-color:#6244dc; color:white; }
 .filterSubjectGrid button[aria-pressed=true] { background:var(--filter-active); color:var(--filter-ink); border-color:var(--filter-accent); }
-.filterSelect { position:relative; display:flex; align-items:center; margin-top:10px; border:1px solid var(--tracker-border); border-radius:8px; min-height:35px; }
-.filterSelect select { width:100%; min-width:0; appearance:none; padding:8px 25px 8px 9px; background:transparent; color:inherit; border:0; border-radius:8px; font:inherit; font-size:12px; cursor:pointer; }
-.filterSelect select option { color:var(--color-text); background:var(--tracker-surface); }
-.filterSelect svg { position:absolute; right:8px; transform:rotate(90deg); pointer-events:none; }
-
-
+.filterSelect { position:relative; margin-top:10px; width:100%; min-width:0; box-sizing:border-box; }
+.filterSelectTrigger {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  width:100%; min-width:0; min-height:37px; padding:8px 10px; box-sizing:border-box;
+  border:1px solid color-mix(in srgb,var(--filter-accent) 25%,var(--tracker-border));
+  border-radius:9px; background:color-mix(in srgb,var(--filter-active) 42%,var(--tracker-surface));
+  color:var(--color-text); font:inherit; font-size:12px; text-align:left; cursor:pointer;
+  transition:border-color .16s ease,background .16s ease;
+}
+.filterSelectTrigger span { min-width:0; overflow-wrap:anywhere; }
+.filterSelectTrigger svg { flex-shrink:0; transform:rotate(90deg); transition:transform .16s ease; }
+.filterSelect[data-open=true] .filterSelectTrigger,.sidebar .filterSelectTrigger:focus-visible {
+  border-color:var(--filter-accent); box-shadow:inset 0 0 0 1px var(--filter-accent); outline:none;
+}
+.filterSelect[data-open=true] .filterSelectTrigger svg { transform:rotate(-90deg); }
+.filterSelectMenu { display:grid; gap:2px; margin:4px 0 0; padding:4px; list-style:none; border:1px solid var(--tracker-border); border-radius:10px; background:var(--tracker-surface); box-shadow:0 5px 16px rgb(0 0 0 / .07); }
+.filterSelectMenu[hidden] { display:none; }
+.filterSelectMenu li { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:35px; padding:7px 9px; border-radius:7px; color:var(--color-text); font-size:12px; line-height:1.3; cursor:pointer; box-sizing:border-box; }
+.filterSelectMenu li[aria-selected=true],.filterSelectMenu li[data-active=true] { background:var(--filter-active); }
+.filterSelectMenu li[data-active=true]:not([aria-selected=true]) { box-shadow:inset 0 0 0 1px var(--filter-accent); }
+.filterSelectMenu li svg { color:var(--filter-accent); flex-shrink:0; }
 .filterBackdrop { display:none; }
 .sidebar button:focus-visible,.sidebar summary:focus-visible { outline:2px solid var(--filter-accent,var(--color-brand)); outline-offset:-2px; }
-/* A single focus ring belongs to the rounded wrapper, not its nested select. */
-.sidebar .filterSelect { box-sizing:border-box; min-width:0; width:100%; }
-.sidebar .filterSelect select { box-sizing:border-box; display:block; min-height:35px; margin:0; outline:none; box-shadow:none; }
-.sidebar .filterSelect select:focus-visible { outline:none; box-shadow:none; }
-.sidebar .filterSelect:focus-within { border-color:var(--filter-accent); box-shadow:inset 0 0 0 1px var(--filter-accent); }
-.sidebar .filterSelect svg { flex-shrink:0; }
+.sidebar .filterSelectTrigger:focus-visible { outline:none; }
+@media(prefers-reduced-motion:reduce) { .filterSelectTrigger,.filterSelectTrigger svg { transition:none; } }
 @media(max-width:760px) {
   .page .workspace, .page .workspace[data-filters-open=false] { grid-template-columns:44px minmax(0,1fr); }
   .workspace .content { grid-column:2; }
@@ -365,7 +376,8 @@
   .filterBackdrop { display:block; position:absolute; inset:0; z-index:5; border:0; background:rgb(0 0 0 / .25); cursor:pointer; }
   .filterGroupGrid button,.filterSubjectGrid button { min-height:40px; font-size:13px; }
   .filterSection summary { font-size:14px; }
-  .toolbarSearch input,.filterSelect select { font-size:13px; }
+  .toolbarSearch input,.filterSelectTrigger,.filterSelectMenu li { font-size:13px; }
+  .filterSelectTrigger,.filterSelectMenu li { min-height:42px; }
 
 }
 @media(prefers-reduced-motion:reduce) { .filterSection summary > svg:last-child { transition:none; } }

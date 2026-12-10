@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { dependentStages, applyStageToggle } from "@/lib/progress/stage-toggle.mjs";
 import { trackableRows, summarizeTrackedRows } from "@/lib/progress/tracked-rows.mjs";
 import { orderAccountingRows } from "@/lib/progress/accounting-order.mjs";
@@ -82,6 +82,53 @@ function subscribeFilterViewport(notify:()=>void){
 }
 function filterViewportIsMobile(){return window.matchMedia(FILTER_MOBILE_QUERY).matches;}
 function filterViewportServerSnapshot(){return false;}
+
+type FilterOption<T extends string> = { value:T; label:string };
+function FilterDropdown<T extends string>({label,value,options,onChange}:{label:string;value:T;options:readonly FilterOption<T>[];onChange:(value:T)=>void}){
+  const id=useId();
+  const root=useRef<HTMLDivElement>(null);
+  const [open,setOpen]=useState(false);
+  const [active,setActive]=useState(0);
+  const selected=Math.max(0,options.findIndex(option=>option.value===value));
+  function show(index=selected){setActive(index);setOpen(true);}
+  function choose(index:number){const option=options[index];if(option)onChange(option.value);setOpen(false);}
+  useEffect(()=>{
+    if(!open)return;
+    function dismiss(event:PointerEvent){if(event.target instanceof Node&&!root.current?.contains(event.target))setOpen(false);}
+    document.addEventListener("pointerdown",dismiss);
+    return()=>document.removeEventListener("pointerdown",dismiss);
+  },[open]);
+  return <div ref={root} className={styles.filterSelect} data-open={open} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setOpen(false);}}>
+    <button type="button" role="combobox" className={styles.filterSelectTrigger}
+      aria-label={label} aria-haspopup="listbox" aria-expanded={open} aria-controls={id}
+      aria-activedescendant={open?`${id}-${active}`:undefined}
+      onClick={()=>open?setOpen(false):show()}
+      onKeyDown={event=>{
+        switch(event.key){
+          case "ArrowDown": case "ArrowUp":
+            event.preventDefault();
+            if(!open)show();else setActive(index=>Math.max(0,Math.min(options.length-1,index+(event.key==="ArrowDown"?1:-1))));
+            break;
+          case "Home": case "End":
+            event.preventDefault();show(event.key==="Home"?0:options.length-1);break;
+          case "Enter": case " ":
+            event.preventDefault();if(open)choose(active);else show();break;
+          case "Escape":
+            if(open){event.preventDefault();event.stopPropagation();setOpen(false);}break;
+          case "Tab":
+            setOpen(false);break;
+        }
+      }}>
+      <span>{options[selected]?.label}</span><Icon name="chevron" size={15}/>
+    </button>
+    <ul id={id} role="listbox" aria-label={label} className={styles.filterSelectMenu} hidden={!open}>
+      {options.map((option,index)=><li key={option.value} id={`${id}-${index}`} role="option" aria-selected={option.value===value} data-active={index===active}
+        onPointerMove={()=>setActive(index)} onPointerDown={event=>event.preventDefault()} onClick={()=>choose(index)}>
+        <span>{option.label}</span>{option.value===value&&<Icon name="check" size={17}/>}
+      </li>)}
+    </ul>
+  </div>;
+}
 
 export function ProgressTracker({
   model,
@@ -307,8 +354,8 @@ export function ProgressTracker({
           <div className={styles.filterBody}>
             {!subjectLocked&&groups.length>1&&<details className={styles.filterSection} open><summary><Icon name="layers" size={18}/><strong>Group</strong><Icon name="chevron" size={15}/></summary><div className={styles.filterGroupGrid} role="group" aria-label="Group"><button type="button" aria-pressed={group==="all"} onClick={()=>applyFilters({group:"all",subject:"all"})}>Both groups</button>{groups.map(item=><button key={item.code} type="button" aria-pressed={group===item.code} onClick={()=>applyFilters({group:item.code,subject:"all"})}>{item.name}</button>)}</div></details>}
             {!subjectLocked&&<details className={styles.filterSection} open><summary><Icon name="book" size={18}/><strong>Subject</strong><Icon name="chevron" size={15}/></summary><div className={styles.filterSubjectGrid} role="group" aria-label="Subject"><button type="button" aria-pressed={subject==="all"} onClick={()=>applyFilters({subject:"all"})}>All subjects</button>{subjects.filter(item=>group==="all"||chapters.some(chapter=>chapter.subjectId===item.id&&chapter.groupCode===group)).map(item=><button key={item.id} type="button" aria-pressed={subject===item.id} onClick={()=>applyFilters({subject:item.id})} title={item.title}>{filterSubjectLabel(item.title)}</button>)}</div></details>}
-            {accountingAvailable&&<details className={styles.filterSection} open><summary><Icon name="sort" size={18}/><strong>Order</strong><Icon name="chevron" size={15}/></summary><label className={styles.filterSelect}><select value={accountingOrder} onChange={event=>applyFilters({accountingOrder:event.target.value as "syllabus"|"as-number"})} aria-label="Accounts order"><option value="syllabus">Syllabus order</option><option value="as-number">AS number</option></select><Icon name="chevron" size={14}/></label></details>}
-            <details className={styles.filterSection} open><summary><Icon name="checklist" size={18}/><strong>Completion</strong><Icon name="chevron" size={15}/></summary><label className={styles.filterSelect}><select value={completion} onChange={event=>applyFilters({completion:event.target.value})} aria-label="Completion"><option value="all">All chapters</option><option value="pending">Still to complete</option><option value="done">Completed</option></select><Icon name="chevron" size={14}/></label></details>
+            {accountingAvailable&&<details className={styles.filterSection} open><summary><Icon name="sort" size={18}/><strong>Order</strong><Icon name="chevron" size={15}/></summary><FilterDropdown<"syllabus"|"as-number"> label="Accounts order" value={accountingOrder} options={[{value:"syllabus",label:"Syllabus order"},{value:"as-number",label:"AS number"}]} onChange={value=>applyFilters({accountingOrder:value})}/></details>}
+            <details className={styles.filterSection} open><summary><Icon name="checklist" size={18}/><strong>Completion</strong><Icon name="chevron" size={15}/></summary><FilterDropdown label="Completion" value={completion} options={[{value:"all",label:"All chapters"},{value:"pending",label:"Still to complete"},{value:"done",label:"Completed"}]} onChange={value=>applyFilters({completion:value})}/></details>
           </div>
         </div>
       </aside></> : <>{groupFilter}{subjectFilter}</>}
