@@ -3,6 +3,7 @@ import "server-only";
 import { getAcademicCatalog } from "@/lib/academic/query";
 import { getStudentContext, selectionForAcademicQuery } from "@/lib/academic/student-context";
 import { getHotProgressRows, getHotDashboardProgress, getHotProgressUnits } from "@/lib/data/d1/hot-screens";
+import { rollupChapterStates, rollupStageState } from "./rollup.mjs";
 import type { Database } from "@/lib/data/database.types";
 import type {
   ProgressAnalytics,
@@ -139,13 +140,15 @@ export async function getProgressPageModel(subjectSlug?: string | null): Promise
   const chapters=baseChapters;
   const subUnits:ProgressChapter[]=chapters.flatMap(chapter=>(unitsByChapter.get(chapter.id)??[]).map((unit,index)=>({...chapter,id:unit.id,parentChapterId:chapter.id,number:unit.topic_kind==="accounting_standard"?(unit.unit_number??chapter.number):`${chapter.number}.${unit.unit_number??index+1}`,title:unit.title,state:stateFromRow(unit as unknown as ProgressRow),updatedAt:unit.updated_at})));
   const titleByChapter = new Map([...chapters,...subUnits].map((chapter) => [chapter.id, chapter.title]));
-  return { mode: "ready", viewerName: name, levelName: catalog.selectedLevel.name, attemptKey: context.selection.attemptKey, groupLabel: groupLabel(context.selection.group, catalog.groups), chapters, units:subUnits, analytics: buildAnalytics(chapters, hot.weeklyEvents as EventRow[]), history: (hot.events as EventRow[]).slice(0, 20).map((event) => ({ id: event.id, chapterId: event.chapter_id, chapterTitle: titleByChapter.get(event.chapter_id) ?? "Chapter", stage: event.stage as ProgressHistoryItem["stage"], action: event.action as ProgressHistoryItem["action"], createdAt: event.created_at, canUndo: event.action !== "undo" && !event.undone_at })) } satisfies ProgressReadyModel;
+  const summaryChapters=rollupChapterStates(chapters,subUnits);
+  return { mode: "ready", viewerName: name, levelName: catalog.selectedLevel.name, attemptKey: context.selection.attemptKey, groupLabel: groupLabel(context.selection.group, catalog.groups), chapters, units:subUnits, analytics: buildAnalytics(summaryChapters, hot.weeklyEvents as EventRow[]), history: (hot.events as EventRow[]).slice(0, 20).map((event) => ({ id: event.id, chapterId: event.chapter_id, chapterTitle: titleByChapter.get(event.chapter_id) ?? "Chapter", stage: event.stage as ProgressHistoryItem["stage"], action: event.action as ProgressHistoryItem["action"], createdAt: event.created_at, canUndo: event.action !== "undo" && !event.undone_at })) } satisfies ProgressReadyModel;
 }
 
 export async function getProgressAnalyticsForDashboard(userId: string, chapterIds: string[]) {
   if (!chapterIds.length) return { overallPercent: 0, byChapter: new Map<string, ProgressState>() };
-  const rows = (await getHotDashboardProgress(userId, chapterIds)) as ProgressRow[];
-  const byChapter = new Map(rows.map((row) => [row.chapter_id, stateFromRow(row)]));
+  const [rows,units]=await Promise.all([getHotDashboardProgress(userId,chapterIds),getHotProgressUnits(userId,chapterIds)]);
+  const byChapter = new Map(rows.map((row) => [row.chapter_id, stateFromRow(row as ProgressRow)]));
+  applyUnitRollups(byChapter,units);
   return { overallPercent: overallPercent(chapterIds.map((id) => byChapter.get(id) ?? { ...EMPTY_STATE })), byChapter };
 }
 
@@ -162,10 +165,9 @@ type DashboardSummarySubject = {
 
 export async function getProgressDashboardSummary(userId: string, subjects: DashboardSummarySubject[]) {
   const chapterIds = [...new Set(subjects.flatMap((subject) => subject.chapterIds))];
-  const rows = chapterIds.length
-    ? (await getHotDashboardProgress(userId, chapterIds)) as ProgressRow[]
-    : [];
-  const statesByChapter = new Map(rows.map((row) => [row.chapter_id, stateFromRow(row)]));
+  const [rows,units]=await Promise.all([chapterIds.length?getHotDashboardProgress(userId,chapterIds):Promise.resolve([]),getHotProgressUnits(userId,chapterIds)]);
+  const statesByChapter = new Map(rows.map((row) => [row.chapter_id, stateFromRow(row as ProgressRow)]));
+  applyUnitRollups(statesByChapter,units);
   const states = chapterIds.map((chapterId) => statesByChapter.get(chapterId) ?? { ...EMPTY_STATE });
   const count = (key: keyof ProgressState) => states.filter((state) => state[key]).length;
 
@@ -201,6 +203,12 @@ export async function getProgressDashboardSummary(userId: string, subjects: Dash
     subjects: subjectSummaries,
     groups: groupSummaries,
   };
+}
+
+function applyUnitRollups(states:Map<string,ProgressState>,units:Awaited<ReturnType<typeof getHotProgressUnits>>){
+  const grouped=new Map<string,ProgressState[]>();
+  for(const unit of units){const list=grouped.get(unit.chapter_id)??[];list.push(stateFromRow(unit as unknown as ProgressRow));grouped.set(unit.chapter_id,list);}
+  for(const [id,children] of grouped)states.set(id,rollupStageState(states.get(id)??EMPTY_STATE,children));
 }
 
 function countStates(states: ProgressState[], key: keyof ProgressState) {
