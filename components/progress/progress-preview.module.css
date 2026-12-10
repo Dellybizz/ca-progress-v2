@@ -112,3 +112,10 @@
   .overview { grid-template-columns: minmax(0, 1fr); }
   .workspace :global(.progress-stage-controls) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
+
+/* Keep filters and the export/save controls within reach without covering the shell. */
+.page { --tracker-sticky-top: calc(var(--topbar-height, 60px) + env(safe-area-inset-top, 0px) + 12px); }
+.sidebar { position: sticky; top: var(--tracker-sticky-top); align-self: start; max-height: calc(100dvh - var(--tracker-sticky-top) - 20px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.content :global(.progress-action-bar) { position: sticky; top: var(--tracker-sticky-top); z-index: 8; background: var(--tracker-surface); padding: 10px 12px; border: 1px solid var(--tracker-border); border-radius: 12px; }
+.workspace :global(.progress-chapter-heading h3 b) { width: max-content; min-width: 26px; height: auto; min-height: 26px; padding-inline: 6px; white-space: nowrap; flex-shrink: 0; }
+@media (max-width: 900px) { .sidebar { position: static; max-height: none; overflow: visible; } .content :global(.progress-action-bar) { padding: 8px; } }

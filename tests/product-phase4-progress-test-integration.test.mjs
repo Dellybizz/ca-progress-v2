@@ -52,23 +52,26 @@ test("Product Phase 4 saving marks updates progress once and emits the shared pr
   assert.match(service, /UPDATE test_stage_records/);
 });
 
-test("Product Phase 4 removes the second manual Test 1/Test 2 checkbox path", () => {
+test("Progress permits manual Test 1/Test 2 milestones without navigation", () => {
   const progressRoute = read("app/api/progress/route.ts");
   const tracker = read("components/progress/progress-tracker.tsx");
   const testsPage = read("app/(student)/tests/page.tsx");
   const testsUi = read("components/tests/test-progress-workspace.tsx");
-  assert.match(progressRoute, /body\.stage === "test_1" \|\| body\.stage === "test_2"/);
-  assert.match(progressRoute, /Progress updates automatically; no second checkbox is required/);
-  assert.match(tracker, /router\.push\(`\/tests\?chapterId=/);
+  assert.match(progressRoute, /setHotProgressStages/);
+  assert.doesNotMatch(progressRoute, /no second checkbox is required/);
+  assert.doesNotMatch(tracker, /router\.push\(`\/tests\?chapterId=/);
   assert.match(testsPage, /getPhase4TestStageRecords/);
-  assert.match(testsUi, /There is no second progress checkbox/);
+  assert.match(testsUi, /manual milestone changes/);
 });
 
-test("Product Phase 4 keeps safe recovery and prevents clearing a marks-backed milestone generically", () => {
+test("Progress preserves marks and safe recovery when manual milestones are cleared", () => {
   const migration = read("d1/migrations/0015_product_phase4_progress_test_integration.sql");
   const service = read("lib/tests/phase4.ts");
   assert.match(migration, /trg_phase4_test1_backed_progress_guard/);
   assert.match(migration, /trg_phase4_test2_backed_progress_guard/);
+  const manual=read("d1/migrations/0134_progress_manual_milestones_and_units.sql");
+  assert.match(manual,/DROP TRIGGER IF EXISTS trg_phase4_test1_backed_progress_guard/);
+  assert.doesNotMatch(manual,/DELETE FROM test_stage_records|DELETE FROM test_attempts/);
   assert.match(service, /Undo Test 2 before removing Test 1/);
   assert.match(service, /Progress changed after this test; undo would overwrite a newer change/);
   assert.match(service, /DELETE FROM test_stage_records/);

@@ -15,5 +15,5 @@ export default async function SubjectProgressPage({ params, searchParams }: { pa
   const { chapterId } = await searchParams;
   const model = await getProgressPageModel(subjectSlug);
   if (model.mode === "ready" && !model.chapters.length) notFound();
-  return <ProgressPage model={model} subjectLocked next={`/subjects/${subjectSlug}/progress`} initialChapterId={chapterId}/>;
+  return <ProgressPage model={model} redesign subjectLocked next={`/subjects/${subjectSlug}/progress`} initialChapterId={chapterId}/>;
 }

@@ -154,7 +154,7 @@ export function TestProgressWorkspace({
     <Card>
       <CardHeader
         title="Record a chapter test"
-        description="Saving valid Test 1 or Test 2 marks updates the matching progress milestone automatically. There is no second progress checkbox."
+        description="Saving valid Test 1 or Test 2 marks updates the matching progress milestone automatically. Progress also supports manual milestone changes; saved marks are retained."
       />
       <CardBody>
         <div className="planner-form-grid">

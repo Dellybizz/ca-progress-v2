@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import styles from "./progress-preview.module.css";
 import { Icon } from "@/components/ui/icon";
@@ -46,15 +45,12 @@ function stageLocked(state: ProgressState, stage: ProgressStage) {
 function clearLocked(state: ProgressState, stage: ProgressStage) {
   if (stage === "completed") return Boolean(state.revision_1_at || state.test_1_at);
   if (stage === "revision_1") return Boolean(state.revision_2_at);
+  if (stage === "test_1") return Boolean(state.test_2_at);
   return false;
 }
 
 function optimisticState(state: ProgressState, stage: ProgressStage, enabled: boolean): ProgressState {
   return { ...state, [fieldForStage[stage]]: enabled ? new Date().toISOString() : null };
-}
-
-function isTestStage(stage: ProgressStage): stage is "test_1" | "test_2" {
-  return stage === "test_1" || stage === "test_2";
 }
 
 function shortSubjectTitle(title: string) {
@@ -92,11 +88,10 @@ export function ProgressTracker({
   initialChapterId?: string;
   redesign?: boolean;
 }) {
-  const router = useRouter();
-  const initialChapter = initialChapterId ? model.chapters.find((chapter) => chapter.id === initialChapterId) ?? null : null;
+  const initialChapter = initialChapterId ? model.chapters.find((chapter) => chapter.id === initialChapterId || chapter.parentChapterId === initialChapterId) ?? null : null;
   const [chapters, setChapters] = useState(model.chapters);
   const [savedChapters, setSavedChapters] = useState(model.chapters);
-  const [query, setQuery] = useState(initialChapter ? `${initialChapter.number} ${initialChapter.title}` : "");
+  const [query, setQuery] = useState(initialChapter ? (initialChapter.parentChapterId ? "" : `${initialChapter.number} ${initialChapter.title}`) : "");
   const [subject, setSubject] = useState(subjectLocked && model.chapters[0] ? model.chapters[0].subjectId : "all");
   const [group, setGroup] = useState("all");
   const [completion, setCompletion] = useState("all");
@@ -109,10 +104,11 @@ export function ProgressTracker({
     apply();window.addEventListener(PROGRESS_SYNC_EVENT,apply);return()=>window.removeEventListener(PROGRESS_SYNC_EVENT,apply);
   },[redesign]);
 
+  const savedById = useMemo(()=>new Map(savedChapters.map(chapter=>[chapter.id,chapter])),[savedChapters]);
   const dirty = useMemo(() => chapters.some((chapter) => {
-    const saved=savedChapters.find((item)=>item.id===chapter.id);
-    return !saved || JSON.stringify(saved.state)!==JSON.stringify(chapter.state);
-  }), [chapters,savedChapters]);
+    const saved=savedById.get(chapter.id);
+    return !saved || STAGES.some(stage=>stageEnabled(saved.state,stage.key)!==stageEnabled(chapter.state,stage.key));
+  }), [chapters,savedById]);
   useEffect(()=>{
     const warn=(event:BeforeUnloadEvent)=>{if(!dirty)return;event.preventDefault();event.returnValue="";};
     window.addEventListener("beforeunload",warn);
@@ -139,11 +135,6 @@ export function ProgressTracker({
   const grouped = useMemo(() => [...new Map(filtered.map((chapter) => [chapter.subjectId, { title: chapter.subjectTitle, chapters: filtered.filter((item) => item.subjectId === chapter.subjectId) }])).values()].map((item) => ({ ...item, sections: [...new Map(item.chapters.map((chapter) => [sectionTitle(item.title, chapter.sectionKey) ?? "", { title: sectionTitle(item.title, chapter.sectionKey), chapters: item.chapters.filter((candidate) => (sectionTitle(item.title, candidate.sectionKey) ?? "") === (sectionTitle(item.title, chapter.sectionKey) ?? "")) }])).values()] })), [filtered]);
 
   function mutate(chapter: ProgressChapter, stage: ProgressStage) {
-    if (isTestStage(stage)) {
-      if(dirty && !window.confirm("You have unsaved progress changes. Leave without saving them?"))return;
-      router.push(`/tests?chapterId=${encodeURIComponent(chapter.id)}&stage=${stage}`);
-      return;
-    }
     const enabled = !stageEnabled(chapter.state, stage);
     if ((enabled && stageLocked(chapter.state, stage)) || (!enabled && clearLocked(chapter.state, stage))) return;
     setSaveState("idle");
@@ -154,10 +145,9 @@ export function ProgressTracker({
   async function saveChanges(){
     const changes:{chapterId:string;stage:ProgressStage;enabled:boolean}[]=[];
     for(const chapter of chapters){
-      const saved=savedChapters.find((item)=>item.id===chapter.id);
+      const saved=savedById.get(chapter.id);
       if(!saved)continue;
       for(const stage of STAGES){
-        if(isTestStage(stage.key))continue;
         const enabled=stageEnabled(chapter.state,stage.key);
         if(enabled!==stageEnabled(saved.state,stage.key))changes.push({chapterId:chapter.id,stage:stage.key,enabled});
       }
@@ -169,13 +159,14 @@ export function ProgressTracker({
       const payload=await response.json() as {states?:Array<{chapter_id:string;state:ProgressState;saved_at:string}>;error?:string};
       if(!response.ok)throw new Error(payload.error||"Progress could not be saved.");
       const states=new Map((payload.states??[]).map((row)=>[row.chapter_id,row]));
+      if(changes.some(change=>!states.has(change.chapterId)))throw new Error("Incomplete save response. Retry your changes.");
       const committed=chapters.map((chapter)=>{const row=states.get(chapter.id);return row?{...chapter,state:row.state,updatedAt:row.saved_at}:chapter;});
-      for(const chapter of committed)if(states.has(chapter.id))writeSyncedProgress(chapter.id,chapter.state);setChapters(committed);setSavedChapters(committed);setSaveState("saved");setMessage("All changes saved.");router.refresh();
+      for(const chapter of committed)if(states.has(chapter.id))writeSyncedProgress(chapter.id,chapter.state);setChapters(committed);setSavedChapters(committed);setSaveState("saved");setMessage("All changes saved.");
     }catch(error){setSaveState("error");setMessage(error instanceof Error?error.message:"Progress could not be saved.");}
   }
   function discardChanges(){setChapters(savedChapters);setSaveState("idle");setMessage(null);}
   function exportRows(){
-    return chapters.map((chapter)=>({Subject:shortSubjectTitle(chapter.subjectTitle),Chapter:`${chapter.number}. ${chapter.title}`,Done:chapter.state.completed_at?.slice(0,10)??"",["Rev. 1"]:chapter.state.revision_1_at?.slice(0,10)??"",["Rev. 2"]:chapter.state.revision_2_at?.slice(0,10)??"",["Test 1"]:chapter.state.test_1_at?.slice(0,10)??"",["Test 2"]:chapter.state.test_2_at?.slice(0,10)??""}));
+    return chapters.map((chapter)=>({Subject:shortSubjectTitle(chapter.subjectTitle),Chapter:`${chapter.number}${chapter.number.startsWith("AS ")?" — ":". "}${chapter.title}`,Done:chapter.state.completed_at?.slice(0,10)??"",["Rev. 1"]:chapter.state.revision_1_at?.slice(0,10)??"",["Rev. 2"]:chapter.state.revision_2_at?.slice(0,10)??"",["Test 1"]:chapter.state.test_1_at?.slice(0,10)??"",["Test 2"]:chapter.state.test_2_at?.slice(0,10)??""}));
   }
   function excelEscape(value:string){return value.replace(/[&<>"]/g,(character)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[character]??character));}
   function downloadExcel(){
@@ -245,23 +236,16 @@ export function ProgressTracker({
       {message ? <div className={`progress-save-error${saveState==="saved"?" progress-save-state--saved":""}`} role="status"><span><Icon name="bell" size={15}/>{message}</span></div> : null}
 
       {filtered.length ? <div className="progress-subject-sections">{grouped.map((subjectSection) => <section className="progress-subject-section" key={subjectSection.title}><h2>{shortSubjectTitle(subjectSection.title)}</h2>{subjectSection.sections.map((section) => <div className="progress-syllabus-section" key={section.title ?? "chapters"}>{section.title ? <h3>{section.title}</h3> : null}<div className="progress-chapter-list">{section.chapters.map((chapter) => (
-        <article className="progress-chapter-card" key={chapter.id} data-canonical-chapter-id={chapter.id}>
+        <article className="progress-chapter-card" key={chapter.id} data-canonical-chapter-id={chapter.parentChapterId ?? chapter.id}>
           <div className="progress-chapter-heading">
             <h3><b>{chapter.number}</b>{chapter.title}</h3>
-            <Link href={`/chapters/${chapter.id}${redesign ? "/preview" : ""}`}><span className="progress-hub-label--desktop">Go to Chapter Hub</span><span className="progress-hub-label--mobile">Chapter Hub</span><Icon name="arrow" size={12}/></Link>
+            <Link href={`/chapters/${chapter.parentChapterId ?? chapter.id}`}><span className="progress-hub-label--desktop">Go to Chapter Hub</span><span className="progress-hub-label--mobile">Chapter Hub</span><Icon name="arrow" size={12}/></Link>
           </div>
           <div className="progress-stage-controls" role="group" aria-label={`${chapter.title} stages`}>
             {STAGES.map((stage) => {
               const active = stageEnabled(chapter.state, stage.key);
-              const testStage = isTestStage(stage.key);
-              const locked = (redesign && saveState === "saving") || !active && stageLocked(chapter.state, stage.key)
-                ? true
-                : !testStage && active ? clearLocked(chapter.state, stage.key) : false;
-              const title = locked
-                ? "Complete the required earlier stage first."
-                : testStage
-                  ? active ? `Open saved ${stage.label} marks` : `Record ${stage.label} marks`
-                  : stage.label;
+              const locked = saveState === "saving" || (active ? clearLocked(chapter.state, stage.key) : stageLocked(chapter.state, stage.key));
+              const title = locked ? "Complete the required earlier stage first, or clear the later stage first." : `${active ? "Clear" : "Mark"} ${stage.label}`;
               return <button
                 key={stage.key}
                 type="button"
@@ -273,7 +257,7 @@ export function ProgressTracker({
                 aria-label={`${stage.label}${active ? ", completed" : ""}`}
               >
                 <span>{stage.short}</span>
-                {locked ? <Icon name="lock" size={12}/> : active ? <Icon name="check" size={12}/> : testStage ? <Icon name="arrow" size={12}/> : null}
+                {locked ? <Icon name="lock" size={12}/> : active ? <Icon name="check" size={12}/> : null}
               </button>;
             })}
           </div>

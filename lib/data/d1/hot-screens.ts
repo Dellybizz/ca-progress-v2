@@ -493,6 +493,106 @@ async function rebuildHotRevisionScheduleAfterCommit(userId:string,db:HotD1Datab
     });
   }
 }
+
+// Unit milestones are independently tracked without changing academic chapter IDs.
+export async function getHotProgressUnits(userId:string,chapterIds:string[],db:HotD1Database=getHotD1Database()){
+  if(!chapterIds.length)return [];
+  return (await db.prepare(`SELECT t.id,t.chapter_id,t.title,t.unit_number,t.topic_kind,
+    CASE WHEN u.topic_id IS NULL THEN p.completed_at ELSE u.completed_at END AS completed_at,
+    CASE WHEN u.topic_id IS NULL THEN p.revision_1_at ELSE u.revision_1_at END AS revision_1_at,
+    CASE WHEN u.topic_id IS NULL THEN p.revision_2_at ELSE u.revision_2_at END AS revision_2_at,
+    CASE WHEN u.topic_id IS NULL THEN p.test_1_at ELSE u.test_1_at END AS test_1_at,
+    CASE WHEN u.topic_id IS NULL THEN p.test_2_at ELSE u.test_2_at END AS test_2_at,
+    coalesce(u.updated_at,p.updated_at) AS updated_at
+    FROM topics t JOIN chapters c ON c.id=t.chapter_id
+    LEFT JOIN chapter_progress p ON p.chapter_id=c.id AND p.user_id=?1
+    LEFT JOIN progress_topic_state u ON u.topic_id=t.id AND u.user_id=?1
+    WHERE c.id IN (SELECT value FROM json_each(?2)) AND (t.topic_kind='accounting_standard' OR (c.stable_key='heads-income' AND t.stable_key IN ('salaries','house-property','pgbp','capital-gains','other-sources')))
+    ORDER BY t.chapter_id,t.sort_order,t.id`).bind(userId,JSON.stringify(chapterIds)).all<HotProgressState & {id:string;title:string;unit_number:string|null;topic_kind:string}>()).results??[];
+}
+
+const progressBatchStages=["completed","revision_1","revision_2","test_1","test_2"] as const;
+type ProgressBatchStage=typeof progressBatchStages[number];
+type ProgressBatchChange={chapterId:string;stage:ProgressBatchStage;enabled:boolean};
+type ProgressScopeRow=HotProgressState & {id:string;is_topic:number;own_updated_at:string|null;parent_updated_at:string|null};
+const progressScopeSql=`WITH requested AS (SELECT DISTINCT value AS id FROM json_each(?2)),
+ applicable AS (
+ SELECT DISTINCT c.id,c.stable_key FROM profiles p JOIN course_levels l ON l.code=p.ca_level
+ JOIN attempt_syllabus_map asm ON asm.level_id=l.id AND asm.attempt_key=p.attempt_key
+ JOIN chapters c ON c.syllabus_version_id=asm.syllabus_version_id
+ JOIN course_groups g ON g.id=asm.group_id WHERE p.user_id=?1 AND p.onboarding_completed_at IS NOT NULL
+ AND (p.ca_level='foundation' OR p.group_choice IN ('both','not_applicable') OR g.code=p.group_choice)
+ ), scope AS (
+ SELECT c.id,c.id AS chapter_id,0 AS is_topic FROM applicable c JOIN requested r ON r.id=c.id
+ UNION ALL SELECT t.id,c.id,1 FROM applicable c JOIN topics t ON t.chapter_id=c.id JOIN requested r ON r.id=t.id
+ WHERE (t.topic_kind='accounting_standard' OR (c.stable_key='heads-income' AND t.stable_key IN ('salaries','house-property','pgbp','capital-gains','other-sources')))
+ ) SELECT s.id,s.chapter_id,s.is_topic,
+ CASE WHEN s.is_topic=1 AND u.topic_id IS NOT NULL THEN u.completed_at ELSE p.completed_at END AS completed_at,
+ CASE WHEN s.is_topic=1 AND u.topic_id IS NOT NULL THEN u.revision_1_at ELSE p.revision_1_at END AS revision_1_at,
+ CASE WHEN s.is_topic=1 AND u.topic_id IS NOT NULL THEN u.revision_2_at ELSE p.revision_2_at END AS revision_2_at,
+ CASE WHEN s.is_topic=1 AND u.topic_id IS NOT NULL THEN u.test_1_at ELSE p.test_1_at END AS test_1_at,
+ CASE WHEN s.is_topic=1 AND u.topic_id IS NOT NULL THEN u.test_2_at ELSE p.test_2_at END AS test_2_at,
+ CASE WHEN s.is_topic=1 THEN u.updated_at ELSE p.updated_at END AS own_updated_at,
+ p.updated_at AS parent_updated_at,coalesce(u.updated_at,p.updated_at) AS updated_at
+ FROM scope s LEFT JOIN chapter_progress p ON p.chapter_id=s.chapter_id AND p.user_id=?1
+ LEFT JOIN progress_topic_state u ON s.is_topic=1 AND u.topic_id=s.id AND u.user_id=?1`;
+
+export async function setHotProgressStages(userId:string,changes:ProgressBatchChange[],db:HotD1Database=getHotD1Database(),defer?:(work:Promise<void>)=>void){
+  if(!changes.length||changes.length>500||changes.some(c=>!c.chapterId||!progressBatchStages.includes(c.stage)||typeof c.enabled!=="boolean"))throw Error("Invalid progress changes.");
+  const groups=new Map<string,Map<ProgressBatchStage,boolean>>();
+  for(const change of changes){const group=groups.get(change.chapterId)??new Map<ProgressBatchStage,boolean>();group.set(change.stage,change.enabled);groups.set(change.chapterId,group);}
+  const ids=JSON.stringify([...groups.keys()]);
+  const rows=(await db.prepare(progressScopeSql).bind(userId,ids).all<ProgressScopeRow>()).results??[];
+  if(rows.length!==groups.size)throw Error("Chapter is not applicable to the current academic profile.");
+  const at=new Date().toISOString();
+  const results=[];const writes=[];const events=[];
+  for(const row of rows){
+    const previous=hotProgressState(row),next={...previous};
+    const group=groups.get(row.id)!;
+    for(const [stage,enabled] of group){const key=`${stage}_at` as keyof typeof previous;if(Boolean(previous[key])!==enabled)next[key]=enabled?at:null;}
+    validateHotProgressState(next);
+    const changed=JSON.stringify(previous)!==JSON.stringify(next);
+    let eventId:string|null=null;
+    if(changed){
+      writes.push({id:row.id,parent:row.chapter_id,topic:row.is_topic,own:row.own_updated_at,parentAt:row.parent_updated_at,state:next});
+      let cursor={...previous};
+      const ordered=[...progressBatchStages].filter(s=>group.get(s)===false).reverse().concat(progressBatchStages.filter(s=>group.get(s)===true));
+      for(const stage of ordered){const key=`${stage}_at` as keyof typeof previous;if(cursor[key]===next[key])continue;const before={...cursor};cursor={...cursor,[key]:next[key]};eventId=crypto.randomUUID();events.push({id:eventId,row:row.id,topic:row.is_topic,stage,action:cursor[key]?"set":"clear",previous:before,next:cursor});}
+    }
+    results.push({chapter_id:row.id,state:next,event_id:eventId,saved_at:changed?at:row.updated_at??at});
+  }
+  if(!writes.length)return results;
+  const payload=JSON.stringify(writes),history=JSON.stringify(events),guard=crypto.randomUUID();
+  // Check the snapshot again inside the same atomic D1 batch to prevent stale writes.
+  const scopeCheck=progressScopeSql.replace("json_each(?2)","json_each(?2)");
+  const statements=[
+    db.prepare(`INSERT INTO progress_batch_guard(id,expected,actual)
+    SELECT ?4,?5,(SELECT count(*) FROM (${scopeCheck}) s JOIN json_each(?3) w ON s.id=json_extract(w.value,'$.id')
+    WHERE s.own_updated_at IS json_extract(w.value,'$.own') AND s.parent_updated_at IS json_extract(w.value,'$.parentAt'))`).bind(userId,ids,payload,guard,writes.length),
+    db.prepare(`INSERT INTO chapter_progress(user_id,chapter_id,completed_at,revision_1_at,revision_2_at,test_1_at,test_2_at,updated_at)
+      SELECT ?1,json_extract(value,'$.id'),json_extract(value,'$.state.completed_at'),json_extract(value,'$.state.revision_1_at'),json_extract(value,'$.state.revision_2_at'),json_extract(value,'$.state.test_1_at'),json_extract(value,'$.state.test_2_at'),?3
+      FROM json_each(?2) WHERE json_extract(value,'$.topic')=0
+      ON CONFLICT(user_id,chapter_id) DO UPDATE SET completed_at=excluded.completed_at,revision_1_at=excluded.revision_1_at,revision_2_at=excluded.revision_2_at,test_1_at=excluded.test_1_at,test_2_at=excluded.test_2_at,updated_at=excluded.updated_at`).bind(userId,payload,at),
+    db.prepare(`INSERT INTO progress_topic_state(user_id,topic_id,completed_at,revision_1_at,revision_2_at,test_1_at,test_2_at,updated_at)
+      SELECT ?1,json_extract(value,'$.id'),json_extract(value,'$.state.completed_at'),json_extract(value,'$.state.revision_1_at'),json_extract(value,'$.state.revision_2_at'),json_extract(value,'$.state.test_1_at'),json_extract(value,'$.state.test_2_at'),?3
+      FROM json_each(?2) WHERE json_extract(value,'$.topic')=1
+      ON CONFLICT(user_id,topic_id) DO UPDATE SET completed_at=excluded.completed_at,revision_1_at=excluded.revision_1_at,revision_2_at=excluded.revision_2_at,test_1_at=excluded.test_1_at,test_2_at=excluded.test_2_at,updated_at=excluded.updated_at`).bind(userId,payload,at),
+    db.prepare(`INSERT INTO progress_events(id,user_id,chapter_id,stage,action,previous_state,new_state)
+      SELECT json_extract(value,'$.id'),?1,json_extract(value,'$.row'),json_extract(value,'$.stage'),json_extract(value,'$.action'),json_extract(value,'$.previous'),json_extract(value,'$.next') FROM json_each(?2) WHERE json_extract(value,'$.topic')=0`).bind(userId,history),
+    db.prepare(`INSERT INTO progress_topic_events(id,user_id,topic_id,stage,action,previous_state,new_state)
+      SELECT json_extract(value,'$.id'),?1,json_extract(value,'$.row'),json_extract(value,'$.stage'),json_extract(value,'$.action'),json_extract(value,'$.previous'),json_extract(value,'$.next') FROM json_each(?2) WHERE json_extract(value,'$.topic')=1`).bind(userId,history),
+    db.prepare(`INSERT INTO planner_events(id,user_id,event_type,entity_type,entity_id,payload,created_at)
+      SELECT lower(hex(randomblob(16))),?1,'progress_changed','chapter_progress',json_extract(value,'$.id'),json_extract(value,'$.state'),?3 FROM json_each(?2) WHERE json_extract(value,'$.topic')=0`).bind(userId,payload,at),
+    db.prepare("DELETE FROM progress_batch_guard WHERE id=?").bind(guard)
+  ];
+  await db.batch(statements);
+  if(writes.some(w=>!w.topic)&&events.some(e=>!e.topic&&!e.stage.startsWith("test_"))){
+    const work=rebuildHotRevisionScheduleAfterCommit(userId,db);
+    if(defer)defer(work);else await work;
+  }
+  return results;
+}
+
 export async function setHotProgressStage(userId:string,chapterId:string,stage:string,enabled:boolean,db:HotD1Database=getHotD1Database()){
   if(!["completed","revision_1","revision_2","test_1","test_2"].includes(stage)) throw new Error("Unknown progress stage.");
   await assertHotProgressChapter(userId,chapterId,db);
