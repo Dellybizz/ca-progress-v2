@@ -203,11 +203,14 @@ export function ProgressTracker({
   function renderRow(chapter:ProgressChapter,isUnit=false,children:ProgressChapter[]=[]){
     if(children.length){
       const open=expanded.has(chapter.id);
-      return <button type="button" className={styles.chapterDisclosure} aria-expanded={open} aria-controls={`units-${chapter.id}`} onClick={()=>toggleExpanded(chapter.id)}>
-        <span className={styles.chapterNumber}>{chapter.number}</span>
-        <span className={styles.disclosureTitle}>{chapter.title}</span>
-        <span aria-hidden="true" className={styles.disclosureChevron}>{open?"▾":"▸"}</span>
-      </button>;
+      return <div className={styles.disclosureHeader}>
+        <button type="button" className={styles.chapterDisclosure} aria-expanded={open} aria-controls={`units-${chapter.id}`} onClick={()=>toggleExpanded(chapter.id)}>
+          <span aria-hidden="true" className={styles.disclosureChevron}>{open?"⌄":"▸"}</span>
+          <span className={styles.chapterNumber}>{chapter.number}</span>
+          <span className={styles.disclosureTitle}>{chapter.title}</span>
+        </button>
+        <Link className={`${styles.hubLink} ${styles.disclosureHub}`} href={`/chapters/${chapter.id}`}>Go to Chapter Hub <Icon name="arrow" size={13}/></Link>
+      </div>;
     }
     return <article className={`progress-chapter-card ${isUnit?styles.unitRow:styles.parentRow}`} key={chapter.id} data-canonical-chapter-id={chapter.parentChapterId??chapter.id}>
       <div className={`progress-chapter-heading ${styles.rowHeading}`}>
@@ -269,7 +272,7 @@ export function ProgressTracker({
       </section>}
       {message ? <div className={`progress-save-error${saveState==="saved"?" progress-save-state--saved":""}`} role="status"><span><Icon name="bell" size={15}/>{message}</span></div> : null}
 
-      {filtered.length ? <div className="progress-subject-sections">{grouped.map((subjectSection) => <section className="progress-subject-section" key={subjectSection.title}><h2>{shortSubjectTitle(subjectSection.title)}</h2>{subjectSection.sections.map((section) => <div className="progress-syllabus-section" key={section.title ?? "chapters"}>{section.title ? <h3>{section.title}</h3> : null}<div className="progress-chapter-list">{section.chapters.map(chapter=>{const children=unitsByParent.get(chapter.id)??[];const open=expanded.has(chapter.id);return <div key={chapter.id} className={styles.chapterGroup}>{renderRow(chapter,false,children)}{children.length>0&&<div className={styles.unitList} id={`units-${chapter.id}`} hidden={!open}>{children.map(unit=>renderRow(unit,true))}</div>}</div>;})}</div></div>)}</section>)}</div> : <div className="progress-empty"><Icon name="search"/><h3>No chapters match these filters</h3><p>{redesign ? "Try a different search or filter." : "Clear the search or broaden the subject/group selection."}</p></div>}
+      {filtered.length ? <div className="progress-subject-sections">{grouped.map((subjectSection) => <section className="progress-subject-section" key={subjectSection.title}><h2>{shortSubjectTitle(subjectSection.title)}</h2>{subjectSection.sections.map((section) => <div className="progress-syllabus-section" key={section.title ?? "chapters"}>{section.title ? <h3>{section.title}</h3> : null}<div className="progress-chapter-list">{section.chapters.map(chapter=>{const children=unitsByParent.get(chapter.id)??[];const open=expanded.has(chapter.id);return <div key={chapter.id} className={styles.chapterGroup} data-expandable={children.length>0} data-expanded={children.length>0&&open}>{renderRow(chapter,false,children)}{children.length>0&&<div className={styles.unitList} id={`units-${chapter.id}`} hidden={!open}>{children.map(unit=>renderRow(unit,true))}</div>}</div>;})}</div></div>)}</section>)}</div> : <div className="progress-empty"><Icon name="search"/><h3>No chapters match these filters</h3><p>{redesign ? "Try a different search or filter." : "Clear the search or broaden the subject/group selection."}</p></div>}
 
       {redesign&&!subjectLocked&&<Link className={styles.performanceLink} href="/practice/performance">View Practice Performance <Icon name="arrow" size={12}/></Link>}
       </div>
