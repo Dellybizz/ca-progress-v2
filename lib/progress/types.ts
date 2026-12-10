@@ -80,6 +80,7 @@ export type ProgressReadyModel = {
   attemptKey: string;
   groupLabel: string;
   chapters: ProgressChapter[];
+  units?: ProgressChapter[];
   analytics: ProgressAnalytics;
   history: ProgressHistoryItem[];
 };

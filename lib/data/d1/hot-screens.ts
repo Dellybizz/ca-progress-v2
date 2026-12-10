@@ -498,16 +498,15 @@ async function rebuildHotRevisionScheduleAfterCommit(userId:string,db:HotD1Datab
 export async function getHotProgressUnits(userId:string,chapterIds:string[],db:HotD1Database=getHotD1Database()){
   if(!chapterIds.length)return [];
   return (await db.prepare(`SELECT t.id,t.chapter_id,t.title,t.unit_number,t.topic_kind,
-    CASE WHEN u.topic_id IS NULL THEN p.completed_at ELSE u.completed_at END AS completed_at,
-    CASE WHEN u.topic_id IS NULL THEN p.revision_1_at ELSE u.revision_1_at END AS revision_1_at,
-    CASE WHEN u.topic_id IS NULL THEN p.revision_2_at ELSE u.revision_2_at END AS revision_2_at,
-    CASE WHEN u.topic_id IS NULL THEN p.test_1_at ELSE u.test_1_at END AS test_1_at,
-    CASE WHEN u.topic_id IS NULL THEN p.test_2_at ELSE u.test_2_at END AS test_2_at,
-    coalesce(u.updated_at,p.updated_at) AS updated_at
+    u.completed_at AS completed_at,
+    u.revision_1_at AS revision_1_at,
+    u.revision_2_at AS revision_2_at,
+    u.test_1_at AS test_1_at,
+    u.test_2_at AS test_2_at,
+    u.updated_at AS updated_at
     FROM topics t JOIN chapters c ON c.id=t.chapter_id
-    LEFT JOIN chapter_progress p ON p.chapter_id=c.id AND p.user_id=?1
     LEFT JOIN progress_topic_state u ON u.topic_id=t.id AND u.user_id=?1
-    WHERE c.id IN (SELECT value FROM json_each(?2)) AND (t.topic_kind='accounting_standard' OR (c.stable_key='heads-income' AND t.stable_key IN ('salaries','house-property','pgbp','capital-gains','other-sources')))
+    WHERE c.id IN (SELECT value FROM json_each(?2))
     ORDER BY t.chapter_id,t.sort_order,t.id`).bind(userId,JSON.stringify(chapterIds)).all<HotProgressState & {id:string;title:string;unit_number:string|null;topic_kind:string}>()).results??[];
 }
 
@@ -525,15 +524,14 @@ const progressScopeSql=`WITH requested AS (SELECT DISTINCT value AS id FROM json
  ), scope AS (
  SELECT c.id,c.id AS chapter_id,0 AS is_topic FROM applicable c JOIN requested r ON r.id=c.id
  UNION ALL SELECT t.id,c.id,1 FROM applicable c JOIN topics t ON t.chapter_id=c.id JOIN requested r ON r.id=t.id
- WHERE (t.topic_kind='accounting_standard' OR (c.stable_key='heads-income' AND t.stable_key IN ('salaries','house-property','pgbp','capital-gains','other-sources')))
  ) SELECT s.id,s.chapter_id,s.is_topic,
- CASE WHEN s.is_topic=1 AND u.topic_id IS NOT NULL THEN u.completed_at ELSE p.completed_at END AS completed_at,
- CASE WHEN s.is_topic=1 AND u.topic_id IS NOT NULL THEN u.revision_1_at ELSE p.revision_1_at END AS revision_1_at,
- CASE WHEN s.is_topic=1 AND u.topic_id IS NOT NULL THEN u.revision_2_at ELSE p.revision_2_at END AS revision_2_at,
- CASE WHEN s.is_topic=1 AND u.topic_id IS NOT NULL THEN u.test_1_at ELSE p.test_1_at END AS test_1_at,
- CASE WHEN s.is_topic=1 AND u.topic_id IS NOT NULL THEN u.test_2_at ELSE p.test_2_at END AS test_2_at,
+ CASE WHEN s.is_topic=1 THEN u.completed_at ELSE p.completed_at END AS completed_at,
+ CASE WHEN s.is_topic=1 THEN u.revision_1_at ELSE p.revision_1_at END AS revision_1_at,
+ CASE WHEN s.is_topic=1 THEN u.revision_2_at ELSE p.revision_2_at END AS revision_2_at,
+ CASE WHEN s.is_topic=1 THEN u.test_1_at ELSE p.test_1_at END AS test_1_at,
+ CASE WHEN s.is_topic=1 THEN u.test_2_at ELSE p.test_2_at END AS test_2_at,
  CASE WHEN s.is_topic=1 THEN u.updated_at ELSE p.updated_at END AS own_updated_at,
- p.updated_at AS parent_updated_at,coalesce(u.updated_at,p.updated_at) AS updated_at
+ CASE WHEN s.is_topic=0 THEN p.updated_at END AS parent_updated_at,CASE WHEN s.is_topic=1 THEN u.updated_at ELSE p.updated_at END AS updated_at
  FROM scope s LEFT JOIN chapter_progress p ON p.chapter_id=s.chapter_id AND p.user_id=?1
  LEFT JOIN progress_topic_state u ON s.is_topic=1 AND u.topic_id=s.id AND u.user_id=?1`;
 
