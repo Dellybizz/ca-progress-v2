@@ -1,4 +1,5 @@
 'use client';
+import {viewportToLayout} from '@/lib/ui/desktop-density';
 import {useEffect,useLayoutEffect,useRef,Fragment,type KeyboardEvent} from 'react';
 import {createPortal} from 'react-dom';
 export type FileAction={id:string;label:string;disabled?:boolean;reason?:string;danger?:boolean;shortcut?:'Enter'|'F2'|'Delete';execute:()=>void};
@@ -10,7 +11,7 @@ export function FileActionMenu({id,actions:items,x,y,anchor,onClose,label='File 
  const menu=useRef<HTMLDivElement>(null);
  useLayoutEffect(()=>{
   const node=menu.current;if(!node)return;
-  node.style.maxHeight=`${window.innerHeight-24}px`;
+  node.style.maxHeight=`${viewportToLayout(window.innerHeight-24)}px`;
   const bounds=node.getBoundingClientRect(),trigger=anchor.getBoundingClientRect();
   const left=Math.max(8,Math.min(x,window.innerWidth-bounds.width-8));
   let top=Math.max(8,Math.min(y,window.innerHeight-bounds.height-8));
@@ -19,10 +20,10 @@ export function FileActionMenu({id,actions:items,x,y,anchor,onClose,label='File 
    const above=Math.max(0,trigger.top-12),below=Math.max(0,window.innerHeight-trigger.bottom-12);
    if(below>=bounds.height)top=trigger.bottom+4;
    else if(above>=bounds.height)top=trigger.top-bounds.height-4;
-   else if(above>=below){node.style.maxHeight=`${Math.max(40,above)}px`;top=8;}
-   else{node.style.maxHeight=`${Math.max(40,below)}px`;top=trigger.bottom+4;}
+   else if(above>=below){node.style.maxHeight=`${viewportToLayout(Math.max(40,above))}px`;top=8;}
+   else{node.style.maxHeight=`${viewportToLayout(Math.max(40,below))}px`;top=trigger.bottom+4;}
   }
-  node.style.left=`${left}px`;node.style.top=`${top}px`;
+  node.style.left=`${viewportToLayout(left)}px`;node.style.top=`${viewportToLayout(top)}px`;
  },[x,y,actions,anchor]);
  useLayoutEffect(()=>{menu.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({preventScroll:true});},[id]);
  useLayoutEffect(()=>{const escape=(event:globalThis.KeyboardEvent)=>{if(event.key!=='Escape')return;event.preventDefault();event.stopPropagation();onClose(true);};document.addEventListener('keydown',escape,true);return()=>document.removeEventListener('keydown',escape,true);},[onClose]);
