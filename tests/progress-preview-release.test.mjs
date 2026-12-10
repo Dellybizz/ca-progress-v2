@@ -26,3 +26,15 @@ test("All units default expanded and link to independently scoped hubs",()=>{con
 test("Outer chapter cards remain compact without changing unit tracking",()=>{const css=read("components/progress/progress-preview.module.css");assert.match(css,/\.workspace \.chapterGroup > \.parentRow \{ padding: 6px 10px/);assert.match(css,/\.chapterDisclosure \{[^}]*min-height: 38px/);assert.match(css,/\.workspace \.parentRow \.rowHeading h3 b \{[^}]*min-height: 26px/);});
 
 test("Chapter Hub links are available only on trackable rows",()=>{const tracker=read("components/progress/progress-tracker.tsx");const start=tracker.indexOf("function renderRow(");const parent=tracker.slice(start,tracker.indexOf("return <article",start));assert.doesNotMatch(parent,/<Link|Go to Chapter Hub/);const leaf=tracker.slice(tracker.indexOf("return <article",start),tracker.indexOf("  return (",start));assert.match(leaf,/Go to Chapter Hub/);assert.match(leaf,/chapter.parentChapterId\?`\/chapters\//);});
+
+import {subjectTitleMotion} from "../lib/progress/subject-title-motion.mjs";
+test("Subject header transitions in and pushes the preceding subject upward",()=>{
+ const geometry=(a,b,c,d)=>[{top:a,bottom:b},{top:c,bottom:d}];
+ assert.deepEqual(subjectTitleMotion([]),[{opacity:1,offset:0}]);
+ let result=subjectTitleMotion(geometry(100,500,520,800));assert.equal(result[0].opacity,1);assert.equal(result[1].opacity,0);
+ result=subjectTitleMotion(geometry(14,400,420,700));assert.equal(result[0].opacity,.5);assert.equal(result[1].opacity,.5);assert.equal(result[1].offset,6);
+ result=subjectTitleMotion(geometry(-200,-6,14,400));assert.equal(result[0].opacity,0);assert.equal(result[1].opacity,.5);assert.equal(result[1].offset,-6);assert.equal(result[2].opacity,.5);assert.equal(result[2].offset,6);
+ result=subjectTitleMotion(geometry(-400,-200,-180,14));assert.equal(result[2].opacity,.5);assert.equal(result[0].opacity,.5);
+ result=subjectTitleMotion(geometry(-200,-6,14,400),28,true);assert.equal(result[1].opacity,1);assert.equal(result[2].opacity,0);assert.ok(result.every(layer=>layer.offset===0));
+});
+test("Subject title follows the bounded scroll pane without affecting progress controls",()=>{const tracker=read("components/progress/progress-tracker.tsx");assert.match(tracker,/ref=\{titleTrack\}/);assert.match(tracker,/ref=\{scrollPane\}/);assert.match(tracker,/requestAnimationFrame\(paint\)/);assert.match(tracker,/pane.addEventListener\("scroll",schedule,\{passive:true\}\)/);assert.match(tracker,/ResizeObserver\(schedule\)/);assert.match(tracker,/prefers-reduced-motion/);assert.match(read("components/progress/progress-preview.module.css"),/\.trackerTitle \.subjectTitleTrack \{[^}]*overflow:hidden/);});
