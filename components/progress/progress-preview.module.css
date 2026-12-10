@@ -238,3 +238,8 @@
   .workspace :global(.progress-stage-controls button), .workspace .unitRow :global(.progress-stage-controls button) { min-height:30px; border-radius:6px; }
   .workspace :global(.progress-stage-controls button span), .workspace .unitRow :global(.progress-stage-controls button span) { font-size:9px; }
 }
+
+.workspace .unitRow .rowMeta { margin-left:0; padding-left:0; }
+.workspace .unitRow .hubLink { font-size:10px; font-weight:600; color:var(--chapter-accent); }
+.chapterGroup[data-expandable=false] > .unitRow { padding-inline:12px; }
+.chapterGroup[data-expandable=false] > .unitRow::before { display:none; }
