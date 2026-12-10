@@ -68,10 +68,18 @@ test("Product Phase 2 Today shows attempt countdown, planned/completed duration 
   const page = read("app/(student)/planner/today/page.tsx");
   const client = read("components/planner/today-plan-client.tsx");
 
-  assert.match(page, /Days remaining/);
-  assert.match(page, /Planned study/);
-  assert.match(page, /Completed today/);
-  for (const action of ["Start Focus", "Rearrange", "Add Task", "View Full Planner"]) assert.match(page, new RegExp(action));
+  assert.match(page, /countdown\?\.daysRemaining/);
+  assert.match(page, /completedStudyMinutes/);
+  assert.match(page, /redesign=\{\{ completedMinutes, examStatus \}\}/);
+  assert.match(client, /model\.plannedMinutes/);
+  assert.match(client, /redesign\.completedMinutes/);
+  assert.match(client, /Start next task/);
+  assert.match(client, /Start a focus session/);
+  assert.match(client, /startTask\(nextTask\)/);
+  assert.match(client, /setOrganising\(/);
+  assert.match(client, /saveOrder\(\)/);
+  assert.match(page, /href="\/planner\?intent=add-task"/);
+  assert.match(page, /href="\/planner"[^>]*>Full planner/);
   assert.match(client, /itemKind/);
   assert.match(client, /revision/);
   assert.match(client, /test/);
@@ -91,7 +99,8 @@ test("Product Phase 2 first-week prompts are evidence-based, day-scoped and non-
   assert.match(experience, /Your First CA Progress Week/);
   assert.match(experience, /return null/);
   assert.match(page, /const firstWeek = enriched \? model\.firstWeek : null/);
-  assert.match(page, /\{firstWeek \?/);
+  assert.match(page, /\{firstWeek &&/);
+  assert.match(page, /<details className=\{styles.details\}/);
   assert.doesNotMatch(page, /firstWeek[\s\S]{0,100}redirect\(/);
   assert.doesNotMatch(page, /aria-modal=.*firstWeek|firstWeek.*aria-modal/);
 });
@@ -117,3 +126,5 @@ test("Product Phase 2 production deployment applies the additive onboarding expe
   assert.match(retainedMigrations, /0013_product_phase2_onboarding_experience\.sql/);
   assert.match(workflow, /onboarding_experience/);
 });
+
+ test("Today preview design is promoted to the canonical route with canonical authentication and fallback",()=>{const page=read("app/(student)/planner/today/page.tsx");assert.match(page,/today-preview\/today\.module\.css/);assert.match(page,/getPhase8TodayModel\(\)\.catch/);assert.match(page,/return getTodayPlanPageModel\(\)/);assert.match(page,/getCurrentPhase8Snapshot\(\)\.catch/);assert.match(page,/next="\/planner\/today"/);assert.match(page,/title: "Today \| CA Progress"/);assert.doesNotMatch(page,/robots:/);assert.match(page,/NotificationCenter notifications=/);assert.match(page,/WeekSummaryShare text=/);});
