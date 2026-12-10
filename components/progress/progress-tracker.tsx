@@ -302,9 +302,9 @@ export function ProgressTracker({
     <div className={redesign ? `progress-workspace ${styles.workspace}` : "progress-workspace"} data-filters-open={redesign?filtersOpen:undefined}>
       {redesign ? <>
       {filtersOpen&&<button type="button" className={styles.filterBackdrop} onClick={closeFilters} aria-label="Close filters"/>}
-      <aside className={styles.sidebar} id="progress-filters" hidden={!filtersOpen} aria-label="Chapter filters">
-        <div className={styles.filterHeader}><h2><Icon name="filter" size={21}/>Filters</h2><button type="button" className={styles.filterClose} onClick={closeFilters} aria-label="Close filters"><Icon name="close" size={17}/></button></div>
-        <div className={styles.filterForm}>
+      <aside className={styles.sidebar} aria-label="Chapter filters">
+        <div className={styles.filterHeader}><h2 aria-hidden={!filtersOpen}><Icon name="filter" size={21}/>Filters</h2><button type="button" className={styles.filterToggle} onClick={()=>setFiltersOpen(!filtersOpen)} aria-controls="progress-filters" aria-expanded={filtersOpen} aria-label={filtersOpen?"Collapse filters":"Expand filters"} title={filtersOpen?"Collapse filters":"Expand filters"}><Icon name="panel-left" size={19}/></button></div>
+        <div className={styles.filterForm} id="progress-filters" inert={!filtersOpen} aria-hidden={!filtersOpen}>
           <div className={styles.filterBody}>
             <label className={styles.filterSearch}><Icon name="search" size={18}/><input value={query} onChange={event=>applyFilters({query:event.target.value})} placeholder="Search chapters…" aria-label="Search chapters"/></label>
             {!subjectLocked&&groups.length>1&&<details className={styles.filterSection} open><summary><Icon name="layers" size={18}/><strong>Group</strong><Icon name="chevron" size={15}/></summary><div className={styles.filterGroupGrid} role="group" aria-label="Group"><button type="button" aria-pressed={group==="all"} onClick={()=>applyFilters({group:"all",subject:"all"})}>Both groups</button>{groups.map(item=><button key={item.code} type="button" aria-pressed={group===item.code} onClick={()=>applyFilters({group:item.code,subject:"all"})}>{item.name}</button>)}</div></details>}
@@ -320,7 +320,6 @@ export function ProgressTracker({
           <h2 ref={titleTrack} className={styles.subjectTitleTrack} aria-label="Chapter tracker"><span data-title-layer className={styles.defaultTitle}>Chapter tracker</span>{grouped.map(item=><span key={item.title} data-title-layer className={styles.subjectTitleLayer} aria-hidden="true">{shortSubjectTitle(item.title)}</span>)}</h2>
           <span aria-live="polite">{visibleCount} {visibleCount === 1 ? "chapter" : "chapters"}</span>
         </div> : searchFilter}
-        {redesign&&!filtersOpen&&<button type="button" className={styles.openFilters} onClick={()=>setFiltersOpen(true)} aria-controls="progress-filters" aria-expanded={filtersOpen}><Icon name="filter" size={16}/>Filters</button>}
         <div className="progress-export-actions">
           <button type="button" onClick={downloadExcel} aria-label="Download Excel" title={redesign ? "Download Excel" : undefined}>
             {redesign ? <Icon name="download" size={18} /> : "Download Excel"}
