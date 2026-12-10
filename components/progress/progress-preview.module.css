@@ -315,16 +315,16 @@
 .filterGroupGrid button,.filterSubjectGrid button { min-width:0; min-height:33px; padding:6px 3px; border:1px solid var(--tracker-border); background:var(--tracker-surface); color:var(--color-text); border-radius:8px; font:inherit; font-size:11px; font-weight:550; line-height:1.25; overflow-wrap:anywhere; cursor:pointer; }
 .filterGroupGrid button[aria-pressed=true] { background:#6244dc; border-color:#6244dc; color:white; }
 .filterSubjectGrid button[aria-pressed=true] { background:var(--filter-active); color:var(--filter-ink); border-color:var(--filter-accent); }
-.filterSelect,.filterAttempt { position:relative; display:flex; align-items:center; margin-top:10px; border:1px solid var(--tracker-border); border-radius:8px; min-height:35px; }
+.filterSelect { position:relative; display:flex; align-items:center; margin-top:10px; border:1px solid var(--tracker-border); border-radius:8px; min-height:35px; }
 .filterSelect select { width:100%; min-width:0; appearance:none; padding:8px 25px 8px 9px; background:transparent; color:inherit; border:0; border-radius:8px; font:inherit; font-size:12px; cursor:pointer; }
 .filterSelect select option { color:var(--color-text); background:var(--tracker-surface); }
 .filterSelect svg { position:absolute; right:8px; transform:rotate(90deg); pointer-events:none; }
-.filterAttempt { justify-content:space-between; gap:6px; padding:7px 9px; font-size:12px; color:var(--tracker-muted); }
-.filterHint { display:block; margin-top:4px; font-size:10px; color:var(--tracker-muted); }
-.filterFooter { flex-shrink:0; display:grid; grid-template-columns:1fr 1.55fr; gap:8px; border-top:1px solid var(--tracker-border); padding-top:10px; }
-.filterFooter button,.openFilters { border:1px solid transparent; border-radius:8px; background:transparent; color:var(--color-text); min-height:36px; padding:6px; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
-.filterFooter .applyFilters { background:#6244dc; color:white; position:relative; }
-.filterPending { display:inline-block; width:6px; height:6px; background:white; border-radius:50%; margin-left:5px; vertical-align:middle; }
+
+
+
+.openFilters { border:1px solid transparent; border-radius:8px; background:transparent; color:var(--color-text); min-height:36px; padding:6px; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+
+
 .openFilters { display:flex; gap:5px; align-items:center; padding:6px 9px; border-color:var(--tracker-border); }
 .filterBackdrop { display:none; }
 .sidebar button:focus-visible,.sidebar summary:focus-visible,.sidebar select:focus-visible,.openFilters:focus-visible { outline:2px solid var(--filter-accent,var(--color-brand)); outline-offset:2px; }
@@ -335,7 +335,7 @@
   .filterBackdrop { display:block; position:absolute; inset:0; z-index:5; border:0; background:rgb(0 0 0 / .25); cursor:pointer; }
   .filterGroupGrid button,.filterSubjectGrid button { min-height:40px; font-size:13px; }
   .filterSection summary { font-size:14px; }
-  .filterSearch input,.filterSelect select,.filterAttempt { font-size:13px; }
-  .filterFooter button { min-height:42px; font-size:13px; }
+  .filterSearch input,.filterSelect select { font-size:13px; }
+
 }
 @media(prefers-reduced-motion:reduce) { .filterSection summary > svg:last-child { transition:none; } }
