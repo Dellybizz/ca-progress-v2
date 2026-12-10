@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { dependentStages, applyStageToggle } from "@/lib/progress/stage-toggle.mjs";
 import { trackableRows, summarizeTrackedRows } from "@/lib/progress/tracked-rows.mjs";
 import { orderAccountingRows } from "@/lib/progress/accounting-order.mjs";
@@ -74,6 +74,15 @@ function sectionTitle(subjectTitle: string, sectionKey: string | null) {
   return null;
 }
 
+const FILTER_MOBILE_QUERY = "(max-width: 760px)";
+function subscribeFilterViewport(notify:()=>void){
+  const media=window.matchMedia(FILTER_MOBILE_QUERY);
+  media.addEventListener("change",notify);
+  return ()=>media.removeEventListener("change",notify);
+}
+function filterViewportIsMobile(){return window.matchMedia(FILTER_MOBILE_QUERY).matches;}
+function filterViewportServerSnapshot(){return false;}
+
 export function ProgressTracker({
   model,
   subjectLocked = false,
@@ -99,9 +108,10 @@ export function ProgressTracker({
   const [subject, setSubject] = useState(subjectLocked && model.chapters[0] ? model.chapters[0].subjectId : "all");
   const [group, setGroup] = useState("all");
   const [completion, setCompletion] = useState("all");
-  const [filtersOpen,setFiltersOpen]=useState(true);
+  const mobileFilters=useSyncExternalStore(subscribeFilterViewport,filterViewportIsMobile,filterViewportServerSnapshot);
+  const [filterVisibility,setFiltersOpen]=useState<boolean|null>(null);
+  const filtersOpen=filterVisibility??!mobileFilters;
   const [draftFilters,setDraftFilters]=useState(()=>({query,subject,group,completion,accountingOrder}));
-  useEffect(()=>{if(redesign&&window.matchMedia("(max-width: 760px)").matches)setFiltersOpen(false);},[redesign]);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
 
@@ -290,7 +300,7 @@ export function ProgressTracker({
       {filtersOpen&&<button type="button" className={styles.filterBackdrop} onClick={closeFilters} aria-label="Close filters without applying"/>}
       <aside className={styles.sidebar} id="progress-filters" hidden={!filtersOpen} aria-label="Chapter filters">
         <div className={styles.filterHeader}><h2><Icon name="filter" size={21}/>Filters</h2><button type="button" className={styles.filterClose} onClick={closeFilters} aria-label="Close filters"><Icon name="close" size={17}/></button></div>
-        <form className={styles.filterForm} onSubmit={event=>{event.preventDefault();commitFilters(draftFilters);if(window.matchMedia("(max-width: 760px)").matches)setFiltersOpen(false);}}>
+        <form className={styles.filterForm} onSubmit={event=>{event.preventDefault();commitFilters(draftFilters);if(mobileFilters)setFiltersOpen(false);}}>
           <div className={styles.filterBody}>
             <label className={styles.filterSearch}><Icon name="search" size={18}/><input value={draftFilters.query} onChange={event=>setDraftFilters(current=>({...current,query:event.target.value}))} placeholder="Search chapters…" aria-label="Search chapters"/></label>
             {!subjectLocked&&groups.length>1&&<details className={styles.filterSection} open><summary><Icon name="layers" size={18}/><strong>Group</strong><Icon name="chevron" size={15}/></summary><div className={styles.filterGroupGrid} role="group" aria-label="Group"><button type="button" aria-pressed={draftFilters.group==="all"} onClick={()=>setDraftFilters(current=>({...current,group:"all",subject:"all"}))}>Both groups</button>{groups.map(item=><button key={item.code} type="button" aria-pressed={draftFilters.group===item.code} onClick={()=>setDraftFilters(current=>({...current,group:item.code,subject:"all"}))}>{item.name}</button>)}</div></details>}
