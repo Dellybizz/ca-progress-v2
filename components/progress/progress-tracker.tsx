@@ -252,6 +252,7 @@ export function ProgressTracker({
     const url=URL.createObjectURL(new Blob(["\ufeff",report],{type:"application/vnd.ms-excel;charset=utf-8"}));const link=document.createElement("a");link.href=url;link.download="ca-progress-report.xls";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),0);
   }
 
+  const overviewChapterCount=parentRows.filter(row=>(subject==="all"||row.subjectId===subject)&&(group==="all"||row.groupCode===group)).length;
   const overviewScope=subject==="all"?(group==="all"?"All subjects":groups.find(item=>item.code===group)?.name??"Selected group"):shortSubjectTitle(subjects.find(item=>item.id===subject)?.title??"Selected subject");
 
   const groupFilter = !subjectLocked && groups.length > 1 ? <nav className="progress-group-tabs" aria-label="Group"><button type="button" aria-pressed={group === "all"} className={group === "all" ? "is-active" : ""} onClick={() => setGroup("all")}>Both groups</button>{groups.map((item) => <button type="button" key={item.code} aria-pressed={group === item.code} className={group === item.code ? "is-active" : ""} onClick={() => { setGroup(item.code); setSubject("all"); }}>{item.name}</button>)}</nav> : null;
@@ -333,13 +334,13 @@ export function ProgressTracker({
       <div ref={scrollPane} className={redesign?styles.scrollBody:undefined} style={redesign?undefined:{display:"contents"}} tabIndex={redesign?0:undefined} role={redesign?"region":undefined} aria-label={redesign?"Chapter progress list":undefined}>
       {redesign && <section className={styles.overview} aria-label={`Syllabus progress: ${overviewScope}`}>
         <div>
-          <h2>First completion <small>· {overviewScope}</small></h2>
-          <strong>{overview.completed}<small> / {overview.total} chapters</small></strong>
-          <progress value={overview.completed} max={Math.max(1,overview.total)} aria-label={`Chapters completed: ${overviewScope}`} />
+          <h2>Completion <small>· {overviewScope} ({overviewChapterCount} {overviewChapterCount===1?"chapter":"chapters"})</small></h2>
+          <strong>{overview.completed}<small> / {overview.total} {overview.total===1?"unit":"units"}</small></strong>
+          <progress value={overview.completed} max={Math.max(1,overview.total)} aria-label={`Units completed: ${overviewScope}`} />
         </div>
         <dl>
-          <div><dt>Revision 1</dt><dd>{overview.revision1} <small>chapters</small></dd></div>
-          <div><dt>Test 1</dt><dd>{overview.test1} <small>chapters</small></dd></div>
+          <div><dt>Revision 1</dt><dd>{overview.revision1} <small>{overview.revision1===1?"unit":"units"}</small></dd></div>
+          <div><dt>Test 1</dt><dd>{overview.test1} <small>{overview.test1===1?"unit":"units"}</small></dd></div>
         </dl>
       </section>}
       {message ? <div className={`progress-save-error${saveState==="saved"?" progress-save-state--saved":""}`} role="status"><span><Icon name="bell" size={15}/>{message}</span></div> : null}
