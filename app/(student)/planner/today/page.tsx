@@ -52,7 +52,7 @@ export default async function TodayPlanPage() {
           <Link href="/planner" className="ui-button ui-button--secondary">Full planner</Link>
         </div>
       </header>
-      {!enriched && <div className="phase9-warning" role="status"><Icon name="sparkles" size={17}/><span>Optional study insights are temporarily unavailable. Your study plan remains usable.</span></div>}
+      {!enriched && <div className="phase9-warning" role="status"><Icon name="sparkles" size={17}/><span>Today is running in core mode. Optional study insights are temporarily unavailable. Your study plan remains usable.</span></div>}
       <TodayPlanClient model={model} redesign={{ completedMinutes, examStatus }} />
       {(planning || firstWeek) && (
         <details className={styles.details}>

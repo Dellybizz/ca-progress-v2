@@ -266,3 +266,21 @@
 @media(max-width:660px) {
   .workspace .parentRow .rowHeading h3, .disclosureTitle { font-size: 12px; }
 }
+
+/* Subject titles move through a clipped slot inside the fixed action bar.
+   Scroll-driven transforms preserve the toolbar geometry and don't re-render rows. */
+.trackerTitle .subjectTitleTrack {
+  display:grid; grid-template-columns:minmax(0,1fr); align-items:center;
+  position:relative; overflow:hidden; min-width:0; max-width:100%;
+  line-height:1.45;
+}
+.trackerTitle .subjectTitleTrack > span {
+  grid-area:1/1; display:block; min-width:0; font:inherit;
+  font-weight:700; color:inherit; white-space:nowrap; overflow:hidden;
+  text-overflow:ellipsis; will-change:transform,opacity;
+}
+.trackerTitle .subjectTitleLayer { opacity:0; transform:translateY(12px); }
+.trackerTitle .defaultTitle { opacity:1; transform:translateY(0); }
+@media(prefers-reduced-motion:reduce) {
+  .trackerTitle .subjectTitleTrack > span { transform:none !important; will-change:auto; }
+}

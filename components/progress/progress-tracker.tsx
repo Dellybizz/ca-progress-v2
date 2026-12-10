@@ -6,6 +6,7 @@ import { dependentStages, applyStageToggle } from "@/lib/progress/stage-toggle.m
 import { rollupChapterStates } from "@/lib/progress/rollup.mjs";
 import { orderAccountingRows } from "@/lib/progress/accounting-order.mjs";
 import styles from "./progress-preview.module.css";
+import { subjectTitleMotion } from "@/lib/progress/subject-title-motion.mjs";
 import { Icon } from "@/components/ui/icon";
 import type { ProgressChapter, ProgressReadyModel, ProgressStage, ProgressState } from "@/lib/progress/types";
 
@@ -91,6 +92,8 @@ export function ProgressTracker({
   const [accountingOrder,setAccountingOrder]=useState<"syllabus"|"as-number">("syllabus");
   const [reset,setReset]=useState<{chapterId:string;stage:ProgressStage}|null>(null);
   const resetDialog=useRef<HTMLDialogElement>(null);
+  const scrollPane=useRef<HTMLDivElement>(null);
+  const titleTrack=useRef<HTMLHeadingElement>(null);
   useEffect(()=>{const dialog=resetDialog.current;if(reset&&dialog&&!dialog.open)dialog.showModal();else if(!reset&&dialog?.open)dialog.close();},[reset]);
   const [query, setQuery] = useState(initialChapter ? `${initialChapter.number} ${initialChapter.title}` : "");
   const [subject, setSubject] = useState(subjectLocked && model.chapters[0] ? model.chapters[0].subjectId : "all");
@@ -139,6 +142,38 @@ export function ProgressTracker({
   });
   const accountingAvailable=parentRows.some(row=>row.subjectTitle==="Advanced Accounting"&&(subject==="all"||subject===row.subjectId)&&(group==="all"||group===row.groupCode));
   const grouped = [...new Map(filtered.map((chapter) => [chapter.subjectId, { title: chapter.subjectTitle, chapters: filtered.filter((item) => item.subjectId === chapter.subjectId) }])).values()].map((item) => ({ ...item, sections: [...new Map(item.chapters.map((chapter) => [sectionTitle(item.title, chapter.sectionKey) ?? "", { title: sectionTitle(item.title, chapter.sectionKey), chapters: item.chapters.filter((candidate) => (sectionTitle(item.title, candidate.sectionKey) ?? "") === (sectionTitle(item.title, chapter.sectionKey) ?? "")) }])).values()] }));
+
+  const subjectSignature=JSON.stringify(grouped.map(item=>item.title));
+  useEffect(()=>{
+    const pane=scrollPane.current,track=titleTrack.current;
+    if(!redesign||!pane||!track)return;
+    const sections=Array.from(pane.querySelectorAll<HTMLElement>("[data-progress-subject]"));
+    const headings=sections.map(section=>section.querySelector<HTMLElement>("[data-progress-subject-heading]"));
+    const labels=Array.from(track.querySelectorAll<HTMLElement>("[data-title-layer]"));
+    const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame=0;
+    const paint=()=>{
+      frame=0;
+      const edge=pane.getBoundingClientRect().top;
+      const geometry=sections.map((section,index)=>({
+        top:(headings[index]??section).getBoundingClientRect().top-edge,
+        bottom:section.getBoundingClientRect().bottom-edge,
+      }));
+      const values=subjectTitleMotion(geometry,28,motion.matches);
+      labels.forEach((label,index)=>{
+        const value=values[index]??{opacity:0,offset:0};
+        label.style.opacity=String(value.opacity);
+        label.style.transform=`translateY(${value.offset}px)`;
+      });
+    };
+    const schedule=()=>{if(!frame)frame=window.requestAnimationFrame(paint);};
+    const resize=new ResizeObserver(schedule);
+    resize.observe(pane);sections.forEach(section=>resize.observe(section));
+    pane.addEventListener("scroll",schedule,{passive:true});
+    motion.addEventListener("change",schedule);
+    schedule();
+    return()=>{pane.removeEventListener("scroll",schedule);motion.removeEventListener("change",schedule);resize.disconnect();if(frame)window.cancelAnimationFrame(frame);};
+  },[redesign,subjectSignature]);
 
   function applyToggle(chapterId:string,stage:ProgressStage,enabled:boolean){
     setSaveState("idle");setMessage(null);
@@ -248,7 +283,7 @@ export function ProgressTracker({
       <div className={redesign ? styles.content : undefined} style={redesign ? undefined : { display: "contents" }}>
       <div className="progress-action-bar">
         {redesign ? <div className={styles.trackerTitle}>
-          <h2>Chapter tracker</h2>
+          <h2 ref={titleTrack} className={styles.subjectTitleTrack} aria-label="Chapter tracker"><span data-title-layer className={styles.defaultTitle}>Chapter tracker</span>{grouped.map(item=><span key={item.title} data-title-layer className={styles.subjectTitleLayer} aria-hidden="true">{shortSubjectTitle(item.title)}</span>)}</h2>
           <span aria-live="polite">{filtered.length} {filtered.length === 1 ? "chapter" : "chapters"}</span>
         </div> : searchFilter}
         <div className="progress-export-actions">
@@ -262,7 +297,7 @@ export function ProgressTracker({
         </div>
       </div>
 
-      <div className={redesign?styles.scrollBody:undefined} style={redesign?undefined:{display:"contents"}} tabIndex={redesign?0:undefined} role={redesign?"region":undefined} aria-label={redesign?"Chapter progress list":undefined}>
+      <div ref={scrollPane} className={redesign?styles.scrollBody:undefined} style={redesign?undefined:{display:"contents"}} tabIndex={redesign?0:undefined} role={redesign?"region":undefined} aria-label={redesign?"Chapter progress list":undefined}>
       {redesign && <section className={styles.overview} aria-label="Syllabus progress">
         <div>
           <h2>First completion</h2>
@@ -276,7 +311,7 @@ export function ProgressTracker({
       </section>}
       {message ? <div className={`progress-save-error${saveState==="saved"?" progress-save-state--saved":""}`} role="status"><span><Icon name="bell" size={15}/>{message}</span></div> : null}
 
-      {filtered.length ? <div className="progress-subject-sections">{grouped.map((subjectSection) => <section className="progress-subject-section" key={subjectSection.title}><h2>{shortSubjectTitle(subjectSection.title)}</h2>{subjectSection.sections.map((section) => <div className="progress-syllabus-section" key={section.title ?? "chapters"}>{section.title ? <h3>{section.title}</h3> : null}<div className="progress-chapter-list">{visibleRows(section.chapters).map(chapter=>{const children=unitsByParent.get(chapter.id)??[];const open=expanded.has(chapter.id);return <div key={chapter.id} className={styles.chapterGroup} data-expandable={children.length>0} data-expanded={children.length>0&&open}>{renderRow(chapter,Boolean(chapter.parentChapterId),children)}{children.length>0&&<div className={styles.unitList} id={`units-${chapter.id}`} hidden={!open}>{children.map(unit=>renderRow(unit,true))}</div>}</div>;})}</div></div>)}</section>)}</div> : <div className="progress-empty"><Icon name="search"/><h3>No chapters match these filters</h3><p>{redesign ? "Try a different search or filter." : "Clear the search or broaden the subject/group selection."}</p></div>}
+      {filtered.length ? <div className="progress-subject-sections">{grouped.map((subjectSection) => <section className="progress-subject-section" key={subjectSection.title} data-progress-subject><h2 data-progress-subject-heading>{shortSubjectTitle(subjectSection.title)}</h2>{subjectSection.sections.map((section) => <div className="progress-syllabus-section" key={section.title ?? "chapters"}>{section.title ? <h3>{section.title}</h3> : null}<div className="progress-chapter-list">{visibleRows(section.chapters).map(chapter=>{const children=unitsByParent.get(chapter.id)??[];const open=expanded.has(chapter.id);return <div key={chapter.id} className={styles.chapterGroup} data-expandable={children.length>0} data-expanded={children.length>0&&open}>{renderRow(chapter,Boolean(chapter.parentChapterId),children)}{children.length>0&&<div className={styles.unitList} id={`units-${chapter.id}`} hidden={!open}>{children.map(unit=>renderRow(unit,true))}</div>}</div>;})}</div></div>)}</section>)}</div> : <div className="progress-empty"><Icon name="search"/><h3>No chapters match these filters</h3><p>{redesign ? "Try a different search or filter." : "Clear the search or broaden the subject/group selection."}</p></div>}
 
       {redesign&&!subjectLocked&&<Link className={styles.performanceLink} href="/practice/performance">View Practice Performance <Icon name="arrow" size={12}/></Link>}
       </div>
