@@ -111,7 +111,6 @@ export function ProgressTracker({
   const mobileFilters=useSyncExternalStore(subscribeFilterViewport,filterViewportIsMobile,filterViewportServerSnapshot);
   const [filterVisibility,setFiltersOpen]=useState<boolean|null>(null);
   const filtersOpen=filterVisibility??!mobileFilters;
-  const [draftFilters,setDraftFilters]=useState(()=>({query,subject,group,completion,accountingOrder}));
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
 
@@ -161,7 +160,7 @@ export function ProgressTracker({
     return true;
   });
   const visibleCount=filtered.reduce((sum,chapter)=>sum+(visibleUnitsByParent.get(chapter.id)?.length??1),0);
-  const accountingAvailable=parentRows.some(row=>row.subjectTitle==="Advanced Accounting"&&(draftFilters.subject==="all"||draftFilters.subject===row.subjectId)&&(draftFilters.group==="all"||draftFilters.group===row.groupCode));
+  const accountingAvailable=parentRows.some(row=>row.subjectTitle==="Advanced Accounting"&&(subject==="all"||subject===row.subjectId)&&(group==="all"||group===row.groupCode));
   const grouped = [...new Map(filtered.map((chapter) => [chapter.subjectId, { title: chapter.subjectTitle, chapters: filtered.filter((item) => item.subjectId === chapter.subjectId) }])).values()].map((item) => ({ ...item, sections: [...new Map(item.chapters.map((chapter) => [sectionTitle(item.title, chapter.sectionKey) ?? "", { title: sectionTitle(item.title, chapter.sectionKey), chapters: item.chapters.filter((candidate) => (sectionTitle(item.title, candidate.sectionKey) ?? "") === (sectionTitle(item.title, chapter.sectionKey) ?? "")) }])).values()] }));
 
   const subjectSignature=JSON.stringify(grouped.map(item=>item.title));
@@ -260,15 +259,19 @@ export function ProgressTracker({
   const searchFilter = <label className="progress-search progress-search--standalone"><Icon name="search" size={17}/><input value={query} onChange={(event) => {const value=event.target.value;setQuery(value);const term=value.trim().toLocaleLowerCase();if(term)setExpanded(current=>new Set([...current,...chapters.filter(chapter=>chapter.parentChapterId&&`${chapter.number} ${chapter.title} ${chapter.subjectTitle}`.toLocaleLowerCase().includes(term)).map(chapter=>chapter.parentChapterId!)]));}} placeholder="Search chapters" aria-label="Search chapters" /></label>;
 
   const filterSubjectLabel=(title:string)=>(({"Advanced Accounting":"Accounts","Taxation":"Tax","Cost and Management Accounting":"Cost","Financial Management and Strategic Management":"FM & SM"} as Record<string,string>)[title]??shortSubjectTitle(title));
-  const draftDirty=draftFilters.query!==query||draftFilters.subject!==subject||draftFilters.group!==group||draftFilters.completion!==completion||draftFilters.accountingOrder!==accountingOrder;
-  function commitFilters(next:typeof draftFilters){
-    setQuery(next.query);setSubject(next.subject);setGroup(next.group);setCompletion(next.completion);setAccountingOrder(next.accountingOrder);setDraftFilters(next);
-    const term=next.query.trim().toLocaleLowerCase();
-    if(term)setExpanded(current=>new Set([...current,...chapters.filter(chapter=>chapter.parentChapterId&&`${chapter.number} ${chapter.title} ${chapter.subjectTitle}`.toLocaleLowerCase().includes(term)).map(chapter=>chapter.parentChapterId!)]));
+  function applyFilters(next:Partial<{query:string;subject:string;group:string;completion:string;accountingOrder:"syllabus"|"as-number"}>){
+    if(next.query!==undefined){
+      setQuery(next.query);
+      const term=next.query.trim().toLocaleLowerCase();
+      if(term)setExpanded(current=>new Set([...current,...chapters.filter(chapter=>chapter.parentChapterId&&`${chapter.number} ${chapter.title} ${chapter.subjectTitle}`.toLocaleLowerCase().includes(term)).map(chapter=>chapter.parentChapterId!)]));
+    }
+    if(next.subject!==undefined)setSubject(next.subject);
+    if(next.group!==undefined)setGroup(next.group);
+    if(next.completion!==undefined)setCompletion(next.completion);
+    if(next.accountingOrder!==undefined)setAccountingOrder(next.accountingOrder);
     if(scrollPane.current)scrollPane.current.scrollTop=0;
   }
-  function closeFilters(){setDraftFilters({query,subject,group,completion,accountingOrder});setFiltersOpen(false);}
-  function resetFilters(){commitFilters({query:"",subject:subjectLocked&&model.chapters[0]?model.chapters[0].subjectId:"all",group:"all",completion:"all",accountingOrder:"syllabus"});}
+  function closeFilters(){setFiltersOpen(false);}
   function visibleRows(items:ProgressChapter[],units=unitsByParent){return accountingOrder==="as-number"&&items[0]?.subjectTitle==="Advanced Accounting"?orderAccountingRows(items,units):items;}
   function renderRow(chapter:ProgressChapter,isUnit=false,children:ProgressChapter[]=[]){
     if(children.length){
@@ -298,20 +301,18 @@ export function ProgressTracker({
   return (
     <div className={redesign ? `progress-workspace ${styles.workspace}` : "progress-workspace"} data-filters-open={redesign?filtersOpen:undefined}>
       {redesign ? <>
-      {filtersOpen&&<button type="button" className={styles.filterBackdrop} onClick={closeFilters} aria-label="Close filters without applying"/>}
+      {filtersOpen&&<button type="button" className={styles.filterBackdrop} onClick={closeFilters} aria-label="Close filters"/>}
       <aside className={styles.sidebar} id="progress-filters" hidden={!filtersOpen} aria-label="Chapter filters">
         <div className={styles.filterHeader}><h2><Icon name="filter" size={21}/>Filters</h2><button type="button" className={styles.filterClose} onClick={closeFilters} aria-label="Close filters"><Icon name="close" size={17}/></button></div>
-        <form className={styles.filterForm} onSubmit={event=>{event.preventDefault();commitFilters(draftFilters);if(mobileFilters)setFiltersOpen(false);}}>
+        <div className={styles.filterForm}>
           <div className={styles.filterBody}>
-            <label className={styles.filterSearch}><Icon name="search" size={18}/><input value={draftFilters.query} onChange={event=>setDraftFilters(current=>({...current,query:event.target.value}))} placeholder="Search chapters…" aria-label="Search chapters"/></label>
-            {!subjectLocked&&groups.length>1&&<details className={styles.filterSection} open><summary><Icon name="layers" size={18}/><strong>Group</strong><Icon name="chevron" size={15}/></summary><div className={styles.filterGroupGrid} role="group" aria-label="Group"><button type="button" aria-pressed={draftFilters.group==="all"} onClick={()=>setDraftFilters(current=>({...current,group:"all",subject:"all"}))}>Both groups</button>{groups.map(item=><button key={item.code} type="button" aria-pressed={draftFilters.group===item.code} onClick={()=>setDraftFilters(current=>({...current,group:item.code,subject:"all"}))}>{item.name}</button>)}</div></details>}
-            {!subjectLocked&&<details className={styles.filterSection} open><summary><Icon name="book" size={18}/><strong>Subject</strong><Icon name="chevron" size={15}/></summary><div className={styles.filterSubjectGrid} role="group" aria-label="Subject"><button type="button" aria-pressed={draftFilters.subject==="all"} onClick={()=>setDraftFilters(current=>({...current,subject:"all"}))}>All subjects</button>{subjects.filter(item=>draftFilters.group==="all"||chapters.some(chapter=>chapter.subjectId===item.id&&chapter.groupCode===draftFilters.group)).map(item=><button key={item.id} type="button" aria-pressed={draftFilters.subject===item.id} onClick={()=>setDraftFilters(current=>({...current,subject:item.id}))} title={item.title}>{filterSubjectLabel(item.title)}</button>)}</div></details>}
-            {accountingAvailable&&<details className={styles.filterSection} open><summary><Icon name="sort" size={18}/><strong>Order</strong><Icon name="chevron" size={15}/></summary><label className={styles.filterSelect}><select value={draftFilters.accountingOrder} onChange={event=>setDraftFilters(current=>({...current,accountingOrder:event.target.value as "syllabus"|"as-number"}))} aria-label="Accounts order"><option value="syllabus">Syllabus order</option><option value="as-number">AS number first</option></select><Icon name="chevron" size={14}/></label></details>}
-            <details className={styles.filterSection} open><summary><Icon name="calendar" size={18}/><strong>Attempt</strong><Icon name="chevron" size={15}/></summary><div className={styles.filterAttempt}><span>{model.attemptKey}</span><Icon name="lock" size={13}/></div><small className={styles.filterHint}>Current profile attempt</small></details>
-            <details className={styles.filterSection} open><summary><Icon name="checklist" size={18}/><strong>First completion</strong><Icon name="chevron" size={15}/></summary><label className={styles.filterSelect}><select value={draftFilters.completion} onChange={event=>setDraftFilters(current=>({...current,completion:event.target.value}))} aria-label="First completion"><option value="all">All chapters</option><option value="pending">Still to complete</option><option value="done">Completed</option></select><Icon name="chevron" size={14}/></label></details>
+            <label className={styles.filterSearch}><Icon name="search" size={18}/><input value={query} onChange={event=>applyFilters({query:event.target.value})} placeholder="Search chapters…" aria-label="Search chapters"/></label>
+            {!subjectLocked&&groups.length>1&&<details className={styles.filterSection} open><summary><Icon name="layers" size={18}/><strong>Group</strong><Icon name="chevron" size={15}/></summary><div className={styles.filterGroupGrid} role="group" aria-label="Group"><button type="button" aria-pressed={group==="all"} onClick={()=>applyFilters({group:"all",subject:"all"})}>Both groups</button>{groups.map(item=><button key={item.code} type="button" aria-pressed={group===item.code} onClick={()=>applyFilters({group:item.code,subject:"all"})}>{item.name}</button>)}</div></details>}
+            {!subjectLocked&&<details className={styles.filterSection} open><summary><Icon name="book" size={18}/><strong>Subject</strong><Icon name="chevron" size={15}/></summary><div className={styles.filterSubjectGrid} role="group" aria-label="Subject"><button type="button" aria-pressed={subject==="all"} onClick={()=>applyFilters({subject:"all"})}>All subjects</button>{subjects.filter(item=>group==="all"||chapters.some(chapter=>chapter.subjectId===item.id&&chapter.groupCode===group)).map(item=><button key={item.id} type="button" aria-pressed={subject===item.id} onClick={()=>applyFilters({subject:item.id})} title={item.title}>{filterSubjectLabel(item.title)}</button>)}</div></details>}
+            {accountingAvailable&&<details className={styles.filterSection} open><summary><Icon name="sort" size={18}/><strong>Order</strong><Icon name="chevron" size={15}/></summary><label className={styles.filterSelect}><select value={accountingOrder} onChange={event=>applyFilters({accountingOrder:event.target.value as "syllabus"|"as-number"})} aria-label="Accounts order"><option value="syllabus">Syllabus order</option><option value="as-number">AS number first</option></select><Icon name="chevron" size={14}/></label></details>}
+            <details className={styles.filterSection} open><summary><Icon name="checklist" size={18}/><strong>First completion</strong><Icon name="chevron" size={15}/></summary><label className={styles.filterSelect}><select value={completion} onChange={event=>applyFilters({completion:event.target.value})} aria-label="First completion"><option value="all">All chapters</option><option value="pending">Still to complete</option><option value="done">Completed</option></select><Icon name="chevron" size={14}/></label></details>
           </div>
-          <div className={styles.filterFooter}><button type="button" onClick={resetFilters}>Reset</button><button type="submit" className={styles.applyFilters}>Apply Filters{draftDirty&&<span className={styles.filterPending} aria-label="Unapplied changes"/>}</button></div>
-        </form>
+        </div>
       </aside></> : <>{groupFilter}{subjectFilter}</>}
       <div className={redesign ? styles.content : undefined} style={redesign ? undefined : { display: "contents" }}>
       <div className="progress-action-bar">
