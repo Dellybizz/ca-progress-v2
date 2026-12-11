@@ -107,7 +107,7 @@ function GuestDashboard() {
           <CardHeader title="Quick actions"/>
           <CardBody>
             <div className="dashboard-quick-actions">
-              <Link href="/syllabus" className="dashboard-quick-action"><span><Icon name="book" size={16}/></span><strong>Browse Subjects</strong><small>Explore the syllabus</small></Link>
+              <Link href="/syllabus" className="dashboard-quick-action"><span><Icon name="subject" size={16}/></span><strong>Browse Subjects</strong><small>Explore the syllabus</small></Link>
               <Link href="/updates" className="dashboard-quick-action"><span><Icon name="bell" size={16}/></span><strong>ICAI Updates</strong><small>View official updates</small></Link>
               <Link href="/login?next=%2Fdashboard" className="dashboard-quick-action"><span><Icon name="arrow" size={16}/></span><strong>Sign In</strong><small>Save your workspace</small></Link>
             </div>
@@ -269,7 +269,7 @@ function ReadyDashboard({ model }: { model: DashboardReadyModel }) {
 
         <section className="dashboard-a1-continue" aria-labelledby="dashboard-continue-title">
           <header><div><span className="dashboard-a1-kicker">Continue learning</span><h2 id="dashboard-continue-title">Your active subject</h2></div><Link href="/syllabus">All subjects <Icon name="arrow" size={13}/></Link></header>
-          {continueSubject ? <div className="dashboard-a1-continue__row" aria-label="Next up"><span className="dashboard-a1-subject-mark"><Icon name="book" size={18}/></span><div><strong>{continueSubject.title}</strong><small>{continueSubject.groupName} · {continueSubject.chapterCount} chapters</small></div><div className="dashboard-a1-progress"><i><b style={{ width: `${continueSubject.percent}%` }}/></i><span>{continueSubject.percent}%</span></div><Link href={`/subjects/${continueSubject.slug}/progress`}>Continue</Link></div> : <div className="dashboard-a1-empty">Choose a subject to start building your academic workspace.</div>}
+          {continueSubject ? <div className="dashboard-a1-continue__row" aria-label="Next up"><span className="dashboard-a1-subject-mark"><Icon name="subject" size={18}/></span><div><strong>{continueSubject.title}</strong><small>{continueSubject.groupName} · {continueSubject.chapterCount} chapters</small></div><div className="dashboard-a1-progress"><i><b style={{ width: `${continueSubject.percent}%` }}/></i><span>{continueSubject.percent}%</span></div><Link href={`/subjects/${continueSubject.slug}/progress`}>Continue</Link></div> : <div className="dashboard-a1-empty">Choose a subject to start building your academic workspace.</div>}
         </section>
 
         <section className="dashboard-a1-leaderboard" aria-labelledby="dashboard-leaderboard-title"><header><div><span className="dashboard-a1-kicker">Community pulse</span><h2 id="dashboard-leaderboard-title">Monthly leaders</h2></div><Link href="/activity#leaderboard">Leaderboard</Link></header><DashboardLeaderboard/></section>

@@ -192,7 +192,7 @@ export function TopbarControls({ area, navigation, academicLabel }: { area: Shel
                 onClick={close}
               >
                 <Icon
-                  name={item.type === "subject" ? "book" : "layers"}
+                  name={item.type === "subject" ? "subject" : "layers"}
                   size={17}
                 />
                 <span>
