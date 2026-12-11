@@ -3,3 +3,53 @@ body:has(.student-profile){min-width:0}
 @media(max-width:1150px){.student-profile-identity-main{flex-wrap:wrap}.student-profile-actions{margin-left:156px;justify-content:flex-start}.student-profile-journey-heading{flex-direction:column}.student-profile-metrics>div{padding:12px;gap:8px}.student-profile-metrics svg{width:23px}.student-profile-metrics strong{font-size:20px}.student-profile-chart{gap:10px}}
 @media(max-width:850px){.student-profile-columns{grid-template-columns:minmax(0,1fr)}.student-profile-secondary{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.student-profile-journey-heading{flex-direction:row}}
 @media(max-width:580px){.student-profile{gap:14px}.student-profile-identity-main{padding:20px;gap:16px}.student-profile-avatar{width:76px;height:76px;font-size:30px}.student-profile-intro{flex-basis:calc(100% - 92px);gap:10px}.student-profile h1{font-size:27px}.student-profile-eyebrow{font-size:10px}.student-profile-tags{gap:5px}.student-profile-tags span{font-size:10px;padding:5px 7px}.student-profile-actions{margin-left:0;width:100%;gap:7px}.student-profile-button{padding:8px 10px;font-size:12px}.student-profile-tabs{gap:22px;padding-inline:20px}.student-profile-secondary{grid-template-columns:minmax(0,1fr)}.student-profile-journey{padding:22px 18px 18px}.student-profile-journey-heading{flex-direction:column}.student-profile-journey-heading h2{font-size:30px}.student-profile-coverage{gap:18px;justify-content:flex-start}.student-profile-ring{width:102px;height:102px}.student-profile-ring:before{inset:10px}.student-profile-count{font-size:37px}.student-profile-count span{font-size:24px}.student-profile-coverage p:not(.student-profile-count){font-size:13px}.student-profile-coverage small{font-size:11px}.student-profile-metrics{gap:7px}.student-profile-metrics>div{display:block;padding:12px 9px}.student-profile-metrics svg{width:20px;height:20px;margin-bottom:7px}.student-profile-metrics strong{font-size:19px}.student-profile-metrics span{font-size:10px}.student-profile-card{padding:20px}.student-profile-chart{gap:8px}.student-profile-day>span,.student-profile-day small{font-size:10px}.student-profile-share [role=status]{left:-88px;right:auto;width:225px}}
+
+.profile-photo-trigger {
+  position: relative;
+  flex: 0 0 auto;
+  align-self: start;
+  display: inline-flex;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.profile-photo-trigger .ui-avatar { transition: filter 160ms ease; }
+.profile-photo-pencil, .profile-inline-edit {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-brand-strong);
+  border: 1px solid var(--color-border);
+  transition: opacity 160ms ease, translate 160ms ease;
+}
+.profile-photo-pencil { position: absolute; inset: auto 0 0 auto; pointer-events: none; }
+.student-profile-name { display: flex; gap: 8px; align-items: center; }
+.profile-inline-edit { flex: 0 0 auto; }
+.profile-visibility-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.profile-photo-editor { display: grid; justify-items: start; gap: 14px; }
+.profile-photo-crop {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 220px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+}
+.profile-photo-crop img { position: absolute; max-width: none; max-height: none; }
+.profile-photo-fields { display: grid; gap: 8px; width: 100%; margin: 0; padding: 0; border: 0; min-width: 0; }
+.profile-photo-fields label { display: grid; gap: 4px; }
+.profile-photo-fields input { max-width: 100%; accent-color: var(--color-brand); }
+@media (hover: hover) and (pointer: fine) {
+  .profile-photo-pencil, .student-profile-name .profile-inline-edit { opacity: 0; translate: 0 3px; }
+  .profile-photo-trigger:is(:hover,:focus-visible,[aria-expanded="true"]) .profile-photo-pencil,
+  .student-profile-name:is(:hover,:focus-within) .profile-inline-edit { opacity: 1; translate: none; }
+  .profile-photo-trigger:is(:hover,:focus-visible) .ui-avatar { filter: brightness(.88); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-photo-trigger .ui-avatar, .profile-photo-pencil, .profile-inline-edit { transition: none; }
+}

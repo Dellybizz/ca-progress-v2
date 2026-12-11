@@ -14,7 +14,7 @@ async function render(entry, name, props) {
       b.onResolve({filter:/^next\/image$/},()=>({path:'image',namespace:'mock-image'}));
       b.onLoad({filter:/.*/,namespace:'mock-image'},()=>({contents:'import React from "react"; export default ({unoptimized, ...props}) => React.createElement("img", props)'}));
       b.onResolve({filter:/^next\/navigation$/},()=>({path:'router',namespace:'mock'}));
-      b.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:'export const useRouter=()=>({refresh(){}})'}));
+      b.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:'export const useRouter=()=>({refresh(){}}); export const usePathname=()=>"/settings/profile"'}));
     }}]});
     const file = path.join(dir,'component.mjs');await writeFile(file,result.outputFiles[0].text);
     return renderToStaticMarkup(React.createElement((await import(pathToFileURL(file).href))[name], props));
