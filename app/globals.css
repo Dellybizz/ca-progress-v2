@@ -58,3 +58,19 @@
 .native-update-gate>.ui-card{width:min(100%,440px);padding:24px}
 .native-update-notice{position:fixed;z-index:9999;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(76px,calc(env(safe-area-inset-bottom) + 64px));display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--card);box-shadow:var(--shadow-lg)}
 .native-update-notice span{flex:1}.native-update-notice button{border:0;background:none;font-size:20px;color:inherit}
+
+/* Shared brand marks, kept separate from the workspace accent preference. */
+.ca-brand-logo{display:block;max-width:100%;height:auto;flex-shrink:0;color:#181a1e;--brand-green:#3da422;}
+[data-theme=dark] .ca-brand-logo{color:#fff;--brand-green:#4fbd2b;}
+.ca-brand-logo[data-tone=light]{color:#fff;--brand-green:#4fbd2b;}
+.ca-brand-logo[data-tone=mono]{color:currentColor;--brand-green:currentColor;}
+.floating-brand .ca-brand-logo{width:clamp(116px,12vw,166px);height:auto;max-height:32px;}
+.sidebar-brand__mark.brand-mark,.mobile-app-bar__mark.brand-mark{background:transparent!important;color:inherit;box-shadow:none;padding:3px;}
+.brand-mark .ca-brand-logo{width:100%;height:100%;}
+.ca-onboarding-brand .ca-brand-logo,.ca-book-brand .ca-brand-logo{width:156px;margin-inline:auto;}
+
+.floating-brand>.ca-brand-logo{color:#181a1e;min-width:0;flex-shrink:1;}
+[data-theme=dark] .floating-brand>.ca-brand-logo{color:#fff;}
+.brand-status{display:flex;justify-content:center;margin:12px 0 18px;}
+.brand-status>.ca-brand-logo,.offline-workspace>.ca-brand-logo{width:155px;max-height:28px;}
+.offline-workspace>.ca-brand-logo{margin-bottom:14px;}

@@ -29,7 +29,7 @@ self.addEventListener("push", event => {
     const body = typeof payload.body === "string" ? payload.body.slice(0, 240) : "You have a new update.";
     const rawHref = typeof payload.href === "string" ? payload.href : "/dashboard";
     const href = rawHref.startsWith("/") && !rawHref.startsWith("//") ? rawHref : "/dashboard";
-    await self.registration.showNotification(title, { body, icon: "/icons/icon-192.png", badge: "/icons/icon-192.png", data: { href }, tag: typeof payload.tag === "string" ? payload.tag.slice(0, 100) : undefined });
+    await self.registration.showNotification(title, { body, icon: "/icons/app-icon-192.png", badge: "/icons/notification-badge.png", data: { href }, tag: typeof payload.tag === "string" ? payload.tag.slice(0, 100) : undefined });
   })());
 });
 self.addEventListener("notificationclick", event => {

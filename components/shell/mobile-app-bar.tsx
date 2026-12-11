@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLogo } from "@/components/brand/brand-logo";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/icon";
@@ -14,7 +15,7 @@ export function MobileAppBar({ area, homeHref }: { area: ShellArea; homeHref: st
   const label = active?.label ?? (area === "admin" ? "Operations" : "CA Progress");
   const back = () => { if (window.history.length > 1) router.back(); else router.push(homeHref); };
   return <div className="mobile-app-bar mobile-brand">
-    {isRoot ? <Link href={homeHref} className="mobile-app-bar__mark" aria-label={`${label} home`}>CP</Link> : <button type="button" className="ui-icon-button mobile-app-bar__back" onClick={back} aria-label="Go back"><Icon name="arrow" size={18}/></button>}
+    {isRoot ? <Link href={homeHref} className="mobile-app-bar__mark brand-mark" aria-label={`${label} home`}><BrandLogo variant="symbol" decorative/></Link> : <button type="button" className="ui-icon-button mobile-app-bar__back" onClick={back} aria-label="Go back"><Icon name="arrow" size={18}/></button>}
     <span><strong>{label}</strong><small>{area === "admin" ? "CA Progress operations" : "Student workspace"}</small></span>
   </div>;
 }
