@@ -52,7 +52,9 @@ test("guest shell exposes sign in instead of account-only controls", () => {
   assert.match(topbar, /<span>Sign in<\/span>/);
   assert.match(topbar, /loginPathFor\(pathname \|\| "\/planner\/today"\)/);
   assert.match(studentLayout, /isCurrentGuestTestUser/);
-  assert.match(studentLayout, /authenticated: !guestSession/);
+  assert.match(studentLayout, /const authenticated = !guestSession && context\.mode !== "guest"/);
+  assert.match(studentLayout, /const profile = authenticated && context\.userId \? await getProfileForUser/);
+  assert.match(studentLayout, /viewer = \{ authenticated, avatarUrl,/);
 });
 
 test("Phase 2 student mobile navigation exposes the core flow and keeps secondary pages under More", () => {
