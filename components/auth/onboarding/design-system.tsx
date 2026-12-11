@@ -1,11 +1,12 @@
 /* eslint-disable @next/next/no-img-element -- Local SVGs must work in the native bundle without a Next image service. */
+import { BrandLogo } from "@/components/brand/brand-logo";
 import type {CSSProperties, ReactNode} from 'react';
 import './onboarding.css';
 
 export type OnboardingAssets = {stationery:string;book:string};
 export const webOnboardingAssets:OnboardingAssets={stationery:'/onboarding/stationery.svg',book:'/onboarding/book.svg'};
 export function OnboardingFrame({children,aside,className='',assets=webOnboardingAssets}:{children:ReactNode;aside?:ReactNode;className?:string;assets?:OnboardingAssets}){
- return <main className={`ca-onboarding ${className}`} style={{'--onboarding-background':`url("${assets.stationery}")`} as CSSProperties}><div className="ca-onboarding-brand">CA PROGRESS</div><div className={`ca-onboarding-layout${aside?' has-aside':''}`}>{aside?<aside className="ca-onboarding-aside">{aside}</aside>:null}<section className="ca-onboarding-panel">{children}</section></div></main>;
+ return <main className={`ca-onboarding ${className}`} style={{'--onboarding-background':`url("${assets.stationery}")`} as CSSProperties}><div className="ca-onboarding-brand"><BrandLogo tone="light"/></div><div className={`ca-onboarding-layout${aside?' has-aside':''}`}>{aside?<aside className="ca-onboarding-aside">{aside}</aside>:null}<section className="ca-onboarding-panel">{children}</section></div></main>;
 }
 export function OnboardingProgress({step,total,onBack,disabled=false}:{step:number;total:number;onBack?:()=>void;disabled?:boolean}){
  const safeTotal=Math.max(1,total),safeStep=Math.max(0,Math.min(step,safeTotal));

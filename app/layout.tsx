@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, statusBarStyle: "default", title: "CA Progress" },
   formatDetection: { telephone: false },
   icons: {
-    icon: [{ url: "/icons/app-icon-192.png", sizes: "192x192", type: "image/png" }],
+    icon: [{ url: "/icons/favicon.ico", sizes: "any" }, { url: "/icons/app-icon.svg", type: "image/svg+xml" }, { url: "/icons/app-icon-192.png", sizes: "192x192", type: "image/png" }],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   robots: { index: false, follow: false },
