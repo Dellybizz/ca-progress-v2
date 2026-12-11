@@ -1,4 +1,5 @@
 import type { ReactNode, SVGProps } from "react";
+import { iconSizes } from "../../config/assets/placements";
 
 export type IconName =
   | "home" | "calendar" | "chart" | "timer" | "tests" | "notes" | "book"
@@ -64,6 +65,6 @@ const paths: Record<IconName, ReactNode> = {
   "cloud-off": <><path d="m3 3 18 18"/><path d="M16.7 16.7H6.5A4.5 4.5 0 0 1 5.8 7.8M8.7 4.6A6 6 0 0 1 18 9.5a3.5 3.5 0 0 1 2.3 5.9"/></>,
 };
 
-export function Icon({ name, size = 20, ...props }: { name: IconName; size?: number } & Omit<SVGProps<SVGSVGElement>, "name">) {
+export function Icon({ name, size = iconSizes.normal, ...props }: { name: IconName; size?: number } & Omit<SVGProps<SVGSVGElement>, "name">) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>{paths[name]}</svg>;
 }

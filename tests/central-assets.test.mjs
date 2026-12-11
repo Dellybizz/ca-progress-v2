@@ -22,3 +22,10 @@ test("Worker caches only explicitly registered public paths and retains offline 
 test("Original provider logo bytes are preserved",()=>{
  const source=read("components/auth/onboarding/provider-logos.ts");for(const [name,id] of [["googleLogo","provider.google"],["linkedinLogo","provider.linkedin"]]){const original=source.match(new RegExp('export const '+name+'="data:image/png;base64,([^"]+)"'))?.[1];assert.ok(original);const bytes=readFileSync(new URL("../public/"+catalog.entries[id].source,import.meta.url));assert.equal(createHash("sha256").update(bytes).digest("hex"),createHash("sha256").update(Buffer.from(original,"base64")).digest("hex"));}
 });
+
+test("Brand placement and vector artwork have a shared source of truth",()=>{
+ assert.match(read("components/brand/brand-logo.tsx"),/brandPlacements\[placement\]/);
+ assert.match(read("lib/exports/progress-pdf.mjs"),/brandPdfMark\(\)/);
+ assert.match(read("components/ui/icon.tsx"),/iconSizes\.normal/);
+ assert.match(read("AGENTS.md"),/docs\/design\/ASSET-SYSTEM\.md/);
+});

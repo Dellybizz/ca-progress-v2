@@ -3,7 +3,7 @@
 ## Source of truth
 - `config/assets/catalog.json`: approved asset IDs, category, MIME, dimensions when known, canonical source, Git content fingerprint, size and immutable URL.
 - `public/brand`, `public/icons`, `public/onboarding`, `public/providers`, `public/resources-preview`: approved source files and legacy compatible URLs. Add new fonts or illustrations only when reviewed.
-- `config/assets/brand-geometry.mjs`: shared approved vector paths and palette, reused by web, native and progress report rendering. PNG and ICO are separately reviewed derivatives.
+- `config/assets/brand-geometry.mjs`: shared approved vector paths and palette, reused by web, native and progress report rendering. SVG derivatives are generated from this geometry; PNG and ICO are separately reviewed derivatives.
 - `config/assets/placements.ts`: default logo variants and tones for each semantic context.
 - `components/ui/icon.tsx`: canonical typed UI icon library. Existing icon names, stroke widths and numeric sizing remain compatible. Reuse semantic names instead of adding inline duplicates.
 - `lib/assets/catalog.ts` and `components/assets/asset-image.tsx`: typed, build-time lookup and image component; no runtime manifest request or database lookup.

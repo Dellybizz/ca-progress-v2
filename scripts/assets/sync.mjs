@@ -2,12 +2,22 @@ import {createHash} from "node:crypto";
 import {readFileSync,writeFileSync,mkdirSync,existsSync} from "node:fs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
+import {brandSvg,brandColors} from "../../config/assets/brand-geometry.mjs";
 const root=fileURLToPath(new URL("../../",import.meta.url));
 const catalogPath=path.join(root,"config/assets/catalog.json");
 const catalog=JSON.parse(readFileSync(catalogPath,"utf8"));
 const check=process.argv.includes("--check");
 const hash=bytes=>createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex");
 function write(relative,bytes){const file=path.join(root,relative);const data=Buffer.from(bytes);if(check){if(!existsSync(file)||!readFileSync(file).equals(data))throw Error("Stale or missing asset: "+relative+"; run npm run assets:sync");return;}mkdirSync(path.dirname(file),{recursive:true});writeFileSync(file,data);}
+const vectors={
+ "brand/horizontal.svg":brandSvg("horizontal"),
+ "brand/dark-mode.svg":brandSvg("horizontal",brandColors.darkInk,brandColors.darkGreen),
+ "brand/monochrome.svg":brandSvg("horizontal","#000","#000"),
+ "brand/symbol.svg":brandSvg("symbol"),
+ "icons/app-icon.svg":brandSvg("square"),
+ "icons/app-icon-maskable.svg":brandSvg("square"),
+};
+for(const [file,svg] of Object.entries(vectors))write("public/"+file,svg);
 for(const [id,e] of Object.entries(catalog.entries)){
  if(!/^[a-zA-Z0-9.]+$/.test(id)||!/^(brand|icons|onboarding|resources-preview|providers|fonts|illustrations)\/[a-zA-Z0-9_./-]+$/.test(e.source)||e.source.split("/").includes(".."))throw Error("Invalid public asset registration: "+id);
  const bytes=readFileSync(path.join(root,"public",e.source));e.sha=hash(bytes);e.bytes=bytes.length;e.url="/assets/v1/"+e.sha+"/"+e.source;write("public"+e.url,bytes);
