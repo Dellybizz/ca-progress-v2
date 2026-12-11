@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { ProfilePhotoEditor } from './profile-photo-editor';
 import type { CSSProperties } from 'react';
-import { Icon, type IconName } from '@/components/ui/icon';
+import { Icon } from '@/components/ui/icon';
+import { ProfileAboutRows } from './profile-about-rows';
 import { ProfileInlineSection, type ProfileStudyOptions } from './profile-inline-section';
 import type { OwnerStudyProfileSettings } from '@/lib/profile/study-profile';
 import { ShareProfile } from './share-profile';
@@ -16,10 +17,7 @@ export function ProfileOverview({userId,name,avatar,avatarPath,bio,level,group,a
   const percent = stats.chapters ? Math.round((stats.completed ?? 0)/stats.chapters*100) : 0;
   const max = Math.max(3600, ...stats.activity.map(day=>day.seconds));
   const hours = (seconds:number) => `${Number((seconds/3600).toFixed(1))}h`;
-  const about: {icon:IconName;label:string;value:string}[] = [
-    {icon:'book',label:'CA level',value:level},{icon:'layers',label:'Groups',value:group},{icon:'calendar',label:'Target attempt',value:attempt},{icon:'clock',label:'Daily study target',value:`${dailyMinutes} minutes`},
-  ];
-  const aboutRows = <dl className="student-profile-about">{about.map(item => <div key={item.label}><dt><Icon name={item.icon}/>{item.label}</dt><dd>{item.value}</dd></div>)}</dl>;
+  const aboutRows = <ProfileAboutRows values={[level, group, attempt, `${dailyMinutes} minutes`]} />;
   const visibilityText = visibility === 'public' ? 'Your profile is visible to everyone.' : visibility === 'buddies' ? 'Your profile is visible to eligible study buddies.' : 'Your profile is visible only to you.';
   return <div className="student-profile">
     <section className="student-profile-identity" aria-label="Your profile">

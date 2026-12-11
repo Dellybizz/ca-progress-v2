@@ -68,3 +68,24 @@ fieldset.profile-inline-fields { border: 0; padding: 0; margin: 0; }
   .profile-inline-section--identity:is(:hover,:focus-within) > .profile-inline-pencil { opacity: 1; translate: none; }
   .profile-inline-pencil:hover { background: var(--color-brand-soft); }
 }
+
+.profile-about-form fieldset { display: block; }
+.student-profile-about > div { align-items: center; }
+.student-profile-about dd { min-width: 0; }
+.profile-about-form .student-profile-about dd { position: relative; align-self: stretch; }
+.profile-about-form .student-profile-about dd :is(select, input) {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding-inline: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.profile-about-actions { position: absolute; top: -38px; inset-inline-end: 0; display: flex; gap: 6px; }
+.profile-about-actions .ui-button { min-height: 34px; padding-block: 4px; }
+.profile-about-form [role="alert"] { margin-top: 16px; }

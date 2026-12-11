@@ -1,0 +1,18 @@
+import type { ReactNode } from "react";
+import { Icon } from "@/components/ui/icon";
+
+const rows = [
+  ["book", "CA level"],
+  ["layers", "Groups"],
+  ["calendar", "Target attempt"],
+  ["clock", "Daily study target"],
+] as const;
+
+export function ProfileAboutRows({ values }: { values: readonly ReactNode[] }) {
+  return <dl className="student-profile-about">
+    {rows.map(([icon, label], index) => <div key={label}>
+      <dt><Icon name={icon} />{label}</dt>
+      <dd>{values[index]}</dd>
+    </div>)}
+  </dl>;
+}
