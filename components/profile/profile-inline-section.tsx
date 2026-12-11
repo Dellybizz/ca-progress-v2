@@ -97,23 +97,23 @@ function InlineProfileForm(props: Exclude<Props, { section: "privacy" }> & { onS
           <textarea className="ui-field__control" name="publicBio" defaultValue={props.bio} rows={3} maxLength={240} />
         </label>
       </> : <ProfileAboutRows values={[
-        <select aria-label="CA level" value={level} required onChange={event => {
+        <select key="level" aria-label="CA level" value={level} required onChange={event => {
           const next = event.target.value as CALevel | "";
           setLevel(next);
           setGroup(next === "foundation" ? "not_applicable" : "");
         }}>
           <option value="">Select level</option><option value="foundation">Foundation</option><option value="intermediate">Intermediate</option><option value="final">Final</option>
         </select>,
-        <select aria-label="Groups" value={effectiveGroup} required disabled={!level || level === "foundation"} onChange={event => setGroup(event.target.value as GroupChoice | "")}>
+        <select key="group" aria-label="Groups" value={effectiveGroup} required disabled={!level || level === "foundation"} onChange={event => setGroup(event.target.value as GroupChoice | "")}>
           {level === "foundation" ? <option value="not_applicable">All papers</option> : <>
             <option value="">Select groups</option><option value="group_1">Group 1</option><option value="group_2">Group 2</option><option value="both">Both groups</option>
           </>}
         </select>,
-        <select aria-label="Target attempt" value={selectedAttempt} required onChange={event => setAttemptKey(event.target.value)}>
+        <select key="attempt" aria-label="Target attempt" value={selectedAttempt} required onChange={event => setAttemptKey(event.target.value)}>
           <option value="">Select attempt</option>
           {attempts.map(option => <option key={option.key} value={option.key}>{option.label}</option>)}
         </select>,
-        <input aria-label="Daily study target (minutes)" name="dailyMinutes" type="number" min={15} max={720} step={1} defaultValue={options?.dailyMinutes} required />,
+        <input key="dailyMinutes" aria-label="Daily study target (minutes)" name="dailyMinutes" type="number" min={15} max={720} step={1} defaultValue={options?.dailyMinutes} required />,
       ]} />}
       {error ? <p role="alert">{error}</p> : null}
       <div className={props.section === "about" ? "profile-about-actions" : "profile-photo-actions"}>
