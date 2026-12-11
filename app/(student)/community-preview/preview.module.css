@@ -33,6 +33,7 @@
 }
 
 :global(.app-shell) :global(.app-main):has(> :global(.content-wrap) > .workspace) {
+  /* The shell zoom scales this height back to the visible viewport. */
   --community-viewport-height: calc(var(--app-viewport-height, 100dvh) / var(--desktop-interface-scale, 1));
   display: grid !important;
   grid-template-rows: auto minmax(0, 1fr);
