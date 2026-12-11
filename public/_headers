@@ -1,0 +1,10 @@
+/assets/v1/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+  X-Content-Type-Options: nosniff
+/assets/manifest.json
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+/assets/worker-manifest.js
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
