@@ -28,7 +28,7 @@ export function AppShell({ children, area = "student", viewer, studentContext, a
     <AppearanceRuntime/><AdaptiveShellRuntime/><NavigationProgress/><MobileOverscrollGuard/><EnvironmentBanner/>
     <div className={`app-shell app-shell--r3${area==='student'?' app-shell--floating':''}`}>
       {area==='admin'?<aside className="desktop-sidebar" aria-label={`${area} workspace`}>
-        <Link href={homeHref} className="sidebar-brand"><span className="sidebar-brand__mark brand-mark"><BrandLogo variant="symbol" decorative/></span><span><strong>CA Progress</strong><small>{workspaceLabel}</small></span></Link>
+        <Link href={homeHref} className="sidebar-brand"><span className="sidebar-brand__mark brand-mark"><BrandLogo placement="adminNavigation" decorative/></span><span><strong>CA Progress</strong><small>{workspaceLabel}</small></span></Link>
         <DesktopNavigation area={area}/>
         <div className="sidebar-spacer"/>
         {studentContext ? <AttemptSwitcher context={studentContext} attempts={attempts}/> : null}
@@ -37,7 +37,7 @@ export function AppShell({ children, area = "student", viewer, studentContext, a
       </aside>:null}
       <div className="app-main">
         <header className="topbar">
-          {area==='student'?<Link href={homeHref} className="floating-brand" aria-label="CA Progress home"><BrandLogo/></Link>:null}
+          {area==='student'?<Link href={homeHref} className="floating-brand" aria-label="CA Progress home"><BrandLogo placement="desktopNavigation"/></Link>:null}
           <MobileAppBar area={area} homeHref={homeHref}/>
           <div className="topbar-context"><span className="topbar-context__dot"/><div><strong>{workspaceLabel}</strong><span>{studentContext?.selection ? `${studentContext.selection.level.replace("_", " ")} · ${studentContext.selection.group.replace("_", " ")}` : "CA Progress"}</span></div></div>
           <TopbarControls area={area} navigation={area==='student'?<FloatingNavigation context={studentContext} attempts={attempts}/>:undefined} academicLabel={area==='student'?academicLabel:undefined}/>

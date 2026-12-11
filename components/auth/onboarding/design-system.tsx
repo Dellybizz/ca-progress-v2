@@ -1,12 +1,13 @@
 /* eslint-disable @next/next/no-img-element -- Local SVGs must work in the native bundle without a Next image service. */
 import { BrandLogo } from "../../brand/brand-logo";
 import type {CSSProperties, ReactNode} from 'react';
+import { assetUrl, type AssetTarget } from '../../../lib/assets/catalog';
 import './onboarding.css';
 
-export type OnboardingAssets = {stationery:string;book:string};
-export const webOnboardingAssets:OnboardingAssets={stationery:'/onboarding/stationery.svg',book:'/onboarding/book.svg'};
+export type OnboardingAssets = {stationery:string;book:string;assetTarget?:AssetTarget};
+export const webOnboardingAssets:OnboardingAssets={stationery:assetUrl('illustration.stationery'),book:assetUrl('illustration.book'),assetTarget:'web'};
 export function OnboardingFrame({children,aside,className='',assets=webOnboardingAssets}:{children:ReactNode;aside?:ReactNode;className?:string;assets?:OnboardingAssets}){
- return <main className={`ca-onboarding ${className}`} style={{'--onboarding-background':`url("${assets.stationery}")`} as CSSProperties}><div className="ca-onboarding-brand"><BrandLogo tone="light"/></div><div className={`ca-onboarding-layout${aside?' has-aside':''}`}>{aside?<aside className="ca-onboarding-aside">{aside}</aside>:null}<section className="ca-onboarding-panel">{children}</section></div></main>;
+ return <main className={`ca-onboarding ${className}`} style={{'--onboarding-background':`url("${assets.stationery}")`} as CSSProperties}><div className="ca-onboarding-brand"><BrandLogo placement="authentication"/></div><div className={`ca-onboarding-layout${aside?' has-aside':''}`}>{aside?<aside className="ca-onboarding-aside">{aside}</aside>:null}<section className="ca-onboarding-panel">{children}</section></div></main>;
 }
 export function OnboardingProgress({step,total,onBack,disabled=false}:{step:number;total:number;onBack?:()=>void;disabled?:boolean}){
  const safeTotal=Math.max(1,total),safeStep=Math.max(0,Math.min(step,safeTotal));
