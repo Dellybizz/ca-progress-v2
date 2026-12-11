@@ -81,7 +81,7 @@ test("supported routes snapshot real models and the offline shell has no server 
   const sw = read("public/sw.js");
   assert.match(sw, /url.pathname.startsWith\("\/_next\/static\/"\)/);
   assert.doesNotMatch(sw, /cache\.put\(request, response.clone\(\)\).*navigation/);
-  assert.match(sw, /asset && response.ok/);
+  assert.match(sw, /if \(\(asset \|\| \(registeredAsset && [^\n]+\)\) && response\.ok && response\.type === "basic" && !response\.redirected\) event\.waitUntil\(cache\.put\(request, response\.clone\(\)\)\)/);
 });
 
 test("offline endpoint deduplicates replay, detects stale records, and chains dependent edits atomically", async () => {
