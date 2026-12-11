@@ -52,3 +52,21 @@ test('activity distinguishes first-time, recent and historical empty periods', a
     assert.equal(studyActivityState(17, true, 3600), 'populated');
   });
 });
+
+test('study activity period boundaries follow local days and calendar months', async () => {
+  await bundle('lib/profile/activity.ts', ({profileActivity, profileActivityWindow}) => {
+    const entries = [
+      {ended_at:'2026-01-31T20:00:00Z', duration_seconds:17},
+      {ended_at:'2026-01-30T08:00:00Z', duration_seconds:61},
+    ];
+    const activity = profileActivity(entries, 'Asia/Kolkata', new Date('2026-02-01T10:00:00Z'), 94);
+    assert.deepEqual(profileActivityWindow(activity, 'today').days.map(day => day.date), ['2026-02-01']);
+    assert.deepEqual(profileActivityWindow(activity, 'yesterday').days.map(day => day.date), ['2026-01-31']);
+    assert.equal(profileActivityWindow(activity, 'this-month').bars[0].seconds, 17);
+    const past = profileActivityWindow(activity, 'past-month');
+    assert.equal(past.days.length, 31);
+    assert.equal(past.bars.length, 5);
+    assert.equal(past.bars.reduce((sum, bar) => sum + bar.seconds, 0), 61);
+    assert.equal(profileActivityWindow(activity, 'previous').days.at(-1).date, '2026-01-25');
+  });
+});

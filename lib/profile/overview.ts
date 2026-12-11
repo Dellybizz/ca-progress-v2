@@ -11,7 +11,7 @@ export async function getOwnerProfileOverview(userId: string, profile: {ca_level
   const [academic, summary, sessions, total] = await Promise.all([
     getDashboardAcademicReference(profile.ca_level || '', profile.group_choice || '', profile.attempt_key || ''),
     getStudyBuddyOwnerSummary(userId),
-    db.prepare("SELECT ended_at,duration_seconds FROM study_sessions WHERE user_id=?1 AND ended_at>=datetime('now','-22 days')").bind(userId).all<{ended_at:string;duration_seconds:number}>(),
+    db.prepare("SELECT ended_at,duration_seconds FROM study_sessions WHERE user_id=?1 AND ended_at>=datetime('now','-95 days')").bind(userId).all<{ended_at:string;duration_seconds:number}>(),
     db.prepare('SELECT COALESCE(SUM(duration_seconds),0) AS seconds FROM study_sessions WHERE user_id=?1').bind(userId).first<{seconds:number}>(),
   ]);
   const progress = academic ? await getProgressDashboardSummary(userId, academic.subjects) : null;
@@ -20,6 +20,6 @@ export async function getOwnerProfileOverview(userId: string, profile: {ca_level
     chapters: academic?.totalChapters ?? null,
     streak: summary.currentStreakDays,
     totalSeconds: Number(total?.seconds ?? 0),
-    activity: profileActivity(sessions.results ?? [], profile.timezone || 'Asia/Kolkata', new Date(), 21),
+    activity: profileActivity(sessions.results ?? [], profile.timezone || 'Asia/Kolkata', new Date(), 94),
   };
 }
