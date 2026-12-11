@@ -6,7 +6,7 @@ export type IconName =
   | "community" | "settings" | "shield" | "search" | "bell" | "more" | "close"
   | "chevron" | "arrow" | "download" | "check" | "sparkles" | "clock" | "target" | "layers"
   | "undo" | "redo" | "highlight" | "list" | "ordered-list" | "checklist" | "link" | "table" | "format" | "portrait" | "landscape" | "type" | "align-left" | "align-center" | "align-right" | "justify" | "outline" | "expand" | "image" | "equation"
-  | "refresh" | "panel-left" | "filter" | "sort" | "plus" | "sun" | "moon" | "command" | "lock" | "alert" | "cloud-off" | "pencil" | "ca-group-selector" | "ca-group-1" | "ca-group-2";
+  | "refresh" | "panel-left" | "filter" | "sort" | "plus" | "sun" | "moon" | "command" | "lock" | "alert" | "cloud-off" | "pencil" | "ca-group-selector" | "ca-group-1" | "ca-group-2" | "ca-level";
 
 // The combined selector uses both numbered exam-paper bundles.
 const examBundle = <path d="M6 3H15L19 7V21H6ZM15 3V7H19M3 6V22H16M6 16H19"/>;
@@ -20,6 +20,7 @@ const paths: Record<IconName, ReactNode> = {
   </g>,
   "ca-group-1": examGroupOne,
   "ca-group-2": examGroupTwo,
+  "ca-level": <path d="M3 21a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v3M7 17v-2a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v6M12 14v-2a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3M16 11V3c2.5-1.5 4 2 7 1-1 2.5-2.5 3.1-4.2 2.7-1-.2-1.9 0-2.8.6"/>,
   pencil: <path d="m14 6 4 4M4 20l4-.8L20 7a2.8 2.8 0 0 0-4-4L4.8 15.8 4 20Z"/>,
   undo: <><path d="m8 3-5 5 5 5M3 8h10a7 7 0 0 1 0 14"/></>,
   redo: <><path d="m16 3 5 5-5 5M21 8H11a7 7 0 0 0 0 14"/></>,

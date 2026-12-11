@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
 
 const rows = [
-  ["book", "CA level"],
+  ["ca-level", "CA level"],
   ["ca-group-selector", "Groups"],
   ["calendar", "Target attempt"],
   ["clock", "Daily study target"],
