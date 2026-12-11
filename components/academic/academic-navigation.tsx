@@ -7,7 +7,7 @@ export function AcademicContextBar({ level, group, attempt, syllabus }: { level:
 }
 
 export function AcademicEntityMark({ label, kind = "subject" }: { label: string; kind?: "subject" | "chapter" | "resource" }) {
-  return <span className={`academic-entity-mark academic-entity-mark--${kind}`} aria-hidden="true"><Icon name={kind === "resource" ? "notes" : kind === "chapter" ? "book" : "layers"} size={17}/><small>{label}</small></span>;
+  return <span className={`academic-entity-mark academic-entity-mark--${kind}`} aria-hidden="true"><Icon name={kind === "resource" ? "notes" : kind === "chapter" ? "chapter" : "subject"} size={17}/><small>{label}</small></span>;
 }
 
 export type AcademicContentState = "Current" | "Historical" | "New" | "Changed" | "Unavailable";
