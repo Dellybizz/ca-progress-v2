@@ -6,7 +6,7 @@ export type IconName =
   | "community" | "settings" | "shield" | "search" | "bell" | "more" | "close"
   | "chevron" | "arrow" | "download" | "check" | "sparkles" | "clock" | "target" | "layers"
   | "undo" | "redo" | "highlight" | "list" | "ordered-list" | "checklist" | "link" | "table" | "format" | "portrait" | "landscape" | "type" | "align-left" | "align-center" | "align-right" | "justify" | "outline" | "expand" | "image" | "equation"
-  | "refresh" | "panel-left" | "filter" | "sort" | "plus" | "sun" | "moon" | "command" | "lock" | "alert" | "cloud-off" | "pencil" | "ca-group-selector" | "ca-group-1" | "ca-group-2" | "ca-level";
+  | "refresh" | "panel-left" | "filter" | "sort" | "plus" | "sun" | "moon" | "command" | "lock" | "alert" | "cloud-off" | "pencil" | "ca-group-selector" | "ca-group-1" | "ca-group-2" | "ca-level" | "ca-attempt";
 
 // The combined selector uses both numbered exam-paper bundles.
 const examBundle = <path d="M6 3H15L19 7V21H6ZM15 3V7H19M3 6V22H16M6 16H19"/>;
@@ -44,6 +44,10 @@ const paths: Record<IconName, ReactNode> = {
   equation: <><path d="M20 4H8l7 8-7 8h12M3 8h3M3 16h3"/></>,
 
   home: <><path d="M3 10.8 12 3l9 7.8"/><path d="M5.5 9.8V21h13V9.8"/><path d="M9.5 21v-6h5v6"/></>,
+  "ca-attempt": <>
+    <path d="M3 8h15M6.5 2.5v4M14.5 2.5v4M18 11V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6M6.5 11.5h1M10 11.5h1M6.5 15h1M10 15h1"/>
+    <path d="M13 13h5l3 3v6h-8zM18 13v3h3m-6.3 3 1.3 1.3 2.5-2.5"/>
+  </>,
   calendar: <><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></>,
   chart: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></>,
   timer: <><circle cx="12" cy="13" r="8"/><path d="M12 9v5l3 2M9 2h6M17.5 5.5 19 4"/></>,

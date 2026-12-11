@@ -4,7 +4,7 @@ import { Icon } from "@/components/ui/icon";
 const rows = [
   ["ca-level", "CA level"],
   ["ca-group-selector", "Groups"],
-  ["calendar", "Target attempt"],
+  ["ca-attempt", "Target attempt"],
   ["clock", "Daily study target"],
 ] as const;
 
