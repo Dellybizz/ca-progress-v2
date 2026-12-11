@@ -23,13 +23,13 @@ export function ProfileOverview({userId,name,avatar,avatarPath,bio,level,group,a
     <section className="student-profile-identity" aria-label="Your profile">
       <div className="student-profile-identity-main">
         <ProfilePhotoEditor name={name} avatar={avatar} avatarPath={avatarPath} large />
-        <div className="student-profile-intro"><p className="student-profile-eyebrow">My study profile</p><ProfileInlineSection section="identity" name={name} bio={bio}><h1>{name}</h1><p>{bio || 'Steady steps. A stronger you.'}</p></ProfileInlineSection><div className="student-profile-tags"><span>CA {level}</span><span>{group}</span><span>{attempt}</span></div><Link href="/study-buddy"><strong>{buddyCount}</strong> study {buddyCount === 1 ? 'buddy' : 'buddies'}</Link></div>
+        <div className="student-profile-intro"><p className="student-profile-eyebrow">My study profile</p><ProfileInlineSection section="identity" name={name} bio={bio}><h1>{name}</h1>{bio.trim() ? <p>{bio}</p> : null}</ProfileInlineSection><div className="student-profile-tags"><span>CA {level}</span><span>{group}</span><span>{attempt}</span></div><Link href="/study-buddy"><strong>{buddyCount}</strong> study {buddyCount === 1 ? 'buddy' : 'buddies'}</Link></div>
       </div>
       <nav className="student-profile-tabs" aria-label="Profile sections"><span aria-current="page">Overview</span><Link href="/progress">Progress</Link><Link href="/analytics">Study stats</Link><Link href="/calendar">Calendar</Link><Link href="/notes">Notes</Link><Link href="/activity">Activity</Link></nav>
     </section>
     <div className="student-profile-columns"><div className="student-profile-primary">
       <section className="student-profile-journey" aria-labelledby="journey-title">
-        <div className="student-profile-journey-heading"><div><h2 id="journey-title">Your study journey</h2><p>Steady steps. A stronger you.</p></div><span><Icon name="calendar" size={16}/>{attempt} attempt</span></div>
+        <div className="student-profile-journey-heading"><div><h2 id="journey-title">Your study journey</h2></div><span><Icon name="calendar" size={16}/>{attempt} attempt</span></div>
         <div className="student-profile-coverage"><div className="student-profile-ring" style={{'--coverage':`${percent}%`} as CSSProperties}><Icon name="book" size={36}/></div><div><p className="student-profile-count">{stats.completed ?? '—'} <span>/ {stats.chapters ?? '—'}</span></p><p>chapters completed</p><small>{stats.chapters ? `${percent}% of your syllabus` : 'Syllabus not available for this selection'}</small></div></div>
         <div className="student-profile-metrics">{[{icon:'sparkles' as const,value:`${stats.streak} days`,label:'Current streak'},{icon:'clock' as const,value:hours(stats.totalSeconds),label:'Study time'},{icon:'target' as const,value:`${dailyMinutes}m`,label:'Daily goal'}].map(item=><div key={item.label}><Icon name={item.icon} size={29}/><div><strong>{item.value}</strong><span>{item.label}</span></div></div>)}</div>
       </section>
