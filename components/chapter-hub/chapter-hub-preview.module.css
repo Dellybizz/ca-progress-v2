@@ -28,7 +28,7 @@
 .milestones { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); list-style: none; gap: 3px; margin: 11px 0 0; padding: 0; }
 .milestones li { display: grid; justify-items: center; gap: 4px; color: #d4eafb; text-align: center; }
 .milestones li span { display: grid; place-items: center; width: 29px; height: 29px; color: #ecf5ff; border: 1px solid #8ba8c0; border-radius: 50%; }
-.milestones li[data-complete="true"] span { border-color: #c4f5dc; background: #c4f5dc; color: #163d33; }
+.milestones li[data-complete="true"] span { border-color: light-dark(#c4f5dc, var(--color-border)); background: #c4f5dc; color: light-dark(#163d33, var(--color-text)); }
 .milestones small { font-size: .72rem; }
 
 .page :global(.chapter-hub-mobile-tabs) {
@@ -41,7 +41,7 @@
   padding: 5px;
 }
 .page :global(.chapter-hub-mobile-tabs button) { flex: 1 1 90px; min-height: 40px; border: 0; border-radius: 8px; }
-.page :global(.chapter-hub-mobile-tabs button[aria-pressed="true"]) { background: #dcecff; color: #142f48; font-weight: 700; }
+.page :global(.chapter-hub-mobile-tabs button[aria-pressed="true"]) { background: light-dark(#dcecff, var(--color-info-soft)); color: light-dark(#142f48, var(--color-text)); font-weight: 700; }
 .page[data-view="overview"] :global([data-mobile-view]:not([data-mobile-view="overview"])),
 .page[data-view="study"] :global([data-mobile-view]:not([data-mobile-view="study"])),
 .page[data-view="resources"] :global([data-mobile-view]:not([data-mobile-view="resources"])) { display: none; }

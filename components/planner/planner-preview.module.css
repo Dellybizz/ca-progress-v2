@@ -54,7 +54,7 @@
 
 .days button:hover { background: #344f87; }
 .days button:focus-visible, .weekHeader button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.days button[aria-current="date"] { border-color: #bed0fc; }
+.days button[aria-current="date"] { border-color: light-dark(#bed0fc, var(--color-border)); }
 .days button[aria-pressed="true"] { color: var(--planner-dark); background: var(--planner-accent); border-color: var(--planner-accent); }
 .days strong { font-size: clamp(1rem, 2.5vw, 1.8rem); line-height: 1.15; }
 .days small, .days span { font-size: clamp(.7rem, 1.4vw, .9rem); }

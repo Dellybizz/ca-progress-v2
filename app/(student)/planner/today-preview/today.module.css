@@ -78,7 +78,7 @@
   border: 1px solid transparent;
   border-radius: 9px;
   background: #d5f2e5;
-  color: #172f2e;
+  color: light-dark(#172f2e, var(--color-text));
   font: inherit;
   font-weight: 750;
   cursor: pointer;

@@ -383,7 +383,7 @@
   height: 50px;
   display: grid;
   place-items: center;
-  border: 6px solid #fff;
+  border: 6px solid light-dark(#fff, var(--color-border));
   border-radius: 50%;
   color: #fff;
   background: var(--color-brand);
@@ -452,7 +452,7 @@
 .dashboard-welcome h1 { margin: 6px 0 4px; font-size: clamp(30px, 3vw, 42px); line-height: 1.05; letter-spacing: -.045em; }
 .dashboard-welcome p { margin: 0; color: var(--color-text-soft); font-size: 13px; }
 
-.dashboard-focus-card { min-height: 238px; grid-template-columns: minmax(0, 1fr) minmax(210px, 32%); background: linear-gradient(125deg, #f5f2ff 0%, #fbfaff 62%, #ebe6ff 100%); }
+.dashboard-focus-card { min-height: 238px; grid-template-columns: minmax(0, 1fr) minmax(210px, 32%); background: linear-gradient(125deg, light-dark(#f5f2ff, var(--color-info-soft)) 0%, light-dark(#fbfaff, var(--color-surface-muted)) 62%, light-dark(#ebe6ff, var(--color-info-soft)) 100%); }
 .dashboard-focus-card__eyebrow { font-size: 12px; text-transform: none; }
 .dashboard-focus-card h2 { margin-top: 14px; font-size: clamp(27px, 2.7vw, 38px); }
 .dashboard-focus-card p { font-size: 13px; }
@@ -461,18 +461,18 @@
 
 .dashboard-focus-scene { position: relative; z-index: 1; width: 225px; height: 150px; justify-self: end; }
 .dashboard-focus-book { position: absolute; right: 8px; width: 176px; height: 46px; border: 2px solid #7257dd; border-radius: 7px 10px 10px 7px; background: linear-gradient(165deg, #8064ed 0%, #aa98fa 100%); box-shadow: 0 9px 0 #e0dafa, 0 11px 0 #765ce1; transform: skewY(-7deg); }
-.dashboard-focus-book--top { top: 31px; display: grid; place-items: center; color: #352390; font-size: 11px; font-weight: 850; }
-.dashboard-focus-book--bottom { top: 91px; right: 2px; background: #eeeafd; box-shadow: 0 8px 0 #d8d1f7, 0 10px 0 #6750d7; }
-.dashboard-focus-cup { position: absolute; left: 0; bottom: 10px; width: 60px; height: 70px; display: grid; place-items: center; border: 3px solid #9280e9; border-radius: 5px 5px 14px 14px; color: #6250bc; background: #fff; font-size: 8px; font-weight: 800; line-height: 1.15; text-align: center; transform: rotate(-3deg); }
+.dashboard-focus-book--top { top: 31px; display: grid; place-items: center; color: light-dark(#352390, var(--color-brand-strong)); font-size: 11px; font-weight: 850; }
+.dashboard-focus-book--bottom { top: 91px; right: 2px; background: light-dark(#eeeafd, var(--color-info-soft)); box-shadow: 0 8px 0 #d8d1f7, 0 10px 0 #6750d7; }
+.dashboard-focus-cup { position: absolute; left: 0; bottom: 10px; width: 60px; height: 70px; display: grid; place-items: center; border: 3px solid #9280e9; border-radius: 5px 5px 14px 14px; color: #6250bc; background: light-dark(#fff, var(--color-surface)); font-size: 8px; font-weight: 800; line-height: 1.15; text-align: center; transform: rotate(-3deg); }
 .dashboard-focus-cup::after { content: ""; position: absolute; right: -20px; top: 16px; width: 22px; height: 28px; border: 4px solid #9280e9; border-left: 0; border-radius: 0 18px 18px 0; }
 
 .dashboard-metric-strip--intended { gap: 0; overflow: hidden; border: 1px solid var(--color-border); border-radius: 17px; background: var(--color-surface); }
 .dashboard-metric-strip--intended .dashboard-metric-card { min-height: 105px; grid-template-columns: 62px minmax(0, 1fr); gap: 15px; padding: 19px 22px; border: 0; border-right: 1px solid var(--color-border); border-radius: 0; }
 .dashboard-metric-strip--intended .dashboard-metric-card:last-child { border-right: 0; }
 .dashboard-metric-strip--intended .dashboard-metric-card > span { width: 58px; height: 58px; border-radius: 50%; }
-.dashboard-metric-strip--intended .dashboard-metric-card:nth-child(1) > span { color: #0aa45f; background: #e1f8ec; }
-.dashboard-metric-strip--intended .dashboard-metric-card:nth-child(2) > span { color: #ec8515; background: #fff0dd; }
-.dashboard-metric-strip--intended .dashboard-metric-card:nth-child(3) > span { color: #1474e9; background: #e6f1ff; }
+.dashboard-metric-strip--intended .dashboard-metric-card:nth-child(1) > span { color: #0aa45f; background: light-dark(#e1f8ec, var(--color-success-soft)); }
+.dashboard-metric-strip--intended .dashboard-metric-card:nth-child(2) > span { color: #ec8515; background: light-dark(#fff0dd, var(--color-warning-soft)); }
+.dashboard-metric-strip--intended .dashboard-metric-card:nth-child(3) > span { color: #1474e9; background: light-dark(#e6f1ff, var(--color-info-soft)); }
 .dashboard-metric-strip--intended .dashboard-metric-card strong { margin: 0; font-size: 25px; }
 .dashboard-metric-strip--intended .dashboard-metric-card small { margin-top: 4px; font-size: 11px; font-weight: 500; }
 
@@ -489,10 +489,10 @@
 
 .dashboard-actions-card--horizontal .dashboard-quick-action { min-height: 68px; padding: 11px 12px; border-radius: 12px; }
 .dashboard-actions-card--horizontal .dashboard-quick-action > span { border-radius: 11px; }
-.dashboard-actions-card--horizontal .dashboard-quick-action:nth-child(1) > span { color: #0aa45f; background: #e1f8ec; }
-.dashboard-actions-card--horizontal .dashboard-quick-action:nth-child(2) > span { color: #1474e9; background: #e6f1ff; }
-.dashboard-actions-card--horizontal .dashboard-quick-action:nth-child(3) > span { color: #7251e7; background: #eee9ff; }
-.dashboard-actions-card--horizontal .dashboard-quick-action:nth-child(4) > span { color: #e98512; background: #fff0dd; }
+.dashboard-actions-card--horizontal .dashboard-quick-action:nth-child(1) > span { color: #0aa45f; background: light-dark(#e1f8ec, var(--color-success-soft)); }
+.dashboard-actions-card--horizontal .dashboard-quick-action:nth-child(2) > span { color: #1474e9; background: light-dark(#e6f1ff, var(--color-info-soft)); }
+.dashboard-actions-card--horizontal .dashboard-quick-action:nth-child(3) > span { color: #7251e7; background: light-dark(#eee9ff, var(--color-info-soft)); }
+.dashboard-actions-card--horizontal .dashboard-quick-action:nth-child(4) > span { color: #e98512; background: light-dark(#fff0dd, var(--color-warning-soft)); }
 
 .dashboard-command-rail .dashboard-attempt-card { min-height: 300px; background: linear-gradient(145deg, #5434df 0%, #3439bd 48%, #17286d 100%); }
 .dashboard-command-rail .dashboard-attempt-card::before { width: 390px; height: 215px; right: -125px; bottom: -140px; border: 0; border-radius: 0; background: linear-gradient(135deg, transparent 48%, rgba(7, 24, 81, .62) 49%); transform: rotate(-7deg); }

@@ -100,6 +100,16 @@
   --color-text-faint: #828897;
   --color-border: #2a2e39;
   --color-border-strong: #3a3f4b;
+  /* Older workspaces use these names in styles and inline declarations. */
+  --background: var(--color-bg);
+  --surface: var(--color-surface);
+  --card: var(--color-surface);
+  --text: var(--color-text);
+  --muted: var(--color-text-soft);
+  --muted-foreground: var(--color-text-soft);
+  --text-muted: var(--color-text-soft);
+  --color-text-muted: var(--color-text-soft);
+  --border: var(--color-border);
   --color-brand: #8b8cf1;
   --color-brand-strong: #a3a4fa;
   --color-brand-soft: #24243f;
@@ -147,6 +157,16 @@
     --color-text-faint: #828897;
     --color-border: #2a2e39;
     --color-border-strong: #3a3f4b;
+    /* Older workspaces use these names in styles and inline declarations. */
+    --background: var(--color-bg);
+    --surface: var(--color-surface);
+    --card: var(--color-surface);
+    --text: var(--color-text);
+    --muted: var(--color-text-soft);
+    --muted-foreground: var(--color-text-soft);
+    --text-muted: var(--color-text-soft);
+    --color-text-muted: var(--color-text-soft);
+    --border: var(--color-border);
     --color-brand: #8b8cf1;
     --color-brand-strong: #a3a4fa;
     --color-brand-soft: #24243f;
