@@ -41,7 +41,7 @@ function GuestDashboard() {
     <div className="student-dashboard student-dashboard--home">
       <PageHeader
         preview={false}
-        eyebrow="Dashboard"
+        eyebrow="Home"
         title="Explore your CA study workspace."
         description="Browse the study tools now. Sign in to personalize your dashboard and save your own course, plan and progress."
       />
@@ -133,7 +133,7 @@ function OnboardingDashboard({ displayName }: { displayName: string }) {
     <div className="student-dashboard student-dashboard--simple-state">
       <PageHeader
         preview={false}
-        eyebrow="Dashboard"
+        eyebrow="Home"
         title={`Finish your setup, ${displayName}.`}
         description="Choose your level, group, attempt and study target to personalize CA Progress."
       />

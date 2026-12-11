@@ -18,7 +18,7 @@ export const shellNavigation: Record<ShellArea, readonly ShellNavSection[]> = {
       label: "Workspace",
       items: [
         {
-          label: "Dashboard",
+          label: "Home",
           shortLabel: "Home",
           description: "Your study overview",
           href: "/dashboard",
