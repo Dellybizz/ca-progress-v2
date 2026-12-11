@@ -30,7 +30,8 @@ body:has(.student-profile){min-width:0}
 .student-profile-name { display: flex; gap: 8px; align-items: center; }
 .profile-inline-edit { flex: 0 0 auto; }
 .profile-visibility-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
-.profile-photo-editor { display: grid; justify-items: start; gap: 14px; }
+.ui-dialog:has(.profile-photo-editor) { width: min(440px, 100%); }
+.profile-photo-editor { display: grid; justify-items: center; gap: 14px; padding: 18px; text-align: center; }
 .profile-photo-crop {
   position: relative;
   justify-self: center;
@@ -40,10 +41,16 @@ body:has(.student-profile){min-width:0}
   border: 1px solid var(--color-border);
   border-radius: 50%;
 }
-.profile-photo-crop img { position: absolute; max-width: none; max-height: none; }
-.profile-photo-fields { display: grid; gap: 8px; width: 100%; margin: 0; padding: 0; border: 0; min-width: 0; }
-.profile-photo-fields label { display: grid; gap: 4px; }
-.profile-photo-fields input { max-width: 100%; accent-color: var(--color-brand); }
+.profile-photo-crop img { position: absolute; max-width: none; max-height: none; pointer-events: none; user-select: none; }
+.profile-photo-crop[data-draggable="true"] { cursor: grab; touch-action: none; }
+.profile-photo-crop[data-draggable="true"]:active { cursor: grabbing; }
+.profile-photo-adjust { display: grid; justify-items: center; gap: 8px; font-size: 13px; color: var(--color-text-soft); }
+.profile-photo-adjust p { margin: 0; }
+.profile-photo-zoom { display: flex; align-items: center; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface-muted); }
+.profile-photo-zoom .ui-button { width: 44px; height: 44px; padding: 0; font-size: 18px; }
+.profile-photo-zoom output { min-width: 48px; font-variant-numeric: tabular-nums; }
+.profile-photo-editor .profile-photo-actions { justify-content: center; }
+.profile-photo-formats { color: var(--color-text-soft); }
 @media (hover: hover) and (pointer: fine) {
   .profile-photo-pencil, .student-profile-name .profile-inline-edit { opacity: 0; translate: 0 3px; }
   .profile-photo-trigger:is(:hover,:focus-visible,[aria-expanded="true"]) .profile-photo-pencil,
