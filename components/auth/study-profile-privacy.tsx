@@ -103,7 +103,7 @@ export function StudyProfilePrivacy({ ownerUserId, initialSettings, expanded = f
           </Select>
           <label className="profile-v3-check"><input type="checkbox" checked={settings.showLevel} onChange={(event) => setSettings((current) => ({ ...current, showLevel: event.target.checked }))}/> Show CA level</label>
           <label className="profile-v3-check"><input type="checkbox" checked={settings.showAttempt} onChange={(event) => setSettings((current) => ({ ...current, showAttempt: event.target.checked }))}/> Show target attempt</label>
-          <Button size="lg" isLoading={saving} onClick={save}>Save privacy</Button>
+          <Button size="lg" isLoading={saving} loadingLabel="Saving…" onClick={save}>Save privacy</Button>
           <div className="profile-v3-privacy__links"><a href={`/study-profile/${encodeURIComponent(ownerUserId)}`}>View study profile</a><small>Scores, notes and files stay private.</small></div>
           <details className="profile-v3-buddies">
             <summary><span>Study buddies ({settings.buddyUserIds.length})</span><Icon name="chevron" size={16}/></summary>

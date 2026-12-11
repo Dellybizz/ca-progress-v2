@@ -117,7 +117,7 @@ function InlineProfileForm(props: Exclude<Props, { section: "privacy" }> & { onS
       ]} />}
       {error ? <p role="alert">{error}</p> : null}
       <div className={props.section === "about" ? "profile-about-actions" : "profile-photo-actions"}>
-        <Button type="submit" isLoading={busy}>{props.section === "about" ? "Save" : "Save changes"}</Button>
+        <Button type="submit" isLoading={busy} loadingLabel="Saving…">{props.section === "about" ? "Save" : "Save changes"}</Button>
         <Button type="button" variant="ghost" onClick={props.onCancel}>Cancel</Button>
       </div>
     </fieldset>

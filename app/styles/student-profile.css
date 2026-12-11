@@ -89,3 +89,49 @@ fieldset.profile-inline-fields { border: 0; padding: 0; margin: 0; }
 .profile-about-actions { position: absolute; top: -38px; inset-inline-end: 0; display: flex; gap: 6px; }
 .profile-about-actions .ui-button { min-height: 34px; padding-block: 4px; }
 .profile-about-form [role="alert"] { margin-top: 16px; }
+
+.profile-activity {
+  --activity-ink: light-dark(#286b20, #a1e28f);
+  --activity-fill: light-dark(#65bd3e, #79ce51);
+  --activity-tint: light-dark(#f3f9ef, #1d2c20);
+  --activity-bar-bottom: light-dark(#e0efd9, #304d2e);
+  --activity-link: light-dark(#2e7622, #a1e28f);
+  --activity-link-ink: light-dark(#fff, #152214);
+  --activity-height: 104px;
+  min-width: 0;
+}
+.profile-activity header { flex-wrap: wrap; gap: 10px; }
+.student-profile .profile-activity h2 { display: flex; align-items: center; gap: 9px; font: 750 20px/1.2 var(--font-sans); }
+.profile-activity-icon { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 10px; background: var(--activity-tint); color: var(--activity-ink); }
+.profile-activity header select, .profile-activity-period {
+  font: inherit; font-size: 12px; color: var(--color-text); background: var(--color-surface);
+  border: 1px solid var(--color-border); border-radius: 999px; padding: 6px 9px;
+}
+.profile-activity-body { display: grid; grid-template-columns: minmax(128px, 1fr) minmax(0, 3.4fr); align-items: center; gap: 14px; margin-top: 18px; }
+.profile-activity-total { display: grid; align-content: center; gap: 7px; min-height: 104px; padding: 13px; border-radius: 12px; background: var(--activity-tint); color: var(--color-text-soft); font-size: 12px; }
+.profile-activity-total strong { color: var(--color-text); font-size: clamp(19px, 2.1vw, 30px); line-height: 1.1; }
+.profile-activity-total small { line-height: 1.3; }
+.profile-activity-note { color: var(--activity-ink); font-weight: 700; }
+.profile-activity-chart { position: relative; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; border-inline-start: 1px solid var(--color-border); padding-inline-start: 9px; padding-top: 17px; }
+.profile-activity-axis { display: flex; flex-direction: column; justify-content: space-between; height: var(--activity-height); color: var(--color-text-soft); font-size: 10px; }
+.profile-activity-axis span { translate: 0 -50%; }
+.profile-activity-plot { position: relative; min-width: 0; }
+.profile-activity-grid { display: flex; flex-direction: column; justify-content: space-between; position: absolute; inset: 0 0 auto; height: var(--activity-height); }
+.profile-activity-grid i { border-top: 1px dashed var(--color-border); }
+.profile-activity-grid i:last-child { border-top-style: solid; }
+.profile-activity-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(4px, .8vw, 14px); text-align: center; }
+.profile-activity-day { min-width: 0; color: var(--color-text-soft); }
+.profile-activity-day small { display: block; padding-top: 6px; font-size: 11px; }
+.profile-activity-bar-space { height: var(--activity-height); position: relative; }
+.profile-activity-bar { position: absolute; inset: auto 0 0; border-radius: 8px 8px 0 0; background: linear-gradient(var(--activity-fill), var(--activity-bar-bottom)); }
+.profile-activity-bar--placeholder { height: 12px; border-radius: 999px; background: var(--activity-tint); border: 1px solid var(--color-border); }
+.profile-activity-bar-label { position: absolute; inset-inline: 0; margin-bottom: 3px; font-size: clamp(8px, .85vw, 11px); font-weight: 750; color: var(--color-text); white-space: nowrap; }
+.profile-activity-chart--empty { grid-template-columns: minmax(0, 1fr); }
+.profile-activity-empty { position: absolute; z-index: 1; inset: 0 0 32px 9px; display: grid; align-content: center; justify-items: center; gap: 10px; text-align: center; }
+.profile-activity-empty h3 { margin: 0; font-size: 16px; }
+.student-profile .profile-activity-start { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; background: var(--activity-link); color: var(--activity-link-ink); font-weight: 700; font-size: 12px; }
+@media (max-width: 580px) {
+  .profile-activity-body { grid-template-columns: 1fr; }
+  .profile-activity-total { min-height: 0; }
+  .profile-activity-chart { border-inline-start: 0; padding-inline-start: 0; }
+}
