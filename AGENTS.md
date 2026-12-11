@@ -19,3 +19,7 @@ Read the [content creation rules](docs/academic-content/CONTENT-CREATION-RULES.m
 Use the [website-wide pre-release checklist](docs/release/PRE-RELEASE-CHECKLIST.md). Append new outstanding requirements there with permanent IDs and record verification evidence without marking deferred checks as passed. Continue ordinary security regression testing and correct discovered vulnerabilities. Maintain the [academic decisions](docs/phase-01-backend/DECISION-LOG.md) and [phase status](docs/phase-01-backend/PHASE-STATUS.md).
 
 Read the [permanent Phase 2 UI and development instructions](docs/phase-02-practice/PERMANENT-UI-INSTRUCTIONS.md) before each of the eight Practice packages.
+
+## Permanent public asset system
+
+Read [the asset system contract](docs/design/ASSET-SYSTEM.md) before adding or replacing logos, icons, fonts, illustrations, marketing artwork or other shared public visuals. Use semantic IDs in `config/assets/catalog.json` via `assetUrl` / `AssetImage`, approved placement policies via `BrandLogo`, and the canonical typed `Icon` component. Do not introduce duplicate logo paths, external asset hotlinks, or one-off icon libraries. Do not place any private files in public assets or cache them. Run `npm run assets:sync` for changed source files, commit the generated fingerprinted copies, and require `npm run assets:check` plus full CI. Existing academic PDFs and student file storage are not part of this catalogue.

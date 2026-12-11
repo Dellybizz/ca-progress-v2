@@ -12,6 +12,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
     "test": "node --test tests/*.test.mjs",
+    "assets:sync": "node scripts/assets/sync.mjs",
+    "assets:check": "node scripts/assets/sync.mjs --check",
     "test:smoke": "node --test tests/phase0-*.test.mjs",
     "test:mobile:phase2": "node --test tests/mobile-phase1-foundation.test.mjs tests/mobile-phase2-versioned-api.test.mjs",
     "test:mobile:phase3": "node --test tests/mobile-phase1-foundation.test.mjs tests/mobile-phase2-versioned-api.test.mjs tests/mobile-phase3-unified-auth.test.mjs",

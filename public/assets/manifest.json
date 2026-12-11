@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "revision": "4ec73cbf17-285825e31c-a1b75131b4-415fe6b9b0-5f7c60e856-820fd92bed-853794213e-bfd1bb77aa-bfd1bb77aa-d7c1a2657f-6e20dd7b2d-ca3cabd382-24b86d3579-ecd1d2817b-9ee98d9f3c-cd6d16acd6-8bc2d53ce2",
+  "assets": {
+    "brand.horizontal": {
+      "category": "branding",
+      "mime": "image/svg+xml",
+      "sha": "4ec73cbf171095870f5eb2a9e8b21ffbb9c1c516",
+      "bytes": 2770,
+      "url": "/assets/v1/4ec73cbf171095870f5eb2a9e8b21ffbb9c1c516/brand/horizontal.svg"
+    },
+    "brand.dark": {
+      "category": "branding",
+      "mime": "image/svg+xml",
+      "sha": "285825e31cd792014004dd570936c59ea4432737",
+      "bytes": 2764,
+      "url": "/assets/v1/285825e31cd792014004dd570936c59ea4432737/brand/dark-mode.svg"
+    },
+    "brand.mono": {
+      "category": "branding",
+      "mime": "image/svg+xml",
+      "sha": "a1b75131b439ee819de7e5aab8032e8a2c27897b",
+      "bytes": 2761,
+      "url": "/assets/v1/a1b75131b439ee819de7e5aab8032e8a2c27897b/brand/monochrome.svg"
+    },
+    "brand.symbol": {
+      "category": "branding",
+      "mime": "image/svg+xml",
+      "sha": "415fe6b9b00f74fe0c7032f9bfd9e762a48f836e",
+      "bytes": 860,
+      "url": "/assets/v1/415fe6b9b00f74fe0c7032f9bfd9e762a48f836e/brand/symbol.svg"
+    },
+    "icon.app192": {
+      "category": "application",
+      "mime": "image/png",
+      "width": 192,
+      "height": 192,
+      "sha": "5f7c60e856e7b66c60de3499a07b9073cc280539",
+      "bytes": 9500,
+      "url": "/assets/v1/5f7c60e856e7b66c60de3499a07b9073cc280539/icons/app-icon-192.png"
+    },
+    "icon.app512": {
+      "category": "application",
+      "mime": "image/png",
+      "width": 512,
+      "height": 512,
+      "sha": "820fd92bedb2c2b0e145179b0dbb26b5389c380b",
+      "bytes": 66145,
+      "url": "/assets/v1/820fd92bedb2c2b0e145179b0dbb26b5389c380b/icons/app-icon-512.png"
+    },
+    "icon.maskable512": {
+      "category": "application",
+      "mime": "image/png",
+      "width": 512,
+      "height": 512,
+      "sha": "853794213e851f8e5f98359e8f6843465a3e43f7",
+      "bytes": 66145,
+      "url": "/assets/v1/853794213e851f8e5f98359e8f6843465a3e43f7/icons/app-icon-maskable-512.png"
+    },
+    "icon.appVector": {
+      "category": "application",
+      "mime": "image/svg+xml",
+      "width": 512,
+      "height": 512,
+      "sha": "bfd1bb77aadadc4d16f37b0b77974da9072024b4",
+      "bytes": 966,
+      "url": "/assets/v1/bfd1bb77aadadc4d16f37b0b77974da9072024b4/icons/app-icon.svg"
+    },
+    "icon.maskableVector": {
+      "category": "application",
+      "mime": "image/svg+xml",
+      "width": 512,
+      "height": 512,
+      "sha": "bfd1bb77aadadc4d16f37b0b77974da9072024b4",
+      "bytes": 966,
+      "url": "/assets/v1/bfd1bb77aadadc4d16f37b0b77974da9072024b4/icons/app-icon-maskable.svg"
+    },
+    "icon.apple": {
+      "category": "application",
+      "mime": "image/png",
+      "width": 180,
+      "height": 180,
+      "sha": "d7c1a2657f42f59d99137209be44bb4f441352ed",
+      "bytes": 8372,
+      "url": "/assets/v1/d7c1a2657f42f59d99137209be44bb4f441352ed/icons/apple-touch-icon.png"
+    },
+    "icon.favicon": {
+      "category": "application",
+      "mime": "image/x-icon",
+      "sha": "6e20dd7b2d8c13b1c53714783a37090dfb219cbd",
+      "bytes": 738,
+      "url": "/assets/v1/6e20dd7b2d8c13b1c53714783a37090dfb219cbd/icons/favicon.ico"
+    },
+    "icon.notification": {
+      "category": "application",
+      "mime": "image/png",
+      "width": 96,
+      "height": 96,
+      "sha": "ca3cabd3825e31fdefa880d2e77c08306c7d6139",
+      "bytes": 2508,
+      "url": "/assets/v1/ca3cabd3825e31fdefa880d2e77c08306c7d6139/icons/notification-badge.png"
+    },
+    "illustration.book": {
+      "category": "illustration",
+      "mime": "image/svg+xml",
+      "sha": "24b86d3579a6c79451db830593def63291ed2ee5",
+      "bytes": 1625,
+      "url": "/assets/v1/24b86d3579a6c79451db830593def63291ed2ee5/onboarding/book.svg"
+    },
+    "illustration.stationery": {
+      "category": "illustration",
+      "mime": "image/svg+xml",
+      "sha": "ecd1d2817b5169deca7ee7b45943bcc7c932b014",
+      "bytes": 3011,
+      "url": "/assets/v1/ecd1d2817b5169deca7ee7b45943bcc7c932b014/onboarding/stationery.svg"
+    },
+    "illustration.studyDiagram": {
+      "category": "illustration",
+      "mime": "image/svg+xml",
+      "sha": "9ee98d9f3cfa38e0aae045f189db5571b375f136",
+      "bytes": 901,
+      "url": "/assets/v1/9ee98d9f3cfa38e0aae045f189db5571b375f136/resources-preview/study-diagram.svg"
+    },
+    "provider.google": {
+      "category": "provider",
+      "mime": "image/png",
+      "sha": "cd6d16acd67bbfda71f8252edc769921c5a521a1",
+      "bytes": 33661,
+      "url": "/assets/v1/cd6d16acd67bbfda71f8252edc769921c5a521a1/providers/google.png"
+    },
+    "provider.linkedin": {
+      "category": "provider",
+      "mime": "image/png",
+      "sha": "8bc2d53ce28288d1004a2ea9670fa4571b0343dc",
+      "bytes": 8375,
+      "url": "/assets/v1/8bc2d53ce28288d1004a2ea9670fa4571b0343dc/providers/linkedin.png"
+    }
+  }
+}

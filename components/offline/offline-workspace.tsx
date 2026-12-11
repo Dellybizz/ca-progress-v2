@@ -55,8 +55,8 @@ export function OfflineWorkspace() {
     navigator.serviceWorker?.addEventListener("message", locked);
     return () => { cancelled = true; window.removeEventListener("offline-data-change", update); navigator.serviceWorker?.removeEventListener("message", locked); };
   }, [kind]);
-  if (!OFFLINE_ENABLED) return <main className="offline-workspace"><BrandLogo/><h1>Offline access is not enabled yet</h1><a href="/dashboard">Open dashboard</a></main>;
-  return <main className="offline-workspace"><BrandLogo/><h1>Study on this device</h1><p>Cached data may be out of date. Pending edits remain here until synchronization succeeds.</p>{error ? <p role="alert">{error} <a href="/dashboard">Open dashboard</a></p> : null}
+  if (!OFFLINE_ENABLED) return <main className="offline-workspace"><BrandLogo placement="offline"/><h1>Offline access is not enabled yet</h1><a href="/dashboard">Open dashboard</a></main>;
+  return <main className="offline-workspace"><BrandLogo placement="offline"/><h1>Study on this device</h1><p>Cached data may be out of date. Pending edits remain here until synchronization succeeds.</p>{error ? <p role="alert">{error} <a href="/dashboard">Open dashboard</a></p> : null}
     {context ? <StudentContextProvider value={context}><OfflineRuntime/><OfflineControls/>
       <nav aria-label="Saved student screens" className="phase11-header-links">{KINDS.map(name => <a key={name} href={`/${name}`}>{name === "my-study-files" ? "My Study Files" : name[0].toUpperCase() + name.slice(1)}</a>)}</nav>
       <p role="status">{savedAt ? `Snapshot saved ${new Date(savedAt).toLocaleString()}` : "This screen has not been saved yet. Open it online first."}</p>

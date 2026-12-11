@@ -1,6 +1,9 @@
 /* Cache only public build assets and the data-free offline shell. Private HTML,
    RSC payloads, API responses, avatars and file download URLs never enter Cache API. */
-const BASE = "ca-progress-shell-v5";
+self.importScripts("/assets/worker-manifest.js");
+const PUBLIC_ASSETS = self.CA_PUBLIC_ASSETS;
+const STATIC_PUBLIC = new Set(PUBLIC_ASSETS.urls);
+const BASE = "ca-progress-shell-v5-" + PUBLIC_ASSETS.revision;
 const ROUTES = new Set(["/offline", "/dashboard", "/syllabus", "/progress", "/study", "/planner", "/notes", "/my-study-files"]);
 const blocked = url => /[?&](?:[^=]*(?:token|signature|credential)|expires)=/i.test(url.search);
 self.addEventListener("install", event => event.waitUntil((async () => {
@@ -9,7 +12,7 @@ self.addEventListener("install", event => event.waitUntil((async () => {
   if (!shell.ok || shell.redirected) throw new Error("Offline shell unavailable");
   const html = await shell.clone().text();
   const assets = [...new Set([...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"?]+)"/g)].map(match => match[1]))];
-  await cache.addAll(assets);
+  await cache.addAll([...new Set([...assets, ...PUBLIC_ASSETS.precache])]);
   await cache.put("/offline", shell);
 })()));
 self.addEventListener("message", event => {
@@ -29,7 +32,7 @@ self.addEventListener("push", event => {
     const body = typeof payload.body === "string" ? payload.body.slice(0, 240) : "You have a new update.";
     const rawHref = typeof payload.href === "string" ? payload.href : "/dashboard";
     const href = rawHref.startsWith("/") && !rawHref.startsWith("//") ? rawHref : "/dashboard";
-    await self.registration.showNotification(title, { body, icon: "/icons/app-icon-192.png", badge: "/icons/notification-badge.png", data: { href }, tag: typeof payload.tag === "string" ? payload.tag.slice(0, 100) : undefined });
+    await self.registration.showNotification(title, { body, icon: PUBLIC_ASSETS.notificationIcon, badge: PUBLIC_ASSETS.notificationBadge, data: { href }, tag: typeof payload.tag === "string" ? payload.tag.slice(0, 100) : undefined });
   })());
 });
 self.addEventListener("notificationclick", event => {
@@ -71,12 +74,17 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET" || blocked(url)) return;
   const navigation = request.mode === "navigate" && (ROUTES.has(url.pathname) || /^\/notes\/[0-9a-f-]{36}$/i.test(url.pathname));
   const asset = url.pathname.startsWith("/_next/static/") && ["script", "style", "font"].includes(request.destination);
-  if (!navigation && !asset) return;
+  const registeredAsset = STATIC_PUBLIC.has(url.pathname) && !url.search && !request.headers.has("authorization") && !request.headers.has("range");
+  if (!navigation && !asset && !registeredAsset) return;
   event.respondWith((async () => {
     const cache = await caches.open(BASE);
+    if (registeredAsset) {
+      const saved = await cache.match(request);
+      if (saved) return saved;
+    }
     try {
       const response = await fetch(request);
-      if (asset && response.ok && response.type === "basic" && !response.redirected) event.waitUntil(cache.put(request, response.clone()));
+      if ((asset || (registeredAsset && /^(image\/|font\/)/i.test(response.headers.get("content-type") || ""))) && response.ok && response.type === "basic" && !response.redirected) event.waitUntil(cache.put(request, response.clone()));
       return response;
     } catch {
       return (await cache.match(navigation ? "/offline" : request)) ?? new Response("Offline asset unavailable. Reconnect to load this page.", { status: 503, headers: { "Content-Type": "text/plain" } });

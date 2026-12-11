@@ -2,7 +2,7 @@ name: Release CA Progress V2
 on:
   push:
     branches: [release/current-project-state]
-    paths: [.github/workflows/release-current-website.yml, 'app/**', 'components/**', 'config/**', 'lib/**', 'd1/**', 'scripts/**', 'tests/**', wrangler.jsonc, package.json, package-lock.json]
+    paths: [.github/workflows/release-current-website.yml, 'app/**', 'components/**', 'config/**', 'lib/**', 'd1/**', 'scripts/**', 'tests/**', 'public/**', next.config.ts, wrangler.jsonc, package.json, package-lock.json]
 permissions:
   contents: read
 concurrency:
@@ -45,6 +45,7 @@ jobs:
           "$RUNNER_TEMP/academic-pdf/bin/pip" install PyMuPDF==1.26.6 pdfplumber==0.11.9
           echo "$RUNNER_TEMP/academic-pdf/bin" >> "$GITHUB_PATH"
       - run: npm ci
+      - run: npm run assets:check
       - run: npm run typecheck
       - run: npm run lint
       - name: Fetch the workflow files expected by the imported website tests

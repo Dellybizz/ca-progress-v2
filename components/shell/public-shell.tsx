@@ -11,7 +11,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
       <div className="public-shell">
         <header className="public-header">
           <Link href="/dashboard" className="public-brand">
-            <span className="sidebar-brand__mark brand-mark"><BrandLogo variant="symbol" decorative/></span>
+            <span className="sidebar-brand__mark brand-mark"><BrandLogo placement="publicNavigation" decorative/></span>
             <span>
               <strong>CA Progress</strong>
               <small>Focused. Clear. Consistent.</small>

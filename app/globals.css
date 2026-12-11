@@ -74,3 +74,5 @@
 .brand-status{display:flex;justify-content:center;margin:12px 0 18px;}
 .brand-status>.ca-brand-logo,.offline-workspace>.ca-brand-logo{width:155px;max-height:28px;}
 .offline-workspace>.ca-brand-logo{margin-bottom:14px;}
+
+.brand-status > .ca-brand-logo[data-placement="loading"]{width:56px;max-height:28px;}
