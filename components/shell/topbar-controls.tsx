@@ -124,8 +124,8 @@ export function TopbarControls({ area, navigation, academicLabel }: { area: Shel
                 aria-expanded={expanded}
                 aria-label="Open account menu"
               >
-                <Avatar name={viewer.label} src={viewer.avatarUrl} size={34} />
-                <span>{viewer.label}</span>
+                <Avatar name={viewer.label} src={viewer.avatarUrl} size={34} firstInitialOnly />
+                <span className="shell-account-trigger__name">{viewer.label}</span>
                 <Icon name="chevron" size={12} />
               </button>
             )}
