@@ -3,7 +3,7 @@ import { Icon } from "@/components/ui/icon";
 
 const rows = [
   ["book", "CA level"],
-  ["layers", "Groups"],
+  ["ca-group-selector", "Groups"],
   ["calendar", "Target attempt"],
   ["clock", "Daily study target"],
 ] as const;
