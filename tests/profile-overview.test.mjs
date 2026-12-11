@@ -37,8 +37,18 @@ test('overview preserves real empty states, owner links and accurate visibility 
     assert.match(populated,/1h 15m/);assert.doesNotMatch(populated,/No study activity yet|profile-activity-bar--placeholder/);
     const shortSession=renderToStaticMarkup(React.createElement(ProfileOverview,{...props,stats:{...props.stats,activity:props.stats.activity.map((day,index)=>({...day,seconds:index === 3 ? 17 : 0}))}}));
     assert.match(shortSession,/17s/);assert.match(shortSession,/30s/);
-    assert.doesNotMatch(shortSession,/profile-activity-bar--placeholder/);
+    assert.doesNotMatch(shortSession,/profile-activity-bar--placeholder|No activity in the preceding 7 days/);
     const unavailable=renderToStaticMarkup(React.createElement(ProfileOverview,{...props,stats:{...props.stats,completed:null,chapters:null}}));
     assert.match(unavailable,/Syllabus not available/);
+  });
+});
+
+test('activity distinguishes first-time, recent and historical empty periods', async () => {
+  await bundle('components/profile/profile-study-activity.tsx', ({studyActivityState}) => {
+    assert.equal(studyActivityState(0, false, 0), 'first-time-empty');
+    assert.equal(studyActivityState(0, false, 3600), 'recent-empty');
+    assert.equal(studyActivityState(0, true, 0), 'historical-empty');
+    assert.equal(studyActivityState(0, true, 3600), 'historical-empty');
+    assert.equal(studyActivityState(17, true, 3600), 'populated');
   });
 });

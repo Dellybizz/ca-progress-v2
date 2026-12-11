@@ -135,3 +135,16 @@ fieldset.profile-inline-fields { border: 0; padding: 0; margin: 0; }
   .profile-activity-total { min-height: 0; }
   .profile-activity-chart { border-inline-start: 0; padding-inline-start: 0; }
 }
+
+.profile-activity-period-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.profile-activity-dates { color: var(--color-text-soft); font-size: 11px; }
+.profile-activity-return {
+  padding: 7px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 12px;
+  cursor: pointer;
+}
+.profile-activity-return:hover { background: var(--color-surface-muted); }

@@ -14,6 +14,19 @@ function duration(seconds: number) {
 
 const tickSizes = [1, 2, 5, 10, 15, 20, 30, 60, 120, 180, 300, 600, 900, 1200, 1800, 3600, 7200, 10800, 14400, 21600];
 const ticks = [3, 2, 1, 0];
+const dateLabel = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+
+export function studyActivityState(total: number, previous: boolean, lifetimeSeconds: number) {
+  if (total > 0) return "populated";
+  if (previous) return "historical-empty";
+  return lifetimeSeconds > 0 ? "recent-empty" : "first-time-empty";
+}
+
+const emptyCopy = {
+  "first-time-empty": "No study activity yet",
+  "recent-empty": "No study time in the last 7 days",
+  "historical-empty": "No study time in this period",
+} as const;
 
 function tickLabel(seconds: number) {
   if (seconds === 0) return "0";
@@ -22,7 +35,7 @@ function tickLabel(seconds: number) {
   return `${seconds}s`;
 }
 
-export function ProfileStudyActivity({ activity }: { activity: ActivityDay[] }) {
+export function ProfileStudyActivity({ activity, lifetimeSeconds }: { activity: ActivityDay[]; lifetimeSeconds: number }) {
   const titleId = useId();
   const [previous, setPrevious] = useState(false);
   const end = activity.length - (previous ? 7 : 0);
@@ -30,33 +43,40 @@ export function ProfileStudyActivity({ activity }: { activity: ActivityDay[] }) 
   const comparison = activity.slice(Math.max(0, end - 14), Math.max(0, end - 7));
   const total = days.reduce((sum, day) => sum + day.seconds, 0);
   const prior = comparison.reduce((sum, day) => sum + day.seconds, 0);
+  const state = studyActivityState(total, previous, lifetimeSeconds);
+  const dateRange = days.length ? `${dateLabel.format(new Date(days[0].date))} – ${dateLabel.format(new Date(days[days.length - 1].date))}` : null;
   const change = prior > 0 ? Math.round((total - prior) / prior * 100) : null;
   const peak = Math.max(0, ...days.map(day => day.seconds));
   const step = tickSizes.find(seconds => seconds * 3 >= peak) ?? Math.ceil(peak / 10800) * 3600;
   const maximum = step * 3;
 
-  return <section className="student-profile-card profile-activity" aria-labelledby={titleId}>
+  return <section className="student-profile-card profile-activity" data-activity-state={state} aria-labelledby={titleId}>
     <header>
       <h2 id={titleId}><span className="profile-activity-icon"><Icon name="chart" size={23} /></span>Study activity</h2>
+      <div className="profile-activity-period-controls">
+      {dateRange ? <span className="profile-activity-dates">{dateRange}</span> : null}
       {activity.length >= 14 ? <select aria-label="Study activity period" value={previous ? "previous" : "latest"} onChange={event => setPrevious(event.target.value === "previous")}>
         <option value="latest">Last 7 days</option>
         <option value="previous">Previous 7 days</option>
       </select> : <span className="profile-activity-period">Last 7 days</span>}
+      </div>
     </header>
     <div className="profile-activity-body">
       <div className="profile-activity-total">
         <span>Total study time</span>
         <strong>{duration(total)}</strong>
-        {total === 0 ? <small className="profile-activity-note">− No activity yet</small>
-          : change === null ? <small>No activity in the preceding 7 days</small>
-          : <small><b className="profile-activity-note">{change > 0 ? "+" : ""}{change}%</b> vs preceding 7 days</small>}
+        {state === "populated" && change !== null ? <small>
+          <b className={change > 0 ? "profile-activity-note" : undefined}>{change > 0 ? "+" : ""}{change}%</b> vs preceding 7 days
+        </small> : null}
       </div>
       <div className={`profile-activity-chart${total ? "" : " profile-activity-chart--empty"}`}>
-        {total > 0 ? <div className="profile-activity-axis" aria-hidden="true">
+        {state === "populated" ? <div className="profile-activity-axis" aria-hidden="true">
           {ticks.map(tick => <span key={tick} style={{ top: `${(3 - tick) / 3 * 100}%` }}>{tickLabel(tick * step)}</span>)}
         </div> : <div className="profile-activity-empty">
-          <h3>No study activity yet</h3>
-          <Link href="/study" className="profile-activity-start">Start studying <Icon name="arrow" size={16} /></Link>
+          <h3>{emptyCopy[state]}</h3>
+          {state === "historical-empty"
+            ? <button className="profile-activity-return" type="button" onClick={() => setPrevious(false)}>View last 7 days</button>
+            : <Link href="/study" className="profile-activity-start">Start studying <Icon name="arrow" size={16} /></Link>}
         </div>}
         <div className="profile-activity-plot" role={total ? "img" : undefined}
           aria-label={total ? days.map(day => `${day.date}: ${duration(day.seconds)}`).join(", ") : undefined}>
