@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- Local SVGs must work in the native bundle without a Next image service. */
-import { BrandLogo } from "@/components/brand/brand-logo";
+import { BrandLogo } from "../../brand/brand-logo";
 import type {CSSProperties, ReactNode} from 'react';
 import './onboarding.css';
 

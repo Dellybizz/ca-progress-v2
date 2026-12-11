@@ -1,4 +1,4 @@
-import { BrandLogo } from "@/components/brand/brand-logo";
+import { BrandLogo } from "../../brand/brand-logo";
 import {ProviderTile} from './provider-tile';
 /* eslint-disable @next/next/no-img-element -- Local assets also run in the native app. */
 import {useRef,useState} from 'react';

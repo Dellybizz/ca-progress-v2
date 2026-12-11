@@ -10,8 +10,8 @@ import {SetupSyncRuntime} from '@/components/auth/onboarding/setup-sync-runtime'
 const appearanceBootScript = `(()=>{try{const k='ca-progress:appearance';const d={theme:'system',accent:'indigo',density:'comfortable',reduceMotion:false};const p={...d,...JSON.parse(localStorage.getItem(k)||'{}')};const dark=p.theme==='dark'||(p.theme==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);const r=document.documentElement;r.dataset.theme=dark?'dark':'light';r.dataset.themePreference=p.theme;r.dataset.accent=['indigo','violet','emerald','rose'].includes(p.accent)?p.accent:'indigo';r.dataset.density=p.density==='compact'?'compact':'comfortable';r.dataset.reduceMotion=p.reduceMotion?'true':'false'}catch{}})()`;
 
 export const metadata: Metadata = {
-  title: { default: "CA Progress V2", template: "%s · CA Progress V2" },
-  description: "CA Progress V2 staging - private Study Buddy accountability, shared goals and Study Together.",
+  title: { default: "CA Progress", template: "%s · CA Progress" },
+  description: "Plan, study and track your CA journey in one focused workspace.",
   applicationName: "CA Progress",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "CA Progress" },
