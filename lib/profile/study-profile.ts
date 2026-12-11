@@ -201,6 +201,7 @@ export async function getOwnerStudyProfileSettings(userId: string): Promise<Owne
 }
 
 export async function saveOwnerStudyProfileSettings(userId: string, input: Record<string, unknown>) {
+  const updateBio = Object.hasOwn(input, "publicBio");
   const publicBio = normalizeBio(input.publicBio);
   const profileVisibility = asVisibility(input.profileVisibility);
   const progressVisibility = asVisibility(input.progressVisibility);
@@ -210,10 +211,10 @@ export async function saveOwnerStudyProfileSettings(userId: string, input: Recor
   const db = getD1RuntimeDatabase();
   await db.prepare(`INSERT INTO study_profiles(user_id,public_bio,profile_visibility,progress_visibility,streak_visibility,show_level,show_attempt)
     VALUES(?1,?2,?3,?4,?5,?6,?7)
-    ON CONFLICT(user_id) DO UPDATE SET public_bio=excluded.public_bio,profile_visibility=excluded.profile_visibility,
+    ON CONFLICT(user_id) DO UPDATE SET public_bio=CASE WHEN ?8 THEN excluded.public_bio ELSE study_profiles.public_bio END,profile_visibility=excluded.profile_visibility,
       progress_visibility=excluded.progress_visibility,streak_visibility=excluded.streak_visibility,
       show_level=excluded.show_level,show_attempt=excluded.show_attempt,updated_at=CURRENT_TIMESTAMP`)
-    .bind(userId, publicBio || null, profileVisibility, progressVisibility, streakVisibility, showLevel ? 1 : 0, showAttempt ? 1 : 0).run();
+    .bind(userId, publicBio || null, profileVisibility, progressVisibility, streakVisibility, showLevel ? 1 : 0, showAttempt ? 1 : 0, updateBio ? 1 : 0).run();
   return getOwnerStudyProfileSettings(userId);
 }
 
@@ -300,3 +301,13 @@ export async function getStudyProfileForViewer(targetUserId: string, viewerUserI
 }
 
 export { PRIVATE_STUDY_PROFILE_DEFAULTS };
+
+export async function saveOwnerStudyIdentity(userId: string, displayName: string, rawBio: unknown) {
+  const bio = normalizeBio(rawBio);
+  const db = getD1RuntimeDatabase();
+  await db.batch([
+    db.prepare("UPDATE profiles SET display_name=?1,updated_at=CURRENT_TIMESTAMP WHERE user_id=?2").bind(displayName, userId),
+    db.prepare(`INSERT INTO study_profiles(user_id,public_bio) VALUES(?1,?2)
+      ON CONFLICT(user_id) DO UPDATE SET public_bio=excluded.public_bio,updated_at=CURRENT_TIMESTAMP`).bind(userId, bio || null),
+  ]);
+}

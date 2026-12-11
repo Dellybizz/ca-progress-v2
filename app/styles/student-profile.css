@@ -53,3 +53,18 @@ body:has(.student-profile){min-width:0}
 @media (prefers-reduced-motion: reduce) {
   .profile-photo-trigger .ui-avatar, .profile-photo-pencil, .profile-inline-edit { transition: none; }
 }
+
+.profile-inline-section { position: relative; min-width: 0; }
+.profile-inline-section--identity h1 { padding-inline-end: 44px; }
+.profile-inline-section--identity p { margin-top: 8px; }
+.profile-inline-pencil { position: absolute; inset-inline-end: 0; top: 0; cursor: pointer; }
+.profile-inline-section--about > .profile-inline-pencil { top: -38px; }
+.profile-inline-section--privacy > p { padding-inline-end: 44px; }
+.profile-inline-fields { display: grid; gap: 10px; min-width: 0; min-inline-size: 0; }
+fieldset.profile-inline-fields { border: 0; padding: 0; margin: 0; }
+.profile-inline-fields .profile-v3-privacy { margin-top: 8px; }
+@media (hover: hover) and (pointer: fine) {
+  .profile-inline-section--identity > .profile-inline-pencil { opacity: 0; translate: 0 3px; }
+  .profile-inline-section--identity:is(:hover,:focus-within) > .profile-inline-pencil { opacity: 1; translate: none; }
+  .profile-inline-pencil:hover { background: var(--color-brand-soft); }
+}

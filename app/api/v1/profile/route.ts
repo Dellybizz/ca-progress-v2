@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
 import { loadAttemptOptions, optionalUser } from "@/lib/auth/server";
+import { saveOwnerStudyIdentity, StudyProfileInputError } from "@/lib/profile/study-profile";
 import { saveProfilePatch } from "@/lib/profile/service";
 import { normalizeDisplayName, validateAcademicSelection } from "@/lib/profile/validation";
 import { validateAcademicContextSelection } from "@/lib/academic/student-context";
@@ -45,4 +46,36 @@ export async function POST(request: NextRequest) {
     revalidatePath("/", "layout");
     return json(request, { ok: true, contextChanged: true });
   } catch { return json(request, { error: { message: "Could not save your profile." } }, 500); }
+}
+
+export async function PATCH(request: NextRequest) {
+  try { assertSameOriginMutation(request); } catch { return json(request, { error: "Cross-site profile request rejected." }, 403); }
+  const user = await optionalUser();
+  if (!user) return json(request, { error: "Sign in to update your profile." }, 401);
+  const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+  if (!body || (body.section !== "identity" && body.section !== "about")) {
+    return json(request, { error: "Choose a profile section to update." }, 400);
+  }
+  try {
+    if (body.section === "identity") {
+      const name = normalizeDisplayName(body.displayName);
+      if (!name || typeof body.publicBio !== "string") return json(request, { error: "Enter a name and valid bio." }, 400);
+      await saveOwnerStudyIdentity(user.id, name, body.publicBio);
+    } else {
+      const selection = validateAcademicSelection({level: body.level, group: body.group, attemptKey: body.attemptKey, dailyTargetMinutes: body.dailyTargetMinutes}, await loadAttemptOptions());
+      if (!selection.ok) return json(request, { error: selection.error }, 400);
+      const canonical = await validateAcademicContextSelection(selection.value);
+      if (!canonical.ok) return json(request, { error: canonical.error }, 400);
+      await saveProfilePatch(user.id, {
+        caLevel: selection.value.level, groupChoice: selection.value.group,
+        attemptKey: selection.value.attemptKey, dailyTargetMinutes: selection.value.dailyTargetMinutes,
+      });
+    }
+    await invalidateUserFeatureCache(user.id);
+    revalidatePath("/", "layout");
+    return json(request, { ok: true });
+  } catch (error) {
+    if (error instanceof StudyProfileInputError) return json(request, { error: error.message }, 400);
+    return json(request, { error: "Could not save your changes." }, 500);
+  }
 }

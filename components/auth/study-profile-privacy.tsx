@@ -23,7 +23,7 @@ const visibilityOptions = [
   { value: "public", label: "Everyone" },
 ] as const;
 
-export function StudyProfilePrivacy({ ownerUserId, initialSettings, expanded = false }: { ownerUserId: string; initialSettings: Settings; expanded?: boolean }) {
+export function StudyProfilePrivacy({ ownerUserId, initialSettings, expanded = false, inline = false, onSaved }: { ownerUserId: string; initialSettings: Settings; expanded?: boolean; inline?: boolean; onSaved?: () => void }) {
   const [settings, setSettings] = useState(initialSettings);
   const [buddyId, setBuddyId] = useState("");
   const [saving, setSaving] = useState(false);
@@ -41,7 +41,7 @@ export function StudyProfilePrivacy({ ownerUserId, initialSettings, expanded = f
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        publicBio: settings.publicBio,
+        ...(inline ? {} : { publicBio: settings.publicBio }),
         profileVisibility: settings.profileVisibility,
         progressVisibility: settings.progressVisibility,
         streakVisibility: settings.streakVisibility,
@@ -53,6 +53,7 @@ export function StudyProfilePrivacy({ ownerUserId, initialSettings, expanded = f
     if (!response.ok || !result.ok || !result.settings) return setStatus({ error: result.error || "Could not save Study Profile privacy." });
     setSettings(result.settings);
     setStatus({ success: "Privacy saved." });
+    onSaved?.();
     } catch {
       setStatus({error:"Could not save privacy. Try again."});
     } finally { pending.current = false; setSaving(false); }
@@ -86,11 +87,11 @@ export function StudyProfilePrivacy({ ownerUserId, initialSettings, expanded = f
           <legend className="sr-only">Study profile privacy</legend>
           {status?.error ? <div className="auth-status auth-status--danger" role="alert">{status.error}</div> : null}
           {status?.success ? <div className="auth-status auth-status--success" role="status">{status.success}</div> : null}
-          <label className="ui-field">
+          {inline ? null : <label className="ui-field">
             <span className="ui-field__label">Public bio</span>
             <textarea className="ui-field__control" rows={3} maxLength={240} value={settings.publicBio} onChange={(event) => setSettings((current) => ({ ...current, publicBio: event.target.value }))} placeholder="A short study-focused introduction"/>
             <small>{settings.publicBio.length}/240 characters</small>
-          </label>
+          </label>}
           <Select label="Profile visibility" value={settings.profileVisibility} onChange={(event) => setSettings((current) => ({ ...current, profileVisibility: event.target.value as Visibility }))}>
             {visibilityOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </Select>

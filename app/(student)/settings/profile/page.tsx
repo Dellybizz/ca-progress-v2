@@ -8,6 +8,7 @@ import { ProfileForm } from "@/components/auth/profile-form";
 import { StudyProfilePrivacy } from "@/components/auth/study-profile-privacy";
 import { getProfileForUser, loadAttemptOptions, optionalUser } from "@/lib/auth/server";
 import { getProfileAvatarAccessUrl } from "@/lib/profile/service";
+import { isCALevel, isGroupChoice } from "@/lib/profile/validation";
 import { getOwnerStudyProfileSettings } from "@/lib/profile/study-profile";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,7 @@ export default async function ProfileSettingsPage({ searchParams }: { searchPara
     const stats = await getOwnerProfileOverview(user.id, profile);
     const level = ({foundation:"Foundation",intermediate:"Intermediate",final:"Final"} as Record<string,string>)[profile.ca_level || ""] || "Not selected";
     const group = ({both:"Both groups",group_1:"Group 1",group_2:"Group 2",not_applicable:"All papers"} as Record<string,string>)[profile.group_choice || ""] || "Not selected";
-    return <ProfileOverview userId={user.id} name={profile.display_name || "Student"} avatar={avatarAccessUrl} avatarPath={profile.avatar_url} bio={studyProfileSettings.publicBio} level={level} group={group} attempt={attempts.find(item=>item.key===profile.attempt_key)?.label || profile.attempt_key || "Not selected"} dailyMinutes={profile.daily_target_minutes ?? 120} visibility={studyProfileSettings.profileVisibility} buddyCount={studyProfileSettings.buddyUserIds.length} stats={stats}/>;
+    return <ProfileOverview userId={user.id} name={profile.display_name || "Student"} avatar={avatarAccessUrl} avatarPath={profile.avatar_url} bio={studyProfileSettings.publicBio} level={level} group={group} attempt={attempts.find(item=>item.key===profile.attempt_key)?.label || profile.attempt_key || "Not selected"} dailyMinutes={profile.daily_target_minutes ?? 120} visibility={studyProfileSettings.profileVisibility} buddyCount={studyProfileSettings.buddyUserIds.length} studyOptions={{ level: isCALevel(profile.ca_level) ? profile.ca_level : "", group: isGroupChoice(profile.group_choice) ? profile.group_choice : "", attemptKey: profile.attempt_key ?? "", dailyMinutes: profile.daily_target_minutes ?? 120, attempts }} privacySettings={studyProfileSettings} stats={stats}/>;
   }
   return <div className="profile-v3-page">
     <Link href="/settings/profile" className="student-profile-back">← Back to profile</Link>

@@ -32,7 +32,7 @@ test('overview preserves real empty states, owner links and accurate visibility 
     const props={userId:'owner:1',name:'Aisha Khan',avatar:null,bio:'',level:'Foundation',group:'All papers',attempt:'January 2027',dailyMinutes:147,visibility:'private',buddyCount:0,stats:{completed:0,chapters:130,streak:0,totalSeconds:0,activity:Array.from({length:7},(_,i)=>({date:`2026-10-${i+8}`,label:'Day',seconds:0}))}};
     const html=renderToStaticMarkup(React.createElement(ProfileOverview,props));
     assert.match(html,/Your study journey/);assert.match(html,/visible only to you/);assert.match(html,/0 study buddies|<strong>0<\/strong> study buddies/);assert.match(html,/147 minutes/);
-    assert.match(html,/completed study sessions will appear/);assert.match(html,/edit=1/);assert.match(html,/aria-label="Edit profile photo"/);assert.match(html,/\/study-profile\/owner%3A1/);assert.doesNotMatch(html,/followers|following|Delhi|42 days|128h/);
+    assert.match(html,/completed study sessions will appear/);assert.match(html,/aria-label="Edit name and bio"/);assert.doesNotMatch(html,/edit=1/);assert.match(html,/aria-label="Edit profile photo"/);assert.match(html,/\/study-profile\/owner%3A1/);assert.doesNotMatch(html,/followers|following|Delhi|42 days|128h/);
     const unavailable=renderToStaticMarkup(React.createElement(ProfileOverview,{...props,stats:{...props.stats,completed:null,chapters:null}}));
     assert.match(unavailable,/Syllabus not available/);
   });
