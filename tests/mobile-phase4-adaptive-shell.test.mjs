@@ -11,7 +11,7 @@ test("Phase 4 uses a route-aware app bar without removing canonical navigation",
   assert.match(shell, /MobileAppBar/);
   assert.match(bar, /usePathname/);
   assert.match(bar, /router\.back\(\)/);
-  for (const label of ["Dashboard", "Today", "Focus", "Progress"]) assert.match(navigation, new RegExp(`label: "${label}"`));
+  for (const label of ["Home", "Today", "Focus", "Progress"]) assert.match(navigation, new RegExp(`label: "${label}"`));
 });
 
 test("Phase 4 handles safe areas, software keyboards, landscape and tablets", () => {

@@ -27,13 +27,13 @@ test("Product Phase 2 keeps onboarding short and stores preparation state withou
   assert.match(migration, /CREATE TABLE IF NOT EXISTS onboarding_experience/);
 });
 
-test("Today remains the login default; direct academic setup hands off to the dashboard without re-onboarding completed users", () => {
+test("Home is the landing page; login and academic setup retain their existing destinations", () => {
   const home = read("app/page.tsx");
   const navigation = read("lib/auth/navigation.ts");
   const login = read("app/login/page.tsx");
   const onboarding = read("app/onboarding/page.tsx");
 
-  assert.match(home, /redirect\("\/planner\/today"\)/);
+  assert.match(home, /redirect\("\/dashboard"\)/);
   assert.match(navigation, /fallback = "\/planner\/today"/);
   assert.match(login, /"\/planner\/today"/);
   assert.match(onboarding, /setupWorkspaceDestination/);
