@@ -1,3 +1,4 @@
+import { assetUrl } from "@/lib/assets/catalog";
 import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
@@ -14,14 +15,14 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: "any",
     categories: ["education", "productivity"],
     icons: [
-      { src: "/icons/app-icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icons/app-icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/icons/app-icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: assetUrl("icon.app192"), sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: assetUrl("icon.app512"), sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: assetUrl("icon.maskable512"), sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "Today", short_name: "Today", description: "Open today's study plan", url: "/today?source=pwa-shortcut", icons: [{ src: "/icons/app-icon-192.png", sizes: "192x192" }] },
-      { name: "Focus", short_name: "Focus", description: "Start a focus session", url: "/study?source=pwa-shortcut", icons: [{ src: "/icons/app-icon-192.png", sizes: "192x192" }] },
-      { name: "Progress", short_name: "Progress", description: "Review syllabus progress", url: "/progress?source=pwa-shortcut", icons: [{ src: "/icons/app-icon-192.png", sizes: "192x192" }] },
+      { name: "Today", short_name: "Today", description: "Open today's study plan", url: "/today?source=pwa-shortcut", icons: [{ src: assetUrl("icon.app192"), sizes: "192x192" }] },
+      { name: "Focus", short_name: "Focus", description: "Start a focus session", url: "/study?source=pwa-shortcut", icons: [{ src: assetUrl("icon.app192"), sizes: "192x192" }] },
+      { name: "Progress", short_name: "Progress", description: "Review syllabus progress", url: "/progress?source=pwa-shortcut", icons: [{ src: assetUrl("icon.app192"), sizes: "192x192" }] },
     ],
   };
 }

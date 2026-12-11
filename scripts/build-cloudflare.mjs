@@ -1,4 +1,4 @@
-import {mkdirSync,writeFileSync} from 'node:fs';
+import {mkdirSync,writeFileSync,copyFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
@@ -19,6 +19,8 @@ if(result.status===0){
  const assets=path.join(root,'.open-next','assets');
  mkdirSync(assets,{recursive:true});
  writeFileSync(path.join(assets,'.gitkeep'),'');
+ // Cloudflare parses these rules at the static-assets boundary, before invoking the Worker.
+ copyFileSync(path.join(root,'public','_headers'),path.join(assets,'_headers'));
  const finalize=spawnSync(process.execPath,[path.join(root,'scripts/patch-opennext-vercel-og.mjs')],{cwd:root,stdio:'inherit',env:process.env});
  if(finalize.error)throw finalize.error;
  if(finalize.status!==0)process.exit(finalize.status??1);

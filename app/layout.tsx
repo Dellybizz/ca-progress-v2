@@ -1,3 +1,4 @@
+import { assetUrl } from "@/lib/assets/catalog";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { PwaRuntime } from "@/components/pwa/pwa-runtime";
@@ -17,8 +18,8 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, statusBarStyle: "default", title: "CA Progress" },
   formatDetection: { telephone: false },
   icons: {
-    icon: [{ url: "/icons/favicon.ico", sizes: "any" }, { url: "/icons/app-icon.svg", type: "image/svg+xml" }, { url: "/icons/app-icon-192.png", sizes: "192x192", type: "image/png" }],
-    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    icon: [{ url: assetUrl("icon.favicon"), sizes: "any" }, { url: assetUrl("icon.appVector"), type: "image/svg+xml" }, { url: assetUrl("icon.app192"), sizes: "192x192", type: "image/png" }],
+    apple: [{ url: assetUrl("icon.apple"), sizes: "180x180", type: "image/png" }],
   },
   robots: { index: false, follow: false },
 };

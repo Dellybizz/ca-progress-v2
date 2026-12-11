@@ -13,7 +13,7 @@ for(const [id,e] of Object.entries(catalog.entries)){
  const bytes=readFileSync(path.join(root,"public",e.source));e.sha=hash(bytes);e.bytes=bytes.length;e.url="/assets/v1/"+e.sha+"/"+e.source;write("public"+e.url,bytes);
 }
 const entries=catalog.entries;
-const manifest={schema:1,revision:Object.values(entries).map(e=>e.sha.slice(0,10)).join("-"),assets:Object.fromEntries(Object.entries(entries).map(([id,{source: _source,...e}])=>[id,e]))};
+const manifest={schema:1,revision:Object.values(entries).map(e=>e.sha.slice(0,10)).join("-"),assets:Object.fromEntries(Object.entries(entries).map(([id,e])=>{const entry={...e};delete entry.source;return [id,entry];}))};
 const worker={revision:manifest.revision,urls:Object.values(entries).map(e=>e.url),notificationIcon:entries["icon.app192"].url,notificationBadge:entries["icon.notification"].url,precache:[entries["icon.app192"].url,entries["icon.notification"].url]};
 write("config/assets/catalog.json",JSON.stringify(catalog,null,2)+"\n");
 write("public/assets/manifest.json",JSON.stringify(manifest,null,2)+"\n");
