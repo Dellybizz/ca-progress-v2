@@ -33,13 +33,14 @@
 }
 
 :global(.app-shell) :global(.app-main):has(> :global(.content-wrap) > .workspace) {
+  --community-viewport-height: calc(var(--app-viewport-height, 100dvh) / var(--desktop-interface-scale, 1));
   display: grid !important;
   grid-template-rows: auto minmax(0, 1fr);
-  height: var(--app-viewport-height, var(--interface-viewport-height, 100dvh)) !important;
+  height: var(--community-viewport-height) !important;
 }
 
 :global(body:has(.environment-banner)) :global(.app-shell) :global(.app-main):has(> :global(.content-wrap) > .workspace) {
-  height: calc(var(--app-viewport-height, var(--interface-viewport-height, 100dvh)) - 28px) !important;
+  height: calc(var(--community-viewport-height) - 28px) !important;
 }
 
 :global(.app-shell) :global(.content-wrap):has(> .workspace) {
