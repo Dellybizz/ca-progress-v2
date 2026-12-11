@@ -10,7 +10,9 @@ test("Student desktop interface scales proportionally while preserving touch lay
  assert.match(css,/zoom: var\(--desktop-interface-scale\)/);
  assert.match(css,/calc\(100dvh \/ var\(--desktop-interface-scale\)\)/);
  assert.match(css,/data-progress-workspace[^\n]*height: var\(--interface-viewport-height\)/);
- assert.match(read("app/(student)/community-preview/preview.module.css"),/--interface-viewport-height/);
+ const community=read("app/(student)/community-preview/preview.module.css");
+ assert.match(community,/--community-viewport-height: calc\(var\(--app-viewport-height, 100dvh\) \/ var\(--desktop-interface-scale, 1\)\)/);
+ assert.match(community,/height: var\(--community-viewport-height\) !important/);
 });
 test("Viewport-relative overlays convert measurements to layout pixels",()=>{
  assert.match(read("lib/ui/desktop-density.ts"),/value\/desktopInterfaceScale\(\)/);
