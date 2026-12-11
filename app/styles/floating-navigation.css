@@ -82,30 +82,13 @@
   .floating-more, .app-shell--floating .command-trigger { transition: none; }
 }
 
-@media (min-width:900px) {
-  .dock-disclosure { position: relative; }
-  .floating-navigation .dock-panel-bridge {
-    position: absolute;
-    inset-block-start: 100%;
-    inset-inline-end: 0;
-    z-index: 1;
-    padding-block-start: 10px;
+@media (900px <= width < 1200px) {
+  .floating-navigation { gap: 8px; }
+  .floating-primary { padding-inline: 4px; }
+  .floating-primary > a,
+  .floating-primary > .ui-popover-root > div > button {
+    min-width: 55px;
+    padding-inline: 5px;
+    white-space: nowrap;
   }
-  .floating-navigation .dock-panel-bridge > .ui-popover {
-    position: relative;
-    inset: auto;
-    transform-origin: top right;
-    animation: dock-panel-open 180ms cubic-bezier(.2,.75,.25,1) both;
-  }
-  .floating-primary > .dock-disclosure:first-of-type .dock-panel-bridge {
-    inset-inline-start: 0;
-    inset-inline-end: auto;
-  }
-}
-@keyframes dock-panel-open {
-  from { opacity: 0; transform: translateY(-6px) scale(.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .floating-navigation .dock-panel-bridge > .ui-popover { animation: none; }
 }
