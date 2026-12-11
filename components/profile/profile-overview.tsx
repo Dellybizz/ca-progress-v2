@@ -31,7 +31,7 @@ export function ProfileOverview({userId,name,avatar,avatarPath,bio,level,group,a
       <section className="student-profile-journey" aria-labelledby="journey-title">
         <div className="student-profile-journey-heading"><div><h2 id="journey-title">Your study journey</h2></div><span><Icon name="ca-attempt" size={16}/>{attempt} attempt</span></div>
         <div className="student-profile-coverage"><div className="student-profile-ring" style={{'--coverage':`${percent}%`} as CSSProperties}><Icon name="book" size={36}/></div><div><p className="student-profile-count">{stats.completed ?? '—'} <span>/ {stats.chapters ?? '—'}</span></p><p>chapters completed</p><small>{stats.chapters ? `${percent}% of your syllabus` : 'Syllabus not available for this selection'}</small></div></div>
-        <div className="student-profile-metrics">{[{icon:'sparkles' as const,value:`${stats.streak} days`,label:'Current streak'},{icon:'clock' as const,value:hours(stats.totalSeconds),label:'Study time'},{icon:'target' as const,value:`${dailyMinutes}m`,label:'Daily goal'}].map(item=><div key={item.label}><Icon name={item.icon} size={29}/><div><strong>{item.value}</strong><span>{item.label}</span></div></div>)}</div>
+        <div className="student-profile-metrics">{[{icon:'sparkles' as const,value:`${stats.streak} days`,label:'Current streak'},{icon:'clock' as const,value:hours(stats.totalSeconds),label:'Study time'},{icon:'study-target' as const,value:`${dailyMinutes}m`,label:'Daily goal'}].map(item=><div key={item.label}><Icon name={item.icon} size={29}/><div><strong>{item.value}</strong><span>{item.label}</span></div></div>)}</div>
       </section>
       <ProfileStudyActivity activity={stats.activity} />
     </div><aside className="student-profile-secondary">

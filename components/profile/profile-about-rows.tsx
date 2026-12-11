@@ -5,7 +5,7 @@ const rows = [
   ["ca-level", "CA level"],
   ["ca-group-selector", "Groups"],
   ["ca-attempt", "Target attempt"],
-  ["clock", "Daily study target"],
+  ["study-target", "Daily study target"],
 ] as const;
 
 export function ProfileAboutRows({ values }: { values: readonly ReactNode[] }) {
