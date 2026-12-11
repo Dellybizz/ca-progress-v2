@@ -14,7 +14,7 @@
 .file,.tag,.badge { display: inline-block; padding: .2rem .5rem; border-radius: .5rem; background: var(--color-brand-soft); color: var(--color-text); font-size: .78rem; font-weight: 600; }
 .file { margin-inline-end: .5rem; }
 .badge { text-transform: capitalize; }
-.badge[data-state="published"] { background: #d6f5e1; color: #125c32; }
+.badge[data-state="published"] { background: light-dark(#d6f5e1, var(--color-success-soft)); color: light-dark(#125c32, var(--color-success)); }
 .badge[data-state="deleted"],.badge[data-state="archived"] { background: var(--color-bg-subtle); }
 .empty { padding: 1rem; }
 

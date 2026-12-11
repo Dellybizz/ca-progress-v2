@@ -36,11 +36,11 @@
 .readingLayout .palette{display:block;min-width:0;margin:0;padding:12px;border:1px solid var(--color-border);border-radius:12px}
 
 .questionDialog,.submissionDialog {
-  --practice-ink:#151a32;
-  --practice-muted:#525872;
-  --practice-line:#e4e5ee;
-  --practice-violet:#4c43cf;
-  --practice-tint:#f3f1fc;
+  --practice-ink:light-dark(#151a32, var(--color-text));
+  --practice-muted:light-dark(#525872, var(--color-text-soft));
+  --practice-line:light-dark(#e4e5ee, var(--color-border));
+  --practice-violet:light-dark(#4c43cf, var(--color-brand-strong));
+  --practice-tint:light-dark(#f3f1fc, var(--color-brand-softer));
   position:fixed;
   inset:0;
   box-sizing:border-box;
@@ -51,8 +51,8 @@
   overflow:hidden;
   padding:7px;
   color:var(--practice-ink);
-  background:#fff;
-  border:1px solid #f5f4fc;
+  background:light-dark(#fff, var(--color-surface));
+  border:1px solid light-dark(#f5f4fc, var(--color-border));
   border-radius:17px;
   box-shadow:0 18px 40px #16183148;
 }
@@ -71,7 +71,7 @@
 .answerViewer{
   display:grid;grid-template-rows:auto minmax(0,1fr);
   min-width:0;min-height:0;overflow:hidden;
-  color:var(--practice-ink);background:#fff;
+  color:var(--practice-ink);background:light-dark(#fff, var(--color-surface));
   border-radius:10px;visibility:hidden;
   clip-path:circle(0 at left center);
   transition:clip-path var(--answer-motion) var(--answer-easing),visibility 0s linear var(--answer-motion);
@@ -120,7 +120,7 @@
 .modalTitle{min-width:0}
 .modalTitle h2{display:flex;align-items:center;gap:8px;font-size:1.12rem;line-height:1.2;margin:0 0 8px}
 .questionMeta{display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center;font-size:.85rem;font-weight:550}
-.questionMeta strong{padding:4px 8px;background:#e5dffd;color:#443bc4;border-radius:20px;font-size:.66rem;white-space:nowrap}
+.questionMeta strong{padding:4px 8px;background:light-dark(#e5dffd, var(--color-brand-soft));color:light-dark(#443bc4, var(--color-brand-strong));border-radius:20px;font-size:.66rem;white-space:nowrap}
 .questionLayout{
   display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:minmax(0,1fr);
   min-height:0;min-width:0;overflow:hidden;
@@ -136,17 +136,17 @@
 }
 .player .questionDialog .questionRail button[data-complete=true]{border-color:#8c85dc}
 .player .questionDialog .questionRail button[aria-current=step]{
-  background:var(--practice-violet);border-color:var(--practice-violet);color:#fff;font-weight:700;
+  background:var(--practice-violet);border-color:var(--practice-violet);color:light-dark(#fff, var(--color-brand-contrast));font-weight:700;
 }
 .modalTitle h2 small{color:var(--practice-muted);font-size:.76em;font-weight:500}
 .player .closeButton{position:absolute;inset:3px 5px auto auto;width:25px;min-height:25px;padding:0;border-radius:50%}
-.player :is(.questionDialog,.submissionDialog) button{color:var(--practice-ink);border-color:#dedeea}
+.player :is(.questionDialog,.submissionDialog) button{color:var(--practice-ink);border-color:light-dark(#dedeea, var(--color-border))}
 .player :is(.questionDialog,.submissionDialog) svg{color:inherit;display:block}
-.player .modalTitle svg,.player .submissionHeader>svg{color:#5147e5}
+.player .modalTitle svg,.player .submissionHeader>svg{color:light-dark(#5147e5, var(--color-brand-strong))}
 .player .questionDialog .outlineButton,.player .submissionDialog .outlineButton{
-  background:#efedfc;border-color:#b3aaf9;color:#4438cf;font-weight:650;
+  background:light-dark(#efedfc, var(--color-brand-softer));border-color:#b3aaf9;color:light-dark(#4438cf, var(--color-brand-strong));font-weight:650;
 }
-.player .questionDialog .primary{background:var(--practice-violet);border-color:var(--practice-violet);color:#fff;font-weight:650}
+.player .questionDialog .primary{background:var(--practice-violet);border-color:var(--practice-violet);color:light-dark(#fff, var(--color-brand-contrast));font-weight:650}
 .player .modalHeader>.outlineButton{min-height:30px;font-size:.71rem;white-space:nowrap}
 .modalBody,.submissionBody{min-height:0;overflow:auto;overscroll-behavior:contain}
 .questionDialog :is(.modalHeader,.modalFooter){flex-shrink:0}
@@ -174,11 +174,11 @@
 }
 .paperContent [data-question-part-header]{align-items:center}
 .paperContent [data-question-part-header] h2{font-size:1rem;line-height:1.3}
-.paperContent :is(table){border-collapse:separate;border-spacing:0;width:100%;border:1px solid #dddae9;font-size:.8rem}
-.paperContent :is(td,th){padding:4px 12px;border-block-end:1px solid #e1dfeb;border-inline-end:1px solid #e1dfeb}
+.paperContent :is(table){border-collapse:separate;border-spacing:0;width:100%;border:1px solid light-dark(#dddae9, var(--color-border));font-size:.8rem}
+.paperContent :is(td,th){padding:4px 12px;border-block-end:1px solid light-dark(#e1dfeb, var(--color-border));border-inline-end:1px solid light-dark(#e1dfeb, var(--color-border))}
 .paperContent tr:last-child td{border-block-end:0}
 .paperContent :is(td,th):last-child{border-inline-end:0}
-.paperContent th{background:#eae6fa}
+.paperContent th{background:light-dark(#eae6fa, var(--color-brand-soft))}
 .paperContent thead{position:relative;z-index:1}
 .paperContent caption{padding-inline:.65rem}
 .paperContent .option{grid-template-columns:auto minmax(0,1fr) auto;cursor:default}
@@ -192,8 +192,8 @@
 .submissionBody{display:grid;gap:9px;padding:8px 9px 12px;font-size:.75rem;line-height:1.45}
 .submissionChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .player .submissionChoices button{min-height:72px;flex-direction:column;font-weight:700;text-align:center;border-radius:12px}
-.player .submissionChoices .doneChoice{background:#e3f5e9;color:#176631;border-color:#b3debf}
-.player .submissionChoices .uploadChoice{background:#eee9ff;color:#3e29c5;border-color:#cdc2ff}
+.player .submissionChoices .doneChoice{background:light-dark(#e3f5e9, var(--color-success-soft));color:light-dark(#176631, var(--color-success));border-color:#b3debf}
+.player .submissionChoices .uploadChoice{background:light-dark(#eee9ff, var(--color-brand-soft));color:light-dark(#3e29c5, var(--color-brand-strong));border-color:#cdc2ff}
 .checkCircle{width:24px;height:24px;display:grid;place-items:center;border:2px solid currentColor;border-radius:50%}
 .submissionFooter{justify-content:flex-end;padding:7px}
 .player .submissionFooter button{min-height:26px;padding-block:2px;font-size:.71rem}

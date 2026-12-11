@@ -11,6 +11,6 @@
 .links,.badges,.filters,.cycle{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:.85rem}.badges span{padding:4px 8px;border-radius:6px;background:var(--color-surface-muted)}
 .filters label{display:grid;gap:4px;flex:1 1 105px}.filters select,.links select,.links button{min-height:35px;max-width:100%;border:1px solid var(--color-border);border-radius:7px;background:var(--color-surface);color:var(--color-text);padding:5px}
 .links a,.links button{display:inline-flex;align-items:center;min-height:35px}.primary{display:grid;place-items:center;min-height:40px;border-radius:8px;background:var(--color-surface-muted);font-weight:650;text-decoration:none;padding:7px}
-.plan{display:grid;gap:6px;background:#214779;color:#fff;padding:13px;border-radius:10px}.plan :is(small,p){color:#e6efff}.plan a{background:#fff;color:#194571}
+.plan{display:grid;gap:6px;background:#214779;color:#fff;padding:13px;border-radius:10px}.plan :is(small,p){color:#e6efff}.plan a{background:light-dark(#fff, var(--color-surface));color:light-dark(#194571, var(--color-brand-strong))}
 .cycle{margin:0;padding:0;list-style:none}.cycle li{border:1px solid var(--color-border);padding:7px;border-radius:7px}
 .page :is(button,a,select):focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}

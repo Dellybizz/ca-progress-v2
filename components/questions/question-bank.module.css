@@ -3,7 +3,7 @@
 .bank h2 { font-size: 19px; margin: 0 0 10px; }
 .bank p { margin: 8px 0; }
 .card { border: 1px solid var(--border, #dedee9); background: var(--surface, #fff); border-radius: 18px; margin: 14px 0; padding: clamp(14px,3vw,24px); }
-.sticker { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; color: #4b40a9; background: #eeebff; border-radius: 10px; font-size: .875rem; }
+.sticker { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; color: light-dark(#4b40a9, var(--color-brand-strong)); background: light-dark(#eeebff, var(--color-brand-soft)); border-radius: 10px; font-size: .875rem; }
 .bank a { text-underline-offset: 3px; }
 .bank button,.bank select,.bank input,.bank textarea { border: 1px solid var(--border,#ccc9dd); background: var(--surface,#fff); color: inherit; border-radius: 10px; font: inherit; padding: 8px 12px; }
 .bank button { cursor: pointer; }

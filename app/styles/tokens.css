@@ -147,6 +147,24 @@
     --color-text-faint: #828897;
     --color-border: #2a2e39;
     --color-border-strong: #3a3f4b;
+    --color-brand: #8b8cf1;
+    --color-brand-strong: #a3a4fa;
+    --color-brand-soft: #24243f;
+    --color-brand-softer: #1e1e31;
+    --color-brand-contrast: #101219;
+    --color-focus: #a3a4fa;
+    --color-success: #59c99a;
+    --color-success-soft: #16342b;
+    --color-warning: #e5a64a;
+    --color-warning-soft: #382b15;
+    --color-danger: #ef7c8c;
+    --color-danger-soft: #391e25;
+    --color-info: #72aee6;
+    --color-info-soft: #182b40;
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, .20);
+    --shadow-sm: 0 3px 12px rgba(0, 0, 0, .22);
+    --shadow-md: 0 10px 28px rgba(0, 0, 0, .26);
+    --shadow-lg: 0 22px 56px rgba(0, 0, 0, .32);
   }
 }
 
