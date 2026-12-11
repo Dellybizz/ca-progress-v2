@@ -34,7 +34,10 @@ test('overview preserves real empty states, owner links and accurate visibility 
     assert.match(html,/Your study journey/);assert.match(html,/visible only to you/);assert.match(html,/0 study buddies|<strong>0<\/strong> study buddies/);assert.match(html,/147 minutes/);
     assert.match(html,/No study activity yet/);assert.match(html,/0h 0m/);assert.match(html,/aria-label="Edit name and bio"/);assert.doesNotMatch(html,/edit=1/);assert.match(html,/aria-label="Edit profile photo"/);assert.match(html,/\/study-profile\/owner%3A1/);assert.doesNotMatch(html,/followers|following|Delhi|42 days|128h/);
     const populated=renderToStaticMarkup(React.createElement(ProfileOverview,{...props,stats:{...props.stats,activity:props.stats.activity.map((day,index)=>({...day,seconds:index === 3 ? 4500 : 0}))}}));
-    assert.match(populated,/1h 15m/);assert.doesNotMatch(populated,/No study activity yet/);
+    assert.match(populated,/1h 15m/);assert.doesNotMatch(populated,/No study activity yet|profile-activity-bar--placeholder/);
+    const shortSession=renderToStaticMarkup(React.createElement(ProfileOverview,{...props,stats:{...props.stats,activity:props.stats.activity.map((day,index)=>({...day,seconds:index === 3 ? 17 : 0}))}}));
+    assert.match(shortSession,/17s/);assert.match(shortSession,/30s/);
+    assert.doesNotMatch(shortSession,/profile-activity-bar--placeholder/);
     const unavailable=renderToStaticMarkup(React.createElement(ProfileOverview,{...props,stats:{...props.stats,completed:null,chapters:null}}));
     assert.match(unavailable,/Syllabus not available/);
   });

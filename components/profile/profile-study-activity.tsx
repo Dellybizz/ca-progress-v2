@@ -7,8 +7,19 @@ import type { ActivityDay } from "@/lib/profile/activity";
 
 function duration(seconds: number) {
   const minutes = Math.floor(seconds / 60);
-  if (seconds > 0 && minutes === 0) return "<1m";
+  if (seconds > 0 && minutes === 0) return `${Math.max(1, Math.floor(seconds))}s`;
+  if (minutes > 0 && minutes < 60) return `${minutes}m`;
   return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+}
+
+const tickSizes = [1, 2, 5, 10, 15, 20, 30, 60, 120, 180, 300, 600, 900, 1200, 1800, 3600, 7200, 10800, 14400, 21600];
+const ticks = [3, 2, 1, 0];
+
+function tickLabel(seconds: number) {
+  if (seconds === 0) return "0";
+  if (seconds % 3600 === 0) return `${seconds / 3600}h`;
+  if (seconds % 60 === 0) return `${seconds / 60}m`;
+  return `${seconds}s`;
 }
 
 export function ProfileStudyActivity({ activity }: { activity: ActivityDay[] }) {
@@ -20,8 +31,9 @@ export function ProfileStudyActivity({ activity }: { activity: ActivityDay[] }) 
   const total = days.reduce((sum, day) => sum + day.seconds, 0);
   const prior = comparison.reduce((sum, day) => sum + day.seconds, 0);
   const change = prior > 0 ? Math.round((total - prior) / prior * 100) : null;
-  const step = Math.max(1, Math.ceil(Math.max(0, ...days.map(day => day.seconds)) / 10800));
-  const maximum = step * 10800;
+  const peak = Math.max(0, ...days.map(day => day.seconds));
+  const step = tickSizes.find(seconds => seconds * 3 >= peak) ?? Math.ceil(peak / 10800) * 3600;
+  const maximum = step * 3;
 
   return <section className="student-profile-card profile-activity" aria-labelledby={titleId}>
     <header>
@@ -41,7 +53,7 @@ export function ProfileStudyActivity({ activity }: { activity: ActivityDay[] }) 
       </div>
       <div className={`profile-activity-chart${total ? "" : " profile-activity-chart--empty"}`}>
         {total > 0 ? <div className="profile-activity-axis" aria-hidden="true">
-          {[3, 2, 1, 0].map(tick => <span key={tick}>{tick * step}h</span>)}
+          {ticks.map(tick => <span key={tick} style={{ top: `${(3 - tick) / 3 * 100}%` }}>{tickLabel(tick * step)}</span>)}
         </div> : <div className="profile-activity-empty">
           <h3>No study activity yet</h3>
           <Link href="/study" className="profile-activity-start">Start studying <Icon name="arrow" size={16} /></Link>
@@ -57,7 +69,7 @@ export function ProfileStudyActivity({ activity }: { activity: ActivityDay[] }) 
                   {total > 0 && day.seconds > 0 ? <>
                     <span className="profile-activity-bar-label" style={{ bottom: `${height}%` }}>{duration(day.seconds)}</span>
                     <i className="profile-activity-bar" style={{ height: `${height}%` }} />
-                  </> : <i className="profile-activity-bar profile-activity-bar--placeholder" />}
+                  </> : total === 0 ? <i className="profile-activity-bar profile-activity-bar--placeholder" /> : null}
                 </div>
                 <small>{day.label}</small>
               </div>;
