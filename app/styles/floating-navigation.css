@@ -62,3 +62,22 @@
   padding-block-start: 0;
   padding-inline: 0;
 }
+
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .app-shell--floating .shell-account-trigger:hover,
+  .app-shell--floating .shell-account-trigger[aria-expanded="true"] {
+    background-color: var(--color-bg-subtle);
+  }
+  .floating-primary > a, .floating-primary > .ui-popover-root > div > button,
+  .floating-more, .app-shell--floating .command-trigger {
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  }
+  .floating-more:hover, .app-shell--floating .command-trigger:hover {
+    background-color: var(--color-bg-subtle);
+    border-color: var(--color-border-strong);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .floating-primary > a, .floating-primary > .ui-popover-root > div > button,
+  .floating-more, .app-shell--floating .command-trigger { transition: none; }
+}

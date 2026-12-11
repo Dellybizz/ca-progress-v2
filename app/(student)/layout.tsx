@@ -4,14 +4,18 @@ import { TimezoneSync } from "@/components/study/timezone-sync";
 import { StudentContextProvider } from "@/components/academic/student-context-provider";
 import { getStudentContext } from "@/lib/academic/student-context";
 import { OfflineRuntime } from "@/components/offline/offline-runtime";
-import { loadAttemptOptions } from "@/lib/auth/server";
+import { getProfileForUser, loadAttemptOptions } from "@/lib/auth/server";
 import { isCurrentGuestTestUser } from "@/lib/auth/cloudflare";
+import { getProfileAvatarAccessUrl } from "@/lib/profile/service";
 import { SessionRuntime } from "@/components/auth/session-runtime";
 
 export default async function StudentLayout({ children }: { children: React.ReactNode }) {
   const context = await getStudentContext();
   const attempts = context.mode === "ready" ? await loadAttemptOptions() : [];
   const guestSession = context.userId ? await isCurrentGuestTestUser(context.userId) : context.mode === "guest";
-  const viewer = { authenticated: !guestSession && context.mode !== "guest", label: context.displayName, initial: context.displayName.charAt(0).toUpperCase() || "S", role: context.role };
+  const authenticated = !guestSession && context.mode !== "guest";
+  const profile = authenticated && context.userId ? await getProfileForUser(context.userId) : null;
+  const avatarUrl = profile && context.userId ? await getProfileAvatarAccessUrl(context.userId, profile.avatar_url) : null;
+  const viewer = { authenticated, avatarUrl, label: context.displayName, initial: context.displayName.charAt(0).toUpperCase() || "S", role: context.role };
   return <StudentContextProvider value={context}><TransferProvider><AppShell area="student" viewer={viewer} studentContext={context} attempts={attempts}><SessionRuntime authenticated={viewer.authenticated}/><TimezoneSync/><OfflineRuntime/>{children}</AppShell></TransferProvider></StudentContextProvider>;
 }

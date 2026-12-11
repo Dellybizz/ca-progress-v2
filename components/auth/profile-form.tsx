@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -46,6 +47,11 @@ export function ProfileForm({
     String(profile.daily_target_minutes ?? 120),
   );
   const [avatarUrl, setAvatarUrl] = useState(avatarSignedUrl);
+  const [avatarPath, setAvatarPath] = useState(profile.avatar_url);
+  const [selectedPhoto, setSelectedPhoto] = useState<{ file: File; previewUrl: string } | null>(null);
+  useEffect(() => {
+    if (selectedPhoto) return () => URL.revokeObjectURL(selectedPhoto.previewUrl);
+  }, [selectedPhoto]);
   const [status, setStatus] = useState<{
     error?: string;
     success?: string;
@@ -96,22 +102,30 @@ export function ProfileForm({
     }
   }
 
-  async function uploadAvatar(file: File | undefined) {
+  function chooseAvatar(file: File | undefined) {
     if (!file || pending.current) return;
     if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size === 0 || file.size > 2 * 1024 * 1024) {
       setStatus({error:"Choose a JPG, PNG or WebP image up to 2 MB."});
       return;
     }
+    setSelectedPhoto({ file, previewUrl: URL.createObjectURL(file) });
+    setStatus(null);
+  }
+
+  async function uploadAvatar() {
+    if (!selectedPhoto || pending.current) return;
     pending.current = true;
     setUploading(true);
     setStatus(null);
     try {
       const data = new FormData();
-      data.set("avatar", file);
+      data.set("avatar", selectedPhoto.file);
       const response = await fetch("/api/v1/profile/avatar", {method:"POST",body:data});
-      const result = await response.json() as {ok?:boolean;error?:string;signedUrl?:string};
+      const result = await response.json() as {ok?:boolean;error?:string;signedUrl?:string;path?:string};
       if (!response.ok || !result.ok) {setStatus({error:result.error || "Could not upload photo."});return;}
       setAvatarUrl(result.signedUrl ?? null);
+      setAvatarPath(result.path ?? null);
+      setSelectedPhoto(null);
       setStatus({success:"Photo updated."});
       router.refresh();
     } catch {
@@ -122,7 +136,33 @@ export function ProfileForm({
     }
   }
 
-  const initial = (name || identityLabel || "S").trim().charAt(0).toUpperCase();
+  async function removeAvatar() {
+    if (pending.current || !avatarPath) return;
+    pending.current = true;
+    setUploading(true);
+    setStatus(null);
+    try {
+      const response = await fetch("/api/v1/profile/avatar", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: avatarPath }),
+      });
+      const result = await response.json() as { ok?: boolean; error?: string };
+      if (!response.ok || !result.ok) {
+        setStatus({ error: result.error || "Could not remove your profile photo." });
+        return;
+      }
+      setAvatarUrl(null);
+      setAvatarPath(null);
+      setStatus({ success: "Photo removed." });
+      router.refresh();
+    } catch {
+      setStatus({ error: "Could not remove the photo. Check your connection and try again." });
+    } finally {
+      pending.current = false;
+      setUploading(false);
+    }
+  }
   return (
     <section className="profile-v3">
       <header className="profile-v3__heading"><h1>Profile</h1><a href="/settings">Account settings</a></header>
@@ -132,19 +172,23 @@ export function ProfileForm({
           <Card>
             <CardHeader title="Personal details"/>
             <CardBody>
-              <div className="profile-v3__identity">
-                <div className="profile-v3__avatar" style={avatarUrl?{backgroundImage:`url(${avatarUrl})`}:undefined}>
-                  {avatarUrl?<span className="sr-only">Profile photo</span>:initial}
-                </div>
+              <div id="profile-photo" className="profile-v3__identity">
+                <Avatar name={name || identityLabel || "Student"} src={selectedPhoto?.previewUrl || avatarUrl} size={64} className="profile-v3__avatar" firstInitialOnly />
                 <div className="profile-v3__photo">
                   <p>{identityLabel}</p>
                   <label className="avatar-upload">
                     <span className="avatar-upload__control">
-                      <input aria-label="Change profile photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={event=>{void uploadAvatar(event.target.files?.[0]);event.target.value='';}}/>
-                      <span>{uploading?'Uploading…':'Change photo'}</span>
+                      <input aria-label="Change profile photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={event=>{chooseAvatar(event.target.files?.[0]);event.target.value='';}}/>
+                      <span>{avatarUrl ? 'Choose a new photo' : 'Choose photo'}</span>
                     </span>
                     <small>JPG, PNG or WebP · 2 MB max</small>
                   </label>
+                  <div className="profile-photo-actions">
+                    {selectedPhoto ? <>
+                      <Button type="button" isLoading={uploading} onClick={() => void uploadAvatar()}>Save photo</Button>
+                      <Button type="button" variant="ghost" onClick={() => setSelectedPhoto(null)}>Cancel</Button>
+                    </> : avatarPath ? <Button type="button" variant="ghost" onClick={() => void removeAvatar()}>Remove photo</Button> : null}
+                  </div>
                 </div>
               </div>
               <Input label="Display name" name="displayName" value={name} maxLength={80} required autoComplete="name" onChange={event=>setName(event.target.value)}/>

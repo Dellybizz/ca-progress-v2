@@ -11,6 +11,8 @@ async function render(entry, name, props) {
   const dir = await mkdtemp(path.join(process.cwd(), '.profile-test-'));
   try {
     const result = await build({entryPoints:[entry],bundle:true,write:false,platform:'node',format:'esm',jsx:'automatic',external:['react','react-dom'],plugins:[{name:'router',setup(b){
+      b.onResolve({filter:/^next\/image$/},()=>({path:'image',namespace:'mock-image'}));
+      b.onLoad({filter:/.*/,namespace:'mock-image'},()=>({contents:'import React from "react"; export default ({unoptimized, ...props}) => React.createElement("img", props)'}));
       b.onResolve({filter:/^next\/navigation$/},()=>({path:'router',namespace:'mock'}));
       b.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:'export const useRouter=()=>({refresh(){}})'}));
     }}]});
@@ -26,6 +28,8 @@ test('profile form keeps valid one-minute goals and dependent study selection in
   });
   assert.match(html, /<form>/);assert.match(html, /type="submit"/);
   assert.match(html, /min="15" max="720" step="1"[^>]*value="147"/);
+  assert.match(html, /id="profile-photo"/);
+  assert.match(html, /aria-hidden="true">A<\/span>/);
   assert.match(html, /January 2027/);assert.match(html, /Not applicable/);
   assert.doesNotMatch(html, /database RLS|Canonical academic|Private profile/);
 });

@@ -132,12 +132,24 @@ export function TopbarControls({ area, navigation, academicLabel }: { area: Shel
           >
             <div className="shell-account-menu">
               <header>
-                <Avatar name={viewer.label} src={viewer.avatarUrl} size={38} />
+                <Avatar name={viewer.label} src={viewer.avatarUrl} size={38} firstInitialOnly />
                 <span>
                   <strong>{viewer.label}</strong>
                   <small>{viewer.role ?? "Account"}</small>
                 </span>
               </header>
+              {area === "student" ? (
+                <>
+                  <Link href="/settings/profile?edit=1#profile-photo" onClick={close}>
+                    <Icon name="settings" size={16} />
+                    <span><strong>{viewer.avatarUrl ? "Change profile photo" : "Add profile photo"}</strong></span>
+                  </Link>
+                  <Link href="/settings/profile?edit=1&privacy=1#privacy" onClick={close}>
+                    <Icon name="lock" size={16} />
+                    <span><strong>Profile privacy</strong><small>Manage who can see your study profile</small></span>
+                  </Link>
+                </>
+              ) : null}
               {accountNavigation.map((item) => (
                 <Link key={item.href} href={item.href} onClick={close}>
                   <Icon name={item.icon} size={16} />

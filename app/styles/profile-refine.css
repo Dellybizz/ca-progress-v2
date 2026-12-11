@@ -19,3 +19,6 @@
 @media(min-width:1000px){.profile-v3__grid{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}}
 @media(max-width:599px){.profile-v3__heading{margin-bottom:16px}.profile-v3__heading h1{font-size:25px}.profile-v3 .ui-card__header{padding:16px 16px 0}.profile-v3 .ui-card__body{padding:16px}.profile-v3__identity{gap:12px}.profile-v3__avatar{width:52px;height:52px;flex-basis:52px}.profile-v3__actions{flex-direction:column;align-items:stretch;gap:8px}.profile-v3__actions>.ui-button{width:100%}.profile-v3-privacy summary{padding:16px}.profile-v3-privacy__body{padding:0 16px 16px}.profile-v3-buddies summary{padding:16px 0}}
 @media(prefers-reduced-motion:reduce){.profile-v3-privacy summary svg{transition:none}}
+
+#profile-photo { scroll-margin-top: calc(var(--topbar-height) + 16px); }
+.profile-photo-actions { display: flex; gap: 8px; flex-wrap: wrap; }

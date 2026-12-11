@@ -94,3 +94,9 @@ export async function setCloudflareProfileAvatar(applicationUserId: string, obje
   ).bind(objectKey, applicationUserId).run();
   if (result.success === false) throw new Error("D1 profile avatar update failed.");
 }
+
+export async function clearCloudflareProfileAvatar(applicationUserId: string, expectedPath: string) {
+  return db().prepare(
+    "UPDATE profiles SET avatar_url=NULL,updated_at=CURRENT_TIMESTAMP WHERE user_id=?1 AND avatar_url=?2 RETURNING user_id",
+  ).bind(applicationUserId, expectedPath).first<{ user_id: string }>();
+}

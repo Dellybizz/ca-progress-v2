@@ -1,7 +1,7 @@
 import "server-only";
 
 import { saveCloudflareProfilePatch } from "@/lib/auth/cloudflare-profile";
-import { setCloudflareProfileAvatar } from "@/lib/auth/cloudflare-profile";
+import { clearCloudflareProfileAvatar, setCloudflareProfileAvatar } from "@/lib/auth/cloudflare-profile";
 import { deleteOwnedAvatarObject, isOwnedAvatarObjectKey, putAvatarObject } from "@/lib/resources/r2";
 
 export type ProfilePatch = {
@@ -66,4 +66,10 @@ export async function replaceUserAvatar(input: {
   }
 
   return { path, signedUrl: `/api/profile/avatar?path=${encodeURIComponent(path)}` };
+}
+
+export async function removeUserAvatar(userId: string, path: string) {
+  if (!await clearCloudflareProfileAvatar(userId, path)) return false;
+  await deleteOwnedAvatarObject(userId, path).catch(() => undefined);
+  return true;
 }
