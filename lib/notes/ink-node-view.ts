@@ -54,7 +54,7 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  const tools=new Map<Tool,HTMLButtonElement>();
  for(const [id,name] of [['text','Text'],['pen','Pen'],['highlighter','Highlighter'],['eraser','Eraser'],['lasso','Lasso'],['line','Line'],['rectangle','Rectangle'],['ellipse','Ellipse']] as [Tool,string][]){tools.set(id,button(name,()=>{cancelGesture?.();tool=id;selectNode();remember();if(pageInk)modeChanged(id!=='text');renderTools();},name));}
  const colorLabel=document.createElement('label');colorLabel.className='note-ink-color';colorLabel.title='Ink colour';const colorInput=document.createElement('input');colorInput.type='color';colorInput.value=color;colorInput.setAttribute('aria-label','Ink colour');colorInput.oninput=()=>{color=colorInput.value;remember();};colorLabel.append(colorInput);toolbar.append(colorLabel);
- const size=document.createElement('select');size.setAttribute('aria-label','Stroke width');for(const v of [2,3,5,8,12,20]){const o=document.createElement('option');o.value=String(v);o.textContent=v+' px';size.append(o);}size.value=String(width);size.onchange=()=>{width=Number(size.value);remember();};toolbar.append(size);
+ const size=document.createElement('select');size.setAttribute('aria-label','Stroke width');for(const v of [1,2,3,4,5,6,8,10,12,16,20,24,32]){const o=document.createElement('option');o.value=String(v);o.textContent=v+' px';size.append(o);}size.value=String(width);size.onchange=()=>{width=Number(size.value);remember();};toolbar.append(size);
  const brushPreset=document.createElement('select');
  brushPreset.setAttribute('aria-label','Pen style');
  for(const [key,name] of [...Object.entries(INK_BRUSHES).map(([id,brush])=>[id,brush.name]),['custom','Custom pen']]){
@@ -64,13 +64,20 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  const brushSettings=document.createElement('fieldset');
  brushSettings.className='note-custom-brush';
  const legend=document.createElement('legend');legend.textContent='Custom pen';brushSettings.append(legend);
- const sliders=new Map<keyof InkBrush,HTMLInputElement>();
- for(const [key,name,max] of [['pressure','Pressure response',1],['smoothing','Smoothing',1],['streamline','Stabilization',1],['taper','Tip taper',32]] as const){
+ const sliders=new Map<Exclude<keyof InkBrush,'tip'>,HTMLInputElement>();
+ for(const [key,name,max] of [['pressure','Pressure response',1],['smoothing','Smoothing',1],['streamline','Stabilization',1],['taper','Tip taper',32],['angle','Nib angle',180],['opacity','Opacity',1]] as const){
   const label=document.createElement('label');
-  const input=document.createElement('input');input.type='range';input.min='0';input.max=String(max);input.step=max===1?'.05':'1';
+  const input=document.createElement('input');input.type='range';input.min=key==='opacity'?'.1':'0';input.max=String(max);input.step=max===1?'.05':'1';
   input.oninput=()=>{custom={...custom,[key]:Number(input.value)};remember();};
   label.append(name,input);brushSettings.append(label);sliders.set(key,input);
  }
+ const tip=document.createElement('select');
+ tip.setAttribute('aria-label','Custom nib');
+ for(const [value,label] of [['round','Round'],['chisel','Chisel'],['polyline','Technical'],['graphite','Graphite']]){
+  const option=document.createElement('option');option.value=value;option.textContent=label;tip.append(option);
+ }
+ tip.onchange=()=>{custom={...custom,tip:tip.value as InkBrush['tip']};remember();renderTools();};
+ brushSettings.prepend(tip);
  toolbar.append(brushSettings);
  brushPreset.onchange=()=>{
   cancelGesture?.();
@@ -149,7 +156,11 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
   eraserOptions.hidden=eraserWidth.hidden=tool!=='eraser';
   eraserOptions.value=eraserMode;eraserWidth.value=String(eraserSize);
   brushSettings.hidden=tool!=='pen'||preset!=='custom';
-  for(const [key,input] of sliders)input.value=String(custom[key]);
+  tip.value=custom.tip??'round';
+  for(const [key,input] of sliders){
+   input.value=String(custom[key]??(key==='angle'?35:1));
+   if(key==='angle')input.disabled=tip.value!=='chisel';
+  }
   dom.dataset.inkActive=String(selected&&tool!=='text');
   const register=dom.closest<HTMLElement>('.note-register');
   if(pageInk&&register)register.toggleAttribute('data-finger-ink',selected&&tool!=='text'&&finger);
@@ -232,7 +243,14 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
   startStroke(pointer,paper);
  });
  svg.onclick=event=>{if(isPageSurface()&&tool!=='text')event.stopPropagation();};
- svg.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cancelGesture?.();selection.clear();tool='text';remember();if(pageInk)modeChanged(false);renderTools();render();return;}if(e.ctrlKey||e.metaKey){if(e.key.toLowerCase()==='d'&&selection.size){e.preventDefault();e.stopPropagation();duplicateSelection();return;}if(e.key.toLowerCase()==='z'){e.preventDefault();e.stopPropagation();cancelGesture?.();if(e.shiftKey)editor.commands.redo();else editor.commands.undo();}return;}if(!selection.size)return;if(['Delete','Backspace'].includes(e.key)){e.preventDefault();e.stopPropagation();remove.click();}else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();e.stopPropagation();const n=e.shiftKey?10:2;commit({version:1,strokes:transformInk(data.strokes,selection,e.key==='ArrowLeft'?-n:e.key==='ArrowRight'?n:0,e.key==='ArrowUp'?-n:e.key==='ArrowDown'?n:0)});}};
+ svg.onkeydown=e=>{
+  if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&['[',']'].includes(e.key)&&['pen','highlighter'].includes(tool)){
+   e.preventDefault();e.stopPropagation();
+   const index=Math.max(0,size.selectedIndex);
+   const next=Math.max(0,Math.min(size.options.length-1,index+(e.key===']'?1:-1)));
+   width=Number(size.options[next].value);remember();renderTools();return;
+  }
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cancelGesture?.();selection.clear();tool='text';remember();if(pageInk)modeChanged(false);renderTools();render();return;}if(e.ctrlKey||e.metaKey){if(e.key.toLowerCase()==='d'&&selection.size){e.preventDefault();e.stopPropagation();duplicateSelection();return;}if(e.key.toLowerCase()==='z'){e.preventDefault();e.stopPropagation();cancelGesture?.();if(e.shiftKey)editor.commands.redo();else editor.commands.undo();}return;}if(!selection.size)return;if(['Delete','Backspace'].includes(e.key)){e.preventDefault();e.stopPropagation();remove.click();}else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();e.stopPropagation();const n=e.shiftKey?10:2;commit({version:1,strokes:transformInk(data.strokes,selection,e.key==='ArrowLeft'?-n:e.key==='ArrowRight'?n:0,e.key==='ArrowUp'?-n:e.key==='ArrowDown'?n:0)});}};
  renderTools();render();
  return {dom,update(next:typeof node){if(next.type!==node.type)return false;cancelGesture?.();node=next;data=parseInk(node.attrs.data);render();return true;},stopEvent(){return true;},ignoreMutation(){return true;},selectNode(){
   selected=true;

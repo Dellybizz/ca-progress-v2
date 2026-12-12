@@ -3,10 +3,12 @@ import {getStroke} from 'perfect-freehand';
 /** Bounded vector protocol shared by the editor, server, reader and PDF output. */
 export type InkPoint=[number,number,number];
 export type InkStroke={id:string;tool:'pen'|'highlighter'|'line'|'arrow'|'rectangle'|'ellipse';color:string;width:number;points:InkPoint[];groupId?:string;binding?:[string,string];brush?:InkBrush};
-export type InkBrush={pressure:number;smoothing:number;streamline:number;taper:number};
+export type InkBrush={pressure:number;smoothing:number;streamline:number;taper:number;tip?:'round'|'polyline'|'chisel'|'graphite';angle?:number;opacity?:number};
 export const INK_BRUSHES={
  pen:{name:'Pen',width:3,options:{pressure:.55,smoothing:.55,streamline:.25,taper:0}},
- pencil:{name:'Pencil',width:2,options:{pressure:.35,smoothing:.25,streamline:.12,taper:2}},
+ pencil:{name:'Graphite pencil',width:3,options:{pressure:.35,smoothing:.25,streamline:.12,taper:2,tip:'graphite',opacity:.85}},
+ technical:{name:'Technical pen',width:2,options:{pressure:0,smoothing:0,streamline:0,taper:0,tip:'polyline'}},
+ chisel:{name:'Chisel pen',width:8,options:{pressure:.55,smoothing:.55,streamline:.25,taper:0,tip:'chisel',angle:35}},
  fineliner:{name:'Fineliner',width:2,options:{pressure:0,smoothing:.65,streamline:.35,taper:0}},
  'brush-pen':{name:'Brush pen',width:8,options:{pressure:.85,smoothing:.65,streamline:.4,taper:16}}
 } satisfies Record<string,{name:string;width:number;options:InkBrush}>;
@@ -24,8 +26,11 @@ export function validateInk(value:unknown):InkData{
   if(s.brush!==undefined){
    const brush=s.brush;
    if(s.tool!=='pen'||!brush||typeof brush!=='object'||Array.isArray(brush)||
-      Object.keys(brush).some(key=>!['pressure','smoothing','streamline','taper'].includes(key))||
-      !finite(brush.pressure,0,1)||!finite(brush.smoothing,0,1)||!finite(brush.streamline,0,1)||!finite(brush.taper,0,32))return bad();
+      Object.keys(brush).some(key=>!['pressure','smoothing','streamline','taper','tip','angle','opacity'].includes(key))||
+      !finite(brush.pressure,0,1)||!finite(brush.smoothing,0,1)||!finite(brush.streamline,0,1)||!finite(brush.taper,0,32)||
+      (brush.tip!==undefined&&!['round','polyline','chisel','graphite'].includes(brush.tip))||
+      (brush.angle!==undefined&&!finite(brush.angle,0,180))||
+      (brush.opacity!==undefined&&!finite(brush.opacity,.1,1)))return bad();
   }
   ids.add(s.id);points+=s.points.length;if(points>INK_POINTS||s.points.some(p=>!Array.isArray(p)||p.length!==3||!finite(p[0],0,INK_WIDTH)||!finite(p[1],0,INK_HEIGHT)||!finite(p[2],0,1)))return bad();
   if(['line','arrow','rectangle','ellipse'].includes(s.tool)&&s.points.length!==2)return bad();
@@ -207,7 +212,27 @@ export function inkIntersectsLasso(stroke:InkStroke,polygon:InkPoint[]){
   withinSweep(points[i-1],point,polygon[j-1]??polygon.at(-1)!,edge,0)
  ));
 }
+function renderChisel(stroke:InkStroke,brush:InkBrush){
+ const angle=(brush.angle??35)*Math.PI/180;
+ const vertices=stroke.points.map(([x,y,pressure])=>{
+  const size=stroke.width*(1+brush.pressure*(pressure-.5))*.5;
+  const dx=Math.cos(angle)*size,dy=Math.sin(angle)*size;
+  return [[x-dx,y-dy],[x+dx,y+dy]];
+ });
+ const coord=(point:number[])=>`${n(point[0])} ${n(point[1])}`;
+ // Give the flat nib a narrow edge even when it travels along its own axis.
+ const nib=stroke.width*.16;
+ const sweep=vertices.slice(1).map(([a,b],i)=>{
+  const [c,d]=vertices[i];
+  const forward=(d[0]-c[0])*(a[1]-c[1])-(d[1]-c[1])*(a[0]-c[0]);
+  return `M${(forward>=0?[c,d,b,a]:[a,b,d,c]).map(coord).join('L')}Z`;
+ }).join('');
+ const edges=vertices.map(([a,b])=>`M${coord(a)}L${coord(b)}`).join('');
+ const center=stroke.points.map((point,i)=>`${i?'L':'M'}${coord(point)}`).join('');
+ return `<path fill="${stroke.color}" d="${sweep}"/><path fill="none" stroke="${stroke.color}" stroke-width="${n(nib)}" stroke-linecap="round" d="${edges}${center}"/>`;
+}
 export function renderInkStroke(s:InkStroke){
+ const brush:InkBrush=s.brush??INK_BRUSHES.pen.options;
  const common=`fill="none" stroke="${s.color}" stroke-width="${s.width}" stroke-linecap="round" stroke-linejoin="round"`,a=s.points[0],b=s.points.at(-1)!;let shape='';
  if(s.tool==='rectangle')shape=`<rect ${common} x="${n(Math.min(a[0],b[0]))}" y="${n(Math.min(a[1],b[1]))}" width="${n(Math.abs(b[0]-a[0]))}" height="${n(Math.abs(b[1]-a[1]))}"/>`;
  else if(s.tool==='ellipse')shape=`<ellipse ${common} cx="${n((a[0]+b[0])/2)}" cy="${n((a[1]+b[1])/2)}" rx="${n(Math.abs(b[0]-a[0])/2)}" ry="${n(Math.abs(b[1]-a[1])/2)}"/>`;
@@ -218,10 +243,11 @@ export function renderInkStroke(s:InkStroke){
   shape=`<path ${common} d="M${a[0]} ${a[1]}L${b[0]} ${b[1]}M${wing(-.55)}L${b[0]} ${b[1]}L${wing(.55)}"/>`;
  }
  else if(s.tool==='line')shape=`<path ${common} d="M${a[0]} ${a[1]}L${b[0]} ${b[1]}"/>`;
+ else if(s.tool==='pen'&&brush.tip==='chisel')shape=renderChisel(s,brush);
  else if(s.points.length===1)shape=`<circle cx="${a[0]}" cy="${a[1]}" r="${s.width/2}" fill="${s.color}"/>`;
  else if(s.tool==='highlighter')shape=`<polyline ${common} points="${s.points.map(p=>`${p[0]},${p[1]}`).join(' ')}"/>`;
+ else if(brush.tip==='polyline')shape=`<polyline ${common} points="${s.points.map(p=>`${p[0]},${p[1]}`).join(' ')}"/>`;
  else {
-  const brush=s.brush??INK_BRUSHES.pen.options;
   const outline=getStroke(s.points,{
    size:s.width,
    thinning:brush.pressure,
@@ -233,7 +259,12 @@ export function renderInkStroke(s:InkStroke){
   });
   const path=outline.map(([x,y],i)=>`${i?'L':'M'}${n(x)} ${n(y)}`).join('');
   shape=`<path fill="${s.color}" d="${path}Z"/>`;
+  if(brush.tip==='graphite'){
+   const center=s.points.map((point,i)=>`${i?'L':'M'}${point[0]} ${point[1]}`).join('');
+   shape=`<g opacity=".48">${shape}</g><path fill="none" stroke="${s.color}" stroke-width="${n(s.width*.55)}" stroke-linecap="round" stroke-dasharray=".25 1.35 1.2 .65" opacity=".65" d="${center}"/>`;
+  }
  }
- return `<g data-ink-id="${s.id}"${s.tool==='highlighter'?' opacity="0.28"':''}>${shape}</g>`;
+ const opacity=s.tool==='highlighter'?.28:s.brush?.opacity??1;
+ return `<g data-ink-id="${s.id}"${opacity<1?` opacity="${opacity}"`:''}>${shape}</g>`;
 }
 export function renderInk(data:InkData,label='Handwriting',stretch=false){validateInk(data);const safe=label.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600"${stretch?' preserveAspectRatio="none"':''} role="img" aria-label="${safe}" style="display:block;width:100%;height:auto;max-width:100%">${data.strokes.map(renderInkStroke).join('')}</svg>`;}

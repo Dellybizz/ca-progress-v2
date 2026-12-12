@@ -90,3 +90,16 @@ test('partial eraser splits a sparse pressure-sensitive stroke without removing 
  api.validateInk({version:1,strokes:fragments});
  assert.equal(api.eraseInkSegment(pen,[0,0,.5],[5,5,.5],5,()=>'unused')[0],pen);
 });
+
+test('graphite, technical and angled chisel nibs retain distinct export geometry',()=>{
+ const pen=stroke();
+ const graphite={...pen,brush:api.INK_BRUSHES.pencil.options};
+ const technical={...pen,brush:api.INK_BRUSHES.technical.options};
+ const chisel={...pen,brush:{...api.INK_BRUSHES.chisel.options,angle:80,opacity:.6}};
+ assert.match(api.renderInkStroke(graphite),/stroke-dasharray/);
+ assert.match(api.renderInkStroke(technical),/<polyline/);
+ assert.match(api.renderInkStroke(chisel),/opacity="0.6".*<path/);
+ assert.notEqual(api.renderInkStroke(chisel),api.renderInkStroke({...chisel,brush:{...chisel.brush,angle:10}}));
+ assert.deepEqual(api.readStructuredNote(JSON.stringify(doc({version:1,strokes:[chisel]}))),doc({version:1,strokes:[chisel]}));
+ assert.throws(()=>api.validateInk({version:1,strokes:[{...chisel,brush:{...chisel.brush,angle:181}}]}));
+});
