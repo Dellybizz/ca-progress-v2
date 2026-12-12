@@ -56,23 +56,23 @@ export function NoteToolbar({editor,open,toolsHost,onHandwriting,inkMode,onTextM
   <Tool label="Italic (Ctrl+I)" active={state.italic} onClick={()=>editor.chain().focus().toggleItalic().run()}><i>I</i></Tool>
  </div>;
  const historyTools=<>
-  <button type="button" title="Ctrl+Z" disabled={!state.undo} onMouseDown={e=>e.preventDefault()} onClick={()=>editor.chain().focus().undo().run()}>Undo</button>
-  <button type="button" title="Ctrl+Shift+Z" disabled={!state.redo} onMouseDown={e=>e.preventDefault()} onClick={()=>editor.chain().focus().redo().run()}>Redo</button>
+  <button type="button" title="Ctrl+Z" disabled={!state.undo} onMouseDown={e=>e.preventDefault()} onClick={()=>editor.chain().focus().undo().run()}><Icon name="undo" size={15}/><span>Undo</span></button>
+  <button type="button" title="Ctrl+Shift+Z" disabled={!state.redo} onMouseDown={e=>e.preventDefault()} onClick={()=>editor.chain().focus().redo().run()}><Icon name="redo" size={15}/><span>Redo</span></button>
  </>;
  const selectionTitle={text:'Text formatting',ink:'Handwriting settings',table:'Table settings',image:'Image settings',chart:'Diagram settings',math:'Equation settings'}[state.kind];
  return <>
   {!mobile&&toolsHost?createPortal(<div className="note-tools-panel">
    <div className="note-paper-toolbar" role="toolbar" aria-label="Note tools" aria-orientation="vertical">
     <h2>Tools</h2>
-    <button type="button" aria-pressed={state.kind==='text'} onClick={text}>Text</button>
-    <button type="button" aria-pressed={state.kind==='ink'} disabled={!editor.isEditable} onClick={handwriting}>Handwriting</button>
-    <button type="button" onClick={()=>open('insert')}>Insert</button>
-    <button type="button" onClick={()=>open('formats')}>CA Formats</button>
+    <button type="button" aria-pressed={state.kind==='text'} onClick={text}><Icon name="type" size={15}/><span>Text</span></button>
+    <button type="button" aria-pressed={state.kind==='ink'} disabled={!editor.isEditable} onClick={handwriting}><Icon name="format" size={15}/><span>Handwriting</span></button>
+    <button type="button" onClick={()=>open('insert')}><Icon name="plus" size={15}/><span>Insert</span></button>
+    <button type="button" onClick={()=>open('formats')}><Icon name="layers" size={15}/><span>CA Formats</span></button>
     <div className="note-paper-utility">{historyTools}</div>
     <div className="note-paper-utility">
-     <button type="button" onClick={()=>open('find')}>Find and replace</button>
-     <button type="button" onClick={()=>open('outline')}>Outline</button>
-     <button type="button" onClick={()=>open('layout')}>Page setup</button>
+     <button type="button" onClick={()=>open('find')}><Icon name="search" size={15}/><span>Find and replace</span></button>
+     <button type="button" onClick={()=>open('outline')}><Icon name="outline" size={15}/><span>Outline</span></button>
+     <button type="button" onClick={()=>open('layout')}><Icon name="portrait" size={15}/><span>Page setup</span></button>
     </div>
    </div>
    <section className="note-selection-settings" aria-label="Selection settings">

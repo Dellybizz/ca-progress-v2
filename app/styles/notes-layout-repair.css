@@ -392,83 +392,27 @@ table.note-financial-table[data-ca-borders="ruled"][data-ca-format-kind="balance
 .note-selection-settings .note-tool-group>select[aria-label="Font family"]{min-width:0;width:100%}
 .note-selection-actions button{overflow-wrap:anywhere}
 
-/* Notes uses a lavender workspace around the white register sheets. */
-.note-studio {
- --notes-workspace: #f0eef9;
- --notes-panel: #fbfaff;
- --notes-rail: #f4f1fc;
- --notes-border: #dfd9ed;
- --notes-purple: #5634cb;
- --notes-selected: #eae3fe;
- --notes-shadow: 0 3px 12px #35246d14;
+/* Keep action icons aligned with their labels in the compact tools rail. */
+.note-studio .note-paper-toolbar button,
+.note-studio .note-header-actions :is(button,summary) {
+ display:flex;
+ align-items:center;
+ gap:6px;
 }
-:root[data-theme="dark"] .note-studio {
- --notes-workspace: #1b1727;
- --notes-panel: #242032;
- --notes-rail: #2a233a;
- --notes-border: #403650;
- --notes-purple: #c5adff;
- --notes-selected: #3b2d59;
- --notes-shadow: 0 3px 12px #0004;
-}
-.note-studio .note-workspace,
-.note-studio .note-scroll-canvas,
-.note-studio .note-scrollbar-host {background:var(--notes-workspace)}
-.note-studio :is(.note-title-section,.note-header-actions,.note-navigator,.note-tools-host,.note-footer) {
- background:var(--notes-panel);
- border-color:var(--notes-border);
-}
-.note-studio .note-register-sheet {
- border-radius:8px;
- box-shadow:var(--notes-shadow);
-}
-.note-studio .note-navigator-search,
-.note-studio .note-tools-panel .note-paper-toolbar {
- background:var(--notes-rail);
- border-color:var(--notes-border);
-}
-.note-studio :is(.note-navigator,.note-tools-host) {border-color:var(--notes-border)}
-.note-studio .note-selection-settings h2,
-.note-studio .note-paper-toolbar h2 {
- color:var(--notes-purple);
- font-size:13px;
-}
-.note-studio .note-selection-settings :is(.note-tool-group,.note-selection-actions) {
- background:var(--notes-rail);
- border:1px solid var(--notes-border);
- border-radius:9px;
- margin:0 0 6px;
- padding:5px;
-}
-.note-studio .note-selection-settings :is(button,select),
-.note-studio .note-header-actions :is(button,summary) {border-radius:8px}
-.note-studio .note-header-actions .note-save-button {
- background:#5634cb!important;
- border-color:#5634cb!important;
-}
-.note-studio :is(.note-navigator-tabs,.note-paper-toolbar,.note-selection-settings) button[aria-pressed="true"],
-.note-studio .note-navigator-items button[aria-current="page"] {
- background:var(--notes-selected);
- color:var(--notes-purple);
-}
+.note-studio .note-paper-toolbar button {text-align:start;white-space:normal}
+.note-studio :is(.note-paper-toolbar,.note-header-actions) svg {flex:none}
+.note-studio .note-header-actions>:is(button,details>summary) {justify-content:center}
 .note-studio .note-selection-settings .note-page-ink-tools .note-ink-tools {
  display:grid;
  grid-template-columns:repeat(3,minmax(0,1fr));
  gap:5px;
- background:transparent;
 }
 .note-studio .note-selection-settings .note-ink-tools button {
  min-width:0;
  min-height:32px;
- border:1px solid var(--notes-border);
+ border:1px solid var(--color-border);
  border-radius:8px;
 }
 .note-studio .note-selection-settings .note-ink-tools :is(select,.note-ink-finger) {grid-column:1/-1}
 .note-studio .note-selection-settings .note-ink-tools select {width:100%}
 .note-studio .note-selection-settings .note-ink-finger {justify-content:space-between}
-.note-studio .note-selection-settings .note-ink-finger input {accent-color:var(--notes-purple)}
-@media(min-width:720px) {
- .note-studio .note-workspace>.note-navigator {border-radius:0 0 12px 12px}
- .note-studio .note-workspace>.note-tools-host {border-radius:0 0 12px 12px;overflow:hidden}
-}
-
