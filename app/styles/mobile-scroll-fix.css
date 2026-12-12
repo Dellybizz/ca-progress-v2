@@ -45,7 +45,7 @@
 
   .content-wrap {
     margin: 0 auto;
-    padding-bottom: calc(var(--bottom-nav-height) + 20px + env(safe-area-inset-bottom)) !important;
+    padding-bottom: var(--app-content-bottom, 8px) !important;
   }
 
   .content-wrap > [class*="-page"],
@@ -63,5 +63,12 @@
     bottom: 0 !important;
     margin: 0 !important;
     transform: none !important;
+  }
+}
+
+/* The fixed navigation occupies the bottom edge on phones. Tablets use a side rail. */
+@media (max-width: 719px) {
+  .content-wrap {
+    padding-bottom: calc(var(--bottom-nav-height) + var(--app-content-bottom, 8px) + env(safe-area-inset-bottom)) !important;
   }
 }

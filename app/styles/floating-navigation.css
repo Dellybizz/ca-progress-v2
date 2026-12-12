@@ -27,7 +27,7 @@
   .app-shell--floating .shell-account-trigger{display:flex;align-items:center;gap:10px;min-height:48px;max-width:155px;padding:4px 0 4px 6px;border:0;border-radius:100px;background:none;color:var(--color-text)}
   .app-shell--floating .shell-account-trigger > .shell-account-trigger__name{display:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.app-shell--floating .shell-account-trigger>svg{transform:rotate(90deg)}
   .app-shell--floating .topbar-controls>.ui-popover-root{justify-self:end}.app-shell--floating .topbar-controls>.ui-popover-root .ui-popover{top:calc(100% + 14px)}
-  .app-shell--floating .content-wrap{max-width:1500px;width:100%;box-sizing:border-box;margin:0 auto;padding:20px 36px 44px}
+  .app-shell--floating .content-wrap{max-width:1500px;width:100%;box-sizing:border-box;margin:0 auto;padding:20px 36px var(--app-content-bottom)}
   .floating-navigation a:focus-visible,.floating-navigation button:focus-visible,.floating-brand:focus-visible,.floating-academic-context:focus-visible{outline:2px solid var(--color-brand);outline-offset:3px}
 }
 @media(min-width:1200px){.app-shell--floating .topbar{grid-template-columns:minmax(150px,1fr) 48px max-content minmax(0,1fr) 44px 155px}.floating-brand>span{display:inline}.app-shell--floating .floating-academic-context{display:block;min-width:0;color:var(--color-text-soft);font-size:12px;line-height:1.5;text-transform:capitalize;text-decoration:none;text-align:right}.floating-primary>a,.floating-primary>.ui-popover-root>div>button{inline-size:72px}.app-shell--floating .shell-account-trigger > .shell-account-trigger__name{display:block;max-width:95px}}
@@ -39,6 +39,7 @@
 /* Keep the Community top gap and allow a little room at the sides. */
 .app-shell {
   --app-content-inset: 2px;
+  --app-content-bottom: 8px;
   --app-side-gutter: clamp(8px, 1vw, 12px);
   --app-content-left: max(var(--app-side-gutter), env(safe-area-inset-left));
   --app-content-right: max(var(--app-side-gutter), env(safe-area-inset-right));

@@ -1,4 +1,4 @@
-.shell{display:grid;grid-template-columns:minmax(160px,200px) minmax(0,1fr);gap:14px;width:100%;padding:10px clamp(10px,2vw,24px);align-items:start;color:var(--color-text)}
+.shell{display:grid;grid-template-columns:minmax(160px,200px) minmax(0,1fr);gap:14px;width:100%;padding:10px clamp(10px,2vw,24px) 0;align-items:start;color:var(--color-text)}
 .sidebar,.table,.search,.tabs a{background:var(--color-surface);border:1px solid var(--color-border);border-radius:9px}
 .sidebar{padding:12px;display:grid;gap:14px}
 .sidebar nav,.fields,.content{min-width:0;display:grid;gap:8px}
@@ -29,7 +29,7 @@
 .weightage{width:min(100%,1000px);margin:auto;padding:14px;color:var(--color-text)}
 @media(max-width:700px){.shell{grid-template-columns:minmax(0,1fr)}.sidebar nav{display:flex;flex-wrap:wrap}.caption{width:100%}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.table th,.table td{padding:7px 5px}.table tbody th{width:42%}.action,.icon,.original{padding:4px}.file{white-space:normal}}
 
-.shell{gap:clamp(12px,2vw,22px);padding-block:16px}
+.shell{gap:clamp(12px,2vw,22px);padding-block-start:16px}
 .sidebar nav{gap:3px}
 .sidebar .sections{display:grid;gap:4px;padding-bottom:8px;border-bottom:1px solid var(--color-border)}
 .sidebar .sections span,.sidebar .sections a{display:flex;align-items:center;gap:6px;padding:6px 8px;font-size:.84rem;line-height:1.3}
@@ -38,7 +38,7 @@
 .table tbody tr:focus-within{background:var(--color-bg-subtle)}
 .shell :is(a,button,select,input):focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
 @media(max-width:700px){
- .shell{padding-block:10px}
+ .shell{padding-block-start:10px}
  .sidebar{padding:8px 10px;gap:8px}
  .sidebar .sections{grid-template-columns:repeat(2,minmax(0,1fr))}
  .sidebar .categories{flex-wrap:nowrap;overflow-x:auto;align-items:center;padding:3px;scroll-padding-inline:3px}
