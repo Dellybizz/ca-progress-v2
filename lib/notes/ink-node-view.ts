@@ -3,7 +3,7 @@ import {Node,type Editor,type NodeViewRendererProps} from '@tiptap/core';
 import {NodeSelection} from '@tiptap/pm/state';
 import {startPageInkGesture} from './page-ink-gesture';
 import {closeHistory} from '@tiptap/pm/history';
-import {EMPTY_INK,parseInk,validateInk,renderInkStroke,inkIntersectsLasso,eraseInkSegment,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkBrush,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData,INK_POINTS} from './ink-model';
+import {EMPTY_INK,parseInk,validateInk,renderInkStroke,inkIntersectsLasso,eraseInkSegment,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData,INK_POINTS} from './ink-model';
 
 /** A drawing is a document block: strokes retain fixed coordinates as surrounding text reflows. */
 export const Ink=Node.create({name:'ink',group:'block',atom:true,draggable:false,
@@ -13,19 +13,18 @@ export const Ink=Node.create({name:'ink',group:'block',atom:true,draggable:false
  addNodeView(){return inkNodeView;}
 });
 type Tool='text'|'pen'|'highlighter'|'eraser'|'lasso'|'line'|'rectangle'|'ellipse';
-type BrushPreset=keyof typeof INK_BRUSHES|'custom';
-const pageTools=new WeakMap<Editor,{tool:Tool;color:string;width:number;finger:boolean;preset:BrushPreset;custom:InkBrush;eraserMode:string;eraserSize:number}>();
+type BrushPreset=keyof typeof INK_BRUSHES;
+const pageTools=new WeakMap<Editor,{tool:Tool;color:string;width:number;finger:boolean;preset:BrushPreset;eraserMode:string;eraserSize:number}>();
 function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  let errorMessage='';let node=initial,data=parseInk(node.attrs.data),tool:Tool=data.strokes.length?'text':'pen',color='#2563eb',width=3,finger=false,selection=new Set<string>(),active:number|null=null,cancelGesture:(()=>void)|null=null;
  const dom=document.createElement('figure');dom.className='note-ink';dom.contentEditable='false';
  const pageInk=node.attrs.pageInk===true;
  if(pageInk)dom.dataset.notePageInk='true';
  const modeChanged=(drawing:boolean)=>dom.dispatchEvent(new CustomEvent('note-ink-mode',{bubbles:true,detail:drawing}));
- let preset:BrushPreset='pen',custom:InkBrush={...INK_BRUSHES.pen.options};
+ let preset:BrushPreset='pen';
  let eraserMode='segment',eraserSize=12;
- const remember=()=>{if(pageInk)pageTools.set(editor,{tool,color,width,finger,preset,custom,eraserMode,eraserSize});};
- const brushOptions=()=>preset==='custom'?custom:INK_BRUSHES[preset].options;
- const brushAttributes=()=>({brush:{...brushOptions()}});
+ const remember=()=>{if(pageInk)pageTools.set(editor,{tool,color,width,finger,preset,eraserMode,eraserSize});};
+ const brushAttributes=()=>({brush:{...INK_BRUSHES[preset].options}});
 
 
  let selected=false;
@@ -54,36 +53,39 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  const tools=new Map<Tool,HTMLButtonElement>();
  for(const [id,name] of [['text','Text'],['pen','Pen'],['highlighter','Highlighter'],['eraser','Eraser'],['lasso','Lasso'],['line','Line'],['rectangle','Rectangle'],['ellipse','Ellipse']] as [Tool,string][]){tools.set(id,button(name,()=>{cancelGesture?.();tool=id;selectNode();remember();if(pageInk)modeChanged(id!=='text');renderTools();},name));}
  const colorLabel=document.createElement('label');colorLabel.className='note-ink-color';colorLabel.title='Ink colour';const colorInput=document.createElement('input');colorInput.type='color';colorInput.value=color;colorInput.setAttribute('aria-label','Ink colour');colorInput.oninput=()=>{color=colorInput.value;remember();};colorLabel.append(colorInput);toolbar.append(colorLabel);
- const size=document.createElement('select');size.setAttribute('aria-label','Stroke width');for(const v of [1,2,3,4,5,6,8,10,12,16,20,24,32]){const o=document.createElement('option');o.value=String(v);o.textContent=v+' px';size.append(o);}size.value=String(width);size.onchange=()=>{width=Number(size.value);remember();};toolbar.append(size);
+ const sizeControl=document.createElement('div');
+ sizeControl.className='note-ink-size';
+ const sizeSlider=document.createElement('input'),sizeNumber=document.createElement('input');
+ sizeSlider.type='range';sizeNumber.type='number';
+ sizeSlider.setAttribute('aria-label','Tool size slider');
+ sizeNumber.setAttribute('aria-label','Tool size in pixels');
+ for(const input of [sizeSlider,sizeNumber]){input.min='1';input.max='32';input.step='1';}
+ const sizeValue=()=>tool==='eraser'?eraserSize:width;
+ const syncSize=()=>{sizeSlider.value=sizeNumber.value=String(sizeValue());};
+ const setSize=(value:number)=>{
+  if(!Number.isFinite(value))return;
+  const next=Math.max(1,Math.min(32,Math.round(value)));
+  if(tool==='eraser')eraserSize=next;else width=next;
+  remember();
+ };
+ sizeSlider.oninput=()=>{setSize(sizeSlider.valueAsNumber);syncSize();};
+ sizeNumber.oninput=()=>{
+  const value=sizeNumber.valueAsNumber;
+  if(value>=1&&value<=32){setSize(value);sizeSlider.value=String(sizeValue());}
+ };
+ sizeNumber.onchange=()=>{setSize(sizeNumber.valueAsNumber);syncSize();};
+ sizeNumber.onblur=syncSize;
+ sizeControl.append(sizeNumber,sizeSlider);toolbar.append(sizeControl);
  const brushPreset=document.createElement('select');
  brushPreset.setAttribute('aria-label','Pen style');
- for(const [key,name] of [...Object.entries(INK_BRUSHES).map(([id,brush])=>[id,brush.name]),['custom','Custom pen']]){
+ for(const [key,name] of Object.entries(INK_BRUSHES).map(([id,brush])=>[id,brush.name])){
   const option=document.createElement('option');option.value=key;option.textContent=name;brushPreset.append(option);
  }
  toolbar.append(brushPreset);
- const brushSettings=document.createElement('fieldset');
- brushSettings.className='note-custom-brush';
- const legend=document.createElement('legend');legend.textContent='Custom pen';brushSettings.append(legend);
- const sliders=new Map<Exclude<keyof InkBrush,'tip'>,HTMLInputElement>();
- for(const [key,name,max] of [['pressure','Pressure response',1],['smoothing','Smoothing',1],['streamline','Stabilization',1],['taper','Tip taper',32],['angle','Nib angle',180],['opacity','Opacity',1]] as const){
-  const label=document.createElement('label');
-  const input=document.createElement('input');input.type='range';input.min=key==='opacity'?'.1':'0';input.max=String(max);input.step=max===1?'.05':'1';
-  input.oninput=()=>{custom={...custom,[key]:Number(input.value)};remember();};
-  label.append(name,input);brushSettings.append(label);sliders.set(key,input);
- }
- const tip=document.createElement('select');
- tip.setAttribute('aria-label','Custom nib');
- for(const [value,label] of [['round','Round'],['chisel','Chisel'],['polyline','Technical'],['graphite','Graphite']]){
-  const option=document.createElement('option');option.value=value;option.textContent=label;tip.append(option);
- }
- tip.onchange=()=>{custom={...custom,tip:tip.value as InkBrush['tip']};remember();renderTools();};
- brushSettings.prepend(tip);
- toolbar.append(brushSettings);
  brushPreset.onchange=()=>{
   cancelGesture?.();
   const next=brushPreset.value as BrushPreset;
-  if(next==='custom')custom={...brushOptions()};
-  else width=INK_BRUSHES[next].width;
+  width=INK_BRUSHES[next].width;
   preset=next;tool='pen';selectNode();remember();
   if(pageInk)modeChanged(true);
   renderTools();
@@ -94,13 +96,7 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
   const option=document.createElement('option');option.value=value;option.textContent=label;eraserOptions.append(option);
  }
  eraserOptions.onchange=()=>{cancelGesture?.();eraserMode=eraserOptions.value;remember();};
- const eraserWidth=document.createElement('select');
- eraserWidth.setAttribute('aria-label','Eraser size');
- for(const value of [6,12,20,32]){
-  const option=document.createElement('option');option.value=String(value);option.textContent=`Eraser ${value} px`;eraserWidth.append(option);
- }
- eraserWidth.onchange=()=>{cancelGesture?.();eraserSize=Number(eraserWidth.value);remember();};
- toolbar.append(eraserOptions,eraserWidth);
+ toolbar.append(eraserOptions);
  const fingerLabel=document.createElement('label');fingerLabel.className='note-ink-finger';const fingerInput=document.createElement('input');fingerInput.type='checkbox';fingerInput.onchange=()=>{cancelGesture?.();finger=fingerInput.checked;remember();renderTools();};fingerLabel.append(fingerInput,'Finger draw');toolbar.append(fingerLabel);
  const undo=button('Undo ink',()=>{cancelGesture?.();editor.commands.undo();},'Undo'),redo=button('Redo ink',()=>{cancelGesture?.();editor.commands.redo();},'Redo');
  const selectAll=button('Select all ink',()=>{tool='lasso';remember();selection=new Set(data.strokes.map(s=>s.id));renderTools();render();},'Select');
@@ -152,15 +148,12 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  button('Delete drawing',()=>{cancelGesture?.();const pos=getPos();if(typeof pos==='number')editor.view.dispatch(closeHistory(editor.state.tr).delete(pos,pos+node.nodeSize));},'Delete');
  function resize(scale:number){if(selection.size)commit({version:1,strokes:transformInk(data.strokes,selection,0,0,scale)});}
  function renderTools(){
-  brushPreset.value=preset;size.value=String(width);
-  eraserOptions.hidden=eraserWidth.hidden=tool!=='eraser';
-  eraserOptions.value=eraserMode;eraserWidth.value=String(eraserSize);
-  brushSettings.hidden=tool!=='pen'||preset!=='custom';
-  tip.value=custom.tip??'round';
-  for(const [key,input] of sliders){
-   input.value=String(custom[key]??(key==='angle'?35:1));
-   if(key==='angle')input.disabled=tip.value!=='chisel';
-  }
+  brushPreset.value=preset;
+  brushPreset.hidden=tool!=='pen';
+  eraserOptions.hidden=tool!=='eraser';
+  eraserOptions.value=eraserMode;
+  sizeControl.hidden=tool==='text'||tool==='lasso';
+  syncSize();
   dom.dataset.inkActive=String(selected&&tool!=='text');
   const register=dom.closest<HTMLElement>('.note-register');
   if(pageInk&&register)register.toggleAttribute('data-finger-ink',selected&&tool!=='text'&&finger);
@@ -183,7 +176,7 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
   if(!editor.isEditable||active!==null||isPageSurface()&&!selected||tool==='text'||e.pointerType==='touch'&&!finger||e.button!==0&&e.button!==5)return;
   if(isPageSurface()&&(tool==='pen'||tool==='highlighter')&&e.button!==5){
    e.preventDefault();e.stopPropagation();svg.focus({preventScroll:true});
-   cancelGesture=startPageInkGesture(editor,svg,e,{tool,color,width:tool==='highlighter'?Math.min(32,width*3):width,...(tool==='pen'?brushAttributes():{})},()=>{
+   cancelGesture=startPageInkGesture(editor,svg,e,{tool,color,width,...(tool==='pen'?brushAttributes():{})},()=>{
     cancelGesture=null;active=null;
    },message=>{errorMessage=message;render();},paper);
    if(cancelGesture)active=e.pointerId;
@@ -202,7 +195,7 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
   svg.setPointerCapture(e.pointerId);
   const mode=e.button===5?'eraser':tool,start=point(e),original=data.strokes,selectedBox=inkBounds(original.filter(s=>selection.has(s.id))),moving=mode==='lasso'&&selectedBox&&start[0]>=selectedBox.x-8&&start[0]<=selectedBox.right+8&&start[1]>=selectedBox.y-8&&start[1]<=selectedBox.bottom+8;
   const preview=document.createElementNS(svg.namespaceURI,'g');overlay.append(preview);let points:InkPoint[]=[start],next=original,moved=false,frame=0;
-  const stroke:InkStroke={id:crypto.randomUUID(),tool:mode==='eraser'||mode==='lasso'?'pen':mode,color,width:mode==='highlighter'?Math.min(32,width*3):width,points,...(mode==='pen'?brushAttributes():{})};
+  const stroke:InkStroke={id:crypto.randomUUID(),tool:mode==='eraser'||mode==='lasso'?'pen':mode,color,width,points,...(mode==='pen'?brushAttributes():{})};
   const paint=()=>{frame=0;if(mode==='eraser'||moving)graphic.innerHTML=withBoundInkArrows(next).map(renderInkStroke).join('');else if(mode==='lasso')preview.innerHTML=`<polyline points="${points.map(p=>p.slice(0,2).join(',')).join(' ')}" fill="#2563eb10" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 4"/>`;else preview.innerHTML=renderInkStroke({...stroke,points});};
   let previousErasePoint=start;
   function sample(event:PointerEvent){moved ||= Math.hypot(event.clientX-e.clientX,event.clientY-e.clientY)>=2;
@@ -244,11 +237,9 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  });
  svg.onclick=event=>{if(isPageSurface()&&tool!=='text')event.stopPropagation();};
  svg.onkeydown=e=>{
-  if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&['[',']'].includes(e.key)&&['pen','highlighter'].includes(tool)){
+  if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&['[',']'].includes(e.key)&&tool!=='text'&&tool!=='lasso'){
    e.preventDefault();e.stopPropagation();
-   const index=Math.max(0,size.selectedIndex);
-   const next=Math.max(0,Math.min(size.options.length-1,index+(e.key===']'?1:-1)));
-   width=Number(size.options[next].value);remember();renderTools();return;
+   setSize(sizeValue()+(e.key===']'?1:-1));syncSize();return;
   }
   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cancelGesture?.();selection.clear();tool='text';remember();if(pageInk)modeChanged(false);renderTools();render();return;}if(e.ctrlKey||e.metaKey){if(e.key.toLowerCase()==='d'&&selection.size){e.preventDefault();e.stopPropagation();duplicateSelection();return;}if(e.key.toLowerCase()==='z'){e.preventDefault();e.stopPropagation();cancelGesture?.();if(e.shiftKey)editor.commands.redo();else editor.commands.undo();}return;}if(!selection.size)return;if(['Delete','Backspace'].includes(e.key)){e.preventDefault();e.stopPropagation();remove.click();}else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();e.stopPropagation();const n=e.shiftKey?10:2;commit({version:1,strokes:transformInk(data.strokes,selection,e.key==='ArrowLeft'?-n:e.key==='ArrowRight'?n:0,e.key==='ArrowUp'?-n:e.key==='ArrowDown'?n:0)});}};
  renderTools();render();
@@ -256,9 +247,9 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
   selected=true;
   if(isPageSurface()){
    const saved=pageTools.get(editor);
-   if(saved){tool=saved.tool;color=saved.color;width=saved.width;finger=saved.finger;preset=saved.preset;custom=saved.custom;eraserMode=saved.eraserMode;eraserSize=saved.eraserSize;}
+   if(saved){tool=saved.tool;color=saved.color;width=saved.width;finger=saved.finger;preset=saved.preset;eraserMode=saved.eraserMode;eraserSize=saved.eraserSize;}
    if(tool==='text')tool='pen';
-   colorInput.value=color;size.value=String(width);fingerInput.checked=finger;
+   colorInput.value=color;fingerInput.checked=finger;
   }
   dom.classList.add('ProseMirror-selectednode');
   renderTools();
