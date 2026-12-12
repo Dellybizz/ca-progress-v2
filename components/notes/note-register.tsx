@@ -9,8 +9,9 @@ import {TextSelection} from '@tiptap/pm/state';
 import {notePageSize,type NoteLayout} from '@/lib/notes/structured-document';
 import {PAGE_GAP,paperBackground,paperLinesFor,notebookLineStep,registerGeometry} from '@/lib/notes/page-paper';
 import {positionedPageCount,registerPageAt,registerPageOffset} from '@/lib/notes/object-placement';
-export function NoteRegister({editor,layout,title,children,onPageChange,pageRequest,navigationHost}:{editor:Editor;layout:NoteLayout;title:string;children:ReactNode;onPageChange:(page:number)=>void;pageRequest?:{page:number}|null;navigationHost:HTMLElement|null}){
+export function NoteRegister({editor,layout,title,children,onPageChange,pageRequest,navigationHost,scrollbarHost}:{editor:Editor;layout:NoteLayout;title:string;children:ReactNode;onPageChange:(page:number)=>void;pageRequest?:{page:number}|null;navigationHost:HTMLElement|null;scrollbarHost:HTMLElement|null}){
  const root=useRef<HTMLDivElement>(null),windowRef=useRef<HTMLDivElement>(null),countRef=useRef(1),pageRef=useRef(1),addedPage=useRef<number|null>(null),onPage=useRef(onPageChange);
+ const scrollbarRef=useRef<HTMLDivElement>(null);
  const [count,setCount]=useState(1),[page,setPage]=useState(1),[available,setAvailable]=useState({width:1000,height:700}),[zoom,setZoom]=useState<'auto'|'width'|'page'|number>('auto');
  const [stacked,setStacked]=useState(false);
  useLayoutEffect(()=>{setStacked(CSS.supports('column-wrap','wrap')&&CSS.supports('column-height','100px'));},[]);
@@ -63,6 +64,30 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
   editor.on('selectionUpdate',reveal);
   return()=>{cancelAnimationFrame(frame);viewport.removeEventListener('resize',reveal);editor.off('selectionUpdate',reveal);};
  },[editor,enabled]);
+ useLayoutEffect(()=>{
+  const windowElement=windowRef.current,scrollbar=scrollbarRef.current;
+  const spacer=scrollbar?.firstElementChild as HTMLElement|undefined;
+  if(!enabled||!windowElement||!scrollbar||!spacer)return;
+  const sync=()=>{if(scrollbar.scrollLeft!==windowElement.scrollLeft)scrollbar.scrollLeft=windowElement.scrollLeft;};
+  const pan=()=>{if(windowElement.scrollLeft!==scrollbar.scrollLeft)windowElement.scrollLeft=scrollbar.scrollLeft;};
+  const measure=()=>{
+   const overflow=windowElement.scrollWidth-windowElement.clientWidth;
+   scrollbar.hidden=overflow<=1;
+   spacer.style.width=(scrollbar.clientWidth+Math.max(0,overflow))+'px';
+   sync();
+  };
+  const observer=new ResizeObserver(measure);
+  observer.observe(windowElement);
+  observer.observe(scrollbar);
+  windowElement.addEventListener('scroll',sync);
+  scrollbar.addEventListener('scroll',pan);
+  measure();
+  return()=>{
+   observer.disconnect();
+   windowElement.removeEventListener('scroll',sync);
+   scrollbar.removeEventListener('scroll',pan);
+  };
+ },[enabled,scrollbarHost,sheets,safeScale,g.stride,stacked]);
  const zoomAnchor=useRef<{x:number;y:number;scale:number;left:number;top:number}|null>(null),scaleRef=useRef(safeScale);
  useLayoutEffect(()=>{
   scaleRef.current=safeScale;
@@ -127,6 +152,8 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
  const lineStep=notebookLineStep(layout);
  const style={'--note-line-step':lineStep+'px','--register-width':g.width+'px','--register-height':g.height+'px','--register-margin':g.margin+'px','--register-inner-width':g.innerWidth+'px','--register-inner-height':g.innerHeight+'px','--register-gap':PAGE_GAP+'px','--register-stride':g.stride+'px','--register-scale':safeScale,'--register-view-width':spreadWidth*safeScale+'px','--register-track-width':(stacked?spreadWidth:count*g.stride-PAGE_GAP)+'px','--register-stack-height':stackHeight+'px'} as CSSProperties;
  return <div ref={root} className={enabled?'note-register':'note-continuous'} data-notebook-lines={enabled&&lineStep>0} data-stacked-register={stacked} data-page-count={count} data-active-page={page} style={style} onClick={event=>{if(editor.isEditable&&(event.target as Element).closest('td,th'))queueMicrotask(()=>{if(!editor.isDestroyed&&document.activeElement===document.body)editor.view.focus();});}} onDoubleClick={event=>{const el=event.target as HTMLElement;if(!enabled||!editor.isEditable||!el.matches('.note-register-sheet,.note-register-track,.note-document'))return;const track=root.current?.querySelector('.note-register-track')?.getBoundingClientRect();if(!track)return;event.preventDefault();const rawX=(event.clientX-track.left)/safeScale,rawY=(event.clientY-track.top)/safeScale,page=Math.min(count,registerPageAt(editor.view.dom,rawX,rawY)),offset=registerPageOffset(editor.view.dom,page),x=Math.max(0,Math.min(g.width-80,rawX-offset.x)),y=Math.max(0,Math.min(g.height-40,rawY-offset.y)),at=editor.state.doc.content.size;const node=editor.schema.nodes.paragraph.create({blockId:'block-'+crypto.randomUUID(),caPosition:JSON.stringify({version:2,page,x:Math.round(x),y:Math.round(y)}),width:Math.max(10,Math.min(50,Math.floor((g.width-x)/g.width*100)))});const tr=closeHistory(editor.state.tr).insert(at,node);tr.setSelection(TextSelection.create(tr.doc,at+1));editor.view.dispatch(tr);editor.view.focus();}}>
+ {enabled&&scrollbarHost?createPortal(<div className="note-register-scrollbar" ref={scrollbarRef} role="region"
+  aria-label="Scroll register horizontally" tabIndex={0}><div/></div>,scrollbarHost):null}
  {enabled&&navigationHost?createPortal(<nav className="note-register-nav" aria-label="Register pages"><div><button type="button" aria-label="Previous page" disabled={start===1} onClick={()=>go(Math.max(1,start-1))}>‹</button><label>Page<select aria-label="Selected page" value={Math.min(page,count)} onChange={e=>go(Number(e.target.value))}>{Array.from({length:count},(_,i)=><option key={i+1} value={i+1}>{i+1}</option>)}</select><span>of {count}</span></label><button type="button" aria-label="Next page" disabled={start+1>count} onClick={()=>go(start+1)}>›</button><button type="button" className="note-register-add" aria-label={stacked?"Add spread":"Add page"} disabled={!editor.isEditable||count>=5000} onClick={addPage}>+</button></div><label><span className="sr-only">Page zoom</span><select aria-label="Page zoom" value={zoom} onChange={e=>setZoom(['auto','width','page'].includes(e.target.value)?e.target.value as 'auto'|'width'|'page':Number(e.target.value))}><option value="auto">Automatic</option><option value="width">Fit width</option><option value="page">Fit page</option>{Array.from(new Set([.5,.75,1,1.25,1.5,...(typeof zoom==='number'?[zoom]:[])])).sort((a,b)=>a-b).map(n=><option key={n} value={n}>{Math.round(n*100)}%</option>)}</select><small>{Math.round(safeScale*100)}%</small></label></nav>,navigationHost):null}
  <div ref={windowRef} className="note-register-window"><div className="note-register-track">
  {enabled?<div className="note-register-sheets">{Array.from({length:sheets},(_,i)=>{const n=i+1,paper=paperLinesFor(layout,n);return <div key={n} className="note-register-sheet" data-active={n===page} onClick={()=>{pageRef.current=n;setPage(n);onPage.current(n);}} style={{left:(stacked?i%2:i)*g.stride,top:stacked?Math.floor(i/2)*(g.height+PAGE_GAP):0}}><div className="note-register-ruling" data-line-style={paper.style} style={{backgroundImage:paperBackground(paper)}}/>{paper.marginLine?<span className="note-register-margin-line"/>:null}<header className="note-register-heading" aria-hidden="true">
