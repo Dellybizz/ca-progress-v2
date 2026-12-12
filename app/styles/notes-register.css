@@ -77,6 +77,22 @@
 :is(.note-register[data-notebook-lines=true] .note-document,.note-register-print-flow[data-notebook-lines=true]) > [data-ca-caption]{padding-block:0!important}
 :is(.note-register[data-notebook-lines=true] .note-document,.note-register-print-flow[data-notebook-lines=true]) :is(p){position:relative;top:clamp(0px,calc((var(--note-line-step) - 18px) / 2),8px)}
 
+/* Offset the whole list once so markers follow the paragraph baseline. */
+:is(.note-register[data-notebook-lines=true] .note-document,.note-register-print-flow[data-notebook-lines=true]) :is(ol,ul){
+ margin-block:0;
+}
+:is(.note-register[data-notebook-lines=true] .note-document,.note-register-print-flow[data-notebook-lines=true]) :is(ol,ul):not(:is(ol,ul) :is(ol,ul)){
+ position:relative;top:clamp(0px,calc((var(--note-line-step) - 18px) / 2),8px);
+}
+:is(.note-register[data-notebook-lines=true] .note-document,.note-register-print-flow[data-notebook-lines=true]) li p{top:0}
+:is(.note-register[data-notebook-lines=true] .note-document,.note-register-print-flow[data-notebook-lines=true]) :is(li[data-type=taskItem],ul[data-type=taskList]>li){
+ display:grid;grid-template-columns:16px minmax(0,1fr);align-items:start;gap:8px;margin:0;
+}
+:is(.note-register[data-notebook-lines=true] .note-document,.note-register-print-flow[data-notebook-lines=true]) :is(li[data-type=taskItem],ul[data-type=taskList]>li)>:is(label,.note-task-marker){
+ display:grid;place-items:center;height:var(--note-line-step);padding:0;margin:0;
+}
+:is(.note-register[data-notebook-lines=true] .note-document,.note-register-print-flow[data-notebook-lines=true]) :is(li[data-type=taskItem],ul[data-type=taskList]>li)>label input{margin:0}
+
 /* Move card edges out of layout so rows start at the same origin as the paper. */
 :is(.note-register[data-notebook-lines=true] .note-document,.note-register-print-flow[data-notebook-lines=true]) > [data-ca-caption]{
  border-block-width:0!important;margin-block:0!important;
