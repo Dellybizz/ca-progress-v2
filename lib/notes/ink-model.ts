@@ -2,7 +2,14 @@ import {getStroke} from 'perfect-freehand';
 
 /** Bounded vector protocol shared by the editor, server, reader and PDF output. */
 export type InkPoint=[number,number,number];
-export type InkStroke={id:string;tool:'pen'|'highlighter'|'line'|'arrow'|'rectangle'|'ellipse';color:string;width:number;points:InkPoint[];groupId?:string;binding?:[string,string]};
+export type InkStroke={id:string;tool:'pen'|'highlighter'|'line'|'arrow'|'rectangle'|'ellipse';color:string;width:number;points:InkPoint[];groupId?:string;binding?:[string,string];brush?:InkBrush};
+export type InkBrush={pressure:number;smoothing:number;streamline:number;taper:number};
+export const INK_BRUSHES={
+ pen:{name:'Pen',width:3,options:{pressure:.55,smoothing:.55,streamline:.25,taper:0}},
+ pencil:{name:'Pencil',width:2,options:{pressure:.35,smoothing:.25,streamline:.12,taper:2}},
+ fineliner:{name:'Fineliner',width:2,options:{pressure:0,smoothing:.65,streamline:.35,taper:0}},
+ 'brush-pen':{name:'Brush pen',width:8,options:{pressure:.85,smoothing:.65,streamline:.4,taper:16}}
+} satisfies Record<string,{name:string;width:number;options:InkBrush}>;
 export type InkData={version:1;strokes:InkStroke[]};
 export const EMPTY_INK:InkData={version:1,strokes:[]};
 export const INK_WIDTH=1000,INK_HEIGHT=600,INK_POINTS=4000;
@@ -13,7 +20,13 @@ export function validateInk(value:unknown):InkData{
  const data=value as InkData;if(data.version!==1||Object.keys(data).some(k=>!['version','strokes'].includes(k))||!Array.isArray(data.strokes)||data.strokes.length>400)return bad();
  const ids=new Set<string>();let points=0;
  for(const s of data.strokes){
-  if(!s||typeof s!=='object'||Array.isArray(s)||Object.keys(s).some(k=>!['id','tool','color','width','points','groupId','binding'].includes(k))||typeof s.id!=='string'||!/^[-\w]{1,100}$/.test(s.id)||ids.has(s.id)||(s.groupId!==undefined&&(typeof s.groupId!=='string'||!/^[-\w]{1,100}$/.test(s.groupId)))||!['pen','highlighter','line','arrow','rectangle','ellipse'].includes(s.tool)||!/^#[\da-f]{6}$/i.test(s.color)||!finite(s.width,1,32)||!Array.isArray(s.points)||!s.points.length||s.points.length>4000)return bad();
+  if(!s||typeof s!=='object'||Array.isArray(s)||Object.keys(s).some(k=>!['id','tool','color','width','points','groupId','binding','brush'].includes(k))||typeof s.id!=='string'||!/^[-\w]{1,100}$/.test(s.id)||ids.has(s.id)||(s.groupId!==undefined&&(typeof s.groupId!=='string'||!/^[-\w]{1,100}$/.test(s.groupId)))||!['pen','highlighter','line','arrow','rectangle','ellipse'].includes(s.tool)||!/^#[\da-f]{6}$/i.test(s.color)||!finite(s.width,1,32)||!Array.isArray(s.points)||!s.points.length||s.points.length>4000)return bad();
+  if(s.brush!==undefined){
+   const brush=s.brush;
+   if(s.tool!=='pen'||!brush||typeof brush!=='object'||Array.isArray(brush)||
+      Object.keys(brush).some(key=>!['pressure','smoothing','streamline','taper'].includes(key))||
+      !finite(brush.pressure,0,1)||!finite(brush.smoothing,0,1)||!finite(brush.streamline,0,1)||!finite(brush.taper,0,32))return bad();
+  }
   ids.add(s.id);points+=s.points.length;if(points>INK_POINTS||s.points.some(p=>!Array.isArray(p)||p.length!==3||!finite(p[0],0,INK_WIDTH)||!finite(p[1],0,INK_HEIGHT)||!finite(p[2],0,1)))return bad();
   if(['line','arrow','rectangle','ellipse'].includes(s.tool)&&s.points.length!==2)return bad();
  }
@@ -164,11 +177,13 @@ export function renderInkStroke(s:InkStroke){
  else if(s.points.length===1)shape=`<circle cx="${a[0]}" cy="${a[1]}" r="${s.width/2}" fill="${s.color}"/>`;
  else if(s.tool==='highlighter')shape=`<polyline ${common} points="${s.points.map(p=>`${p[0]},${p[1]}`).join(' ')}"/>`;
  else {
+  const brush=s.brush??INK_BRUSHES.pen.options;
   const outline=getStroke(s.points,{
    size:s.width,
-   thinning:.55,
-   smoothing:.55,
-   streamline:.25,
+   thinning:brush.pressure,
+   smoothing:brush.smoothing,
+   streamline:brush.streamline,
+   ...(brush.taper?{start:{taper:brush.taper},end:{taper:brush.taper}}:{}),
    simulatePressure:s.points.every(point=>point[2]===.5),
    last:true
   });

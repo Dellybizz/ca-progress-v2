@@ -66,3 +66,14 @@ test('bound arrows follow shape edges and detach safely after deletion',()=>{
  api.validateInk({version:1,strokes:detached});
  assert.throws(()=>api.validateInk({version:1,strokes:[a,arrow]}));
 });
+
+test('brush settings round-trip and change the outline while legacy pen strokes still render',()=>{
+ const original=stroke();
+ const pencil={...original,brush:api.INK_BRUSHES.pencil.options};
+ const brushPen={...original,brush:api.INK_BRUSHES['brush-pen'].options};
+ const value=doc({version:1,strokes:[pencil]});
+ assert.deepEqual(api.readStructuredNote(JSON.stringify(value)),value);
+ assert.notEqual(api.renderInkStroke(pencil),api.renderInkStroke(brushPen));
+ assert.match(api.renderInkStroke(original),/<path/);
+ assert.throws(()=>api.validateInk({version:1,strokes:[{...pencil,brush:{...pencil.brush,taper:33}}]}));
+});

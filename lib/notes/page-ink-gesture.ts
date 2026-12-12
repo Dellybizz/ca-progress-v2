@@ -5,7 +5,7 @@ import {EMPTY_INK,INK_HEIGHT,INK_WIDTH,parseInk,renderInkStroke,validateInk,type
 
 type Sample={x:number;y:number;pressure:number};
 type Paper={page:number;sheet:HTMLElement;rect:DOMRect;strokes:InkStroke[];overlay:SVGSVGElement|null};
-type Brush=Pick<InkStroke,'tool'|'color'|'width'>;
+type Brush=Pick<InkStroke,'tool'|'color'|'width'|'brush'>;
 
 /** Clip to each sheet independently so no ink connects through the gutter. */
 export function clipPaperSegment(a:Sample,b:Sample,box:Pick<DOMRect,'left'|'top'|'right'|'bottom'>):[Sample,Sample]|null{
