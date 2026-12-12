@@ -1,5 +1,6 @@
 'use client';
 import {useState,useSyncExternalStore,type ReactNode} from 'react';
+import {createPortal} from 'react-dom';
 import {useEditorState,type Editor} from '@tiptap/react';
 import {NodeSelection} from '@tiptap/pm/state';
 import {closeHistory} from '@tiptap/pm/history';
@@ -20,21 +21,21 @@ function objectAction(editor:Editor,action:'duplicate'|'delete'|'up'|'down'){
  else {if(selection.$from.depth!==0)return;const index=selection.$from.index(),other=action==='up'?doc.maybeChild(index-1):doc.maybeChild(index+1);if(!other)return;const start=action==='up'?from-other.nodeSize:from;tr=tr.replaceWith(start,action==='up'?to:to+other.nodeSize,action==='up'?[node,other]:[other,node]);tr.setSelection(NodeSelection.create(tr.doc,action==='up'?start:start+other.nodeSize));}
  editor.view.dispatch(tr);editor.view.focus();
 }
-export function NoteToolbar({editor,open}:{editor:Editor;open:(dialog:'link'|'insert'|'formats'|'chart'|'image'|'math'|'formatting'|'financial'|'find'|'outline'|'layout')=>void}){
+export function NoteToolbar({editor,open,toolsHost}:{editor:Editor;toolsHost:HTMLElement|null;open:(dialog:'link'|'insert'|'formats'|'chart'|'image'|'math'|'formatting'|'financial'|'find'|'outline'|'layout')=>void}){
  const [showFormat,setShowFormat]=useState(false);
  const mobile=useSyncExternalStore(subscribe,mobileSnapshot,()=>false);
  const state=useEditorState({editor,selector:({editor:e})=>({bold:e.isActive('bold'),italic:e.isActive('italic'),math:e.isActive('math'),image:e.isActive('image'),chart:e.isActive('diagram'),heading:e.getAttributes('heading').level??0,undo:e.can().undo(),redo:e.can().redo()})});
- return <>{!mobile?<div className="note-paper-toolbar" role="toolbar" aria-label="Note tools">
-  <button type="button" className="note-paper-insert" onClick={()=>open('insert')}><Icon name="plus" size={17}/>Insert</button>
-  <button type="button" aria-expanded={showFormat} onMouseDown={e=>e.preventDefault()} onClick={()=>setShowFormat(value=>!value)}>Format</button>
-  <button type="button" onClick={()=>open('layout')}>Page setup</button>
+ return <>{!mobile&&toolsHost?createPortal(<div className="note-paper-toolbar" role="toolbar" aria-label="Note tools" aria-orientation="vertical">
+  <button type="button" className="note-paper-insert" aria-label="Insert" title="Insert" onClick={()=>open('insert')}><Icon name="plus" size={19}/></button>
+  <button type="button" aria-label="Format" title="Format" aria-expanded={showFormat} onMouseDown={e=>e.preventDefault()} onClick={()=>setShowFormat(value=>!value)}><Icon name="format" size={19}/></button>
+  <Tool label="Page setup" onClick={()=>open('layout')}><Icon name="portrait" size={19}/></Tool>
   <div className="note-paper-utility">
    <Tool label="Find and replace" onClick={()=>open('find')}><Icon name="search" size={17}/></Tool>
    <Tool label="Document outline" onClick={()=>open('outline')}><Icon name="outline" size={17}/></Tool>
    <Tool label="Undo (Ctrl+Z)" disabled={!state.undo} onClick={()=>editor.chain().focus().undo().run()}><Icon name="undo" size={17}/></Tool>
    <Tool label="Redo (Ctrl+Shift+Z)" disabled={!state.redo} onClick={()=>editor.chain().focus().redo().run()}><Icon name="redo" size={17}/></Tool>
   </div>
- </div>:null}{mobile?<div className="note-touch-actions" role="toolbar" aria-label="Mobile note actions">
+ </div>,toolsHost):null}{mobile?<div className="note-touch-actions" role="toolbar" aria-label="Mobile note actions">
   <button type="button" onClick={()=>open('insert')}><Icon name="plus" size={19}/>Insert</button>
   <button type="button" aria-pressed={showFormat} onMouseDown={e=>e.preventDefault()} onClick={()=>setShowFormat(value=>!value)}><Icon name="format" size={19}/>Edit</button>
   <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>open(editor.isActive('table')||editor.isActive('account')?'financial':'formats')}><Icon name="table" size={19}/>Format</button>

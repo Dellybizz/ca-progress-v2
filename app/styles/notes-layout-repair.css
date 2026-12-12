@@ -107,12 +107,14 @@
 .ui-dialog--drawer .note-financial-preview-toggle { display:inline-flex; }
 .ui-dialog--drawer .note-financial-controls { overflow:visible; }
 
-.note-paper-toolbar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--color-surface);border-bottom:1px solid var(--color-border)}
-.note-paper-toolbar button{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:6px 12px;border:0;border-radius:8px;background:transparent;color:var(--color-text);font:inherit;font-size:13px}
-.note-paper-toolbar button:hover,.note-paper-toolbar .note-paper-insert{background:var(--color-bg-subtle)}
-.note-paper-toolbar button:disabled{opacity:.4}
-.note-paper-utility{display:flex;align-items:center;gap:2px;margin-inline-start:auto}
-.note-paper-utility button{padding-inline:8px}
+.note-tools-host{flex:0 0 48px;min-height:0;overflow:auto;background:var(--color-surface);border-inline-start:1px solid var(--color-border)}
+.note-tools-host:empty{display:none}
+.note-paper-toolbar,.note-paper-utility{display:flex;flex-direction:column;align-items:center;gap:4px}
+.note-paper-toolbar{padding:6px 4px}
+.note-paper-utility{padding-top:5px;border-top:1px solid var(--color-border)}
+.note-paper-toolbar button{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--color-text)}
+.note-paper-toolbar button:hover,.note-paper-toolbar button[aria-expanded=true]{background:var(--color-bg-subtle)}
+@media print{.note-tools-host{display:none!important}}
 .note-studio:has(.note-paper-toolbar) .note-register-sheet{border-radius:8px;box-shadow:inset 0 0 0 1px var(--color-border)}
 .note-studio:has(.note-paper-toolbar) .note-register-sheet[data-active=true]{box-shadow:inset 0 0 0 1px var(--color-border)}
 @media(min-width:720px){
