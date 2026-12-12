@@ -94,7 +94,7 @@ export function NoteStudio({note,subjects,availableUploads=[],communityDraft=nul
  const selectedSubject=subjects.find(s=>s.id===subjectId),selectedChapter=selectedSubject?.chapters.find(c=>c.id===chapterId);
  const close=()=>{navigatorInsertAt.current=undefined;setPanel(null);queueMicrotask(()=>{if(editor&&!editor.isDestroyed)editor.view.focus();});};
  const navigatorInsertAt=useRef<number|undefined>(undefined);
- const insertFromNavigator=(position:number)=>{open('insert');navigatorInsertAt.current=position;};
+ const insertFromNavigator=(position?:number)=>{open('insert');navigatorInsertAt.current=position;};
  useEffect(()=>{
   const host=studio.current;
   if(!editor||!host)return;
