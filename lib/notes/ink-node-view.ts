@@ -17,6 +17,10 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  const pageInk=node.attrs.pageInk===true;
  if(pageInk)dom.dataset.notePageInk='true';
  let selected=false;
+ const screenWidth=window.matchMedia('(max-width:719px)');
+ let resizeToolbar=0;
+ const rehomeTools=()=>{cancelAnimationFrame(resizeToolbar);resizeToolbar=requestAnimationFrame(()=>{renderTools();});};
+ screenWidth.addEventListener('change',rehomeTools);
  const isPageSurface=()=>pageInk&&!!dom.closest('.note-register');
 
  const toolbar=document.createElement('div');toolbar.className='note-ink-tools';toolbar.setAttribute('role','toolbar');toolbar.setAttribute('aria-label','Handwriting tools');
@@ -49,9 +53,12 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  function resize(scale:number){if(selection.size)commit({version:1,strokes:transformInk(data.strokes,selection,0,0,scale)});}
  function renderTools(){
   dom.dataset.inkActive=String(selected&&tool!=='text');
-  const host=editor.view.dom.closest('.note-studio')?.querySelector('[data-page-ink-tools]');
-  if(isPageSurface()&&selected&&host&&toolbar.parentElement!==host)host.append(toolbar);
-  else if(!(isPageSurface()&&selected&&host)&&toolbar.parentElement!==dom)top.after(toolbar);
+  const studio=editor.view.dom.closest('.note-studio');
+  const hosts=studio?.querySelectorAll<HTMLElement>('[data-page-ink-tools]');
+  const host=hosts&&Array.from(hosts).find(el=>el.dataset.pageInkTools===(screenWidth.matches?'mobile':'sidebar'));
+  const dock=selected&&host&&(isPageSurface()||!screenWidth.matches);
+  if(dock&&toolbar.parentElement!==host)host.append(toolbar);
+  else if(!dock&&toolbar.parentElement!==dom)top.after(toolbar);
   for(const [id,b] of tools)b.setAttribute('aria-pressed',String(id===tool));svg.style.touchAction=tool==='text'||!finger?'pan-y pinch-zoom':'none';svg.dataset.mode=tool;}
  function renderSelection(){overlay.innerHTML='';const box=inkBounds(data.strokes.filter(s=>selection.has(s.id)));if(box){const rect=document.createElementNS(svg.namespaceURI,'rect');for(const [k,v]of Object.entries({x:box.x-4,y:box.y-4,width:Math.max(8,box.right-box.x+8),height:Math.max(8,box.bottom-box.y+8),fill:'none',stroke:'#2563eb','stroke-width':2,'stroke-dasharray':'6 4'}))rect.setAttribute(k,String(v));overlay.append(rect);}for(const b of [smaller,larger,remove])b.disabled=!selection.size;}
  function render(){graphic.innerHTML=data.strokes.map(renderInkStroke).join('');label.value=node.attrs.label;dom.style.width=node.attrs.width+'%';widthSelect.value=String(node.attrs.width);selection=new Set([...selection].filter(id=>data.strokes.some(s=>s.id===id)));renderSelection();status.textContent=errorMessage||(data.strokes.length?`${data.strokes.length} strokes${selection.size?' · '+selection.size+' selected':''}`:'Blank drawing');undo.disabled=!editor.can().undo();redo.disabled=!editor.can().redo();selectAll.disabled=!data.strokes.length;}
@@ -92,5 +99,5 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
   selected=false;
   dom.classList.remove('ProseMirror-selectednode');
   renderTools();
- },destroy(){cancelGesture?.();toolbar.remove();}};
+ },destroy(){cancelGesture?.();screenWidth.removeEventListener('change',rehomeTools);cancelAnimationFrame(resizeToolbar);toolbar.remove();}};
 }
