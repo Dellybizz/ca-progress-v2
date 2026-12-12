@@ -2,7 +2,7 @@
 
 Work through four approved phases in order: backend architecture and system rules, interactive Practice, strict Tests, and the complete PDF Resource Library. Begin with the read-only audit. Read the approved project documentation before each package. Implement only the assigned package, report the result, correct outstanding problems, and wait for explicit approval before proceeding. The original Phase 1 packages are owner-approved and the backend is deployed. Continue at the assigned package boundary.
 
-Preserve existing functionality and compatibility. Reuse the approved stack and avoid unnecessary dependencies. Keep secrets private. Do not deploy without approval or run destructive database operations. Record architectural decisions, reasons and unresolved issues.
+Preserve existing functionality and compatibility. Reuse the approved stack and avoid unnecessary dependencies. Keep secrets private. For in-scope CA Progress website work, use the established GitHub release branch and Cloudflare production workflow without requesting repeated approval. Diagnose and fix in-scope release failures, retry, and verify the live build before reporting success. Respect explicit hold instructions and required platform approvals. Do not run destructive database operations. Record architectural decisions, reasons and unresolved issues.
 
 Use one central question repository. Preserve original documents, numbering, marks, numerical values, attempts and occurrences. Version changes and retain historical answers. Distinguish exact repeats from variants, and PYQ frequency from RTP and MTP. Check applicability for a specific exam attempt. Never fabricate academic information or publish unverified material. Record reproduction and adaptation permission.
 
