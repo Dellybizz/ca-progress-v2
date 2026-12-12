@@ -122,8 +122,6 @@
 .note-paper-toolbar button:hover,.note-paper-toolbar button[aria-expanded=true]{background:var(--color-bg-subtle)}
 @media print{.note-tools-host{display:none!important}}
 @media(min-width:720px){
- .note-studio:has(.note-paper-toolbar) .note-topbar {gap:0;padding-inline:14px 0}
- .note-studio:has(.note-paper-toolbar) .note-header-actions{align-self:stretch;width:var(--note-tools-width);padding:0 8px;border-inline-start:1px solid var(--color-border)}
  .note-studio:has(.note-paper-toolbar) .note-title-field {flex-direction:column;align-items:flex-start;gap:2px}
  .note-studio:has(.note-paper-toolbar) .note-title-field>input {width:100%;min-height:22px;font-size:15px}
  .note-studio:has(.note-paper-toolbar) .note-save-state {padding-inline-start:3px;color:var(--color-text-muted)}
@@ -257,7 +255,7 @@
 .note-navigator-items p{padding-inline:8px;color:var(--color-text-muted)}
 .note-navigator .note-navigator-add{border:1px solid var(--color-border);min-height:38px}
 .note-focus-exit{position:absolute;z-index:20;right:12px;top:12px}
-.note-studio.is-focus>.note-topbar,.note-studio.is-focus>.note-toolbar,.note-studio.is-focus .note-navigator{display:none}
+.note-studio.is-focus .note-topbar,.note-studio.is-focus>.note-toolbar,.note-studio.is-focus .note-navigator{display:none}
 @media(max-width:719px){
  .note-navigator{position:absolute;inset:0 auto 0 0;z-index:16;width:min(300px,82vw);max-width:none;resize:none;box-shadow:0 8px 22px #0002}
  .note-navigator[data-expanded=false]{position:relative;box-shadow:none;margin:0;border:0}
@@ -321,3 +319,35 @@ table.note-financial-table[data-ca-borders="ruled"][data-ca-format-kind="balance
 .note-navigator-sheet-heading{position:absolute;inset:0 0 auto;height:7%;background:#fff;border-bottom:1px solid #a7b0be}
 .note-navigator-page-mark{position:absolute;overflow:hidden;white-space:normal;text-align:start;font:4px/1.2 Arial,sans-serif}
 .note-navigator-page-mark[data-block=true]{border:1px solid #cbd5e1;background:#f8fafc}
+
+
+/* The document occupies its own column, including the space between the sidebar headers. */
+@media(min-width:720px){
+ .note-studio .note-workspace{
+  display:grid;grid-template-columns:auto minmax(0,1fr) var(--note-tools-width);
+  grid-template-rows:auto minmax(0,1fr);
+ }
+ .note-studio:has(.note-navigator) .note-workspace .note-topbar{display:contents}
+ .note-workspace>.note-topbar>.note-title-section{
+  grid-area:1/1;width:0;min-width:100%;min-height:48px;padding:4px 10px;
+  background:var(--color-surface);border-bottom:1px solid var(--color-border);
+ }
+ .note-workspace>.note-topbar>.note-header-actions{
+  position:relative;z-index:18;grid-area:1/3;width:var(--note-tools-width);
+  padding:0 8px;background:var(--color-surface);border-inline-start:1px solid var(--color-border);
+  border-bottom:1px solid var(--color-border);
+ }
+ .note-workspace>.note-navigator{grid-area:2/1}
+ .note-workspace>.note-scroll-canvas{grid-area:1/2/3/3;min-height:0}
+ .note-workspace>.note-tools-host{grid-area:2/3}
+ .note-workspace:has(>.note-navigator[data-expanded=false]) .note-title-field{display:none}
+ .note-studio.is-focus .note-workspace{grid-template-columns:0 minmax(0,1fr) var(--note-tools-width);grid-template-rows:0 minmax(0,1fr)}
+ .note-studio.is-focus:has(.note-navigator) .note-workspace .note-topbar{display:none}
+}
+@media(max-width:719px){
+ .note-studio .note-workspace{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ .note-workspace>.note-topbar{grid-area:1/1/2/3}
+ .note-workspace>.note-navigator{grid-area:2/1}
+ .note-workspace>.note-navigator[data-expanded=true]{top:48px}
+ .note-workspace>.note-scroll-canvas{grid-area:2/2;min-height:0}
+}
