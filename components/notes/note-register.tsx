@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useLayoutEffect,useRef,useState,type CSSProperties,type MouseEvent,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore,type CSSProperties,type MouseEvent,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {AssetImage} from '@/components/assets/asset-image';
 import type {Transaction} from '@tiptap/pm/state';
@@ -9,12 +9,15 @@ import {TextSelection} from '@tiptap/pm/state';
 import {notePageSize,type NoteLayout} from '@/lib/notes/structured-document';
 import {PAGE_GAP,paperBackground,paperLinesFor,notebookLineStep,registerGeometry} from '@/lib/notes/page-paper';
 import {positionedPageCount,registerPageAt,registerPageOffset} from '@/lib/notes/object-placement';
+const subscribeToColumnSupport=()=>()=>{};
+const supportsStackedPages=()=>CSS.supports('column-wrap','wrap')&&CSS.supports('column-height','100px');
+const serverStackedPages=()=>false;
+
 export function NoteRegister({editor,layout,title,children,onPageChange,pageRequest,navigationHost,scrollbarHost,inkMode,onPageInk}:{editor:Editor;layout:NoteLayout;title:string;children:ReactNode;onPageChange:(page:number)=>void;pageRequest?:{page:number}|null;navigationHost:HTMLElement|null;scrollbarHost:HTMLElement|null;inkMode:boolean;onPageInk:(page:number)=>Element|null|undefined}){
  const root=useRef<HTMLDivElement>(null),windowRef=useRef<HTMLDivElement>(null),countRef=useRef(1),textCountRef=useRef(1),pageRef=useRef(1),addedPage=useRef<{page:number;top:number;left:number}|null>(null),onPage=useRef(onPageChange);
  const scrollbarRef=useRef<HTMLDivElement>(null);
  const [count,setCount]=useState(1),[page,setPage]=useState(1),[available,setAvailable]=useState({width:1000,height:700}),[zoom,setZoom]=useState<'auto'|'width'|'page'|number>('auto');
- const [stacked,setStacked]=useState(false);
- useLayoutEffect(()=>{setStacked(CSS.supports('column-wrap','wrap')&&CSS.supports('column-height','100px'));},[]);
+ const stacked=useSyncExternalStore(subscribeToColumnSupport,supportsStackedPages,serverStackedPages);
  const enabled=layout.mode==='page',size=notePageSize(layout),g=registerGeometry(size.width,size.height,layout.margin);
  const spread=stacked?2:1,spreadWidth=spread*g.width+(spread-1)*PAGE_GAP;
  const fitWidth=Math.min(1,available.width/spreadWidth);
@@ -155,7 +158,7 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
    }
   }
  },[start,count,safeScale,enabled,stacked,g.height,g.stride,editor,pageRequest,zoom]);
- useEffect(()=>{const el=windowRef.current;if(!enabled||!el)return;const host=el.closest('.note-scroll-canvas') as HTMLElement;let pinch:{distance:number;scale:number}|null=null,frame=0,pending=scaleRef.current,point={x:0,y:0};
+ useEffect(()=>{const el=windowRef.current;if(!enabled||!el)return;let pinch:{distance:number;scale:number}|null=null,frame=0,pending=scaleRef.current,point={x:0,y:0};
  const distance=(t:TouchList)=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
  const apply=(value:number,x:number,y:number)=>{
   pending=Math.max(.15,Math.min(3,value));
