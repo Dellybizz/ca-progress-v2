@@ -10,9 +10,22 @@ export function rowCalculation(value:unknown):RowCalculation{
 }
 export function setAccountingMode(table:NoteNode,assisted:boolean):NoteNode{
  const cfg={...financialConfig(table.attrs?.caFormat),autoTotals:assisted};
+ const rollforward=cfg.formatId==='trial'&&cfg.variant==='Opening / movement / closing';
+ const available=new Set(columnsOf(table).filter(column=>column.kind==='amount').map(column=>column.id));
  const next={...table,attrs:{...table.attrs,caFormat:JSON.stringify(cfg)},content:table.content?.map((row,i)=>({...row,content:row.content?.map(cell=>{
   if(i===0)return cell;
   if(!assisted)return {...cell,attrs:{...cell.attrs,caFormula:null}};
+  const columnId=String(cell.attrs?.caColId);
+  if(rollforward&&!row.attrs?.caTotal&&['closing-debit','closing-credit'].includes(columnId)){
+   const side=columnId.slice('closing-'.length);
+   const sources=['opening-'+side,side];
+   if(sources.every(source=>available.has(source))){
+    const rowId=String(row.attrs?.caRowId);
+    const formula:TotalFormula={version:1,terms:sources.map(column=>({row:rowId,column,sign:1})),basis:['','']};
+    return {...cell,attrs:{...cell.attrs,caFormula:JSON.stringify(formula)}};
+   }
+   return {...cell,attrs:{...cell.attrs,caFormula:null}};
+  }
   if(!row.attrs?.caTotal)return cell;
   const definition=rowCalculation(row.attrs.caTotal),column=String(cell.attrs?.caColId);if(cell.attrs?.caKind!=='amount'&&!(definition.columns?.includes(column)&&['number','percent'].includes(String(cell.attrs?.caKind))))return {...cell,attrs:{...cell.attrs,caFormula:null}};if(definition.columns&&!definition.columns.includes(column))return {...cell,attrs:{...cell.attrs,caFormula:null}};const formula:TotalFormula={version:1,terms:definition.rows?.map(t=>({...t,column}))??[],basis:definition.rows?.map(()=> '')??[],...(definition.section?{scope:{section:definition.section,column}}:{})};
   return {...cell,attrs:{...cell.attrs,caFormula:JSON.stringify(formula)}};

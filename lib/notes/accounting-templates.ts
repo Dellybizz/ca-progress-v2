@@ -1,6 +1,6 @@
 import type {NoteNode} from './structured-document';
 import {columnsOf,financialConfig} from './financial-formats';
-import {initialColumnWidths,roleForColumn,type RowCalculation} from './accounting-semantics';
+import {initialColumnWidths,roleForColumn,setAccountingMode,type RowCalculation} from './accounting-semantics';
 const p=(text:string):NoteNode=>({type:'paragraph',content:text?[{type:'text',text}]:[]});
 export function prepareAccounting(table:NoteNode,stock:boolean):NoteNode{
  const cfg=financialConfig(table.attrs?.caFormat),columns=columnsOf(table).map(c=>({...c,role:c.role??roleForColumn(c.id,c.label,c.kind)})),widths=initialColumnWidths(columns);
@@ -46,7 +46,8 @@ export function prepareAccounting(table:NoteNode,stock:boolean):NoteNode{
    else {set(1,'section','operating');for(let i=2;i<=5;i++)rows[i].attrs={...rows[i].attrs,caSection:'operating',caSign:i===5?-1:1};set(6,'subtotal',undefined,{version:1,section:'operating'});rows[6].attrs!.caSection=null;set(7,'section','investing');set(8,'subtotal',undefined,{version:1,section:'investing'});rows[8].attrs!.caSection=null;set(9,'section','financing');set(10,'subtotal',undefined,{version:1,section:'financing'});rows[10].attrs!.caSection=null;total(11,refs([[6,1],[8,1],[10,1]]));total(13,refs([[11,1],[12,1]]));}
   }
  }
- next={...next,content:rows};return next;
+ next={...next,content:rows};
+ return cfg.formatId==='trial'&&cfg.variant==='Opening / movement / closing'?setAccountingMode(next,true):next;
 }
 /** Each side is a real writing table with its own rows, columns and total scope. */
 export function independentAccount(table:NoteNode,stock:boolean,owner:string):NoteNode{

@@ -41,3 +41,17 @@ test('CA exercise: journal entries retain narration and calculate balanced debit
 test('read-only and PDF HTML honor numeric settings even for a save made before cell blur',()=>{
  const table=write(make(),1,'period-0','125000.123456'),before=JSON.stringify(table),html=api.renderStructuredNote(doc(table));assert.match(html,/1,25,000.12/);assert.equal(JSON.stringify(table),before);assert.match(api.nodeText(table.content[1].content.find(c=>c.attrs.caColId==='period-0')),/125000.123456/);
 });
+
+test('trial balance roll-forward keeps opening, period and gross closing debit and credit separate',()=>{
+ let table=make('trial','Opening / movement / closing');
+ assert.deepEqual(api.columnsOf(table).map(c=>c.id),['particulars','opening-debit','opening-credit','debit','credit','closing-debit','closing-credit']);
+ table=write(write(write(write(table,1,'opening-debit','0.1'),1,'debit','0.2'),1,'opening-credit','20'),1,'credit','5');
+ table=api.recalculateTotals(table);
+ const raw=(row,id)=>row.content.find(cell=>cell.attrs.caColId===id).attrs.caRaw;
+ assert.equal(raw(table.content[1],'closing-debit'),'0.3');
+ assert.equal(raw(table.content[1],'closing-credit'),'25');
+ assert.equal(raw(table.content.at(-1),'closing-debit'),'0.3');
+ assert.equal(raw(table.content.at(-1),'closing-credit'),'25');
+ assert.equal(api.totalsStale(table),false);
+ assert.deepEqual(api.readStructuredNote(JSON.stringify(doc(table))),doc(table));
+});
