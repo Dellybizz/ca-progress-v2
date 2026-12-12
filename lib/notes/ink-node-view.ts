@@ -1,6 +1,7 @@
 'use client';
 import {Node,type Editor,type NodeViewRendererProps} from '@tiptap/core';
 import {NodeSelection} from '@tiptap/pm/state';
+import {startPageInkGesture} from './page-ink-gesture';
 import {closeHistory} from '@tiptap/pm/history';
 import {EMPTY_INK,parseInk,validateInk,renderInkStroke,inkInside,inkBounds,inkHit,transformInk,type InkPoint,type InkStroke,type InkData,INK_POINTS} from './ink-model';
 
@@ -58,6 +59,8 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  function resize(scale:number){if(selection.size)commit({version:1,strokes:transformInk(data.strokes,selection,0,0,scale)});}
  function renderTools(){
   dom.dataset.inkActive=String(selected&&tool!=='text');
+  const register=dom.closest<HTMLElement>('.note-register');
+  if(pageInk&&register)register.toggleAttribute('data-finger-ink',selected&&tool!=='text'&&finger);
   const studio=editor.view.dom.closest('.note-studio');
   const hosts=studio?.querySelectorAll<HTMLElement>('[data-page-ink-tools]');
   const host=hosts&&Array.from(hosts).find(el=>el.dataset.pageInkTools===(screenWidth.matches?'mobile':'sidebar'));
@@ -69,6 +72,14 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  function render(){graphic.innerHTML=data.strokes.map(renderInkStroke).join('');label.value=node.attrs.label;dom.style.width=node.attrs.width+'%';widthSelect.value=String(node.attrs.width);selection=new Set([...selection].filter(id=>data.strokes.some(s=>s.id===id)));renderSelection();status.textContent=errorMessage||(data.strokes.length?`${data.strokes.length} strokes${selection.size?' · '+selection.size+' selected':''}`:'Blank drawing');undo.disabled=!editor.can().undo();redo.disabled=!editor.can().redo();selectAll.disabled=!data.strokes.length;}
  function startStroke(e:PointerEvent,paper?:DOMRectReadOnly){
   if(!editor.isEditable||active!==null||isPageSurface()&&!selected||tool==='text'||e.pointerType==='touch'&&!finger||e.button!==0&&e.button!==5)return;
+  if(isPageSurface()&&(tool==='pen'||tool==='highlighter')&&e.button!==5){
+   e.preventDefault();e.stopPropagation();svg.focus({preventScroll:true});
+   cancelGesture=startPageInkGesture(editor,svg,e,{tool,color,width:tool==='highlighter'?Math.min(32,width*3):width},()=>{
+    cancelGesture=null;active=null;
+   },message=>{errorMessage=message;render();},paper);
+   if(cancelGesture)active=e.pointerId;
+   return;
+  }
   // The page can be relaid out as its ink layer is selected. Keep one coordinate space for the stroke.
   const inverse=paper?null:svg.getScreenCTM()?.inverse();
   if(paper?!(paper.width&&paper.height):!inverse)return;

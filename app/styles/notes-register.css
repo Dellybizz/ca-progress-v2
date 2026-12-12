@@ -191,9 +191,14 @@
 .note-register .note-document [data-note-page-ink=true] .note-ink-canvas,
 .note-register-print-flow [data-note-page-ink=true] svg{
  display:block;width:100%;height:100%!important;max-height:none!important;background:none;aspect-ratio:auto;object-fit:fill;
+ overflow:hidden;
 }
+.note-register .note-document [data-note-page-ink=true] .note-ink-canvas:focus{outline:none}
 .note-page-ink-tools:empty{display:none}
 .note-page-ink-tools{flex:none;background:var(--color-surface);color:var(--color-text)}
 .note-page-ink-tools .note-ink-tools{flex-wrap:nowrap;overflow-x:auto}
 .note-page-ink-tools .note-ink-tools>*{flex:none}
 @media print{.note-page-ink-tools{display:none!important}}
+
+.note-register[data-finger-ink] .note-register-track{touch-action:none}
+.note-page-stroke-preview{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:hidden}

@@ -1,0 +1,133 @@
+import type {Editor} from '@tiptap/core';
+import {closeHistory} from '@tiptap/pm/history';
+import {freePosition} from './manipulation';
+import {EMPTY_INK,INK_HEIGHT,INK_WIDTH,parseInk,renderInkStroke,validateInk,type InkPoint,type InkStroke} from './ink-model';
+
+type Sample={x:number;y:number;pressure:number};
+type Paper={page:number;sheet:HTMLElement;rect:DOMRect;strokes:InkStroke[];overlay:SVGSVGElement|null};
+type Brush=Pick<InkStroke,'tool'|'color'|'width'>;
+
+/** Clip to each sheet independently so no ink connects through the gutter. */
+export function clipPaperSegment(a:Sample,b:Sample,box:Pick<DOMRect,'left'|'top'|'right'|'bottom'>):[Sample,Sample]|null{
+ const dx=b.x-a.x,dy=b.y-a.y;
+ let enter=0,exit=1;
+ for(const [slope,distance] of [[-dx,a.x-box.left],[dx,box.right-a.x],[-dy,a.y-box.top],[dy,box.bottom-a.y]]){
+  if(!slope){if(distance<0)return null;continue;}
+  const t=distance/slope;
+  if(slope<0)enter=Math.max(enter,t);else exit=Math.min(exit,t);
+  if(enter>exit)return null;
+ }
+ const at=(t:number)=>({x:a.x+dx*t,y:a.y+dy*t,pressure:a.pressure+(b.pressure-a.pressure)*t});
+ return [at(enter),at(exit)];
+}
+
+export function startPageInkGesture(editor:Editor,surface:SVGSVGElement,event:PointerEvent,brush:Brush,
+ finish:()=>void,report:(message:string)=>void,paperAtStart?:DOMRectReadOnly){
+ const track=surface.closest('.note-register-track');
+ const canvas=track?.closest('.note-scroll-canvas')?.getBoundingClientRect();
+ if(!track||!canvas)return null;
+ const papers:Paper[]=Array.from(track.querySelectorAll<HTMLElement>('.note-register-sheet')).map((sheet,index)=>({
+  page:index+1,sheet,rect:sheet.getBoundingClientRect(),strokes:[],overlay:null
+ })).filter(({rect})=>rect.bottom>canvas.top&&rect.top<canvas.bottom&&rect.right>canvas.left&&rect.left<canvas.right);
+ const sample=(e:PointerEvent)=>({x:e.clientX,y:e.clientY,pressure:e.pointerType==='pen'?Math.max(.05,e.pressure):.5});
+ const first=sample(event);
+ const startPaper=papers.find(({rect})=>first.x>=rect.left&&first.x<=rect.right&&first.y>=rect.top&&first.y<=rect.bottom);
+ if(startPaper&&paperAtStart)startPaper.rect=DOMRect.fromRect(paperAtStart);
+ let previous=first,frame=0,moved=false,done=false;
+ const doc=editor.state.doc,dirty=new Set<Paper>();
+ const position=(point:Sample,rect:DOMRect):InkPoint=>[
+  Math.round(Math.max(0,Math.min(1,(point.x-rect.left)/rect.width))*INK_WIDTH*100)/100,
+  Math.round(Math.max(0,Math.min(1,(point.y-rect.top)/rect.height))*INK_HEIGHT*100)/100,
+  point.pressure
+ ];
+ const paint=()=>{
+  frame=0;
+  for(const paper of dirty){
+   if(!paper.overlay){
+    const overlay=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    overlay.setAttribute('viewBox',`0 0 ${INK_WIDTH} ${INK_HEIGHT}`);
+    overlay.setAttribute('preserveAspectRatio','none');
+    overlay.setAttribute('aria-hidden','true');
+    overlay.classList.add('note-page-stroke-preview');
+    paper.sheet.append(overlay);
+    paper.overlay=overlay;
+   }
+   paper.overlay.innerHTML=paper.strokes.map(renderInkStroke).join('');
+  }
+  dirty.clear();
+ };
+ const add=(a:Sample,b:Sample)=>{
+  for(const paper of papers){
+   const clip=clipPaperSegment(a,b,paper.rect);
+   if(!clip)continue;
+   const start=position(clip[0],paper.rect),end=position(clip[1],paper.rect);
+   const last=paper.strokes.at(-1),lastPoint=last?.points.at(-1);
+   if(last&&last.points.length<4000&&lastPoint?.[0]===start[0]&&lastPoint[1]===start[1]){
+    if(start[0]!==end[0]||start[1]!==end[1])last.points.push(end);
+   }else paper.strokes.push({...brush,id:crypto.randomUUID(),points:start[0]===end[0]&&start[1]===end[1]?[start]:[start,end]});
+   dirty.add(paper);
+  }
+  if(dirty.size&&!frame)frame=requestAnimationFrame(paint);
+ };
+ const record=(next:Sample)=>{
+  if(!moved&&Math.hypot(next.x-first.x,next.y-first.y)<2)return;
+  moved=true;
+  add(previous,next);
+  previous=next;
+ };
+ const cleanup=()=>{
+  if(done)return;
+  done=true;
+  cancelAnimationFrame(frame);
+  surface.removeEventListener('pointermove',move);
+  surface.removeEventListener('pointerup',up);
+  surface.removeEventListener('pointercancel',cancel);
+  surface.removeEventListener('lostpointercapture',cancel);
+  if(surface.hasPointerCapture(event.pointerId))surface.releasePointerCapture(event.pointerId);
+  for(const page of papers)page.overlay?.remove();
+  finish();
+ };
+ const cancel=(e?:PointerEvent)=>{
+  if(!e||e.pointerId===event.pointerId)cleanup();
+ };
+ const move=(e:PointerEvent)=>{
+  if(e.pointerId!==event.pointerId)return;
+  if(e.pointerType==='mouse'&&(e.buttons&1)===0){cleanup();return;}
+  e.preventDefault();
+  const samples=e.getCoalescedEvents?.();
+  for(const part of samples?.length?samples:[e])record(sample(part));
+ };
+ const up=(e:PointerEvent)=>{
+  if(e.pointerId!==event.pointerId)return;
+  record(sample(e));
+  if(!moved&&event.pointerType==='pen')add(first,first);
+  cleanup();
+  if(editor.state.doc!==doc||!editor.isEditable)return;
+  try{
+   const existing=new Map<number,{offset:number;node:typeof doc}>();
+   doc.forEach((node,offset)=>{
+    if(node.type.name!=='ink'||!node.attrs.pageInk)return;
+    const position=freePosition(node.attrs.caPosition);
+    if(position)existing.set(position.page,{node,offset});
+   });
+   const tr=closeHistory(editor.state.tr);
+   for(const paper of papers){
+    if(!paper.strokes.length)continue;
+    const current=existing.get(paper.page),data=current?parseInk(current.node.attrs.data):EMPTY_INK;
+    const next={version:1 as const,strokes:[...data.strokes,...paper.strokes]};
+    validateInk(next);
+    if(current)tr.setNodeMarkup(tr.mapping.map(current.offset),undefined,{...current.node.attrs,data:JSON.stringify(next)});
+    else tr.insert(tr.doc.content.size,editor.schema.nodes.ink.create({
+     pageInk:true,caPosition:JSON.stringify({version:2,page:paper.page,x:0,y:0}),data:JSON.stringify(next)
+    }));
+   }
+   if(tr.docChanged){editor.view.dispatch(tr);editor.view.dispatch(closeHistory(editor.state.tr));}
+  }catch(error){report(error instanceof Error?error.message:'Could not save the stroke.');}
+ };
+ try{surface.setPointerCapture(event.pointerId);}catch{return null;}
+ surface.addEventListener('pointermove',move);
+ surface.addEventListener('pointerup',up);
+ surface.addEventListener('pointercancel',cancel);
+ surface.addEventListener('lostpointercapture',cancel);
+ return cancel;
+}
