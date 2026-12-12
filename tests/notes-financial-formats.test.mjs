@@ -55,3 +55,27 @@ test('trial balance roll-forward keeps opening, period and gross closing debit a
  assert.equal(api.totalsStale(table),false);
  assert.deepEqual(api.readStructuredNote(JSON.stringify(doc(table))),doc(table));
 });
+
+test('grouped balance sheet rolls each period through section totals into its own balance check',()=>{
+ let table=make('balance','Grouped by section');
+ const index=(id,role)=>table.content.findIndex(row=>row.attrs.caSection===id&&row.attrs.caRole===role);
+ for(const [section,current,prior] of [['non-current-assets','90','100'],['current-assets','30','40'],['equity','75','90'],['non-current-liabilities','20','25'],['current-liabilities','25','20']]){
+  const row=index(section,'item');
+  table=write(write(table,row,'period-0',current),row,'period-1',prior);
+ }
+ const start=index('current-assets','item');
+ const extra=structuredClone(table.content[start]);
+ extra.attrs.caRowId='extra-current-asset';
+ extra.content.forEach(cell=>{cell.content=[{type:'paragraph'}];cell.attrs.caRaw=null;});
+ table.content.splice(start+1,0,extra);
+ table=write(table,start+1,'period-1','2.25');
+ table=api.setAccountingMode(table,true);
+ const figure=(row,column)=>table.content.find(item=>item.attrs.caRowId===row).content.find(cell=>cell.attrs.caColId===column).attrs.caRaw;
+ assert.equal(figure('total-current-assets','period-0'),'30');
+ assert.equal(figure('total-current-assets','period-1'),'42.25');
+ assert.equal(figure('total-assets','period-0'),'120');
+ assert.equal(figure('total-funding','period-1'),'135');
+ assert.equal(figure('balance-check','period-0'),'0');
+ assert.equal(figure('balance-check','period-1'),'7.25');
+ assert.deepEqual(api.readStructuredNote(JSON.stringify(doc(table))),doc(table));
+});

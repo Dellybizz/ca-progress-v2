@@ -35,3 +35,22 @@ export function catalogueColumns(id:string,variant:string,currency:string,period
  if(id==='cashflow')return [text('particulars','Cash flow / adjustment','particulars'),num('analysis','Analysis'),...(periods.length?periods:['Current year']).map((p,i)=>num('period-'+i,p)),text('reference','W.N.','reference')];
  return null;
 }
+
+
+export const GROUPED_BALANCE_SECTIONS=[
+ {id:'non-current-assets',label:'Non-current assets',side:'assets',items:['Property, plant and equipment','Intangible assets','Non-current investments']},
+ {id:'current-assets',label:'Current assets',side:'assets',items:['Inventory','Trade receivables','Cash and cash equivalents']},
+ {id:'equity',label:'Equity',side:'funding',items:['Share capital / capital','Reserves and surplus']},
+ {id:'non-current-liabilities',label:'Non-current liabilities',side:'funding',items:['Long-term borrowings','Non-current provisions']},
+ {id:'current-liabilities',label:'Current liabilities',side:'funding',items:['Trade payables','Short-term borrowings','Other current liabilities']}
+] as const;
+
+export const groupedBalanceRows=()=>[
+ 'Assets',
+ ...GROUPED_BALANCE_SECTIONS.filter(section=>section.side==='assets').flatMap(section=>[section.label,...section.items,'Total '+section.label.toLowerCase()]),
+ 'Total assets',
+ 'Equity and liabilities',
+ ...GROUPED_BALANCE_SECTIONS.filter(section=>section.side==='funding').flatMap(section=>[section.label,...section.items,'Total '+section.label.toLowerCase()]),
+ 'Total equity and liabilities',
+ 'Balance check (assets less equity and liabilities)'
+];

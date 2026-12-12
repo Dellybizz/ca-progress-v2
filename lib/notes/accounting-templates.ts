@@ -1,3 +1,4 @@
+import {GROUPED_BALANCE_SECTIONS} from './catalogue-layouts';
 import type {NoteNode} from './structured-document';
 import {columnsOf,financialConfig} from './financial-formats';
 import {initialColumnWidths,roleForColumn,type RowCalculation} from './accounting-semantics';
@@ -13,6 +14,27 @@ export function prepareAccounting(table:NoteNode,stock:boolean):NoteNode{
   // Add an explicit expenses total so net results reference groups rather than double-counting detail.
   const template=rows[3],expenseTotal={...template,attrs:{...template.attrs,caRowId:'total-expenses',caTotal:JSON.stringify({version:1,section:'expenses'})},content:template.content?.map((c,j)=>({...c,content:[p(j===0?'Total expenses':'')]}))};rows.splice(10,0,expenseTotal);
   set(11,'subtotal',undefined,{version:1,rows:[{row:String(rows[3].attrs?.caRowId),sign:1},{row:'total-expenses',sign:-1}]});set(12,'item','tax');set(13,'subtotal',undefined,{version:1,rows:[{row:String(rows[11].attrs?.caRowId),sign:1},{row:String(rows[12].attrs?.caRowId),sign:-1}]});
+ }else if(cfg.formatId==='balance'&&cfg.variant==='Grouped by section'){
+  let index=1;
+  for(const side of ['assets','funding'] as const){
+   set(index++,'section');
+   const sections=GROUPED_BALANCE_SECTIONS.filter(section=>section.side===side);
+   const totals:NonNullable<RowCalculation['rows']>=[];
+   for(const section of sections){
+    set(index++,'section',section.id);
+    for(let item=0;item<section.items.length;item++)set(index++,'item',section.id);
+    const id='total-'+section.id;
+    set(index,'subtotal',undefined,{version:1,section:section.id});
+    rows[index].attrs={...rows[index].attrs,caRowId:id};
+    totals.push({row:id,sign:1});
+    index++;
+   }
+   set(index,'subtotal',undefined,{version:1,rows:totals});
+   rows[index].attrs={...rows[index].attrs,caRowId:'total-'+side};
+   index++;
+  }
+  set(index,'subtotal',undefined,{version:1,rows:[{row:'total-assets',sign:1},{row:'total-funding',sign:-1}]});
+  rows[index].attrs={...rows[index].attrs,caRowId:'balance-check'};
  }else if(cfg.formatId==='balance'&&cfg.variant!=='Horizontal'){
   set(1,'section','liabilities');for(let i=2;i<=5;i++)set(i,'item','liabilities');set(6,'subtotal',undefined,{version:1,section:'liabilities'});set(7,'section','assets');set(8,'item','assets');set(9,'item','assets');set(10,'subtotal',undefined,{version:1,section:'assets'});
  }else if(cfg.formatId==='journal'){

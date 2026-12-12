@@ -1,4 +1,4 @@
-import {pairedFormat,catalogueRows,catalogueColumns} from './catalogue-layouts';
+import {pairedFormat,catalogueRows,catalogueColumns,groupedBalanceRows} from './catalogue-layouts';
 import {prepareAccounting,independentAccount} from './accounting-templates';
 import {DEFAULT_NUMBERS,financialSubtitle,type FinancialConfig,type FinancialColumn} from './financial-formats';
 import {validateObjectModel,renderObject} from './chart-model';
@@ -6,7 +6,7 @@ import type {NoteNode} from './structured-document';
 export type FormatCategory='Statements'|'Books & accounts'|'Workings'|'Charts & trees';
 export type CAFormat={id:string;name:string;category:FormatCategory;variants:string[];rows:string[];columns?:string[]};
 export const CA_FORMATS:CAFormat[]=[
- {id:'balance',name:'Balance sheet',category:'Statements',variants:['Vertical','Horizontal','Comparative'],rows:['Equity and liabilities','Share capital / capital','Reserves and surplus','Non-current liabilities','Current liabilities','Total equity and liabilities','Assets','Non-current assets','Current assets','Total assets']},
+ {id:'balance',name:'Balance sheet',category:'Statements',variants:['Vertical','Horizontal','Comparative','Grouped by section'],rows:['Equity and liabilities','Share capital / capital','Reserves and surplus','Non-current liabilities','Current liabilities','Total equity and liabilities','Assets','Non-current assets','Current assets','Total assets']},
  {id:'profit',name:'Profit & loss',category:'Statements',variants:['Vertical','T-account','Comparative'],rows:['Revenue from operations','Other income','Total income','Cost of materials / purchases','Changes in inventories','Employee benefits','Finance costs','Depreciation and amortisation','Other expenses','Profit before tax','Tax expense','Profit after tax']},
  {id:'trading',name:'Trading account',category:'Statements',variants:['T-account','Vertical'],rows:['Opening inventory','Purchases','Direct expenses','Sales','Closing inventory','Gross profit / loss']},
  {id:'cashflow',name:'Cash flow statement',category:'Statements',variants:['Indirect method','Direct method'],rows:['Cash flows from operating activities','Profit before tax','Non-cash and non-operating adjustments','Changes in working capital','Income taxes paid','Net operating cash flow','Cash flows from investing activities','Net investing cash flow','Cash flows from financing activities','Net financing cash flow','Net change in cash','Opening cash and cash equivalents','Closing cash and cash equivalents']},
@@ -42,6 +42,7 @@ export type FormatOptions={title:string;variant:string;periods:string[];currency
 const text=(value:string):NoteNode=>({type:'text',text:value});
 const paragraph=(value:string):NoteNode=>({type:'paragraph',content:value?[text(value)]:[]});
 export function formatRows(format:CAFormat,variant:string):string[]{
+ if(format.id==='balance'&&variant==='Grouped by section')return groupedBalanceRows();
  const specialized=catalogueRows(format.id,variant);if(specialized)return specialized;
  if(format.id==='journal')return variant==='Opening entries'?['Opening assets','Opening liabilities','Opening capital']:variant==='Adjusting entries'?['Accrued expense','Prepaid expense','Depreciation','Outstanding income']:variant==='Closing entries'?['Transfer expenses','Transfer income','Transfer profit / loss']:['','','','',''];
  if(format.id==='npo')return variant==='Receipts & payments'?['Opening cash / bank','Subscriptions received','Donations received','Payments for activities','Capital receipts / payments','Closing cash / bank']:['Subscriptions earned','Revenue donations','Other revenue income','Activity expenses','Administration expenses','Surplus / deficit'];
