@@ -16,6 +16,7 @@ const required = new Set(['title','subject','year','session','scheme']);
 export function CuratedResourceAdmin({resources,coverage,revisions}: {resources: Entry[];coverage: ArchiveCoverage[];revisions: CuratedRevision[]}) {
   const router = useRouter();
   const [editing, setEditing] = useState<Entry>();
+  const [coverEditing, setCoverEditing] = useState<Entry>();
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [coverageLevel, setCoverageLevel] = useState('intermediate');
@@ -138,6 +139,14 @@ export function CuratedResourceAdmin({resources,coverage,revisions}: {resources:
           <a href={`/resources/library/${item.id}?draft=1`}>Preview PDF</a>
           {Boolean(item.has_answer) && <a href={`/resources/library/${item.id}?draft=1&kind=answer`}>Preview answer</a>}
           <button type="button" disabled={busy} onClick={() => {setEditing(item); const editor=document.getElementById("resource-editor"); if(editor instanceof HTMLDetailsElement){editor.open=true;editor.scrollIntoView({block:"nearest"});}}}>Edit</button>
+          <button type="button" disabled={busy} onClick={() => {
+            setCoverEditing(item);
+            const editor = document.getElementById('resource-cover-editor');
+            if (editor instanceof HTMLDetailsElement) {
+              editor.open = true;
+              editor.scrollIntoView({block:'nearest'});
+            }
+          }}>Edit cover</button>
           <form onSubmit={event => {
             event.preventDefault();
             const form = new FormData(event.currentTarget);
@@ -151,6 +160,31 @@ export function CuratedResourceAdmin({resources,coverage,revisions}: {resources:
         </div></td>
       </tr>)}</tbody></table></div>}
     </section>
+
+    <details id="resource-cover-editor" className={styles.panel}>
+      <summary>Edit PDF cover</summary>
+      {coverEditing ? <form key={coverEditing.id} className={styles.form} onSubmit={event => {
+        event.preventDefault();
+        const payload = new FormData(event.currentTarget);
+        void perform(async () => {
+          await post(payload);
+          setCoverEditing(undefined);
+          return 'PDF cover updated.';
+        });
+      }}>
+        <p>{coverEditing.title}</p>
+        <input type="hidden" name="action" value="cover"/>
+        <input type="hidden" name="id" value={coverEditing.id}/>
+        <input type="hidden" name="version" value={coverEditing.updated_at}/>
+        <label>Document<select name="kind"><option value="paper">Question paper / Primary PDF</option>
+          {Boolean(coverEditing.has_answer) && <option value="answer">Suggested answer PDF</option>}
+        </select></label>
+        <label>New cover (one-page PDF, up to 2 MiB)<input name="cover" type="file" accept=".pdf,application/pdf" required/></label>
+        <label><input type="checkbox" name="approved" value="yes" required/> Cover approved</label>
+        <button disabled={busy}>Update cover</button>
+        <button type="button" onClick={() => setCoverEditing(undefined)}>Cancel</button>
+      </form> : <p>Choose Edit cover on a resource to replace its first page.</p>}
+    </details>
 
     <details id="resource-editor" className={styles.panel}>
       <summary>{editing ? 'Edit resource' : 'New resource draft'}</summary>

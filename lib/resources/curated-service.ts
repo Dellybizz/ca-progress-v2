@@ -101,6 +101,37 @@ export async function saveCuratedResource(input: ResourceMetadata, files: {paper
   // Historical snapshots retain their original PDF object keys.
 }
 
+export async function saveCuratedCover(id: string, version: string, kind: string, cover: File | undefined, actor: string) {
+  if (kind !== 'paper' && kind !== 'answer') throw new Error('Choose a valid document type.');
+  if (!cover || cover.size > 2 * 1024 * 1024) throw new Error('Choose a cover PDF no larger than 2 MiB.');
+  const previous = await getCuratedResource(id, true);
+  if (!previous || previous.updated_at !== version) throw new Error('This resource changed. Refresh before editing.');
+  const key = kind === 'paper' ? previous.paper_key : previous.answer_key;
+  if (!key) throw new Error('Choose a document with an existing PDF.');
+  const input = await readPdf(cover);
+  const bucket = getResourceR2Bucket();
+  const current = await bucket.get(key);
+  if (!current) throw new Error('Choose a document with an existing PDF.');
+  if (current.size > 12 * 1024 * 1024) {
+    await current.body.cancel();
+    throw new Error('Each PDF must be 12 MiB or smaller.');
+  }
+  const {replacePdfCover} = await import('./curated-cover');
+  const bytes = await replacePdfCover(await new Response(current.body).arrayBuffer(), input.bytes);
+  const updated = await readPdf(new File([new Uint8Array(bytes)], 'cover-edition.pdf'));
+  const column = kind === 'paper' ? 'paper' : 'answer';
+  await bucket.put(updated.key, updated.bytes, {httpMetadata: {contentType: 'application/pdf'}});
+  try {
+    const row = await db().prepare(`UPDATE curated_resources SET ${column}_key=?,${column}_hash=?,updated_by=?,updated_at=?
+      WHERE id=? AND updated_at=? RETURNING id`)
+      .bind(updated.key, updated.hash, actor, nextVersion(version), id, version).first();
+    if (!row) throw new Error('This resource changed. Refresh before editing.');
+  } catch (error) {
+    await bucket.delete(updated.key).catch(() => {});
+    throw error;
+  }
+}
+
 export async function setCuratedState(id: string, version: string, state: string, actor: string) {
   if (!['draft','published','archived'].includes(state)) throw new Error('Invalid publication status.');
   const row = await db().prepare('UPDATE curated_resources SET state=?,updated_by=?,updated_at=? WHERE id=? AND updated_at=? RETURNING id')
