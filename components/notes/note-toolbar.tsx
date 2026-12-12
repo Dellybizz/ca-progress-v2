@@ -26,14 +26,14 @@ export function NoteToolbar({editor,open,toolsHost}:{editor:Editor;toolsHost:HTM
  const mobile=useSyncExternalStore(subscribe,mobileSnapshot,()=>false);
  const state=useEditorState({editor,selector:({editor:e})=>({bold:e.isActive('bold'),italic:e.isActive('italic'),math:e.isActive('math'),image:e.isActive('image'),chart:e.isActive('diagram'),heading:e.getAttributes('heading').level??0,undo:e.can().undo(),redo:e.can().redo()})});
  return <>{!mobile&&toolsHost?createPortal(<div className="note-paper-toolbar" role="toolbar" aria-label="Note tools" aria-orientation="vertical">
-  <button type="button" className="note-paper-insert" aria-label="Insert" title="Insert" onClick={()=>open('insert')}><Icon name="plus" size={19}/></button>
-  <button type="button" aria-label="Format" title="Format" aria-expanded={showFormat} onMouseDown={e=>e.preventDefault()} onClick={()=>setShowFormat(value=>!value)}><Icon name="format" size={19}/></button>
-  <Tool label="Page setup" onClick={()=>open('layout')}><Icon name="portrait" size={19}/></Tool>
+  <button type="button" onClick={()=>open('insert')}>Insert</button>
+  <button type="button" aria-expanded={showFormat} onMouseDown={e=>e.preventDefault()} onClick={()=>setShowFormat(value=>!value)}>Format</button>
+  <button type="button" onClick={()=>open('layout')}>Page setup</button>
   <div className="note-paper-utility">
-   <Tool label="Find and replace" onClick={()=>open('find')}><Icon name="search" size={17}/></Tool>
-   <Tool label="Document outline" onClick={()=>open('outline')}><Icon name="outline" size={17}/></Tool>
-   <Tool label="Undo (Ctrl+Z)" disabled={!state.undo} onClick={()=>editor.chain().focus().undo().run()}><Icon name="undo" size={17}/></Tool>
-   <Tool label="Redo (Ctrl+Shift+Z)" disabled={!state.redo} onClick={()=>editor.chain().focus().redo().run()}><Icon name="redo" size={17}/></Tool>
+   <button type="button" onClick={()=>open('find')}>Find and replace</button>
+   <button type="button" onClick={()=>open('outline')}>Document outline</button>
+   <button type="button" title="Ctrl+Z" disabled={!state.undo} onMouseDown={e=>e.preventDefault()} onClick={()=>editor.chain().focus().undo().run()}>Undo</button>
+   <button type="button" title="Ctrl+Shift+Z" disabled={!state.redo} onMouseDown={e=>e.preventDefault()} onClick={()=>editor.chain().focus().redo().run()}>Redo</button>
   </div>
  </div>,toolsHost):null}{mobile?<div className="note-touch-actions" role="toolbar" aria-label="Mobile note actions">
   <button type="button" onClick={()=>open('insert')}><Icon name="plus" size={19}/>Insert</button>

@@ -2,6 +2,17 @@
 import {pageCountFromWidth} from './page-paper';
 import {clamp,freePosition,type FreePosition} from './manipulation';
 export function paperMetrics(root:HTMLElement){const css=getComputedStyle(root),margin=parseFloat(css.getPropertyValue('--register-margin'))||0,innerWidth=parseFloat(css.getPropertyValue('--register-inner-width'))||root.clientWidth,innerHeight=parseFloat(css.getPropertyValue('--register-inner-height'))||root.clientHeight,width=parseFloat(css.getPropertyValue('--register-width'))||innerWidth,height=parseFloat(css.getPropertyValue('--register-height'))||innerHeight,stride=parseFloat(css.getPropertyValue('--register-stride'))||width;return {margin,innerWidth,innerHeight,width,height,stride};}
+export function registerPageOffset(root:HTMLElement,page:number){
+ const {stride,height,width}=paperMetrics(root),index=page-1;
+ return root.closest('[data-stacked-register=true]')
+  ? {x:index%2*stride,y:Math.floor(index/2)*(height+stride-width)}
+  : {x:index*stride,y:0};
+}
+export function registerPageAt(root:HTMLElement,x:number,y:number){
+ const {stride,height,width}=paperMetrics(root);
+ if(!root.closest('[data-stacked-register=true]'))return Math.max(1,Math.floor(x/stride)+1);
+ return Math.max(0,Math.floor(y/(height+stride-width)))*2+clamp(Math.floor(x/stride),0,1)+1;
+}
 export function notebookPitch(root:HTMLElement){
  return parseFloat(getComputedStyle(root).getPropertyValue('--note-line-step'))||0;
 }
@@ -19,9 +30,10 @@ function placeBody(dom:HTMLElement,value:unknown,root:HTMLElement,enabled:boolea
  const original=freePosition(value),p=pagePosition(value,root);const reset=()=>{if(dom.dataset.noteMargins){const saved=JSON.parse(dom.dataset.noteMargins) as string[];dom.style.removeProperty('margin');['top','right','bottom','left'].forEach((side,i)=>{if(saved[i])dom.style.setProperty('margin-'+side,saved[i]);});delete dom.dataset.noteMargins;}for(const key of ['left','top','position','height','column-width','column-gap','column-fill'])dom.style.removeProperty(key);if(dom.dataset.noteWidth)dom.style.width=(widthPercent??dom.dataset.noteWidth)+'%';delete dom.dataset.noteWidth;};
  if(!p){delete dom.dataset.notePosition;reset();return;}dom.dataset.notePosition=String(value);if(!enabled){reset();return;}
  const g=paperMetrics(root),percent=widthPercent??Number(dom.dataset.noteWidth??(dom.style.width.endsWith('%')?parseFloat(dom.style.width):100));if(!dom.dataset.noteMargins)dom.dataset.noteMargins=JSON.stringify([dom.style.marginTop,dom.style.marginRight,dom.style.marginBottom,dom.style.marginLeft]);dom.style.margin='0';dom.dataset.noteWidth=String(percent);dom.style.width=(original?.version===1?g.innerWidth:g.width)*percent/100+'px';
- dom.style.position='absolute';dom.style.left=((p.page-1)*g.stride+clamp(p.x,0,g.width-dom.offsetWidth)-g.margin)+'px';const {caption,natural,maxY,hasTables}=formatPlacementHeight(dom,root);const y=hasTables?snapFormatY(root,p.y,maxY):clamp(p.y,0,maxY);dom.style.top=(y+caption-g.margin)+'px';
+ const offset=registerPageOffset(root,p.page);
+ dom.style.position='absolute';dom.style.left=(offset.x+clamp(p.x,0,g.width-dom.offsetWidth)-g.margin)+'px';const {caption,natural,maxY,hasTables}=formatPlacementHeight(dom,root);const y=hasTables?snapFormatY(root,p.y,maxY):clamp(p.y,0,maxY);dom.style.top=(offset.y+y+caption-g.margin)+'px';
  // Long free workings continue in page columns rather than silently becoming inline.
- if(dom.matches('.tableWrapper,.note-account')){const available=Math.max(32,g.height-y-caption-8);if(natural>available+2){dom.style.height=available+'px';dom.style.columnWidth=dom.offsetWidth+'px';dom.style.columnGap=Math.max(0,g.stride-dom.offsetWidth)+'px';dom.style.columnFill='auto';}else{for(const key of ['height','column-width','column-gap','column-fill'])dom.style.removeProperty(key);}}
+ if(dom.matches('.tableWrapper,.note-account')){const available=Math.max(32,g.height-y-caption-8);if(natural>available+2&&!root.closest('[data-stacked-register=true]')){dom.style.height=available+'px';dom.style.columnWidth=dom.offsetWidth+'px';dom.style.columnGap=Math.max(0,g.stride-dom.offsetWidth)+'px';dom.style.columnFill='auto';}else{for(const key of ['height','column-width','column-gap','column-fill'])dom.style.removeProperty(key);}}
 }
 /** Linked financial headings travel with their working without reparenting editable DOM. */
 export function applyObjectPosition(dom:HTMLElement,value:unknown,root:HTMLElement,enabled:boolean,widthPercent?:number,textScale=Number(dom.dataset.noteObjectScale)||1){
