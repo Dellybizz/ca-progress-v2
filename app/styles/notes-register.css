@@ -184,7 +184,12 @@
 .note-register-print-flow [data-note-page-ink=true]{
  z-index:3;max-width:none!important;margin:0;border:0;border-radius:0;
  background:transparent;box-shadow:none;outline:none;pointer-events:none;
+ width:var(--register-width)!important;
+ height:var(--register-height)!important;
+ box-sizing:border-box;
+ overflow:hidden;
 }
+.note-register .note-document [data-note-page-ink=true].ProseMirror-selectednode{outline:none}
 .note-register [data-note-page-ink=true][data-ink-active=true] .note-ink-canvas{pointer-events:auto}
 .note-register [data-note-page-ink=true] :is(.note-ink-heading,.note-ink-hint,.note-ink-tools),
 .note-register-print-flow [data-note-page-ink=true] figcaption{display:none}
