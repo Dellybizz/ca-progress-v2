@@ -12,7 +12,7 @@ export const Ink=Node.create({name:'ink',group:'block',atom:true,draggable:false
 });
 type Tool='text'|'pen'|'highlighter'|'eraser'|'lasso'|'line'|'rectangle'|'ellipse';
 function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
- let errorMessage='';let node=initial,data=parseInk(node.attrs.data),tool:Tool='text',color='#2563eb',width=3,finger=false,selection=new Set<string>(),active:number|null=null,cancelGesture:(()=>void)|null=null;
+ let errorMessage='';let node=initial,data=parseInk(node.attrs.data),tool:Tool=data.strokes.length?'text':'pen',color='#2563eb',width=3,finger=false,selection=new Set<string>(),active:number|null=null,cancelGesture:(()=>void)|null=null;
  const dom=document.createElement('figure');dom.className='note-ink';dom.contentEditable='false';
  const toolbar=document.createElement('div');toolbar.className='note-ink-tools';toolbar.setAttribute('role','toolbar');toolbar.setAttribute('aria-label','Handwriting tools');
  const top=document.createElement('div');top.className='note-ink-heading';

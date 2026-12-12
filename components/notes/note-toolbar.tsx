@@ -21,12 +21,13 @@ function objectAction(editor:Editor,action:'duplicate'|'delete'|'up'|'down'){
  else {if(selection.$from.depth!==0)return;const index=selection.$from.index(),other=action==='up'?doc.maybeChild(index-1):doc.maybeChild(index+1);if(!other)return;const start=action==='up'?from-other.nodeSize:from;tr=tr.replaceWith(start,action==='up'?to:to+other.nodeSize,action==='up'?[node,other]:[other,node]);tr.setSelection(NodeSelection.create(tr.doc,action==='up'?start:start+other.nodeSize));}
  editor.view.dispatch(tr);editor.view.focus();
 }
-export function NoteToolbar({editor,open,toolsHost}:{editor:Editor;toolsHost:HTMLElement|null;open:(dialog:'link'|'insert'|'formats'|'chart'|'image'|'math'|'formatting'|'financial'|'find'|'outline'|'layout')=>void}){
+export function NoteToolbar({editor,open,toolsHost,onHandwriting}:{editor:Editor;onHandwriting:()=>void;toolsHost:HTMLElement|null;open:(dialog:'link'|'insert'|'formats'|'chart'|'image'|'math'|'formatting'|'financial'|'find'|'outline'|'layout')=>void}){
  const [showFormat,setShowFormat]=useState(false);
  const mobile=useSyncExternalStore(subscribe,mobileSnapshot,()=>false);
  const state=useEditorState({editor,selector:({editor:e})=>({bold:e.isActive('bold'),italic:e.isActive('italic'),math:e.isActive('math'),image:e.isActive('image'),chart:e.isActive('diagram'),heading:e.getAttributes('heading').level??0,undo:e.can().undo(),redo:e.can().redo()})});
  return <>{!mobile&&toolsHost?createPortal(<div className="note-paper-toolbar" role="toolbar" aria-label="Note tools" aria-orientation="vertical">
   <button type="button" onClick={()=>open('insert')}>Insert</button>
+  <button type="button" disabled={!editor.isEditable} onClick={onHandwriting}>Handwriting</button>
   <button type="button" aria-expanded={showFormat} onMouseDown={e=>e.preventDefault()} onClick={()=>setShowFormat(value=>!value)}>Format</button>
   <button type="button" onClick={()=>open('layout')}>Page setup</button>
   <div className="note-paper-utility">
@@ -39,6 +40,7 @@ export function NoteToolbar({editor,open,toolsHost}:{editor:Editor;toolsHost:HTM
   <button type="button" onClick={()=>open('insert')}><Icon name="plus" size={19}/>Insert</button>
   <button type="button" aria-pressed={showFormat} onMouseDown={e=>e.preventDefault()} onClick={()=>setShowFormat(value=>!value)}><Icon name="format" size={19}/>Edit</button>
   <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>open(editor.isActive('table')||editor.isActive('account')?'financial':'formats')}><Icon name="table" size={19}/>Format</button>
+  <button type="button" disabled={!editor.isEditable} onClick={onHandwriting}><Icon name="format" size={19}/>Ink</button>
   <button type="button" onClick={()=>open('layout')}><Icon name="more" size={19}/>More</button>
  </div>:null}{showFormat?<div className="note-toolbar" role="toolbar" aria-label="Note formatting"><div className="note-tool-group note-history-tools"><Tool label="Undo (Ctrl+Z)" disabled={!state.undo} onClick={()=>editor.chain().focus().undo().run()}><Icon name="undo" size={17}/></Tool><Tool label="Redo (Ctrl+Shift+Z)" disabled={!state.redo} onClick={()=>editor.chain().focus().redo().run()}><Icon name="redo" size={17}/></Tool></div><div className="note-tool-group"><select aria-label="Paragraph style" value={state.heading} onChange={e=>{const level=Number(e.target.value);if(level)editor.chain().focus().setHeading({level:level as 1|2|3|4}).run();else editor.chain().focus().setParagraph().run();}}><option value="0">Text</option>{[1,2,3,4].map(n=><option key={n} value={n}>Heading {n}</option>)}</select><Tool label="Bold (Ctrl+B)" active={state.bold} onClick={()=>editor.chain().focus().toggleBold().run()}><b>B</b></Tool><Tool label="Italic (Ctrl+I)" active={state.italic} onClick={()=>editor.chain().focus().toggleItalic().run()}><i>I</i></Tool></div>{!mobile?<AdvancedFormatting editor={editor}/>:null}<div className="note-tool-group note-insert-tools">{!mobile?<Tool label="Insert link" onClick={()=>open('link')}><Icon name="link" size={17}/></Tool>:null}<Tool label="Insert content" onClick={()=>open('insert')}><Icon name="plus" size={18}/></Tool><Tool label="CA Formats" onClick={()=>open('formats')}><Icon name="table" size={16}/><span className="note-format-button">Formats</span></Tool>{mobile?<Tool label="More formatting" onClick={()=>open('formatting')}><Icon name="format" size={18}/></Tool>:null}</div></div>:null}</>;
 }
