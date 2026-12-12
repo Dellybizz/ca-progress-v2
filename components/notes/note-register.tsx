@@ -35,9 +35,9 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
       n=Math.max(n,registerPageAt(dom,(rect.left-box.left)/scale+g.margin+1,(rect.top-box.top)/scale+g.margin+1));
      }
     }
-   }else n=positionedPageCount(dom,g.innerWidth+g.margin,g.stride);const currentDocument=editor.state.doc;if(currentDocument!==measuredDocument){measuredDocument=currentDocument;positionedCount=1;currentDocument.descendants(node=>{if(node.attrs.caPosition){try{positionedCount=Math.max(positionedCount,Math.min(5000,Number(JSON.parse(node.attrs.caPosition).page)||1));}catch{}}});}n=Math.max(n,positionedCount);countRef.current=n;if(stacked)n=Math.min(5000,Math.max(2,Math.ceil(n/2)*2));setCount(old=>old===n?old:n);const requested=addedPage.current;const next=requested!==null&&requested<=n?requested:Math.min(pageRef.current,n);if(requested===next)addedPage.current=null;if(pageRef.current!==next){pageRef.current=next;setPage(next);onPage.current(next);}};
+   }else n=positionedPageCount(dom,g.innerWidth+g.margin,g.stride);const currentDocument=editor.state.doc;if(currentDocument!==measuredDocument){measuredDocument=currentDocument;positionedCount=1;currentDocument.descendants(node=>{if(node.attrs.caPosition){try{positionedCount=Math.max(positionedCount,Math.min(5000,Number(JSON.parse(node.attrs.caPosition).page)||1));}catch{}}});}n=Math.max(n,positionedCount);countRef.current=n;if(stacked)n=Math.min(5000,Math.max(2,Math.ceil(n/2)*2));setCount(old=>old===n?old:n);const requested=addedPage.current;const next=requested!==null&&requested<=n?requested:Math.min(pageRef.current,n);if(pageRef.current!==next){pageRef.current=next;setPage(next);onPage.current(next);}};
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(measure);};
-  const follow=({transaction}:{transaction:Transaction})=>{if(transaction.getMeta('noteContextSelection'))return;requestAnimationFrame(()=>{if(disposed||editor.view.dom.closest('.note-studio')?.hasAttribute('data-context-open'))return;try{const dom=editor.view.dom,box=dom.getBoundingClientRect(),actualScale=box.width/dom.offsetWidth,at=editor.view.coordsAtPos(editor.state.selection.head),next=Math.max(1,Math.min(countRef.current,registerPageAt(dom,(at.left-box.left)/actualScale+g.margin,(at.top-box.top)/actualScale+g.margin)));if(next!==pageRef.current){pageRef.current=next;setPage(next);onPage.current(next);}}catch{/* Selection can disappear during editor teardown. */}});};
+  const follow=({transaction}:{transaction:Transaction})=>{if(addedPage.current!==null||transaction.getMeta('noteContextSelection'))return;requestAnimationFrame(()=>{if(disposed||editor.view.dom.closest('.note-studio')?.hasAttribute('data-context-open'))return;try{const dom=editor.view.dom,box=dom.getBoundingClientRect(),actualScale=box.width/dom.offsetWidth,at=editor.view.coordsAtPos(editor.state.selection.head),next=Math.max(1,Math.min(countRef.current,registerPageAt(dom,(at.left-box.left)/actualScale+g.margin,(at.top-box.top)/actualScale+g.margin)));if(next!==pageRef.current){pageRef.current=next;setPage(next);onPage.current(next);}}catch{/* Selection can disappear during editor teardown. */}});};
   const observer=new ResizeObserver(schedule);observer.observe(editor.view.dom);for(const child of Array.from(editor.view.dom.children))observer.observe(child);
   const mutations=new MutationObserver(schedule);mutations.observe(editor.view.dom,{subtree:true,childList:true,attributes:true,characterData:true});editor.on('update',schedule);editor.on('selectionUpdate',follow);editor.view.dom.addEventListener('load',schedule,true);void document.fonts.ready.then(schedule);schedule();
   return()=>{disposed=true;cancelAnimationFrame(frame);observer.disconnect();mutations.disconnect();editor.off('update',schedule);editor.off('selectionUpdate',follow);editor.view.dom.removeEventListener('load',schedule,true);};
@@ -64,7 +64,29 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
   return()=>{cancelAnimationFrame(frame);viewport.removeEventListener('resize',reveal);editor.off('selectionUpdate',reveal);};
  },[editor,enabled]);
  const zoomAnchor=useRef<{x:number;y:number;scale:number;left:number;top:number}|null>(null),scaleRef=useRef(safeScale);
- useLayoutEffect(()=>{scaleRef.current=safeScale;if(!enabled||!windowRef.current)return;const el=windowRef.current,host=el.closest('.note-scroll-canvas') as HTMLElement,anchor=zoomAnchor.current;if(anchor){const ratio=safeScale/anchor.scale;el.scrollLeft=(anchor.left+anchor.x)*ratio-anchor.x;host.scrollTop=anchor.top+anchor.y*(ratio-1);zoomAnchor.current=null;}else if(stacked){const sheet=el.querySelectorAll<HTMLElement>('.note-register-sheet')[start-1];if(sheet){const top=sheet.getBoundingClientRect().top-host.getBoundingClientRect().top+host.scrollTop;if(top<host.scrollTop||top+g.height*safeScale>host.scrollTop+host.clientHeight)host.scrollTop=top-8;}}else el.scrollLeft=(start-1)*g.stride*safeScale;},[start,count,safeScale,enabled,stacked,g.height,g.stride]);
+ useLayoutEffect(()=>{
+  scaleRef.current=safeScale;
+  if(!enabled||!windowRef.current)return;
+  const el=windowRef.current,host=el.closest('.note-scroll-canvas') as HTMLElement,anchor=zoomAnchor.current;
+  if(anchor){
+   const ratio=safeScale/anchor.scale;
+   el.scrollLeft=(anchor.left+anchor.x)*ratio-anchor.x;host.scrollTop=anchor.top+anchor.y*(ratio-1);zoomAnchor.current=null;
+   return;
+  }
+  const appended=addedPage.current===start;
+  const behavior=appended&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant';
+  if(stacked){
+   const sheet=el.querySelectorAll<HTMLElement>('.note-register-sheet')[start-1];
+   if(sheet){
+    const top=sheet.getBoundingClientRect().top-host.getBoundingClientRect().top+host.scrollTop;
+    if(appended||top<host.scrollTop||top+g.height*safeScale>host.scrollTop+host.clientHeight)host.scrollTo({top:top-8,behavior});
+   }
+  }else el.scrollTo({left:(start-1)*g.stride*safeScale,behavior});
+  if(appended){
+   addedPage.current=null;
+   editor.view.dom.focus({preventScroll:true});
+  }
+ },[start,count,safeScale,enabled,stacked,g.height,g.stride,editor,pageRequest]);
  useEffect(()=>{const el=windowRef.current;if(!enabled||!el)return;const host=el.closest('.note-scroll-canvas') as HTMLElement;let pinch:{distance:number;scale:number}|null=null,frame=0,pending=scaleRef.current;
  const distance=(t:TouchList)=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
  const apply=(value:number,x:number,y:number)=>{const rect=el.getBoundingClientRect(),canvas=host.getBoundingClientRect();zoomAnchor.current={x:x-rect.left,y:y-(el.querySelector('.note-register-track')?.getBoundingClientRect().top??canvas.top),scale:scaleRef.current,left:el.scrollLeft,top:host.scrollTop};pending=Math.max(.15,Math.min(3,value));if(!frame)frame=requestAnimationFrame(()=>{frame=0;setZoom(pending);});};
@@ -101,7 +123,6 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
   tr.setSelection(TextSelection.near(tr.doc.resolve(firstNew),1));
   addedPage.current=next;
   editor.view.dispatch(tr);
-  editor.view.focus();
  };
  const lineStep=notebookLineStep(layout);
  const style={'--note-line-step':lineStep+'px','--register-width':g.width+'px','--register-height':g.height+'px','--register-margin':g.margin+'px','--register-inner-width':g.innerWidth+'px','--register-inner-height':g.innerHeight+'px','--register-gap':PAGE_GAP+'px','--register-stride':g.stride+'px','--register-scale':safeScale,'--register-view-width':spreadWidth*safeScale+'px','--register-track-width':(stacked?spreadWidth:count*g.stride-PAGE_GAP)+'px','--register-stack-height':stackHeight+'px'} as CSSProperties;
@@ -118,6 +139,5 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
  {enabled&&editor.isEditable?<div className="note-register-bottom">
   <button type="button" aria-label={stacked?'Add spread below':'Add page below'} title={stacked?'Add spread below':'Add page below'} disabled={count>=5000} onClick={addPage}>+</button>
  </div>:null}
- {enabled&&count>1?<nav className="note-page-thumbnails" aria-label="Page thumbnails">{Array.from({length:count},(_,i)=><button type="button" key={i+1} aria-label={`Go to page ${i+1}`} aria-current={page===i+1?'page':undefined} onClick={()=>go(i+1)}><span style={{backgroundImage:paperBackground(paperLinesFor(layout,i+1))}}/>{i+1}</button>)}</nav>:null}
  </div>;
 }

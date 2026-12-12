@@ -5,6 +5,33 @@ import {useEditorState,type Editor} from '@tiptap/react';
 import {Fragment,type Node as NoteNode} from '@tiptap/pm/model';
 import {closeHistory} from '@tiptap/pm/history';
 import {Icon} from '@/components/ui/icon';
+import {paperBackground,paperLinesFor} from '@/lib/notes/page-paper';
+import {paperMetrics,registerPageAt,registerPageOffset} from '@/lib/notes/object-placement';
+import {notePageSize,type NoteLayout} from '@/lib/notes/structured-document';
+
+type PageMark={x:number;y:number;width:number;height:number;text:string;block:boolean};
+function previewPages(root:HTMLElement){
+ const pages:Record<number,PageMark[]>={},box=root.getBoundingClientRect(),g=paperMetrics(root);
+ const scale=box.width/root.offsetWidth||1;
+ for(const child of Array.from(root.children)){
+  if(child.matches('.ProseMirror-widget,.note-page-break'))continue;
+  const rows=child.querySelectorAll('tr');
+  for(const item of rows.length?Array.from(rows):[child]){
+   const text=item.textContent?.trim().replace(/\s+/g,' ').slice(0,180)??'';
+   const block=item.matches('tr,figure,.note-image,.note-ink')||!!item.querySelector('img,svg');
+   if(!text&&!block)continue;
+   for(const rect of item.getClientRects()){
+    if(!rect.width||!rect.height)continue;
+    const left=(rect.left-box.left)/scale+g.margin,top=(rect.top-box.top)/scale+g.margin;
+    const page=registerPageAt(root,left,top),offset=registerPageOffset(root,page);
+    (pages[page]??=[]).push({x:(left-offset.x)/g.width*100,y:(top-offset.y)/g.height*100,
+     width:rect.width/scale/g.width*100,height:rect.height/scale/g.height*100,text,block});
+   }
+  }
+ }
+ return pages;
+}
+
 
 type Entry={id:string;label:string;text:string;pos:number;level:number;end:number;children:Entry[]};
 type View='Outline'|'Pages'|'Bookmarks';
@@ -38,8 +65,28 @@ function outline(doc:NoteNode,points:boolean){
 }
 function entriesFor(entries:Entry[]):Entry[]{return entries.flatMap(entry=>[entry,...entriesFor(entry.children)]);}
 
-export function NotesNavigator({editor,noteKey,expanded,onToggle,onInsert,activePage,onPage}:{editor:Editor;noteKey:string;expanded:boolean;onToggle:()=>void;onInsert:(position?:number)=>void;activePage:number;onPage:(page:number)=>void}){
+export function NotesNavigator({editor,layout,noteKey,expanded,onToggle,onInsert,activePage,onPage}:{editor:Editor;layout:NoteLayout;noteKey:string;expanded:boolean;onToggle:()=>void;onInsert:(position?:number)=>void;activePage:number;onPage:(page:number)=>void}){
  const [tab,setTab]=useState<View>('Outline'),[query,setQuery]=useState(''),[count,setCount]=useState(0);
+ const paperSize=notePageSize(layout);
+ const [previews,setPreviews]=useState<Record<number,PageMark[]>>({});
+ const pagesPanel=useRef<HTMLDivElement>(null);
+ useEffect(()=>{
+  if(!expanded||tab!=='Pages'||!count)return;
+  const root=editor.view.dom;
+  let frame=0;
+  const schedule=()=>{
+   if(frame)return;
+   frame=requestAnimationFrame(()=>{frame=0;setPreviews(previewPages(root));});
+  };
+  const observer=new ResizeObserver(schedule);
+  observer.observe(root);
+  editor.on('update',schedule);
+  schedule();
+  return()=>{observer.disconnect();editor.off('update',schedule);cancelAnimationFrame(frame);};
+ },[count,editor,expanded,layout,tab]);
+ useEffect(()=>{
+  if(expanded&&tab==='Pages')pagesPanel.current?.querySelector('[aria-current="page"]')?.scrollIntoView({block:'nearest'});
+ },[activePage,expanded,tab]);
  const drag=useRef<Entry|null>(null);
  const [focused,setFocused]=useState(''),[showHidden,setShowHidden]=useState(false);
  const highlight=useRef<number|undefined>(undefined);
@@ -98,7 +145,7 @@ export function NotesNavigator({editor,noteKey,expanded,onToggle,onInsert,active
   if(track){
    const width=parseFloat(register!.style.getPropertyValue('--register-stride'));
    const scale=parseFloat(register!.style.getPropertyValue('--register-scale'));
-   if(width&&scale)onPage(Math.max(1,Math.floor((dom.getBoundingClientRect().left-track.getBoundingClientRect().left)/(width*scale))+1));
+   if(width&&scale){const box=dom.getBoundingClientRect(),origin=track.getBoundingClientRect();onPage(registerPageAt(editor.view.dom,(box.left-origin.left)/scale,(box.top-origin.top)/scale));}
   }
   editor.view.dom.querySelector('.note-navigator-highlight')?.classList.remove('note-navigator-highlight');
   dom.classList.add('note-navigator-highlight');
@@ -215,7 +262,20 @@ export function NotesNavigator({editor,noteKey,expanded,onToggle,onInsert,active
   {expanded?<><label className="note-navigator-search"><Icon name="search" size={14}/><input aria-label="Find in note outline" placeholder="Find anything in this note…" value={query} onChange={event=>setQuery(event.target.value)}/></label>
    <div className="note-navigator-tabs" aria-label="Navigator view">{(['Outline','Pages','Bookmarks'] as const).map(view=><button key={view} type="button" aria-pressed={tab===view} onClick={()=>{setTab(view);setQuery('');}}>{view}</button>)}</div>
    <div className="note-navigator-items">
-    {results?(results.length?render(results):<p>No matches in this note.</p>):tab==='Outline'?(tree.length?render(tree):<p>Add headings or formats to navigate this note.</p>):tab==='Pages'?(count?Array.from({length:count},(_,i)=><button key={i} type="button" aria-current={activePage===i+1?'page':undefined} onClick={()=>{onPage(i+1);if(window.matchMedia('(max-width:719px)').matches)onToggle();}}>Page {i+1}</button>):<p>Pages are available in page layout.</p>):render(all.filter(entry=>prefs.bookmarks.includes(entry.id)))}
+    {results?(results.length?render(results):<p>No matches in this note.</p>):tab==='Outline'?(tree.length?render(tree):<p>Add headings or formats to navigate this note.</p>):tab==='Pages'?(count?<div className="note-navigator-previews" ref={pagesPanel} aria-label="Page previews">
+     {Array.from({length:count},(_,index)=>{
+      const page=index+1,paper=paperLinesFor(layout,page);
+      return <button key={page} type="button" aria-label={`Page ${page}`} aria-current={activePage===page?'page':undefined}
+       onClick={()=>{onPage(page);if(window.matchMedia('(max-width:719px)').matches)onToggle();}}>
+       <span className="note-navigator-sheet" aria-hidden="true" style={{backgroundImage:paperBackground(paper),aspectRatio:paperSize.width+'/'+paperSize.height}} data-margin={paper.marginLine}>
+        <span className="note-navigator-sheet-heading"/>
+        {(previews[page]??[]).map((mark,i)=><span className="note-navigator-page-mark" key={i} data-block={mark.block}
+         style={{left:mark.x+'%',top:mark.y+'%',width:mark.width+'%',height:mark.height+'%'}}>{mark.text}</span>)}
+       </span>
+       <span>{page}</span>
+      </button>;
+     })}
+    </div>:<p>Pages are available in page layout.</p>):render(all.filter(entry=>prefs.bookmarks.includes(entry.id)))}
    </div>
    {tab==='Outline'?<label><input type="checkbox" checked={prefs.points} onChange={event=>remember({...prefs,points:event.target.checked})}/> Show individual points</label>:null}
    {tab==='Bookmarks'?<button type="button" disabled={!selected} onClick={()=>{if(selected)remember({...prefs,bookmarks:prefs.bookmarks.includes(selected.id)?prefs.bookmarks.filter(id=>id!==selected.id):[...prefs.bookmarks,selected.id]});}}>{selected&&prefs.bookmarks.includes(selected.id)?'Remove selected bookmark':'Bookmark selected item'}</button>:null}

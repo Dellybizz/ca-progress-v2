@@ -302,3 +302,22 @@ table.note-financial-table[data-ca-borders="ruled"][data-ca-format-kind="balance
  .note-footer>.note-footer-pages{grid-column:1/-1;grid-row:1}
  .note-footer .note-register-nav :is(button,select){min-height:36px}
 }
+
+.note-navigator-previews{display:grid;gap:6px;justify-items:center}
+.note-navigator-items .note-navigator-previews button{
+ display:grid;justify-items:center;gap:6px;width:min(100%,174px);padding:7px;
+ border:1px solid transparent;border-radius:8px;text-align:center;
+}
+.note-navigator-items .note-navigator-previews button[aria-current=page]{
+ border-color:var(--color-brand);background:var(--color-brand-soft);color:var(--color-text);
+}
+.note-navigator-sheet{
+ width:100%;aspect-ratio:210/297;position:relative;overflow:hidden;
+ background-color:#fff;background-size:5px 5px;border:1px solid #dce2e8;color:#172033;
+}
+.note-navigator-sheet[data-margin=true]::before{
+ content:'';position:absolute;inset:7% auto 7% 8%;border-left:1px solid #c4747e;
+}
+.note-navigator-sheet-heading{position:absolute;inset:0 0 auto;height:7%;background:#fff;border-bottom:1px solid #a7b0be}
+.note-navigator-page-mark{position:absolute;overflow:hidden;white-space:normal;text-align:start;font:4px/1.2 Arial,sans-serif}
+.note-navigator-page-mark[data-block=true]{border:1px solid #cbd5e1;background:#f8fafc}
