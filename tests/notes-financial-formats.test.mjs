@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {build} from 'esbuild';
-const result=await build({stdin:{contents:"export * from './lib/notes/financial-formats';export * from './lib/notes/ca-formats';export * from './lib/notes/structured-document';",resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,platform:'node',format:'esm'}),api=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
+const result=await build({stdin:{contents:"export * from './lib/notes/financial-formats';export * from './lib/notes/ca-formats';export * from './lib/notes/accounting-semantics';export * from './lib/notes/structured-document';",resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,platform:'node',format:'esm'}),api=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
 const make=(id='balance',variant='Vertical')=>{const f=api.CA_FORMATS.find(f=>f.id===id);return api.buildCAFormat(f,{title:f.name,variant,currency:'₹',periods:['2026','2025'],rows:api.formatRows(f,variant)})[2];};
 const write=(table,row,col,value)=>{const n=structuredClone(table),cell=n.content[row].content.find(c=>c.attrs.caColId===col);cell.content=[{type:'paragraph',content:value?[{type:'text',text:value}]:[]}];cell.attrs.caRaw=null;return n;};
 const doc=t=>({schemaVersion:1,engine:'tiptap',engineSchemaVersion:1,kind:'document',entryId:'financial-test',revisionId:'test',content:{type:'doc',content:[t]},attachmentIds:[],sourceAttribution:null,layout:api.DEFAULT_LAYOUT});
@@ -46,7 +46,7 @@ test('trial balance roll-forward keeps opening, period and gross closing debit a
  let table=make('trial','Opening / movement / closing');
  assert.deepEqual(api.columnsOf(table).map(c=>c.id),['particulars','opening-debit','opening-credit','debit','credit','closing-debit','closing-credit']);
  table=write(write(write(write(table,1,'opening-debit','0.1'),1,'debit','0.2'),1,'opening-credit','20'),1,'credit','5');
- table=api.recalculateTotals(table);
+ table=api.setAccountingMode(table,true);
  const raw=(row,id)=>row.content.find(cell=>cell.attrs.caColId===id).attrs.caRaw;
  assert.equal(raw(table.content[1],'closing-debit'),'0.3');
  assert.equal(raw(table.content[1],'closing-credit'),'25');
