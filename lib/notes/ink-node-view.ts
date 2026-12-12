@@ -3,7 +3,7 @@ import {Node,type Editor,type NodeViewRendererProps} from '@tiptap/core';
 import {NodeSelection} from '@tiptap/pm/state';
 import {startPageInkGesture} from './page-ink-gesture';
 import {closeHistory} from '@tiptap/pm/history';
-import {EMPTY_INK,parseInk,validateInk,renderInkStroke,inkIntersectsLasso,expandInkSelection,duplicateInk,alignInk,inkBounds,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData,INK_POINTS} from './ink-model';
+import {EMPTY_INK,parseInk,validateInk,renderInkStroke,inkIntersectsLasso,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData,INK_POINTS} from './ink-model';
 
 /** A drawing is a document block: strokes retain fixed coordinates as surrounding text reflows. */
 export const Ink=Node.create({name:'ink',group:'block',atom:true,draggable:false,
@@ -39,7 +39,7 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  const hint=document.createElement('div');hint.className='note-ink-hint';hint.textContent='Anchored drawing · Text scrolls · Draw with pen or mouse · Enable finger drawing for touch';dom.append(hint);
  function selectNode(){const pos=getPos();if(typeof pos==='number'&&(!editor.state.selection.eq(NodeSelection.create(editor.state.doc,pos))))editor.commands.setNodeSelection(pos);}
  function commit(next:InkData,patch:Record<string,unknown>={}){
-  try{validateInk(next);errorMessage='';const pos=getPos();if(typeof pos!=='number')return false;const tr=closeHistory(editor.state.tr).setNodeMarkup(pos,undefined,{...node.attrs,...patch,data:JSON.stringify(next)});editor.view.dispatch(tr);editor.view.dispatch(closeHistory(editor.state.tr));return true;}
+  try{next={...next,strokes:withBoundInkArrows(next.strokes)};validateInk(next);errorMessage='';const pos=getPos();if(typeof pos!=='number')return false;const tr=closeHistory(editor.state.tr).setNodeMarkup(pos,undefined,{...node.attrs,...patch,data:JSON.stringify(next)});editor.view.dispatch(tr);editor.view.dispatch(closeHistory(editor.state.tr));return true;}
   catch(error){errorMessage=error instanceof Error?error.message:'Drawing could not be saved.';render();return false;}
  }
  label.onchange=()=>commit(data,{label:label.value.trim()||'Handwriting'});
@@ -57,7 +57,13 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  const duplicate=button('Duplicate ink',duplicateSelection);
  const group=button('Group ink',()=>setGroup(crypto.randomUUID()));
  const ungroup=button('Ungroup ink',()=>setGroup(undefined));
- for(const control of [duplicate,group,ungroup])control.style.gridColumn='1/-1';
+ const connect=button('Connect shapes',()=>{
+  const [from,to]=data.strokes.filter(stroke=>selection.has(stroke.id)&&isInkShape(stroke));
+  if(!from||!to)return;
+  const arrow:InkStroke={id:crypto.randomUUID(),tool:'arrow',color,width,points:[[0,0,.5],[0,0,.5]],binding:[from.id,to.id]};
+  commit({version:1,strokes:[...data.strokes,arrow]});
+ });
+ for(const control of [duplicate,group,ungroup,connect])control.style.gridColumn='1/-1';
  const alignment=document.createElement('select');
  alignment.setAttribute('aria-label','Align selected ink');
  for(const [value,label] of [['','Align ink'],['left','Left'],['center','Center'],['right','Right'],['top','Top'],['middle','Middle'],['bottom','Bottom']]){
@@ -105,7 +111,8 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  const units=new Set(chosen.map(stroke=>stroke.groupId?'group:'+stroke.groupId:'stroke:'+stroke.id));
  group.disabled=units.size<2;
  ungroup.disabled=!chosen.some(stroke=>stroke.groupId);
- alignment.disabled=units.size<2;}
+ alignment.disabled=units.size<2;
+ connect.disabled=chosen.length!==2||!chosen.every(isInkShape);}
  function render(){graphic.innerHTML=data.strokes.map(renderInkStroke).join('');label.value=node.attrs.label;dom.style.width=node.attrs.width+'%';widthSelect.value=String(node.attrs.width);selection=new Set([...selection].filter(id=>data.strokes.some(s=>s.id===id)));renderSelection();status.textContent=errorMessage||(data.strokes.length?`${data.strokes.length} strokes${selection.size?' · '+selection.size+' selected':''}`:'Blank drawing');undo.disabled=!editor.can().undo();redo.disabled=!editor.can().redo();selectAll.disabled=!data.strokes.length;}
  function startStroke(e:PointerEvent,paper?:DOMRectReadOnly){
   if(!editor.isEditable||active!==null||isPageSurface()&&!selected||tool==='text'||e.pointerType==='touch'&&!finger||e.button!==0&&e.button!==5)return;
@@ -131,7 +138,7 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
   const mode=e.button===5?'eraser':tool,start=point(e),original=data.strokes,selectedBox=inkBounds(original.filter(s=>selection.has(s.id))),moving=mode==='lasso'&&selectedBox&&start[0]>=selectedBox.x-8&&start[0]<=selectedBox.right+8&&start[1]>=selectedBox.y-8&&start[1]<=selectedBox.bottom+8;
   const preview=document.createElementNS(svg.namespaceURI,'g');overlay.append(preview);let points:InkPoint[]=[start],next=original,moved=false,frame=0;const erased=new Set<string>();
   const stroke:InkStroke={id:crypto.randomUUID(),tool:mode==='eraser'||mode==='lasso'?'pen':mode,color,width:mode==='highlighter'?Math.min(32,width*3):width,points};
-  const paint=()=>{frame=0;if(mode==='eraser'||moving)graphic.innerHTML=next.map(renderInkStroke).join('');else if(mode==='lasso')preview.innerHTML=`<polyline points="${points.map(p=>p.slice(0,2).join(',')).join(' ')}" fill="#2563eb10" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 4"/>`;else preview.innerHTML=renderInkStroke({...stroke,points});};
+  const paint=()=>{frame=0;if(mode==='eraser'||moving)graphic.innerHTML=withBoundInkArrows(next).map(renderInkStroke).join('');else if(mode==='lasso')preview.innerHTML=`<polyline points="${points.map(p=>p.slice(0,2).join(',')).join(' ')}" fill="#2563eb10" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 4"/>`;else preview.innerHTML=renderInkStroke({...stroke,points});};
   let previousErasePoint=start;
   function sample(event:PointerEvent){moved ||= Math.hypot(event.clientX-e.clientX,event.clientY-e.clientY)>=2;
    if(!moved&&mode!=='eraser')return;

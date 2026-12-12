@@ -2,7 +2,7 @@ import {getStroke} from 'perfect-freehand';
 
 /** Bounded vector protocol shared by the editor, server, reader and PDF output. */
 export type InkPoint=[number,number,number];
-export type InkStroke={id:string;tool:'pen'|'highlighter'|'line'|'rectangle'|'ellipse';color:string;width:number;points:InkPoint[];groupId?:string};
+export type InkStroke={id:string;tool:'pen'|'highlighter'|'line'|'arrow'|'rectangle'|'ellipse';color:string;width:number;points:InkPoint[];groupId?:string;binding?:[string,string]};
 export type InkData={version:1;strokes:InkStroke[]};
 export const EMPTY_INK:InkData={version:1,strokes:[]};
 export const INK_WIDTH=1000,INK_HEIGHT=600,INK_POINTS=4000;
@@ -13,9 +13,15 @@ export function validateInk(value:unknown):InkData{
  const data=value as InkData;if(data.version!==1||Object.keys(data).some(k=>!['version','strokes'].includes(k))||!Array.isArray(data.strokes)||data.strokes.length>400)return bad();
  const ids=new Set<string>();let points=0;
  for(const s of data.strokes){
-  if(!s||typeof s!=='object'||Array.isArray(s)||Object.keys(s).some(k=>!['id','tool','color','width','points','groupId'].includes(k))||typeof s.id!=='string'||!/^[-\w]{1,100}$/.test(s.id)||ids.has(s.id)||(s.groupId!==undefined&&(typeof s.groupId!=='string'||!/^[-\w]{1,100}$/.test(s.groupId)))||!['pen','highlighter','line','rectangle','ellipse'].includes(s.tool)||!/^#[\da-f]{6}$/i.test(s.color)||!finite(s.width,1,32)||!Array.isArray(s.points)||!s.points.length||s.points.length>4000)return bad();
+  if(!s||typeof s!=='object'||Array.isArray(s)||Object.keys(s).some(k=>!['id','tool','color','width','points','groupId','binding'].includes(k))||typeof s.id!=='string'||!/^[-\w]{1,100}$/.test(s.id)||ids.has(s.id)||(s.groupId!==undefined&&(typeof s.groupId!=='string'||!/^[-\w]{1,100}$/.test(s.groupId)))||!['pen','highlighter','line','arrow','rectangle','ellipse'].includes(s.tool)||!/^#[\da-f]{6}$/i.test(s.color)||!finite(s.width,1,32)||!Array.isArray(s.points)||!s.points.length||s.points.length>4000)return bad();
   ids.add(s.id);points+=s.points.length;if(points>INK_POINTS||s.points.some(p=>!Array.isArray(p)||p.length!==3||!finite(p[0],0,INK_WIDTH)||!finite(p[1],0,INK_HEIGHT)||!finite(p[2],0,1)))return bad();
-  if(['line','rectangle','ellipse'].includes(s.tool)&&s.points.length!==2)return bad();
+  if(['line','arrow','rectangle','ellipse'].includes(s.tool)&&s.points.length!==2)return bad();
+ }
+ const shapes=new Set(data.strokes.filter(isInkShape).map(stroke=>stroke.id));
+ for(const stroke of data.strokes){
+  const binding=stroke.binding;
+  if(binding!==undefined&&(stroke.tool!=='arrow'||!Array.isArray(binding)||binding.length!==2||
+      binding[0]===binding[1]||!binding.every(id=>typeof id==='string'&&shapes.has(id))))return bad();
  }
  return data;
 }
@@ -28,6 +34,36 @@ export function transformInk(strokes:InkStroke[],ids:Set<string>,dx:number,dy:nu
  dx=Math.max(-box.x,Math.min(INK_WIDTH-(box.x+(box.right-box.x)*scale),dx));dy=Math.max(-box.y,Math.min(INK_HEIGHT-(box.y+(box.bottom-box.y)*scale),dy));
  return strokes.map(s=>ids.has(s.id)?{...s,points:s.points.map(p=>[n(box.x+(p[0]-box.x)*scale+dx),n(box.y+(p[1]-box.y)*scale+dy),p[2]] as InkPoint)}:s);
 }
+export function isInkShape(stroke:InkStroke){
+ return stroke.tool==='rectangle'||stroke.tool==='ellipse';
+}
+export function withBoundInkArrows(strokes:InkStroke[]):InkStroke[]{
+ const shapes=new Map(strokes.filter(isInkShape).map(stroke=>[stroke.id,stroke]));
+ return strokes.map(stroke=>{
+  if(!stroke.binding)return stroke;
+  const from=shapes.get(stroke.binding[0]),to=shapes.get(stroke.binding[1]);
+  if(!from||!to){
+   const detached={...stroke};
+   delete detached.binding;
+   return detached;
+  }
+  const center=(shape:InkStroke):InkPoint=>{
+   const [a,b]=shape.points;
+   return [(a[0]+b[0])/2,(a[1]+b[1])/2,.5];
+  };
+  const edge=(shape:InkStroke,origin:InkPoint,target:InkPoint):InkPoint=>{
+   const [a,b]=shape.points;
+   const x=target[0]-origin[0],y=target[1]-origin[1];
+   const rx=Math.max(.01,Math.abs(a[0]-b[0])/2),ry=Math.max(.01,Math.abs(a[1]-b[1])/2);
+   const factor=shape.tool==='ellipse'?Math.hypot(x/rx,y/ry):Math.max(Math.abs(x/rx),Math.abs(y/ry));
+   const t=factor?Math.min(1,1/factor):0;
+   return [n(Math.max(0,Math.min(INK_WIDTH,origin[0]+x*t))),n(Math.max(0,Math.min(INK_HEIGHT,origin[1]+y*t))),.5];
+  };
+  const start=center(from),end=center(to);
+  return {...stroke,points:[edge(from,start,end),edge(to,end,start)]};
+ });
+}
+
 export function expandInkSelection(strokes:InkStroke[],ids:Set<string>){
  const groups=new Set(strokes.filter(stroke=>ids.has(stroke.id)&&stroke.groupId).map(stroke=>stroke.groupId));
  return new Set(strokes.filter(stroke=>ids.has(stroke.id)||groups.has(stroke.groupId)).map(stroke=>stroke.id));
@@ -40,11 +76,19 @@ export function duplicateInk(strokes:InkStroke[],ids:Set<string>,newId:()=>strin
  const dx=box.right+12<=INK_WIDTH?12:box.x>=12?-12:0;
  const dy=box.bottom+12<=INK_HEIGHT?12:box.y>=12?-12:0;
  const groups=new Map<string,string>();
+ const copies=new Map(selected.map(stroke=>[stroke.id,newId()]));
  return transformInk(selected,ids,dx,dy).map(stroke=>{
-  if(!stroke.groupId)return {...stroke,id:newId()};
-  const groupId=groups.get(stroke.groupId)??newId();
-  groups.set(stroke.groupId,groupId);
-  return {...stroke,id:newId(),groupId};
+  const copy={...stroke,id:copies.get(stroke.id)!};
+  if(stroke.groupId){
+   copy.groupId=groups.get(stroke.groupId)??newId();
+   groups.set(stroke.groupId,copy.groupId);
+  }
+  if(stroke.binding){
+   const from=copies.get(stroke.binding[0]),to=copies.get(stroke.binding[1]);
+   if(from&&to)copy.binding=[from,to];
+   else delete copy.binding;
+  }
+  return copy;
  });
 }
 
@@ -110,6 +154,12 @@ export function renderInkStroke(s:InkStroke){
  const common=`fill="none" stroke="${s.color}" stroke-width="${s.width}" stroke-linecap="round" stroke-linejoin="round"`,a=s.points[0],b=s.points.at(-1)!;let shape='';
  if(s.tool==='rectangle')shape=`<rect ${common} x="${n(Math.min(a[0],b[0]))}" y="${n(Math.min(a[1],b[1]))}" width="${n(Math.abs(b[0]-a[0]))}" height="${n(Math.abs(b[1]-a[1]))}"/>`;
  else if(s.tool==='ellipse')shape=`<ellipse ${common} cx="${n((a[0]+b[0])/2)}" cy="${n((a[1]+b[1])/2)}" rx="${n(Math.abs(b[0]-a[0])/2)}" ry="${n(Math.abs(b[1]-a[1])/2)}"/>`;
+ else if(s.tool==='arrow'){
+  const angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
+  const tip=Math.min(Math.max(8,s.width*3),Math.hypot(b[0]-a[0],b[1]-a[1])/2);
+  const wing=(offset:number)=>`${n(b[0]-tip*Math.cos(angle+offset))} ${n(b[1]-tip*Math.sin(angle+offset))}`;
+  shape=`<path ${common} d="M${a[0]} ${a[1]}L${b[0]} ${b[1]}M${wing(-.55)}L${b[0]} ${b[1]}L${wing(.55)}"/>`;
+ }
  else if(s.tool==='line')shape=`<path ${common} d="M${a[0]} ${a[1]}L${b[0]} ${b[1]}"/>`;
  else if(s.points.length===1)shape=`<circle cx="${a[0]}" cy="${a[1]}" r="${s.width/2}" fill="${s.color}"/>`;
  else if(s.tool==='highlighter')shape=`<polyline ${common} points="${s.points.map(p=>`${p[0]},${p[1]}`).join(' ')}"/>`;

@@ -51,3 +51,18 @@ test('ink groups survive reopening, duplicate independently and align as a unit'
  assert.equal(aligned[2].points[0][0]-aligned[1].points[0][0],c.points[0][0]-b.points[0][0]);
  assert.throws(()=>api.validateInk({version:1,strokes:[{...a,groupId:'bad group'}]}));
 });
+
+test('bound arrows follow shape edges and detach safely after deletion',()=>{
+ const a={...stroke('rectangle'),points:[[20,20,.5],[40,40,.5]]};
+ const b={...stroke('ellipse'),id:'shape-b',points:[[100,20,.5],[140,40,.5]]};
+ const arrow={...stroke('arrow'),id:'arrow',binding:[a.id,b.id]};
+ const attached=api.withBoundInkArrows([a,b,arrow]);
+ assert.deepEqual(attached[2].points,[[40,30,.5],[100,30,.5]]);
+ const moved=api.withBoundInkArrows(api.transformInk(attached,new Set([b.id]),20,0));
+ assert.deepEqual(moved[2].points[1],[120,30,.5]);
+ assert.match(api.renderInk({version:1,strokes:moved}),/data-ink-id="arrow"/);
+ const detached=api.withBoundInkArrows(moved.filter(shape=>shape.id!==b.id));
+ assert.equal(detached[1].binding,undefined);
+ api.validateInk({version:1,strokes:detached});
+ assert.throws(()=>api.validateInk({version:1,strokes:[a,arrow]}));
+});
