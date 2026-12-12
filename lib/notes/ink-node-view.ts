@@ -67,16 +67,26 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
   for(const [id,b] of tools)b.setAttribute('aria-pressed',String(id===tool));svg.style.touchAction=tool==='text'||!finger?'pan-y pinch-zoom':'none';svg.dataset.mode=tool;}
  function renderSelection(){overlay.innerHTML='';const box=inkBounds(data.strokes.filter(s=>selection.has(s.id)));if(box){const rect=document.createElementNS(svg.namespaceURI,'rect');for(const [k,v]of Object.entries({x:box.x-4,y:box.y-4,width:Math.max(8,box.right-box.x+8),height:Math.max(8,box.bottom-box.y+8),fill:'none',stroke:'#2563eb','stroke-width':2,'stroke-dasharray':'6 4'}))rect.setAttribute(k,String(v));overlay.append(rect);}for(const b of [smaller,larger,remove])b.disabled=!selection.size;}
  function render(){graphic.innerHTML=data.strokes.map(renderInkStroke).join('');label.value=node.attrs.label;dom.style.width=node.attrs.width+'%';widthSelect.value=String(node.attrs.width);selection=new Set([...selection].filter(id=>data.strokes.some(s=>s.id===id)));renderSelection();status.textContent=errorMessage||(data.strokes.length?`${data.strokes.length} strokes${selection.size?' · '+selection.size+' selected':''}`:'Blank drawing');undo.disabled=!editor.can().undo();redo.disabled=!editor.can().redo();selectAll.disabled=!data.strokes.length;}
- function point(e:PointerEvent):InkPoint{const matrix=svg.getScreenCTM();if(!matrix)return [0,0,.5];const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());return [Math.round(Math.max(0,Math.min(1000,p.x))*100)/100,Math.round(Math.max(0,Math.min(600,p.y))*100)/100,e.pointerType==='pen'?Math.round(Math.max(.05,Math.min(1,e.pressure))*100)/100:.5];}
- function startStroke(e:PointerEvent){
+ function startStroke(e:PointerEvent,paper?:DOMRectReadOnly){
   if(!editor.isEditable||active!==null||isPageSurface()&&!selected||tool==='text'||e.pointerType==='touch'&&!finger||e.button!==0&&e.button!==5)return;
+  // The page can be relaid out as its ink layer is selected. Keep one coordinate space for the stroke.
+  const inverse=paper?null:svg.getScreenCTM()?.inverse();
+  if(paper?!(paper.width&&paper.height):!inverse)return;
+  const point=(event:PointerEvent):InkPoint=>{
+   const p=paper
+    ? {x:(event.clientX-paper.left)/paper.width*1000,y:(event.clientY-paper.top)/paper.height*600}
+    : new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse!);
+   return [Math.round(Math.max(0,Math.min(1000,p.x))*100)/100,Math.round(Math.max(0,Math.min(600,p.y))*100)/100,event.pointerType==='pen'?Math.round(Math.max(.05,Math.min(1,event.pressure))*100)/100:.5];
+  };
   e.preventDefault();e.stopPropagation();selectNode();svg.focus({preventScroll:true});active=e.pointerId;
   svg.setPointerCapture(e.pointerId);
   const mode=e.button===5?'eraser':tool,start=point(e),original=data.strokes,selectedBox=inkBounds(original.filter(s=>selection.has(s.id))),moving=mode==='lasso'&&selectedBox&&start[0]>=selectedBox.x-8&&start[0]<=selectedBox.right+8&&start[1]>=selectedBox.y-8&&start[1]<=selectedBox.bottom+8;
   const preview=document.createElementNS(svg.namespaceURI,'g');overlay.append(preview);let points:InkPoint[]=[start],next=original,moved=false,frame=0;const erased=new Set<string>();
   const stroke:InkStroke={id:crypto.randomUUID(),tool:mode==='eraser'||mode==='lasso'?'pen':mode,color,width:mode==='highlighter'?Math.min(32,width*3):width,points};
   const paint=()=>{frame=0;if(mode==='eraser'||moving)graphic.innerHTML=next.map(renderInkStroke).join('');else if(mode==='lasso')preview.innerHTML=`<polyline points="${points.map(p=>p.slice(0,2).join(',')).join(' ')}" fill="#2563eb10" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 4"/>`;else preview.innerHTML=renderInkStroke({...stroke,points});};
-  function sample(event:PointerEvent){const p=point(event);moved ||= Math.hypot(p[0]-start[0],p[1]-start[1])>1;
+  function sample(event:PointerEvent){moved ||= Math.hypot(event.clientX-e.clientX,event.clientY-e.clientY)>=2;
+   if(!moved&&mode!=='eraser')return;
+   const p=point(event);
    if(mode==='eraser'){for(const s of original)if(inkHit(s,p,Math.max(10,width)))erased.add(s.id);next=original.filter(s=>!erased.has(s.id));}
    else if(moving)next=transformInk(original,selection,p[0]-start[0],p[1]-start[1]);
    else if(['line','rectangle','ellipse'].includes(mode))points=[start,p];
@@ -89,13 +99,16 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
   const finish=(event:PointerEvent)=>{if(event.pointerId!==active)return;sample(event);cleanup();
    if(mode==='eraser'||moving){if(next!==original)commit({version:1,strokes:next});}
    else if(mode==='lasso'){selection=new Set(original.filter(s=>points.length>2?s.points.some(p=>inkInside(p,points)):inkHit(s,start)).map(s=>s.id));}
-   else if(!['line','rectangle','ellipse'].includes(mode)||moved){commit({version:1,strokes:[...original,{...stroke,points}]});}
+   else if(moved||e.pointerType==='pen'&&['pen','highlighter'].includes(mode)){commit({version:1,strokes:[...original,{...stroke,points}]});}
    render();
   };
   cancelGesture=abort;svg.addEventListener('pointermove',move);svg.addEventListener('pointerup',finish);svg.addEventListener('pointercancel',abort);svg.addEventListener('lostpointercapture',abort);if(mode==='eraser')sample(e);
  }
- svg.onpointerdown=startStroke;
- svg.addEventListener('note-ink-start',event=>startStroke((event as CustomEvent<PointerEvent>).detail));
+ svg.onpointerdown=event=>startStroke(event);
+ svg.addEventListener('note-ink-start',event=>{
+  const {pointer,paper}=(event as CustomEvent<{pointer:PointerEvent;paper:DOMRectReadOnly}>).detail;
+  startStroke(pointer,paper);
+ });
  svg.onclick=event=>{if(isPageSurface()&&tool!=='text')event.stopPropagation();};
  svg.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cancelGesture?.();selection.clear();tool='text';remember();if(pageInk)modeChanged(false);renderTools();render();return;}if(e.ctrlKey||e.metaKey){if(e.key.toLowerCase()==='z'){e.preventDefault();e.stopPropagation();cancelGesture?.();if(e.shiftKey)editor.commands.redo();else editor.commands.undo();}return;}if(!selection.size)return;if(['Delete','Backspace'].includes(e.key)){e.preventDefault();e.stopPropagation();remove.click();}else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();e.stopPropagation();const n=e.shiftKey?10:2;commit({version:1,strokes:transformInk(data.strokes,selection,e.key==='ArrowLeft'?-n:e.key==='ArrowRight'?n:0,e.key==='ArrowUp'?-n:e.key==='ArrowDown'?n:0)});}};
  renderTools();render();

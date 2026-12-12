@@ -189,10 +189,12 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
   const page=registerPageAt(editor.view.dom,x,y);
   const offset=registerPageOffset(editor.view.dom,page);
   if(page>count||x<offset.x||x>=offset.x+g.width||y<offset.y||y>=offset.y+g.height)return;
+  const paper=track.querySelectorAll<HTMLElement>('.note-register-sheet')[page-1]?.getBoundingClientRect();
+  if(!paper)return;
   const surface=onPageInk(page);
   if(!surface)return;
   event.stopPropagation();
-  surface.dispatchEvent(new CustomEvent('note-ink-start',{detail:event.nativeEvent}));
+  surface.dispatchEvent(new CustomEvent('note-ink-start',{detail:{pointer:event.nativeEvent,paper}}));
  }
  function typeOnBlankSheet(event:MouseEvent<HTMLDivElement>){
   if(!enabled||inkMode||!editor.isEditable||textCountRef.current>=count)return;
