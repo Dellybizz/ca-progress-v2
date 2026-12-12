@@ -145,6 +145,7 @@ export const ObjectManipulation=Extension.create({name:'objectManipulation',addG
   const offsetX=origin?(event.clientX-origin.left)/g.scale-p!.x:0,offsetY=origin?(event.clientY-origin.top)/g.scale-p!.y:0;
   const original=t.dom.style.cssText;
   let next=p,drop=-1;
+  lastDoc=doc;
   active=true;
   cancel=pointerGesture(event,event.currentTarget===grab?grab:frame,{
    scroll:scrollParents(t.dom),threshold:event.pointerType==='touch'?6:3,
