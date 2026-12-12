@@ -157,6 +157,50 @@ export function inkHit(s:InkStroke,p:InkPoint,radius=10,previous=p){
  const reach=radius+s.width/2;
  return points.some((to,i)=>withinSweep(previous,p,points[i-1]??to,to,reach));
 }
+/** Subtract the swept eraser capsule from a freehand stroke's centerline. */
+export function eraseInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radius:number,newId:()=>string){
+ if(!inkHit(stroke,to,radius,from))return [stroke];
+ if(stroke.tool!=='pen'&&stroke.tool!=='highlighter'||stroke.points.length===1)return [];
+ const reach=radius+stroke.width/2;
+ const fragments:InkStroke[]=[];
+ let points:InkPoint[]=[];
+ const append=(point:InkPoint)=>{
+  const previous=points.at(-1);
+  if(!previous||previous[0]!==point[0]||previous[1]!==point[1])points.push(point);
+ };
+ const finish=()=>{
+  if(points.length)fragments.push({...stroke,id:fragments.length?newId():stroke.id,points});
+  points=[];
+ };
+ for(let i=1;i<stroke.points.length;i++){
+  const a=stroke.points[i-1],b=stroke.points[i];
+  if(!withinSweep(a,b,from,to,reach)){append(a);append(b);continue;}
+  const sample=(t:number):InkPoint=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+  const distance=(t:number)=>segmentDistance(sample(t),from,to);
+  let low=0,high=1;
+  // Distance to a segment is convex along the stroke segment.
+  for(let k=0;k<24;k++){
+   const left=(2*low+high)/3,right=(low+2*high)/3;
+   if(distance(left)<=distance(right))high=right;else low=left;
+  }
+  const middle=(low+high)/2;
+  if(distance(middle)>=reach){append(a);append(b);continue;}
+  const edge=(outside:number)=>{
+   let inside=middle;
+   for(let k=0;k<18;k++){
+    const probe=(outside+inside)/2;
+    if(distance(probe)>reach)outside=probe;else inside=probe;
+   }
+   return sample(outside);
+  };
+  if(distance(0)>reach){append(a);append(edge(0));}
+  finish();
+  if(distance(1)>reach){append(edge(1));append(b);}
+ }
+ finish();
+ return fragments;
+}
+
 export function inkIntersectsLasso(stroke:InkStroke,polygon:InkPoint[]){
  const points=strokeGeometry(stroke);
  return points.some((point,i)=>inkInside(point,polygon)||i>0&&polygon.some((edge,j)=>

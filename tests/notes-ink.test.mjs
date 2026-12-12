@@ -77,3 +77,16 @@ test('brush settings round-trip and change the outline while legacy pen strokes 
  assert.match(api.renderInkStroke(original),/<path/);
  assert.throws(()=>api.validateInk({version:1,strokes:[{...pencil,brush:{...pencil.brush,taper:33}}]}));
 });
+
+test('partial eraser splits a sparse pressure-sensitive stroke without removing the ends',()=>{
+ const pen={...stroke(),groupId:'group',brush:api.INK_BRUSHES.pencil.options,points:[[20,40,.2],[120,40,.8]]};
+ const fragments=api.eraseInkSegment(pen,[70,10,.5],[70,70,.5],5,()=>'fragment');
+ assert.equal(fragments.length,2);
+ assert.deepEqual(fragments[0].points[0],pen.points[0]);
+ assert.deepEqual(fragments[1].points.at(-1),pen.points.at(-1));
+ assert.ok(fragments[0].points.at(-1)[0]<64&&fragments[1].points[0][0]>76);
+ assert.deepEqual(fragments.map(fragment=>fragment.groupId),['group','group']);
+ assert.deepEqual(fragments[1].brush,pen.brush);
+ api.validateInk({version:1,strokes:fragments});
+ assert.equal(api.eraseInkSegment(pen,[0,0,.5],[5,5,.5],5,()=>'unused')[0],pen);
+});

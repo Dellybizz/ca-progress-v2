@@ -3,7 +3,7 @@ import {Node,type Editor,type NodeViewRendererProps} from '@tiptap/core';
 import {NodeSelection} from '@tiptap/pm/state';
 import {startPageInkGesture} from './page-ink-gesture';
 import {closeHistory} from '@tiptap/pm/history';
-import {EMPTY_INK,parseInk,validateInk,renderInkStroke,inkIntersectsLasso,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkBrush,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData,INK_POINTS} from './ink-model';
+import {EMPTY_INK,parseInk,validateInk,renderInkStroke,inkIntersectsLasso,eraseInkSegment,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkBrush,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData,INK_POINTS} from './ink-model';
 
 /** A drawing is a document block: strokes retain fixed coordinates as surrounding text reflows. */
 export const Ink=Node.create({name:'ink',group:'block',atom:true,draggable:false,
@@ -14,7 +14,7 @@ export const Ink=Node.create({name:'ink',group:'block',atom:true,draggable:false
 });
 type Tool='text'|'pen'|'highlighter'|'eraser'|'lasso'|'line'|'rectangle'|'ellipse';
 type BrushPreset=keyof typeof INK_BRUSHES|'custom';
-const pageTools=new WeakMap<Editor,{tool:Tool;color:string;width:number;finger:boolean;preset:BrushPreset;custom:InkBrush}>();
+const pageTools=new WeakMap<Editor,{tool:Tool;color:string;width:number;finger:boolean;preset:BrushPreset;custom:InkBrush;eraserMode:string;eraserSize:number}>();
 function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  let errorMessage='';let node=initial,data=parseInk(node.attrs.data),tool:Tool=data.strokes.length?'text':'pen',color='#2563eb',width=3,finger=false,selection=new Set<string>(),active:number|null=null,cancelGesture:(()=>void)|null=null;
  const dom=document.createElement('figure');dom.className='note-ink';dom.contentEditable='false';
@@ -22,7 +22,8 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  if(pageInk)dom.dataset.notePageInk='true';
  const modeChanged=(drawing:boolean)=>dom.dispatchEvent(new CustomEvent('note-ink-mode',{bubbles:true,detail:drawing}));
  let preset:BrushPreset='pen',custom:InkBrush={...INK_BRUSHES.pen.options};
- const remember=()=>{if(pageInk)pageTools.set(editor,{tool,color,width,finger,preset,custom});};
+ let eraserMode='segment',eraserSize=12;
+ const remember=()=>{if(pageInk)pageTools.set(editor,{tool,color,width,finger,preset,custom,eraserMode,eraserSize});};
  const brushOptions=()=>preset==='custom'?custom:INK_BRUSHES[preset].options;
  const brushAttributes=()=>({brush:{...brushOptions()}});
 
@@ -80,12 +81,29 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
   if(pageInk)modeChanged(true);
   renderTools();
  };
+ const eraserOptions=document.createElement('select');
+ eraserOptions.setAttribute('aria-label','Eraser mode');
+ for(const [value,label] of [['segment','Partial eraser'],['stroke','Whole stroke']]){
+  const option=document.createElement('option');option.value=value;option.textContent=label;eraserOptions.append(option);
+ }
+ eraserOptions.onchange=()=>{cancelGesture?.();eraserMode=eraserOptions.value;remember();};
+ const eraserWidth=document.createElement('select');
+ eraserWidth.setAttribute('aria-label','Eraser size');
+ for(const value of [6,12,20,32]){
+  const option=document.createElement('option');option.value=String(value);option.textContent=`Eraser ${value} px`;eraserWidth.append(option);
+ }
+ eraserWidth.onchange=()=>{cancelGesture?.();eraserSize=Number(eraserWidth.value);remember();};
+ toolbar.append(eraserOptions,eraserWidth);
  const fingerLabel=document.createElement('label');fingerLabel.className='note-ink-finger';const fingerInput=document.createElement('input');fingerInput.type='checkbox';fingerInput.onchange=()=>{cancelGesture?.();finger=fingerInput.checked;remember();renderTools();};fingerLabel.append(fingerInput,'Finger draw');toolbar.append(fingerLabel);
  const undo=button('Undo ink',()=>{cancelGesture?.();editor.commands.undo();},'Undo'),redo=button('Redo ink',()=>{cancelGesture?.();editor.commands.redo();},'Redo');
  const selectAll=button('Select all ink',()=>{tool='lasso';remember();selection=new Set(data.strokes.map(s=>s.id));renderTools();render();},'Select');
  const smaller=button('Shrink selected ink',()=>resize(.9),'Shrink'),larger=button('Enlarge selected ink',()=>resize(1.1),'Enlarge');
  const remove=button('Delete selected ink',()=>{commit({version:1,strokes:data.strokes.filter(s=>!selection.has(s.id))});selection.clear();render();},'Delete');
  const duplicate=button('Duplicate ink',duplicateSelection);
+ const recolor=button('Recolor selected ink',()=>{
+  const strokes=data.strokes.map(stroke=>selection.has(stroke.id)?{...stroke,color}:stroke);
+  commit({version:1,strokes});
+ });
  const group=button('Group ink',()=>setGroup(crypto.randomUUID()));
  const ungroup=button('Ungroup ink',()=>setGroup(undefined));
  const connect=button('Connect shapes',()=>{
@@ -94,7 +112,7 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
   const arrow:InkStroke={id:crypto.randomUUID(),tool:'arrow',color,width,points:[[0,0,.5],[0,0,.5]],binding:[from.id,to.id]};
   commit({version:1,strokes:[...data.strokes,arrow]});
  });
- for(const control of [duplicate,group,ungroup,connect])control.style.gridColumn='1/-1';
+ for(const control of [duplicate,recolor,group,ungroup,connect])control.style.gridColumn='1/-1';
  const alignment=document.createElement('select');
  alignment.setAttribute('aria-label','Align selected ink');
  for(const [value,label] of [['','Align ink'],['left','Left'],['center','Center'],['right','Right'],['top','Top'],['middle','Middle'],['bottom','Bottom']]){
@@ -128,6 +146,8 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  function resize(scale:number){if(selection.size)commit({version:1,strokes:transformInk(data.strokes,selection,0,0,scale)});}
  function renderTools(){
   brushPreset.value=preset;size.value=String(width);
+  eraserOptions.hidden=eraserWidth.hidden=tool!=='eraser';
+  eraserOptions.value=eraserMode;eraserWidth.value=String(eraserSize);
   brushSettings.hidden=tool!=='pen'||preset!=='custom';
   for(const [key,input] of sliders)input.value=String(custom[key]);
   dom.dataset.inkActive=String(selected&&tool!=='text');
@@ -140,7 +160,7 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
   if(dock&&toolbar.parentElement!==host)host.append(toolbar);
   else if(!dock&&toolbar.parentElement!==dom)top.after(toolbar);
   for(const [id,b] of tools)b.setAttribute('aria-pressed',String(id===tool));svg.style.touchAction=tool==='text'||!finger?'pan-y pinch-zoom':'none';svg.dataset.mode=tool;}
- function renderSelection(){overlay.innerHTML='';const box=inkBounds(data.strokes.filter(s=>selection.has(s.id)));if(box){const rect=document.createElementNS(svg.namespaceURI,'rect');for(const [k,v]of Object.entries({x:box.x-4,y:box.y-4,width:Math.max(8,box.right-box.x+8),height:Math.max(8,box.bottom-box.y+8),fill:'none',stroke:'#2563eb','stroke-width':2,'stroke-dasharray':'6 4'}))rect.setAttribute(k,String(v));overlay.append(rect);}for(const b of [smaller,larger,remove,duplicate])b.disabled=!selection.size;
+ function renderSelection(){overlay.innerHTML='';const box=inkBounds(data.strokes.filter(s=>selection.has(s.id)));if(box){const rect=document.createElementNS(svg.namespaceURI,'rect');for(const [k,v]of Object.entries({x:box.x-4,y:box.y-4,width:Math.max(8,box.right-box.x+8),height:Math.max(8,box.bottom-box.y+8),fill:'none',stroke:'#2563eb','stroke-width':2,'stroke-dasharray':'6 4'}))rect.setAttribute(k,String(v));overlay.append(rect);}for(const b of [smaller,larger,remove,duplicate,recolor])b.disabled=!selection.size;
  const chosen=data.strokes.filter(stroke=>selection.has(stroke.id));
  const units=new Set(chosen.map(stroke=>stroke.groupId?'group:'+stroke.groupId:'stroke:'+stroke.id));
  group.disabled=units.size<2;
@@ -170,14 +190,22 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
   e.preventDefault();e.stopPropagation();selectNode();svg.focus({preventScroll:true});active=e.pointerId;
   svg.setPointerCapture(e.pointerId);
   const mode=e.button===5?'eraser':tool,start=point(e),original=data.strokes,selectedBox=inkBounds(original.filter(s=>selection.has(s.id))),moving=mode==='lasso'&&selectedBox&&start[0]>=selectedBox.x-8&&start[0]<=selectedBox.right+8&&start[1]>=selectedBox.y-8&&start[1]<=selectedBox.bottom+8;
-  const preview=document.createElementNS(svg.namespaceURI,'g');overlay.append(preview);let points:InkPoint[]=[start],next=original,moved=false,frame=0;const erased=new Set<string>();
+  const preview=document.createElementNS(svg.namespaceURI,'g');overlay.append(preview);let points:InkPoint[]=[start],next=original,moved=false,frame=0;
   const stroke:InkStroke={id:crypto.randomUUID(),tool:mode==='eraser'||mode==='lasso'?'pen':mode,color,width:mode==='highlighter'?Math.min(32,width*3):width,points,...(mode==='pen'?brushAttributes():{})};
   const paint=()=>{frame=0;if(mode==='eraser'||moving)graphic.innerHTML=withBoundInkArrows(next).map(renderInkStroke).join('');else if(mode==='lasso')preview.innerHTML=`<polyline points="${points.map(p=>p.slice(0,2).join(',')).join(' ')}" fill="#2563eb10" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 4"/>`;else preview.innerHTML=renderInkStroke({...stroke,points});};
   let previousErasePoint=start;
   function sample(event:PointerEvent){moved ||= Math.hypot(event.clientX-e.clientX,event.clientY-e.clientY)>=2;
    if(!moved&&mode!=='eraser')return;
    const p=point(event);
-   if(mode==='eraser'){for(const s of original)if(!erased.has(s.id)&&inkHit(s,p,Math.max(10,width),previousErasePoint))erased.add(s.id);previousErasePoint=p;next=erased.size?original.filter(s=>!erased.has(s.id)):original;}
+   if(mode==='eraser'){
+    const previous=next;
+    const radius=eraserSize/2;
+    const remaining=previous.flatMap(stroke=>eraserMode==='segment'
+     ? eraseInkSegment(stroke,previousErasePoint,p,radius,()=>crypto.randomUUID())
+     : inkHit(stroke,p,radius,previousErasePoint)?[]:[stroke]);
+    if(remaining.length!==previous.length||remaining.some((stroke,index)=>stroke!==previous[index]))next=remaining;
+    previousErasePoint=p;
+   }
    else if(moving)next=transformInk(original,selection,p[0]-start[0],p[1]-start[1]);
    else if(['line','rectangle','ellipse'].includes(mode))points=[start,p];
    else if(points.length<4000&&original.reduce((n,s)=>n+s.points.length,0)+points.length<INK_POINTS){const last=points.at(-1)!;if(Math.hypot(p[0]-last[0],p[1]-last[1])>=.6)points.push(p);}
@@ -188,7 +216,11 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
   const abort=(event?:PointerEvent)=>{if(event&&event.pointerId!==active)return;cleanup();render();};
   const finish=(event:PointerEvent)=>{if(event.pointerId!==active)return;sample(event);cleanup();
    if(mode==='eraser'||moving){if(next!==original)commit({version:1,strokes:next});}
-   else if(mode==='lasso'){selection=expandInkSelection(original,new Set(original.filter(s=>points.length>2?inkIntersectsLasso(s,points):inkHit(s,start)).map(s=>s.id)));}
+   else if(mode==='lasso'){
+    const picked=new Set(event.shiftKey?selection:[]);
+    for(const s of original)if(points.length>2?inkIntersectsLasso(s,points):inkHit(s,start))picked.add(s.id);
+    selection=expandInkSelection(original,picked);
+   }
    else if(moved||e.pointerType==='pen'&&['pen','highlighter'].includes(mode)){commit({version:1,strokes:[...original,{...stroke,points}]});}
    render();
   };
@@ -206,7 +238,7 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
   selected=true;
   if(isPageSurface()){
    const saved=pageTools.get(editor);
-   if(saved){tool=saved.tool;color=saved.color;width=saved.width;finger=saved.finger;preset=saved.preset;custom=saved.custom;}
+   if(saved){tool=saved.tool;color=saved.color;width=saved.width;finger=saved.finger;preset=saved.preset;custom=saved.custom;eraserMode=saved.eraserMode;eraserSize=saved.eraserSize;}
    if(tool==='text')tool='pen';
    colorInput.value=color;size.value=String(width);fingerInput.checked=finger;
   }
