@@ -1,4 +1,5 @@
 import katex from 'katex';
+import {assetUrl} from '@/lib/assets/catalog';
 import {positionPrintedObjects,positionedPageCount} from './object-placement';
 import {notePageSize,type NoteLayout} from './structured-document';
 import {PAGE_GAP,paperBackground,paperLinesFor,notebookLineStep,registerGeometry} from './page-paper';
@@ -17,9 +18,19 @@ export async function printRegisterNote(html:string,title:string,layout:NoteLayo
   for(let page=1;page<=count;page++){
    const sheet=doc.createElement('section');sheet.className='note-register-print-sheet';const paper=doc.createElement('div');paper.className='note-register-sheet';const lines=paperLinesFor(layout,page);
    if(lines.print){const ruling=doc.createElement('div');ruling.className='note-register-ruling';ruling.dataset.lineStyle=lines.style;ruling.style.backgroundImage=paperBackground(lines);paper.append(ruling);if(lines.marginLine){const margin=doc.createElement('span');margin.className='note-register-margin-line';paper.append(margin);}}
-   const header=doc.createElement('header');header.textContent=layout.header;const footer=doc.createElement('footer'),left=doc.createElement('span');left.textContent=layout.footer;footer.append(left);if(layout.pageNumbers){const n=doc.createElement('span');n.textContent=String(page);footer.append(n);}paper.append(header,footer);
+   const header=doc.createElement('header');header.className='note-register-heading';
+   const fields=[{name:'Topic',className:'topic',value:layout.header||title},{name:'Date',className:'date',value:''}];
+   if(layout.pageNumbers)fields.push({name:'Page',className:'page-number',value:String(page)});
+   for(const field of fields){
+    const label=doc.createElement('span'),value=doc.createElement('span');
+    label.className='note-register-'+field.className;label.textContent=field.name+' ';value.textContent=field.value;label.append(value);header.append(label);
+   }
+   const footer=doc.createElement('footer'),logo=doc.createElement('img'),footerText=doc.createElement('span');
+   logo.className='note-register-brand';logo.alt='CA Progress';logo.src=new URL(assetUrl('brand.horizontal'),document.baseURI).href;
+   footerText.textContent=layout.footer;footer.append(logo,footerText);paper.append(header,footer);
    const crop=doc.createElement('div');crop.className='note-register-print-crop';const copy=flow.cloneNode(true) as HTMLElement;copy.style.setProperty('--register-offset',`${-(page-1)*g.stride}px`);crop.append(copy);sheet.append(paper,crop);doc.body.append(sheet);
   }
+  await Promise.all(Array.from(doc.querySelectorAll<HTMLImageElement>('.note-register-brand')).map(img=>img.decode().catch(()=>{})));
   await doc.fonts.ready;await new Promise<void>(resolve=>frame.contentWindow!.requestAnimationFrame(()=>resolve()));doc.body.dataset.notePrintReady='true';const printWindow=frame.contentWindow!;
   const originalTitle=document.title;
   const restoreTitle=()=>{if(document.title===doc.title)document.title=originalTitle;};

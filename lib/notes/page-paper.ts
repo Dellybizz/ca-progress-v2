@@ -1,13 +1,17 @@
 import type {NoteLayout} from './structured-document';
 export type PaperLines={style:'plain'|'ruled'|'narrow'|'squared'|'dotted';spacing:number;color:string;opacity:number;marginLine:boolean;print:boolean};
 export const DEFAULT_PAPER_LINES:PaperLines={style:'plain',spacing:8,color:'#94a3b8',opacity:35,marginLine:false,print:false};
+const REGISTER_PAPER_LINES:PaperLines={...DEFAULT_PAPER_LINES,style:'ruled',color:'#64748b',opacity:48,marginLine:true,print:true};
+export function defaultPaperLines(layout:Pick<NoteLayout,'mode'>){
+ return layout.mode==='page'?REGISTER_PAPER_LINES:DEFAULT_PAPER_LINES;
+}
 export function validPaperLines(value:unknown):value is PaperLines{
  if(!value||typeof value!=='object'||Array.isArray(value))return false;
  const p=value as PaperLines;
  return Object.keys(p).every(k=>['style','spacing','color','opacity','marginLine','print'].includes(k))&&['plain','ruled','narrow','squared','dotted'].includes(p.style)&&Number.isFinite(p.spacing)&&p.spacing>=4&&p.spacing<=14&&/^#[0-9a-f]{6}$/i.test(p.color)&&Number.isInteger(p.opacity)&&p.opacity>=10&&p.opacity<=80&&typeof p.marginLine==='boolean'&&typeof p.print==='boolean';
 }
 export function paperLinesFor(layout:NoteLayout,page:number):PaperLines{
- const paper=layout.pageLines?.[String(page)]??layout.lines??DEFAULT_PAPER_LINES;
+ const paper=layout.pageLines?.[String(page)]??layout.lines??defaultPaperLines(layout);
  const grid=notebookGrid(layout);
  return grid&&isNotebookPaper(paper)&&paper.spacing!==grid.spacing?{...paper,spacing:grid.spacing}:paper;
 }
@@ -21,7 +25,8 @@ export function paperBackground(p:PaperLines){
 }
 const isNotebookPaper=(paper:PaperLines)=>paper.style==='ruled'||paper.style==='narrow';
 function notebookGrid(layout:NoteLayout){
- return layout.lines&&isNotebookPaper(layout.lines)?layout.lines:Object.values(layout.pageLines??{}).find(isNotebookPaper);
+ const paper=layout.lines??defaultPaperLines(layout);
+ return isNotebookPaper(paper)?paper:Object.values(layout.pageLines??{}).find(isNotebookPaper);
 }
 export function notebookLineStep(layout:NoteLayout){
  const grid=notebookGrid(layout);
