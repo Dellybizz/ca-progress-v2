@@ -18,9 +18,10 @@ try {
 } finally {await rm(dir,{recursive:true,force:true});}
 
 test('floating navigation retains every student destination across primary People and More',()=>{
-  const routes=[...c.floatingPrimaryNavigation,...c.floatingPeopleNavigation,...c.floatingMoreNavigation.flatMap(section=>section.items)].map(item=>item.href);
+  const routes=[...c.floatingPrimaryNavigation,...c.floatingShortcuts,...c.floatingPeopleNavigation,...c.floatingMoreNavigation.flatMap(section=>section.items)].map(item=>item.href);
   assert.deepEqual([...routes].sort(),c.allNavigation('student').map(item=>item.href).sort());
   assert.equal(routes.length,new Set(routes).size);
+  assert.deepEqual(c.floatingShortcuts.map(item=>[item.label,item.href]),[['Resources','/resources'],['My Files','/my-study-files']]);
   assert.deepEqual(c.floatingPrimaryNavigation.map(item=>item.label),['Home','Today','Study','Progress','Planner']);
 });
 
