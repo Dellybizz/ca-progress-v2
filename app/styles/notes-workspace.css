@@ -3,7 +3,7 @@
 @media(max-width:719px){.app-shell:has(.note-authoring-entry) .content-wrap{padding:0 0 4px}}
 .note-authoring-entry{padding:0}
 .app-shell .note-authoring-entry{padding:0;margin:0;width:100%;max-width:none}
-.note-loading-frame{height:calc(100dvh - var(--topbar-height,64px) - 20px);min-height:180px;display:grid;grid-template-rows:44px 40px 1fr;border:1px solid var(--color-border);border-radius:9px;background:var(--color-surface);overflow:hidden}
+.note-loading-frame{height:calc(var(--interface-viewport-height,100dvh) - var(--topbar-height,64px) - 20px);min-height:180px;display:grid;grid-template-rows:44px 40px 1fr;border:1px solid var(--color-border);border-radius:9px;background:var(--color-surface);overflow:hidden}
 .note-loading-frame>div{border-bottom:1px solid var(--color-border);padding:12px}
 .note-loading-frame .ui-skeleton{height:15px;width:160px}
 .note-loading-frame>section{background:var(--color-bg-subtle)}
