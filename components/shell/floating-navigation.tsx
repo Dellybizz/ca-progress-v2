@@ -10,7 +10,7 @@ import type {StudentContextContract} from '@/lib/academic/student-context';
 import type {AttemptOption} from '@/lib/profile/validation';
 
 const dockShortcutHrefs=['/resources','/my-study-files'];
-const floatingShortcuts=dockShortcutHrefs.flatMap(href=>
+export const floatingShortcuts=dockShortcutHrefs.flatMap(href=>
   shellNavigation.student.flatMap(section=>section.items)
     .filter(item=>item.href===href)
     .map(item=>item.href==='/my-study-files'?{...item,label:'My Files'}:item)
