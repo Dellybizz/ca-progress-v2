@@ -13,6 +13,7 @@ function target(editor:Editor):Target|null{
  const selection=editor.state.selection;let node:PMNode|undefined,pos=selection.from;
  if(selection instanceof NodeSelection&&types.includes(selection.node.type.name))node=selection.node;
  else for(let depth=selection.$from.depth;depth>0;depth--)if(selection.$from.node(depth).type.name==='table'||selection.$from.node(depth).type.name==='paragraph'&&selection.$from.node(depth).attrs.caPosition){node=selection.$from.node(depth);pos=selection.$from.before(depth);break;}
+ if(node?.type.name==='ink'&&node.attrs.pageInk)return null;
  const dom=node?editor.view.nodeDOM(pos):null;return node&&dom instanceof HTMLElement?{node,pos,dom}:null;
 }
 function formatTarget(editor:Editor,t:Target):Target{

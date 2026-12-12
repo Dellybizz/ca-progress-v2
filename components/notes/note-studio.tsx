@@ -18,6 +18,7 @@ import {NoteContextMenu} from './note-context-menu';
 import {NoteRegister} from './note-register';
 import {PaperControls} from './paper-controls';
 import {defaultPaperLines,paperLinesFor,type PaperLines} from '@/lib/notes/page-paper';
+import {freePosition} from '@/lib/notes/manipulation';
 import {printRegisterNote} from '@/lib/notes/print-register';
 import {NoteToolbar,NoteSelectionTools,AdvancedFormatting} from './note-toolbar';
 import {flushFinancialCell} from '@/lib/notes/financial-editor';
@@ -94,7 +95,21 @@ export function NoteStudio({note,subjects,availableUploads=[],communityDraft=nul
  const navigatorInsertAt=useRef<number|undefined>(undefined);
  function insertHandwriting(){
   if(!editor?.isEditable)return;
-  const nodes=[{type:'ink',attrs:{label:'Handwriting',data:JSON.stringify({version:1,strokes:[]}),width:100}},{type:'paragraph'}];const from=editor.state.selection.$from;if(editor.state.selection instanceof NodeSelection)editor.chain().focus().insertContentAt(editor.state.selection.to,nodes).run();else if(from.depth>1)editor.chain().focus().insertContentAt(from.after(1),nodes).run();else insert(nodes);close();
+  if(layout.mode!=='page'){setLayout({...layout,mode:'page'});changed();}
+  const {doc}=editor.state;
+  let position=doc.content.size;
+  doc.forEach((node,offset)=>{
+   if(node.type.name==='ink'&&node.attrs.pageInk&&freePosition(node.attrs.caPosition)?.page===activePage)position=offset;
+  });
+  let tr=editor.state.tr;
+  if(position===doc.content.size){
+   const ink=editor.schema.nodes.ink.create({
+    pageInk:true,caPosition:JSON.stringify({version:2,page:activePage,x:0,y:0})
+   });
+   tr=closeHistory(tr).insert(position,ink);
+  }
+  editor.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc,position)));
+  close();
  }
  function insert(nodes:NoteNode[]){
   if(!editor)return;
@@ -134,6 +149,7 @@ export function NoteStudio({note,subjects,availableUploads=[],communityDraft=nul
  const paperSize=notePageSize(layout);
  return <div data-empty={stats?.empty} data-working-width={layout.workingWidth??'readable'} onKeyDown={event=>{if(event.defaultPrevented)return;if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='s'){event.preventDefault();void persistence.save(true);}if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='f'){event.preventDefault();open('find');}}} ref={studio} className={`note-studio${compact?' is-compact':''}${focus?' is-focus':''}${outline?' has-outline':''}`} style={{'--note-paper-width':paperSize.width+'mm','--note-paper-height':paperSize.height+'mm','--note-margin':layout.margin+'mm'} as CSSProperties}>
   {focus?<button className="note-focus-exit" type="button" onClick={()=>setFocus(false)}>Exit focus</button>:null}
+  <div className="note-page-ink-tools" data-page-ink-tools/>
   <NoteToolbar editor={editor} open={open} onHandwriting={insertHandwriting} toolsHost={toolsHost}/><NoteContextMenu editor={editor} actions={<NoteSelectionTools editor={editor} open={open}/>} edit={()=>open(editor.isActive('diagram')?'chart':editor.isActive('table')||editor.isActive('account')?'financial':editor.isActive('image')?'image':editor.isActive('math')?'math':'formatting',editor.isActive('image'))}><ObjectInlineTools editor={editor}/><FinancialInlineTools editor={editor} openFinancial={()=>open('financial')} openWorking={()=>open('workingNotes')}/></NoteContextMenu>
   {pasteError?<div className="note-error" role="alert">{pasteError}<button type="button" onClick={()=>setPasteError('')}>Dismiss</button></div>:null}
   {persistence.recovery?<div className="note-recovery" role="status"><span>A device draft is available.</span><button type="button" onClick={()=>restore(persistence.recovery!)}>Restore draft</button><button type="button" onClick={persistence.dismissRecovery}>Keep current</button></div>:null}

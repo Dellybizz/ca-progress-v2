@@ -10,7 +10,7 @@ import {notePageSize,type NoteLayout} from '@/lib/notes/structured-document';
 import {PAGE_GAP,paperBackground,paperLinesFor,notebookLineStep,registerGeometry} from '@/lib/notes/page-paper';
 import {positionedPageCount,registerPageAt,registerPageOffset} from '@/lib/notes/object-placement';
 export function NoteRegister({editor,layout,title,children,onPageChange,pageRequest,navigationHost,scrollbarHost}:{editor:Editor;layout:NoteLayout;title:string;children:ReactNode;onPageChange:(page:number)=>void;pageRequest?:{page:number}|null;navigationHost:HTMLElement|null;scrollbarHost:HTMLElement|null}){
- const root=useRef<HTMLDivElement>(null),windowRef=useRef<HTMLDivElement>(null),countRef=useRef(1),pageRef=useRef(1),addedPage=useRef<{page:number;top:number;left:number}|null>(null),onPage=useRef(onPageChange);
+ const root=useRef<HTMLDivElement>(null),windowRef=useRef<HTMLDivElement>(null),countRef=useRef(1),textCountRef=useRef(1),pageRef=useRef(1),addedPage=useRef<{page:number;top:number;left:number}|null>(null),onPage=useRef(onPageChange);
  const scrollbarRef=useRef<HTMLDivElement>(null);
  const [count,setCount]=useState(1),[page,setPage]=useState(1),[available,setAvailable]=useState({width:1000,height:700}),[zoom,setZoom]=useState<'auto'|'width'|'page'|number>('auto');
  const [stacked,setStacked]=useState(false);
@@ -28,7 +28,7 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
   if(!enabled)return;let frame=0,disposed=false;
   let measuredDocument:typeof editor.state.doc|undefined,positionedCount=1;
   const measure=()=>{frame=0;if(disposed)return;const dom=editor.view.dom;let n=1;
-   if(stacked){
+   {
     const box=dom.getBoundingClientRect(),scale=box.width/dom.offsetWidth||1;
     for(const child of Array.from(dom.children)){
      if(child.closest('[data-note-position]')||child.matches('[data-note-companion]'))continue;
@@ -36,7 +36,10 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
       n=Math.max(n,registerPageAt(dom,(rect.left-box.left)/scale+g.margin+1,(rect.top-box.top)/scale+g.margin+1));
      }
     }
-   }else n=positionedPageCount(dom,g.innerWidth+g.margin,g.stride);const currentDocument=editor.state.doc;if(currentDocument!==measuredDocument){measuredDocument=currentDocument;positionedCount=1;currentDocument.descendants(node=>{if(node.attrs.caPosition){try{positionedCount=Math.max(positionedCount,Math.min(5000,Number(JSON.parse(node.attrs.caPosition).page)||1));}catch{}}});}n=Math.max(n,positionedCount);countRef.current=n;if(stacked)n=Math.min(5000,Math.max(2,Math.ceil(n/2)*2));setCount(old=>old===n?old:n);const requested=addedPage.current?.page??null;const next=requested!==null&&requested<=n?requested:Math.min(pageRef.current,n);if(pageRef.current!==next){pageRef.current=next;setPage(next);onPage.current(next);}};
+   }
+   textCountRef.current=n;
+   if(!stacked)n=Math.max(n,positionedPageCount(dom,g.innerWidth+g.margin,g.stride));
+   const currentDocument=editor.state.doc;if(currentDocument!==measuredDocument){measuredDocument=currentDocument;positionedCount=1;currentDocument.descendants(node=>{if(node.attrs.caPosition){try{positionedCount=Math.max(positionedCount,Math.min(5000,Number(JSON.parse(node.attrs.caPosition).page)||1));}catch{}}});}n=Math.max(n,positionedCount);countRef.current=n;if(stacked)n=Math.min(5000,Math.max(2,Math.ceil(n/2)*2));setCount(old=>old===n?old:n);const requested=addedPage.current?.page??null;const next=requested!==null&&requested<=n?requested:Math.min(pageRef.current,n);if(pageRef.current!==next){pageRef.current=next;setPage(next);onPage.current(next);}};
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(measure);};
   const follow=({transaction}:{transaction:Transaction})=>{if(addedPage.current!==null||transaction.getMeta('noteContextSelection'))return;requestAnimationFrame(()=>{if(disposed||editor.view.dom.closest('.note-studio')?.hasAttribute('data-context-open'))return;try{const dom=editor.view.dom,box=dom.getBoundingClientRect(),actualScale=box.width/dom.offsetWidth,at=editor.view.coordsAtPos(editor.state.selection.head),next=Math.max(1,Math.min(countRef.current,registerPageAt(dom,(at.left-box.left)/actualScale+g.margin,(at.top-box.top)/actualScale+g.margin)));if(next!==pageRef.current){pageRef.current=next;setPage(next);onPage.current(next);}}catch{/* Selection can disappear during editor teardown. */}});};
   const observer=new ResizeObserver(schedule);observer.observe(editor.view.dom);for(const child of Array.from(editor.view.dom.children))observer.observe(child);
@@ -145,18 +148,18 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
  }
  useEffect(()=>{pageRef.current=page;onPage.current(page);},[page]);
  function typeOnBlankSheet(event:MouseEvent<HTMLDivElement>){
-  if(!enabled||!editor.isEditable||countRef.current>=count)return;
+  if(!enabled||!editor.isEditable||textCountRef.current>=count)return;
   const target=event.target as Element;
   if(target.closest('button,input,select,textarea,a,[contenteditable="false"]'))return;
   const track=windowRef.current?.querySelector('.note-register-track');
   if(!track||!track.contains(target))return;
   const box=track.getBoundingClientRect(),x=(event.clientX-box.left)/safeScale,y=(event.clientY-box.top)/safeScale;
   const targetPage=registerPageAt(editor.view.dom,x,y);
-  if(targetPage<=countRef.current||targetPage>count)return;
+  if(targetPage<=textCountRef.current||targetPage>count)return;
   const offset=registerPageOffset(editor.view.dom,targetPage);
   if(x<offset.x||x>=offset.x+g.width||y<offset.y||y>=offset.y+g.height)return;
   const nodes=[];
-  for(let n=countRef.current;n<targetPage;n++)nodes.push(editor.schema.nodes.pageBreak.create(),editor.schema.nodes.paragraph.create());
+  for(let n=textCountRef.current;n<targetPage;n++)nodes.push(editor.schema.nodes.pageBreak.create(),editor.schema.nodes.paragraph.create());
   const tr=closeHistory(editor.state.tr).insert(editor.state.doc.content.size,nodes);
   tr.setSelection(TextSelection.near(tr.doc.resolve(tr.doc.content.size-1),-1));
   pageRef.current=targetPage;
@@ -168,7 +171,7 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
  const addPage=()=>{
   if(!editor.isEditable||count>=5000)return;
   let free=false;
-  editor.state.doc.descendants(node=>{if(node.attrs.caPosition)free=true;});
+  editor.state.doc.descendants(node=>{if(node.attrs.caPosition&&!node.attrs.pageInk)free=true;});
   const next=count+1,last=Math.min(5000,count+spread),nodes=[];
   let firstNew=editor.state.doc.content.size+1;
   if(free){
@@ -176,7 +179,7 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
     blockId:'block-'+crypto.randomUUID(),caPosition:JSON.stringify({version:2,page:target,x:g.margin,y:g.margin}),width:80
    }));
   }else{
-   for(let target=countRef.current+1;target<=last;target++){
+   for(let target=textCountRef.current+1;target<=last;target++){
     const pageBreak=editor.schema.nodes.pageBreak.create(),paragraph=editor.schema.nodes.paragraph.create();
     if(target<=next)firstNew+=pageBreak.nodeSize+(target<next?paragraph.nodeSize:0);
     nodes.push(pageBreak,paragraph);

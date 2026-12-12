@@ -5,7 +5,7 @@ import {EMPTY_INK,parseInk,validateInk,renderInkStroke,inkInside,inkBounds,inkHi
 
 /** A drawing is a document block: strokes retain fixed coordinates as surrounding text reflows. */
 export const Ink=Node.create({name:'ink',group:'block',atom:true,draggable:false,
- addAttributes(){return {data:{default:JSON.stringify(EMPTY_INK)},label:{default:'Handwriting'},width:{default:100}};},
+ addAttributes(){return {data:{default:JSON.stringify(EMPTY_INK)},label:{default:'Handwriting'},width:{default:100},pageInk:{default:null}};},
  parseHTML(){return [];}, // Ink is accepted only through the validated structured protocol, never pasted SVG.
  renderHTML({node,HTMLAttributes}){return ['figure',{...HTMLAttributes,class:'note-ink-output'},['figcaption',node.attrs.label],['div','Handwriting · open the structured note to edit']];},
  addNodeView(){return inkNodeView;}
@@ -14,12 +14,17 @@ type Tool='text'|'pen'|'highlighter'|'eraser'|'lasso'|'line'|'rectangle'|'ellips
 function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  let errorMessage='';let node=initial,data=parseInk(node.attrs.data),tool:Tool=data.strokes.length?'text':'pen',color='#2563eb',width=3,finger=false,selection=new Set<string>(),active:number|null=null,cancelGesture:(()=>void)|null=null;
  const dom=document.createElement('figure');dom.className='note-ink';dom.contentEditable='false';
+ const pageInk=node.attrs.pageInk===true;
+ if(pageInk)dom.dataset.notePageInk='true';
+ let selected=false;
+ const isPageSurface=()=>pageInk&&!!dom.closest('.note-register');
+
  const toolbar=document.createElement('div');toolbar.className='note-ink-tools';toolbar.setAttribute('role','toolbar');toolbar.setAttribute('aria-label','Handwriting tools');
  const top=document.createElement('div');top.className='note-ink-heading';
  const label=document.createElement('input');label.value=node.attrs.label;label.maxLength=160;label.setAttribute('aria-label','Drawing label');
  const status=document.createElement('span');status.className='note-ink-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  top.append(label,status);dom.append(top,toolbar);
- const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 1000 600');svg.setAttribute('aria-label','Drawing surface');svg.setAttribute('role','group');svg.setAttribute('tabindex','0');svg.classList.add('note-ink-canvas');
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 1000 600');svg.setAttribute('aria-label','Drawing surface');svg.setAttribute('role','group');svg.setAttribute('tabindex','0');svg.classList.add('note-ink-canvas');if(pageInk)svg.setAttribute('preserveAspectRatio','none');
  const graphic=document.createElementNS(svg.namespaceURI,'g'),overlay=document.createElementNS(svg.namespaceURI,'g');svg.append(graphic,overlay);dom.append(svg);
  const hint=document.createElement('div');hint.className='note-ink-hint';hint.textContent='Anchored drawing · Text scrolls · Draw with pen or mouse · Enable finger drawing for touch';dom.append(hint);
  function selectNode(){const pos=getPos();if(typeof pos==='number')editor.commands.setNodeSelection(pos);}
@@ -39,15 +44,20 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  const selectAll=button('Select all ink',()=>{tool='lasso';selection=new Set(data.strokes.map(s=>s.id));renderTools();render();},'Select');
  const smaller=button('Shrink selected ink',()=>resize(.9),'Shrink'),larger=button('Enlarge selected ink',()=>resize(1.1),'Enlarge');
  const remove=button('Delete selected ink',()=>{commit({version:1,strokes:data.strokes.filter(s=>!selection.has(s.id))});selection.clear();render();},'Delete');
- const widthSelect=document.createElement('select');widthSelect.setAttribute('aria-label','Drawing width');for(const v of [50,75,100]){const o=document.createElement('option');o.value=String(v);o.textContent=v+'%';widthSelect.append(o);}widthSelect.value=String(node.attrs.width);widthSelect.onchange=()=>commit(data,{width:Number(widthSelect.value)});toolbar.append(widthSelect);
+ const widthSelect=document.createElement('select');widthSelect.setAttribute('aria-label','Drawing width');for(const v of [50,75,100]){const o=document.createElement('option');o.value=String(v);o.textContent=v+'%';widthSelect.append(o);}widthSelect.value=String(node.attrs.width);widthSelect.onchange=()=>commit(data,{width:Number(widthSelect.value)});if(!pageInk)toolbar.append(widthSelect);
  button('Delete drawing',()=>{cancelGesture?.();const pos=getPos();if(typeof pos==='number')editor.view.dispatch(closeHistory(editor.state.tr).delete(pos,pos+node.nodeSize));},'Delete');
  function resize(scale:number){if(selection.size)commit({version:1,strokes:transformInk(data.strokes,selection,0,0,scale)});}
- function renderTools(){for(const [id,b] of tools)b.setAttribute('aria-pressed',String(id===tool));svg.style.touchAction=tool==='text'||!finger?'pan-y pinch-zoom':'none';svg.dataset.mode=tool;}
+ function renderTools(){
+  dom.dataset.inkActive=String(selected&&tool!=='text');
+  const host=editor.view.dom.closest('.note-studio')?.querySelector('[data-page-ink-tools]');
+  if(isPageSurface()&&selected&&host&&toolbar.parentElement!==host)host.append(toolbar);
+  else if(!(isPageSurface()&&selected&&host)&&toolbar.parentElement!==dom)top.after(toolbar);
+  for(const [id,b] of tools)b.setAttribute('aria-pressed',String(id===tool));svg.style.touchAction=tool==='text'||!finger?'pan-y pinch-zoom':'none';svg.dataset.mode=tool;}
  function renderSelection(){overlay.innerHTML='';const box=inkBounds(data.strokes.filter(s=>selection.has(s.id)));if(box){const rect=document.createElementNS(svg.namespaceURI,'rect');for(const [k,v]of Object.entries({x:box.x-4,y:box.y-4,width:Math.max(8,box.right-box.x+8),height:Math.max(8,box.bottom-box.y+8),fill:'none',stroke:'#2563eb','stroke-width':2,'stroke-dasharray':'6 4'}))rect.setAttribute(k,String(v));overlay.append(rect);}for(const b of [smaller,larger,remove])b.disabled=!selection.size;}
  function render(){graphic.innerHTML=data.strokes.map(renderInkStroke).join('');label.value=node.attrs.label;dom.style.width=node.attrs.width+'%';widthSelect.value=String(node.attrs.width);selection=new Set([...selection].filter(id=>data.strokes.some(s=>s.id===id)));renderSelection();status.textContent=errorMessage||(data.strokes.length?`${data.strokes.length} strokes${selection.size?' · '+selection.size+' selected':''}`:'Blank drawing');undo.disabled=!editor.can().undo();redo.disabled=!editor.can().redo();selectAll.disabled=!data.strokes.length;}
  function point(e:PointerEvent):InkPoint{const matrix=svg.getScreenCTM();if(!matrix)return [0,0,.5];const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());return [Math.round(Math.max(0,Math.min(1000,p.x))*100)/100,Math.round(Math.max(0,Math.min(600,p.y))*100)/100,e.pointerType==='pen'?Math.round(Math.max(.05,Math.min(1,e.pressure))*100)/100:.5];}
  svg.onpointerdown=e=>{
-  if(active!==null||tool==='text'||e.pointerType==='touch'&&!finger||e.button!==0&&e.button!==5)return;
+  if(!editor.isEditable||active!==null||isPageSurface()&&!selected||tool==='text'||e.pointerType==='touch'&&!finger||e.button!==0&&e.button!==5)return;
   e.preventDefault();e.stopPropagation();selectNode();svg.focus({preventScroll:true});active=e.pointerId;svg.setPointerCapture(e.pointerId);
   const mode=e.button===5?'eraser':tool,start=point(e),original=data.strokes,selectedBox=inkBounds(original.filter(s=>selection.has(s.id))),moving=mode==='lasso'&&selectedBox&&start[0]>=selectedBox.x-8&&start[0]<=selectedBox.right+8&&start[1]>=selectedBox.y-8&&start[1]<=selectedBox.bottom+8;
   const preview=document.createElementNS(svg.namespaceURI,'g');overlay.append(preview);let points:InkPoint[]=[start],next=original,moved=false,frame=0;const erased=new Set<string>();
@@ -73,5 +83,14 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  };
  svg.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cancelGesture?.();selection.clear();tool='text';renderTools();render();return;}if(e.ctrlKey||e.metaKey){if(e.key.toLowerCase()==='z'){e.preventDefault();e.stopPropagation();cancelGesture?.();if(e.shiftKey)editor.commands.redo();else editor.commands.undo();}return;}if(!selection.size)return;if(['Delete','Backspace'].includes(e.key)){e.preventDefault();e.stopPropagation();remove.click();}else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();e.stopPropagation();const n=e.shiftKey?10:2;commit({version:1,strokes:transformInk(data.strokes,selection,e.key==='ArrowLeft'?-n:e.key==='ArrowRight'?n:0,e.key==='ArrowUp'?-n:e.key==='ArrowDown'?n:0)});}};
  renderTools();render();
- return {dom,update(next:typeof node){if(next.type!==node.type)return false;cancelGesture?.();node=next;data=parseInk(node.attrs.data);render();return true;},stopEvent(){return true;},ignoreMutation(){return true;},selectNode(){dom.classList.add('ProseMirror-selectednode');},deselectNode(){dom.classList.remove('ProseMirror-selectednode');},destroy(){cancelGesture?.();}};
+ return {dom,update(next:typeof node){if(next.type!==node.type)return false;cancelGesture?.();node=next;data=parseInk(node.attrs.data);render();return true;},stopEvent(){return true;},ignoreMutation(){return true;},selectNode(){
+  selected=true;
+  if(isPageSurface()&&tool==='text')tool='pen';
+  dom.classList.add('ProseMirror-selectednode');
+  renderTools();
+ },deselectNode(){
+  selected=false;
+  dom.classList.remove('ProseMirror-selectednode');
+  renderTools();
+ },destroy(){cancelGesture?.();toolbar.remove();}};
 }

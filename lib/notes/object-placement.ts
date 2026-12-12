@@ -31,6 +31,10 @@ function placeBody(dom:HTMLElement,value:unknown,root:HTMLElement,enabled:boolea
  if(!p){delete dom.dataset.notePosition;reset();return;}dom.dataset.notePosition=String(value);if(!enabled){reset();return;}
  const g=paperMetrics(root),percent=widthPercent??Number(dom.dataset.noteWidth??(dom.style.width.endsWith('%')?parseFloat(dom.style.width):100));if(!dom.dataset.noteMargins)dom.dataset.noteMargins=JSON.stringify([dom.style.marginTop,dom.style.marginRight,dom.style.marginBottom,dom.style.marginLeft]);dom.style.margin='0';dom.dataset.noteWidth=String(percent);dom.style.width=(original?.version===1?g.innerWidth:g.width)*percent/100+'px';
  const offset=registerPageOffset(root,p.page);
+ if(dom.dataset.notePageInk==='true'){
+  Object.assign(dom.style,{position:'absolute',left:(offset.x-g.margin)+'px',top:(offset.y-g.margin)+'px',width:g.width+'px',height:g.height+'px'});
+  return;
+ }
  dom.style.position='absolute';dom.style.left=(offset.x+clamp(p.x,0,g.width-dom.offsetWidth)-g.margin)+'px';const {caption,natural,maxY,hasTables}=formatPlacementHeight(dom,root);const y=hasTables?snapFormatY(root,p.y,maxY):clamp(p.y,0,maxY);dom.style.top=(offset.y+y+caption-g.margin)+'px';
  // Long free workings continue in page columns rather than silently becoming inline.
  if(dom.matches('.tableWrapper,.note-account')){const available=Math.max(32,g.height-y-caption-8);if(natural>available+2&&!root.closest('[data-stacked-register=true]')){dom.style.height=available+'px';dom.style.columnWidth=dom.offsetWidth+'px';dom.style.columnGap=Math.max(0,g.stride-dom.offsetWidth)+'px';dom.style.columnFill='auto';}else{for(const key of ['height','column-width','column-gap','column-fill'])dom.style.removeProperty(key);}}
