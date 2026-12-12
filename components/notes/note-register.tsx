@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useLayoutEffect,useRef,useState,type CSSProperties,type MouseEvent,type ReactNode} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState,type CSSProperties,type MouseEvent,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {AssetImage} from '@/components/assets/asset-image';
 import type {Transaction} from '@tiptap/pm/state';
@@ -9,7 +9,7 @@ import {TextSelection} from '@tiptap/pm/state';
 import {notePageSize,type NoteLayout} from '@/lib/notes/structured-document';
 import {PAGE_GAP,paperBackground,paperLinesFor,notebookLineStep,registerGeometry} from '@/lib/notes/page-paper';
 import {positionedPageCount,registerPageAt,registerPageOffset} from '@/lib/notes/object-placement';
-export function NoteRegister({editor,layout,title,children,onPageChange,pageRequest,navigationHost,scrollbarHost}:{editor:Editor;layout:NoteLayout;title:string;children:ReactNode;onPageChange:(page:number)=>void;pageRequest?:{page:number}|null;navigationHost:HTMLElement|null;scrollbarHost:HTMLElement|null}){
+export function NoteRegister({editor,layout,title,children,onPageChange,pageRequest,navigationHost,scrollbarHost,inkMode,onPageInk}:{editor:Editor;layout:NoteLayout;title:string;children:ReactNode;onPageChange:(page:number)=>void;pageRequest?:{page:number}|null;navigationHost:HTMLElement|null;scrollbarHost:HTMLElement|null;inkMode:boolean;onPageInk:(page:number)=>Element|null|undefined}){
  const root=useRef<HTMLDivElement>(null),windowRef=useRef<HTMLDivElement>(null),countRef=useRef(1),textCountRef=useRef(1),pageRef=useRef(1),addedPage=useRef<{page:number;top:number;left:number}|null>(null),onPage=useRef(onPageChange);
  const scrollbarRef=useRef<HTMLDivElement>(null);
  const [count,setCount]=useState(1),[page,setPage]=useState(1),[available,setAvailable]=useState({width:1000,height:700}),[zoom,setZoom]=useState<'auto'|'width'|'page'|number>('auto');
@@ -179,8 +179,23 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
   if(enabled&&pageRequest)setPage(Math.min(count,Math.max(1,pageRequest.page)));
  }
  useEffect(()=>{pageRef.current=page;onPage.current(page);},[page]);
+ function drawOnSheet(event:ReactPointerEvent<HTMLDivElement>){
+  if(!enabled||!inkMode||!event.isPrimary||event.button!==0&&event.button!==5)return;
+  const target=event.target as Element;
+  if(target.closest('.note-ink-canvas,button,input,select,textarea,[role=toolbar]'))return;
+  const track=windowRef.current?.querySelector('.note-register-track');
+  if(!track||!track.contains(target))return;
+  const box=track.getBoundingClientRect(),x=(event.clientX-box.left)/safeScale,y=(event.clientY-box.top)/safeScale;
+  const page=registerPageAt(editor.view.dom,x,y);
+  const offset=registerPageOffset(editor.view.dom,page);
+  if(page>count||x<offset.x||x>=offset.x+g.width||y<offset.y||y>=offset.y+g.height)return;
+  const surface=onPageInk(page);
+  if(!surface)return;
+  event.stopPropagation();
+  surface.dispatchEvent(new CustomEvent('note-ink-start',{detail:event.nativeEvent}));
+ }
  function typeOnBlankSheet(event:MouseEvent<HTMLDivElement>){
-  if(!enabled||!editor.isEditable||textCountRef.current>=count)return;
+  if(!enabled||inkMode||!editor.isEditable||textCountRef.current>=count)return;
   const target=event.target as Element;
   if(target.closest('button,input,select,textarea,a,[contenteditable="false"]'))return;
   const track=windowRef.current?.querySelector('.note-register-track');
@@ -225,7 +240,7 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
  };
  const lineStep=notebookLineStep(layout);
  const style={'--note-line-step':lineStep+'px','--register-width':g.width+'px','--register-height':g.height+'px','--register-margin':g.margin+'px','--register-inner-width':g.innerWidth+'px','--register-inner-height':g.innerHeight+'px','--register-gap':PAGE_GAP+'px','--register-stride':g.stride+'px','--register-scale':safeScale,'--register-view-width':spreadWidth*safeScale+'px','--register-track-width':(stacked?spreadWidth:count*g.stride-PAGE_GAP)+'px','--register-stack-height':stackHeight+'px'} as CSSProperties;
- return <div ref={root} className={enabled?'note-register':'note-continuous'} data-notebook-lines={enabled&&lineStep>0} data-stacked-register={stacked} data-page-count={count} data-active-page={page} style={style} onClick={event=>{typeOnBlankSheet(event);if(editor.isEditable&&(event.target as Element).closest('td,th'))queueMicrotask(()=>{if(!editor.isDestroyed&&document.activeElement===document.body)editor.view.focus();});}} onDoubleClick={event=>{const el=event.target as HTMLElement;if(!enabled||!editor.isEditable||!el.matches('.note-register-sheet,.note-register-track,.note-document'))return;const track=root.current?.querySelector('.note-register-track')?.getBoundingClientRect();if(!track)return;event.preventDefault();const rawX=(event.clientX-track.left)/safeScale,rawY=(event.clientY-track.top)/safeScale,page=Math.min(count,registerPageAt(editor.view.dom,rawX,rawY)),offset=registerPageOffset(editor.view.dom,page),x=Math.max(0,Math.min(g.width-80,rawX-offset.x)),y=Math.max(0,Math.min(g.height-40,rawY-offset.y)),at=editor.state.doc.content.size;const node=editor.schema.nodes.paragraph.create({blockId:'block-'+crypto.randomUUID(),caPosition:JSON.stringify({version:2,page,x:Math.round(x),y:Math.round(y)}),width:Math.max(10,Math.min(50,Math.floor((g.width-x)/g.width*100)))});const tr=closeHistory(editor.state.tr).insert(at,node);tr.setSelection(TextSelection.create(tr.doc,at+1));editor.view.dispatch(tr);editor.view.focus();}}>
+ return <div ref={root} className={enabled?'note-register':'note-continuous'} data-notebook-lines={enabled&&lineStep>0} data-stacked-register={stacked} data-page-count={count} data-active-page={page} style={style} onPointerDownCapture={drawOnSheet} onClick={event=>{typeOnBlankSheet(event);if(editor.isEditable&&(event.target as Element).closest('td,th'))queueMicrotask(()=>{if(!editor.isDestroyed&&document.activeElement===document.body)editor.view.focus();});}} onDoubleClick={event=>{const el=event.target as HTMLElement;if(!enabled||inkMode||!editor.isEditable||!el.matches('.note-register-sheet,.note-register-track,.note-document'))return;const track=root.current?.querySelector('.note-register-track')?.getBoundingClientRect();if(!track)return;event.preventDefault();const rawX=(event.clientX-track.left)/safeScale,rawY=(event.clientY-track.top)/safeScale,page=Math.min(count,registerPageAt(editor.view.dom,rawX,rawY)),offset=registerPageOffset(editor.view.dom,page),x=Math.max(0,Math.min(g.width-80,rawX-offset.x)),y=Math.max(0,Math.min(g.height-40,rawY-offset.y)),at=editor.state.doc.content.size;const node=editor.schema.nodes.paragraph.create({blockId:'block-'+crypto.randomUUID(),caPosition:JSON.stringify({version:2,page,x:Math.round(x),y:Math.round(y)}),width:Math.max(10,Math.min(50,Math.floor((g.width-x)/g.width*100)))});const tr=closeHistory(editor.state.tr).insert(at,node);tr.setSelection(TextSelection.create(tr.doc,at+1));editor.view.dispatch(tr);editor.view.focus();}}>
  {enabled&&scrollbarHost?createPortal(<div className="note-register-scrollbar" ref={scrollbarRef} role="region"
   aria-label="Scroll register horizontally" tabIndex={0}><div/></div>,scrollbarHost):null}
  {enabled&&navigationHost?createPortal(<nav className="note-register-nav" aria-label="Register pages"><div><button type="button" aria-label="Previous page" disabled={start===1} onClick={()=>go(Math.max(1,start-1))}>‹</button><label>Page<select aria-label="Selected page" value={Math.min(page,count)} onChange={e=>go(Number(e.target.value))}>{Array.from({length:count},(_,i)=><option key={i+1} value={i+1}>{i+1}</option>)}</select><span>of {count}</span></label><button type="button" aria-label="Next page" disabled={start+1>count} onClick={()=>go(start+1)}>›</button><button type="button" className="note-register-add" aria-label={stacked?"Add spread":"Add page"} disabled={!editor.isEditable||count>=5000} onClick={addPage}>+</button></div><label><span className="sr-only">Page zoom</span><select aria-label="Page zoom" value={zoom} onChange={e=>chooseZoom(['auto','width','page'].includes(e.target.value)?e.target.value as 'auto'|'width'|'page':Number(e.target.value))}><option value="auto">Automatic</option><option value="width">Fit width</option><option value="page">Fit page</option>{Array.from(new Set([.5,.75,1,1.25,1.5,...(typeof zoom==='number'?[zoom]:[])])).sort((a,b)=>a-b).map(n=><option key={n} value={n}>{Math.round(n*100)}%</option>)}</select><small>{Math.round(safeScale*100)}%</small></label></nav>,navigationHost):null}

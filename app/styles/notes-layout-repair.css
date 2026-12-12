@@ -107,7 +107,7 @@
 .ui-dialog--drawer .note-financial-preview-toggle { display:inline-flex; }
 .ui-dialog--drawer .note-financial-controls { overflow:visible; }
 
-.note-studio{--note-tools-width:clamp(252px,27vw,338px)}
+.note-studio{--note-tools-width:clamp(230px,24vw,296px)}
 .note-title-section{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
 .note-header-actions{display:flex;align-items:center;justify-content:space-between;gap:4px;flex:none}
 .note-header-actions :is(.note-settings-button,summary){display:grid;place-items:center;width:auto;min-height:34px;padding:4px 7px;border:0;border-radius:7px;background:none;color:var(--color-text);font-size:12px;cursor:pointer}
@@ -362,8 +362,8 @@ table.note-financial-table[data-ca-borders="ruled"][data-ca-format-kind="balance
 .note-register-scrollbar[hidden]{display:none}
 @media print{.note-scrollbar-host{display:none!important}}
 
-.note-tools-panel{display:grid;grid-template-columns:minmax(96px,.38fr) minmax(0,.62fr);height:100%;min-height:0}
-.note-tools-panel .note-paper-toolbar,.note-selection-settings{min-width:0;min-height:0;overflow:auto;padding:10px}
+.note-tools-panel{display:grid;grid-template-columns:minmax(90px,.38fr) minmax(0,.62fr);height:100%;min-height:0}
+.note-tools-panel .note-paper-toolbar,.note-selection-settings{min-width:0;min-height:0;overflow:auto;padding:8px}
 .note-tools-panel h2{margin:0 0 8px;color:var(--color-text-muted);font-size:12px;font-weight:700}
 .note-tools-panel .note-paper-toolbar{background:var(--color-bg-subtle);border-inline-end:1px solid var(--color-border)}
 .note-tools-panel .note-paper-toolbar button{font-size:12px}
@@ -382,3 +382,11 @@ table.note-financial-table[data-ca-borders="ruled"][data-ca-format-kind="balance
 .note-selection-settings .note-page-ink-tools .note-ink-tools :is(button,select){min-width:30px;padding:4px}
 [data-page-ink-tools="mobile"]{display:none}
 @media(max-width:719px){[data-page-ink-tools="mobile"]:not(:empty){display:block}}
+
+.note-selection-settings .note-tool-group{gap:4px;padding:4px 0}
+.note-selection-settings .note-tool-group :is(button,select),.note-selection-actions button{min-height:28px;padding:3px 5px}
+.note-selection-settings .note-tool-group:has(>select[aria-label="Font family"]){display:grid;grid-template-columns:minmax(0,1fr) 43px}
+.note-selection-settings .note-tool-group>select[aria-label="Font family"]{min-width:0;width:100%}
+.note-selection-settings .note-tool-group>select[aria-label="Paragraph style"]{flex:1;min-width:48px}
+.note-selection-actions{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:5px}
+.note-selection-actions button{overflow-wrap:anywhere}

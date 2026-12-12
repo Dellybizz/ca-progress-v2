@@ -22,7 +22,7 @@ function objectAction(editor:Editor,action:'duplicate'|'delete'|'up'|'down'){
  editor.view.dispatch(tr);editor.view.focus();
 }
 type ToolbarDialog='link'|'insert'|'formats'|'chart'|'image'|'math'|'formatting'|'financial'|'find'|'outline'|'layout';
-export function NoteToolbar({editor,open,toolsHost,onHandwriting}:{editor:Editor;onHandwriting:()=>void;toolsHost:HTMLElement|null;open:(dialog:ToolbarDialog)=>void}){
+export function NoteToolbar({editor,open,toolsHost,onHandwriting,inkMode,onTextMode}:{editor:Editor;inkMode:boolean;onTextMode:()=>void;onHandwriting:()=>void;toolsHost:HTMLElement|null;open:(dialog:ToolbarDialog)=>void}){
  const [showFormat,setShowFormat]=useState(false);
  const textPosition=useRef<number|null>(null);
  const mobile=useSyncExternalStore(subscribe,mobileSnapshot,()=>false);
@@ -31,7 +31,7 @@ export function NoteToolbar({editor,open,toolsHost,onHandwriting}:{editor:Editor
   return {
    bold:e.isActive('bold'),italic:e.isActive('italic'),heading:e.getAttributes('heading').level??0,
    undo:e.can().undo(),redo:e.can().redo(),
-   kind:selected instanceof NodeSelection&&selected.node.type.name==='ink'?'ink':e.isActive('table')||e.isActive('account')?'table':e.isActive('image')?'image':e.isActive('diagram')?'chart':e.isActive('math')?'math':'text'
+   kind:inkMode||selected instanceof NodeSelection&&selected.node.type.name==='ink'?'ink':e.isActive('table')||e.isActive('account')?'table':e.isActive('image')?'image':e.isActive('diagram')?'chart':e.isActive('math')?'math':'text'
   } as const;
  }});
  const handwriting=()=>{
@@ -39,6 +39,7 @@ export function NoteToolbar({editor,open,toolsHost,onHandwriting}:{editor:Editor
   onHandwriting();
  };
  const text=()=>{
+  onTextMode();
   const {doc,selection}=editor.state;
   const saved=textPosition.current??selection.from;
   const next=TextSelection.near(doc.resolve(Math.min(saved,doc.content.size)),-1);
