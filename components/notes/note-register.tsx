@@ -44,7 +44,7 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
    if(!stacked)n=Math.max(n,positionedPageCount(dom,g.innerWidth+g.margin,g.stride));
    const currentDocument=editor.state.doc;if(currentDocument!==measuredDocument){measuredDocument=currentDocument;positionedCount=1;currentDocument.descendants(node=>{if(node.attrs.caPosition){try{positionedCount=Math.max(positionedCount,Math.min(5000,Number(JSON.parse(node.attrs.caPosition).page)||1));}catch{}}});}n=Math.max(n,positionedCount);countRef.current=n;if(stacked)n=Math.min(5000,Math.max(2,Math.ceil(n/2)*2));setCount(old=>old===n?old:n);const requested=addedPage.current?.page??null;const next=requested!==null&&requested<=n?requested:Math.min(pageRef.current,n);if(pageRef.current!==next){pageRef.current=next;setPage(next);onPage.current(next);}};
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(measure);};
-  const follow=({transaction}:{transaction:Transaction})=>{if(addedPage.current!==null||transaction.getMeta('noteContextSelection'))return;requestAnimationFrame(()=>{if(disposed||editor.view.dom.closest('.note-studio')?.hasAttribute('data-context-open'))return;try{const dom=editor.view.dom,box=dom.getBoundingClientRect(),actualScale=box.width/dom.offsetWidth,at=editor.view.coordsAtPos(editor.state.selection.head),next=Math.max(1,Math.min(countRef.current,registerPageAt(dom,(at.left-box.left)/actualScale+g.margin,(at.top-box.top)/actualScale+g.margin)));if(next!==pageRef.current){pageRef.current=next;setPage(next);onPage.current(next);}}catch{/* Selection can disappear during editor teardown. */}});};
+  const follow=({transaction}:{transaction:Transaction})=>{if(addedPage.current!==null||transaction.getMeta('noteContextSelection'))return;requestAnimationFrame(()=>{if(disposed||addedPage.current||editor.view.dom.closest('.note-studio')?.hasAttribute('data-context-open'))return;try{const dom=editor.view.dom,box=dom.getBoundingClientRect(),actualScale=box.width/dom.offsetWidth,at=editor.view.coordsAtPos(editor.state.selection.head),next=Math.max(1,Math.min(countRef.current,registerPageAt(dom,(at.left-box.left)/actualScale+g.margin,(at.top-box.top)/actualScale+g.margin)));if(next!==pageRef.current){pageRef.current=next;setPage(next);onPage.current(next);}}catch{/* Selection can disappear during editor teardown. */}});};
   const observer=new ResizeObserver(schedule);observer.observe(editor.view.dom);for(const child of Array.from(editor.view.dom.children))observer.observe(child);
   const mutations=new MutationObserver(schedule);mutations.observe(editor.view.dom,{subtree:true,childList:true,attributes:true,characterData:true});editor.on('update',schedule);editor.on('selectionUpdate',follow);editor.view.dom.addEventListener('load',schedule,true);void document.fonts.ready.then(schedule);schedule();
   return()=>{disposed=true;cancelAnimationFrame(frame);observer.disconnect();mutations.disconnect();editor.off('update',schedule);editor.off('selectionUpdate',follow);editor.view.dom.removeEventListener('load',schedule,true);};
@@ -124,39 +124,48 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
     el.scrollLeft+=box.left+anchor.paperX*safeScale-anchor.clientX;
     host.scrollTop+=box.top+anchor.paperY*safeScale-anchor.clientY;
    }
-   return;
+   if(!addedPage.current)return;
   }
   const pending=addedPage.current;
   const appended=pending?.page===start;
   const animate=appended&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const behavior=animate?'smooth':'instant';
   const pageElements=el.querySelectorAll<HTMLElement>('.note-register-sheet');
-  if(appended){
-   addedPage.current=null;
-   editor.view.dom.focus({preventScroll:true});
-   if(animate){
-    // Inserting and focusing can move the caret before the new paper has painted.
-    host.scrollTo({top:pending.top,behavior:'instant'});
-    el.scrollTo({left:pending.left,behavior:'instant'});
-   }
-  }
   if(!appended&&previous.page===start&&previous.request===pageRequest)return;
-  if(stacked){
-   const sheet=pageElements[start-1];
-   if(sheet){
-    const top=sheet.getBoundingClientRect().top-host.getBoundingClientRect().top+host.scrollTop;
-    if(appended||top<host.scrollTop||top+g.height*safeScale>host.scrollTop+host.clientHeight)host.scrollTo({top:top-8,behavior});
-   }
-  }else el.scrollTo({left:(start-1)*g.stride*safeScale,behavior});
-  if(animate){
-   const last=stacked?start+1:start;
-   for(let i=start-1;i<last;i++){
-    pageElements[i]?.animate(
-     [{opacity:.2,transform:'translateY(32px)'},{opacity:1,transform:'translateY(0)'}],
-     {duration:420,easing:'cubic-bezier(.2,.7,.25,1)'}
-    );
-   }
-  }
+  const reveal=()=>{
+   if(stacked){
+    const sheet=pageElements[start-1];
+    if(sheet){
+     const top=sheet.getBoundingClientRect().top-host.getBoundingClientRect().top+host.scrollTop;
+     if(appended||top<host.scrollTop||top+g.height*safeScale>host.scrollTop+host.clientHeight)host.scrollTo({top:top-8,behavior});
+    }
+   }else el.scrollTo({left:(start-1)*g.stride*safeScale,behavior});
+  };
+  if(!appended){reveal();return;}
+  editor.view.dom.focus({preventScroll:true});
+  if(!animate){addedPage.current=null;reveal();return;}
+
+  // Let the restored viewport paint before starting a smooth scroll.
+  const restore=()=>{
+   host.scrollTo({top:pending.top,behavior:'instant'});
+   el.scrollTo({left:pending.left,behavior:'instant'});
+  };
+  restore();
+  let frame=requestAnimationFrame(()=>{
+   restore();
+   frame=requestAnimationFrame(()=>{
+    addedPage.current=null;
+    reveal();
+    const end=Math.min(pageElements.length,stacked?start+1:start);
+    for(let i=start-1;i<end;i++){
+     pageElements[i].animate(
+      [{opacity:.2,transform:'translateY(32px)'},{opacity:1,transform:'translateY(0)'}],
+      {duration:420,easing:'cubic-bezier(.2,.7,.25,1)'}
+     );
+    }
+   });
+  });
+  return()=>cancelAnimationFrame(frame);
  },[start,count,safeScale,enabled,stacked,g.height,g.stride,editor,pageRequest,zoom]);
  useEffect(()=>{const el=windowRef.current;if(!enabled||!el)return;let pinch:{distance:number;scale:number}|null=null,frame=0,pending=scaleRef.current,point={x:0,y:0};
  const distance=(t:TouchList)=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
@@ -221,7 +230,7 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
   editor.view.focus();
  }
  const addPage=()=>{
-  if(!editor.isEditable||count>=5000)return;
+  if(!editor.isEditable||count>=5000||addedPage.current)return;
   let free=false;
   editor.state.doc.descendants(node=>{if(node.attrs.caPosition&&!node.attrs.pageInk)free=true;});
   const next=count+1,last=Math.min(5000,count+spread),nodes=[];
