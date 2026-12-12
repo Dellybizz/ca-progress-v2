@@ -32,9 +32,9 @@
 .note-studio:has(.note-table-live-panel,.note-object-live-panel) .note-workspace{padding-right:0;padding-bottom:0}
 .note-studio .note-editing-dock[hidden]{display:none!important}
 .note-register .note-graph-node-tools :is(.note-graph-add,.note-graph-options){display:none!important}
-.note-object-selection[data-selection-scope=cell]{border-color:transparent;box-shadow:none}
+.note-object-selection[data-selection-scope=cell]{border:0;box-shadow:none}
 .note-object-selection[data-selection-scope=cell] .note-direct-resize{visibility:hidden}
-.note-object-selection[data-selection-scope=format]{border:2px solid #397bd2;box-shadow:0 0 0 2px #397bd226}
+.note-object-selection[data-selection-scope=format]{border:0;box-shadow:inset 0 0 0 2px #397bd2,0 0 0 2px #397bd226}
 .note-format-cell-focus{position:absolute;pointer-events:none;box-sizing:border-box;outline:2px solid #397bd2;outline-offset:-2px}
 .note-format-grab[aria-pressed=true]{color:white;background:#397bd2}
 .note-format-grab:focus-visible{outline:2px solid #397bd2;outline-offset:2px}
