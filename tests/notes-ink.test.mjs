@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {build} from 'esbuild';
-const built=await build({stdin:{contents:"export * from './lib/notes/ink-model';export * from './lib/notes/structured-document';",resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,platform:'node',format:'esm'});const api=await import('data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].text).toString('base64'));
+const built=await build({stdin:{contents:"export * from './lib/notes/ink-model';export * from './lib/notes/page-ink-gesture';export * from './lib/notes/structured-document';",resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,platform:'node',format:'esm'});const api=await import('data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].text).toString('base64'));
 const stroke=(tool='pen')=>({id:'stroke-1',tool,color:'#2563eb',width:3,points:[[20,30,.2],[60,80,.8]]});
 const doc=data=>({schemaVersion:1,engine:'tiptap',engineSchemaVersion:1,kind:'document',entryId:'test',revisionId:'test',content:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Typed explanation'}]},{type:'ink',attrs:{blockId:'block-ink',label:'Working <1>',width:75,data:JSON.stringify(data)}}]},attachmentIds:[],sourceAttribution:null,layout:{...api.DEFAULT_LAYOUT}});
 test('ink remains structured and editable across server roundtrip and safe reader export',()=>{const data={version:1,strokes:['pen','highlighter','line','rectangle','ellipse'].map((t,i)=>({...stroke(t),id:'stroke-'+i}))};const value=doc(data);assert.deepEqual(api.readStructuredNote(JSON.stringify(value)),value);const html=api.renderStructuredNote(value);assert.match(html,/Working &lt;1&gt;/);assert.match(html,/width:75%/);assert.match(html,/<svg/);assert.match(html,/<ellipse/);assert.match(html,/opacity="0.28"/);assert.equal((html.match(/data-ink-id/g)||[]).length,5);assert.doesNotMatch(html,/data:image|<script/);});
@@ -17,6 +17,16 @@ test('page ink preserves its sheet anchor and fills the paper in the exported ma
  assert.throws(()=>api.validateStructuredNote(value));
 });
 
+test('cross-page strokes are clipped independently at each paper edge',()=>{
+ const start={x:80,y:30,pressure:.2},end={x:130,y:50,pressure:.7};
+ const left=api.clipPaperSegment(start,end,{left:0,right:100,top:0,bottom:150});
+ const right=api.clipPaperSegment(start,end,{left:110,right:210,top:0,bottom:150});
+ assert.deepEqual(left.map(p=>[p.x,p.y]),[[80,30],[100,38]]);
+ assert.deepEqual(right.map(p=>[p.x,p.y]),[[110,42],[130,50]]);
+ assert.ok(Math.abs(right[0].pressure-.5)<.001);
+ assert.equal(api.clipPaperSegment(start,end,{left:0,right:100,top:160,bottom:310}),null);
+});
+
 test('eraser sweeps between sparse samples and lasso selects crossing strokes',()=>{
  const line={...stroke('line'),points:[[10,40,.5],[90,40,.5]]};
  assert.equal(api.inkHit(line,[50,70,.5],2,[50,10,.5]),true);
@@ -24,3 +34,20 @@ test('eraser sweeps between sparse samples and lasso selects crossing strokes',(
  assert.equal(api.inkIntersectsLasso(line,[[35,30,.5],[65,30,.5],[65,50,.5],[35,50,.5]]),true);
 });
 
+test('ink groups survive reopening, duplicate independently and align as a unit',()=>{
+ const a=stroke(),b={...stroke(),id:'b',points:[[120,40,.5],[160,90,.5]],groupId:'group-1'};
+ const c={...stroke(),id:'c',points:[[180,80,.5],[210,110,.5]],groupId:'group-1'};
+ const strokes=[a,b,c];
+ const value=doc({version:1,strokes});
+ assert.deepEqual(api.readStructuredNote(JSON.stringify(value)),value);
+ assert.deepEqual([...api.expandInkSelection(strokes,new Set(['b']))],['b','c']);
+ let id=0;
+ const copies=api.duplicateInk(strokes,new Set(['b','c']),()=>`copy-${++id}`);
+ assert.equal(copies[0].groupId,copies[1].groupId);
+ assert.notEqual(copies[0].groupId,b.groupId);
+ assert.equal(copies[0].points[0][0],b.points[0][0]+12);
+ const aligned=api.alignInk(strokes,new Set(['stroke-1','b','c']),'left');
+ assert.equal(aligned[1].points[0][0],a.points[0][0]);
+ assert.equal(aligned[2].points[0][0]-aligned[1].points[0][0],c.points[0][0]-b.points[0][0]);
+ assert.throws(()=>api.validateInk({version:1,strokes:[{...a,groupId:'bad group'}]}));
+});
