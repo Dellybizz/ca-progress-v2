@@ -81,7 +81,7 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  for(const [key,name] of Object.entries(INK_BRUSHES).map(([id,brush])=>[id,brush.name])){
   const option=document.createElement('option');option.value=key;option.textContent=name;brushPreset.append(option);
  }
- toolbar.append(brushPreset);
+ sizeControl.before(brushPreset);
  brushPreset.onchange=()=>{
   cancelGesture?.();
   const next=brushPreset.value as BrushPreset;
@@ -149,7 +149,6 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  function resize(scale:number){if(selection.size)commit({version:1,strokes:transformInk(data.strokes,selection,0,0,scale)});}
  function renderTools(){
   brushPreset.value=preset;
-  brushPreset.hidden=tool!=='pen';
   eraserOptions.hidden=tool!=='eraser';
   eraserOptions.value=eraserMode;
   sizeControl.hidden=tool==='text'||tool==='lasso';
