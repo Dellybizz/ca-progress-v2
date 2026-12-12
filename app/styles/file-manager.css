@@ -139,9 +139,7 @@
 .fm-folder-options{position:relative;font-size:12px}.fm-folder-options>summary{cursor:pointer;color:var(--color-text-muted);min-height:32px;padding:6px 0;list-style:none}.fm-folder-options>summary:after{content:' ⌄'}.fm-folder-options .fm-folder-tools{display:flex;flex-wrap:wrap;padding:10px;border:1px solid var(--color-border);border-radius:8px;background:var(--color-bg-subtle)}.fm-location-content .fm-folder-options .fm-folder-tools>button{display:inline-flex}
 @media(max-width:800px){.fm-controls{gap:4px}.fm-filter-menu>summary{padding-inline:7px}.fm-type-filter select{padding-left:7px}.fm-layout-switch button[aria-label="Compact view"]{display:none}}
 /* Page frame: Resources uses the space between the app bar and bottom navigation. */
-body:has(.app-shell--floating .resource-workspace){--topbar-height:84px}
-.app-shell--floating:has(.resource-workspace) .topbar{min-height:84px;padding:6px 12px}
-.app-shell .content-wrap:has(>.resource-workspace){--fm-bottom-inset:0px;max-width:none;margin:0;padding:0;height:calc(100dvh - var(--topbar-height,84px) - var(--fm-bottom-inset));min-height:0;overflow:hidden}
+.app-shell .content-wrap:has(>.resource-workspace){--fm-bottom-inset:0px;max-width:none;margin:0;padding:0;height:calc(100dvh - var(--topbar-height,64px) - var(--fm-bottom-inset));min-height:0;overflow:hidden}
 .resource-workspace{height:100%;min-height:0;margin:0;border:0;border-radius:0;overflow:hidden;align-items:stretch}
 .resource-workspace-sidebar{height:100%;display:flex;flex-direction:column;overflow:auto;border-radius:0;padding:16px 10px}
 .resource-workspace-sidebar .fm-updates-link{margin: auto 12px 0;padding-top:24px}
@@ -163,7 +161,6 @@ body:has(.app-shell--floating .resource-workspace){--topbar-height:84px}
 .fm-folder-options>summary{min-height:28px;padding:4px 0}
 .fm-utility-dock{min-height:0;height:100%;border-radius:0;overflow:hidden}
 @media(min-width:1000px){.fm-utility-dock>.fm-inspector,.fm-utility-dock>.fm-upload-sidebar{position:static;height:100%;max-height:100%;top:auto;border-radius:0}.resource-workspace:has(.fm-utility-dock>aside) .fm-heading{grid-template-columns:minmax(0,1fr) auto}.resource-workspace:has(.fm-utility-dock>aside) .fm-toolbar{grid-row:2;grid-column:1/-1}}
-@media(max-width:899px){body:has(.app-shell--floating .resource-workspace){--topbar-height:64px}.app-shell--floating:has(.resource-workspace) .topbar{min-height:var(--topbar-height);padding:4px 10px}}
 @media(max-width:719px){.app-shell .content-wrap:has(>.resource-workspace){--fm-bottom-inset:calc(var(--bottom-nav-height,64px) + env(safe-area-inset-bottom))}}
 @media(max-width:800px){
  .resource-workspace{grid-template-rows:minmax(0,1fr)}.resource-workspace-sidebar{display:contents}.resource-workspace-sidebar>*{display:none!important}
@@ -215,11 +212,10 @@ body:has(.app-shell--floating .resource-workspace){--topbar-height:84px}
  .file-manager #fm-transfer-indicator .fm-upload-sidebar header{gap:0}
  .file-manager #fm-transfer-indicator .fm-upload-sidebar button{font-size:10px;padding:4px;min-height:40px}
 }
-@media(max-width:899px){body:has(.app-shell--floating .resource-workspace){--topbar-height:calc(64px + env(safe-area-inset-top))}.app-shell--floating:has(.resource-workspace) .topbar{padding-top:calc(4px + env(safe-area-inset-top))}}
 @media(max-width:800px){#fm-transfer-indicator:not(:empty){position:fixed;right:8px;bottom:calc(var(--bottom-nav-height,64px) + env(safe-area-inset-bottom) + 54px);z-index:50} .file-manager #fm-transfer-indicator .fm-upload-sidebar button{min-height:44px}}
 @media(max-width:800px){.file-manager.has-selection .fm-heading>.fm-actions,.file-manager .fm-heading--searching>.fm-actions{display:contents}.file-manager.has-selection .fm-heading>.fm-actions>.fm-new-menu,.file-manager .fm-heading--searching>.fm-actions>.fm-new-menu{display:none}}
 /* Resource browsing controls: visible mobile navigation, a short filter dialog, and zoom. */
-.app-shell .content-wrap:has(>.resource-workspace){height:var(--fm-page-height,calc(100dvh - var(--topbar-height,84px) - var(--fm-bottom-inset)))}
+.app-shell .content-wrap:has(>.resource-workspace){height:var(--fm-page-height,calc(100dvh - var(--topbar-height,64px) - var(--fm-bottom-inset)))}
 .resource-workspace-sidebar>.fm-sidebar-title{order:0}.resource-workspace-sidebar>#fm-view-navigation{order:1}.resource-workspace-sidebar>.fm-collections{order:2}.resource-workspace-sidebar>.fm-updates-link{order:3}
 .file-manager .ui-dialog .fm-filter-content{position:static;inset:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:none;max-height:none;padding:0;border:0;border-radius:0;box-shadow:none;overflow:visible;background:transparent}
 .file-manager .ui-dialog .fm-filter-content>fieldset,.file-manager .ui-dialog .fm-filter-content>.fm-checkbox,.fm-advanced-filters,.fm-filter-actions{grid-column:1/-1}
@@ -287,7 +283,7 @@ body:has(.app-shell--floating .resource-workspace){--topbar-height:84px}
 @media(max-width:800px){.app-shell .content-wrap:has(>.resource-workspace) .file-manager>.fm-footer{padding-inline:8px}}
 
 /* Resources has an internal scrolling canvas; override the legacy document-scroll contract. */
-.app-shell .content-wrap:has(>.resource-workspace){height:var(--fm-page-height,calc(100dvh - var(--topbar-height,84px) - var(--fm-bottom-inset)))!important;padding:0!important}
+.app-shell .content-wrap:has(>.resource-workspace){height:var(--fm-page-height,calc(100dvh - var(--topbar-height,64px) - var(--fm-bottom-inset)))!important;padding:0!important}
 
 /* Reference adaptation, Phase 1: CA Progress workspace geometry. */
 .resource-workspace{--fm-inset:16px;--fm-grid-gap:12px}
