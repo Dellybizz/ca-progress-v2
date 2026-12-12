@@ -1,7 +1,7 @@
 /* One ProseMirror document flows across measured page columns. No DOM reparenting. */
 .note-scroll-canvas.is-page> .note-register{width:100%;max-width:none;min-height:100%;zoom:1}
 .note-register{position:relative;isolation:isolate}
-.note-register-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:12;min-height:40px;padding:4px 8px;margin-bottom:10px;border:1px solid var(--color-border);border-radius:8px;background:var(--color-surface);box-shadow:0 2px 6px #0f172a08;font-size:12px}
+.note-register-nav{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 12px;color:var(--color-text)}
 .note-register-nav>div,.note-register-nav label{display:flex;align-items:center;gap:7px}.note-register-nav button{border:0;background:var(--color-bg-subtle);color:var(--color-text);border-radius:5px;min-width:32px;min-height:32px;font-size:22px}.note-register-nav select{min-height:32px;max-width:120px;border:1px solid var(--color-border);border-radius:5px;background:var(--color-surface);color:var(--color-text);padding:3px;font-size:12px}.note-register-nav small{color:var(--color-text-muted)}
 .note-register-window{width:min(100%,var(--register-view-width));margin:0 auto;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scroll-behavior:auto;overflow-anchor:none;scroll-padding:0}
 .note-register-track{position:relative;width:var(--register-track-width);height:var(--register-height);zoom:var(--register-scale);overflow:visible}
@@ -22,7 +22,7 @@
 .note-page-thumbnails{display:flex;justify-content:flex-start;gap:8px;overflow-x:auto;margin:12px auto 0;max-width:100%;padding:4px}.note-page-thumbnails button{display:grid;gap:3px;justify-items:center;flex:none;background:var(--color-surface);border:1px solid var(--color-border);color:var(--color-text-muted);border-radius:5px;min-width:42px;padding:5px;font-size:11px}.note-page-thumbnails button[aria-current=page]{border-color:var(--color-brand);color:var(--color-brand);background:var(--color-brand-soft)}.note-page-thumbnails button>span{width:24px;height:32px;border:1px solid #cbd5e1;background-color:white;background-size:8px 8px}
 .note-paper-controls{border:1px solid var(--color-border);border-radius:9px;padding:12px;display:grid;gap:12px}.note-paper-controls legend{font-weight:600;padding:0 4px}.note-paper-presets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.note-paper-presets button{border:1px solid var(--color-border);border-radius:6px;background:var(--color-surface);color:var(--color-text);padding:6px;display:grid;gap:6px;font-size:10px;min-width:0}.note-paper-presets button[aria-pressed=true]{border-color:var(--color-brand);background:var(--color-brand-soft)}.note-paper-presets button>span{height:52px;display:block;border:1px solid #d6dde5;background-color:white;background-size:16px 16px}.note-paper-controls input[type=color]{width:100%;min-height:36px}
 .note-continuous .note-register-window,.note-continuous .note-register-track,.note-continuous .note-register-content{position:static;width:auto;height:auto;zoom:1;overflow:visible}
-@media(max-width:719px){.note-register-nav{gap:4px;padding:3px;font-size:11px}.note-register-nav>div,.note-register-nav label{gap:4px}.note-register-nav small{display:none}.note-register-nav button,.note-register-nav select{min-height:40px}.note-paper-presets{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:719px){.note-register-nav{gap:4px;font-size:11px}.note-register-nav>div,.note-register-nav label{gap:4px}.note-register-nav small{display:none}.note-register-nav button,.note-register-nav select{min-height:40px}.note-paper-presets{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media print{.note-register-nav,.note-page-thumbnails{display:none!important}.note-register-print-sheet{position:relative;width:var(--register-width);height:var(--register-height);break-after:page;overflow:hidden;background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}.note-register-print-sheet:last-child{break-after:auto}.note-register-print-sheet>.note-register-sheet{box-shadow:none!important;border:0}.note-register-print-crop{position:absolute;left:var(--register-margin);top:var(--register-margin);width:var(--register-inner-width);height:var(--register-inner-height);overflow:hidden}.note-register-print-flow{position:absolute;left:0;top:0;transform:translateX(var(--register-offset));}.note-register-print-flow .note-diagram details{display:none}.note-register-print-flow .note-account-controls-host{display:none!important}.note-register-print-flow :is(.tableWrapper,.note-account-sides>.tableWrapper){padding:0!important}.note-register-print-flow thead{display:table-header-group}}
 
 .note-register .note-document table{width:100%!important;min-width:0!important;table-layout:fixed}.note-register .note-document :is(td,th){min-width:0!important;overflow-wrap:anywhere}
@@ -40,7 +40,6 @@
 /* Paper remains light and legible when the surrounding app uses dark mode. */
 .note-register .note-register-content,.note-register-print-flow{--color-text:#172033;--color-text-muted:#64748b;--color-text-faint:#94a3b8;--color-surface:#ffffff;--color-bg-subtle:#f8fafc;--color-border:#cbd5e1;--color-border-strong:#94a3b8}
 
-.note-scroll-canvas.is-page{scroll-padding-top:var(--register-navigation-offset,70px)}
 
 /* Selection shows handles; editing controls are opened explicitly. */
 .note-studio:not([data-context-open]) .note-editing-dock{display:none!important}
@@ -58,7 +57,7 @@
 .note-register-print-flow .note-financial-table > thead{break-inside:avoid}
 
 @media(max-width:719px){
- .note-register-nav button,.note-register-nav select,.note-register-bottom button,.note-page-thumbnails button{min-height:44px;min-width:44px}
+ .note-register-bottom button,.note-page-thumbnails button{min-height:44px;min-width:44px}
  .note-register-nav{flex-wrap:wrap;row-gap:4px}
 }
 .note-register :is(button,select):focus-visible{outline:2px solid var(--color-brand);outline-offset:2px}
