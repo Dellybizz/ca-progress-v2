@@ -1,3 +1,5 @@
+import { getResourceR2Bucket } from "@/lib/resources/r2";
+import { readNoteChunkPointer, restoreNoteDocument, stageNoteDocument } from "@/lib/notes/chunked-document";
 import {hierarchyWriteNeedsReload,accountingWriteNeedsReload,workingNotesWriteNeedsReload,objectManipulationWriteNeedsReload} from '@/lib/notes/hierarchy-compatibility';
 import {validateStructuredNote,renderStructuredNote,type StructuredNote} from "@/lib/notes/structured-document";
 import { NextResponse } from "next/server";
@@ -51,7 +53,9 @@ export async function POST(request: Request) {
   try {
     if(noteId){
       const oldDocument=await getHotD1Database().prepare('SELECT document_json FROM note_revision_metadata WHERE note_id=?1 AND user_id=?2').bind(noteId,identity.id).first<{document_json:string}>();
-      if(oldDocument?.document_json){let previous;try{previous=JSON.parse(oldDocument.document_json);}catch{}if(previous?.engine==='tiptap'&&(!document||previous.engineSchemaVersion!==1||previous.schemaVersion!==1))return NextResponse.json({error:'This note uses the new editor. Update or reload CA Progress before editing it.',code:'NOTE_EDITOR_REQUIRED'},{status:409});if(hierarchyWriteNeedsReload(previous,body.editorCapabilities)||accountingWriteNeedsReload(previous,body.editorCapabilities)||workingNotesWriteNeedsReload(previous,body.editorCapabilities)||objectManipulationWriteNeedsReload(previous,body.editorCapabilities))return NextResponse.json({error:'This note uses newer editing controls. Reload CA Progress before saving. Your saved note is unchanged.',code:'NOTE_EDITOR_REQUIRED'},{status:409});if(document&&previous?.legacyHtml)document={...document,legacyHtml:previous.legacyHtml};else if(document&&previous?.format==='html')document={...document,legacyHtml:previous.html};}
+      if(oldDocument?.document_json){const pointer = readNoteChunkPointer(oldDocument.document_json);
+      const previousJson = pointer ? await restoreNoteDocument(getResourceR2Bucket(), identity.id, noteId, pointer) : oldDocument.document_json;
+      let previous;try{previous=JSON.parse(previousJson);}catch{}if(previous?.engine==='tiptap'&&(!document||previous.engineSchemaVersion!==1||previous.schemaVersion!==1))return NextResponse.json({error:'This note uses the new editor. Update or reload CA Progress before editing it.',code:'NOTE_EDITOR_REQUIRED'},{status:409});if(hierarchyWriteNeedsReload(previous,body.editorCapabilities)||accountingWriteNeedsReload(previous,body.editorCapabilities)||workingNotesWriteNeedsReload(previous,body.editorCapabilities)||objectManipulationWriteNeedsReload(previous,body.editorCapabilities))return NextResponse.json({error:'This note uses newer editing controls. Reload CA Progress before saving. Your saved note is unchanged.',code:'NOTE_EDITOR_REQUIRED'},{status:409});if(document&&previous?.legacyHtml)document={...document,legacyHtml:previous.legacyHtml};else if(document&&previous?.format==='html')document={...document,legacyHtml:previous.html};}
     }
     if(noteId){
       const db=getHotD1Database();
@@ -70,11 +74,16 @@ export async function POST(request: Request) {
       const existing=await getHotD1Database().prepare("SELECT n.id,n.moderation_status,n.visibility,r.request_hash FROM notes n LEFT JOIN note_create_receipts r ON r.note_id=n.id AND r.owner_user_id=n.user_id WHERE n.id=?1 AND n.user_id=?2 AND NOT EXISTS(SELECT 1 FROM resource_workspace_entries w WHERE w.entity_kind='note' AND w.entity_id=n.id AND w.trashed_at IS NOT NULL)").bind(createId,identity.id).first<{id:string;moderation_status:string;visibility:string;request_hash:string|null}>();
       if(existing){const revision=await getHotD1Database().prepare("SELECT COALESCE(max(id),0) revision FROM resource_file_activity WHERE entity_kind='note' AND entity_id=?1 AND owner_user_id=?2").bind(existing.id,identity.id).first<{revision:number}>();if(existing.request_hash!==requestHash)return NextResponse.json({id:existing.id,noteRevision:revision?.revision??0,error:'An earlier version is already saved. Your latest edits remain here; save again to update that note.'},{status:409});return NextResponse.json({id:existing.id,noteRevision:revision?.revision??0,status:existing.moderation_status,visibility:existing.visibility},{status:200});}
     }
+    const documentId = noteId ?? createId;
+    let documentJson = document ? JSON.stringify(document) : undefined;
+    if (documentJson && documentId && visibility === "private" && new TextEncoder().encode(documentJson).length > 256 * 1024) {
+      documentJson = await stageNoteDocument(getResourceR2Bucket(), identity.id, documentId, documentJson);
+    }
     const profile = await getProfileForUser(identity.id);
     const save = async () => {const result=await savePhase6Note({
       id: noteId,
       createId,
-      documentJson:document?JSON.stringify(document):undefined,
+      documentJson,
       userId: identity.id,
       ownerLabel: profile?.display_name?.trim() || "CA Progress student",
       title,

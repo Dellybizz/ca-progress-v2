@@ -1,3 +1,5 @@
+import { getResourceR2Bucket } from "@/lib/resources/r2";
+import { readNoteChunkPointer, restoreNoteDocument } from "@/lib/notes/chunked-document";
 import {isWorkspaceTrashed} from '@/lib/resources/workspace';
 import "server-only";
 
@@ -221,10 +223,17 @@ export async function getPhase6NoteExtras(noteIds: string[], viewerId: string) {
   ]);
   const linksByNote = new Map<string,string[]>();
   for (const link of links.results ?? []) linksByNote.set(link.note_id,[...(linksByNote.get(link.note_id) ?? []),link.resource_id]);
-  for (const row of metadata.results ?? []) result.set(row.note_id, {
+  for (const row of metadata.results ?? []) {
+    const pointer = readNoteChunkPointer(row.document_json);
+    const documentJson = pointer
+      ? row.user_id === viewerId
+        ? await restoreNoteDocument(getResourceR2Bucket(), viewerId, row.note_id, pointer)
+        : null
+      : row.document_json;
+    result.set(row.note_id, {
     topicId: row.topic_id,
     topicTitle: row.topic_title,
-    documentJson: row.document_json,
+    documentJson,
     source: row.source_type === "community" ? {
       type: "community",
       messageId: row.source_message_id,
@@ -236,7 +245,8 @@ export async function getPhase6NoteExtras(noteIds: string[], viewerId: string) {
       discussionPath: row.source_discussion_path,
     } : null,
     resourceIds: linksByNote.get(row.note_id) ?? [],
-  });
+    });
+  }
   return result;
 }
 
