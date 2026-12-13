@@ -8,7 +8,11 @@ const { DEFAULT_LAYOUT, renderNoteOpeningSpread } = await import(
 );
 const paragraph = text => ({ type: "paragraph", content: [{ type: "text", text }] });
 const pageBreak = { type: "pageBreak" };
-const document = blocks => ({ content: { type: "doc", content: blocks }, layout: DEFAULT_LAYOUT });
+const document = blocks => ({
+  schemaVersion: 1, engine: "tiptap", engineSchemaVersion: 1, kind: "document",
+  entryId: "test-note", revisionId: "test-revision", attachmentIds: [], sourceAttribution: null,
+  content: { type: "doc", content: blocks }, layout: DEFAULT_LAYOUT,
+});
 
 test("opening spread renders the first two explicit pages and escapes text", () => {
   const input = document([paragraph("First <script>"), pageBreak, paragraph("Second"), pageBreak, paragraph("Third")]);
