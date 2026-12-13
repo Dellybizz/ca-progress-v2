@@ -30,6 +30,7 @@ export async function POST(request: Request) {
 
   if(body.expectedOwnerId!==undefined&&body.expectedOwnerId!==identity.id)return NextResponse.json({error:'Your account changed. Reopen this editor before saving.'},{status:409});
   if(typeof body.expectedContextKey==='string'&&noteStudyScope((await getStudentContext()).contextKey,identity.id)!==noteStudyScope(body.expectedContextKey,identity.id))return NextResponse.json({error:'Your study profile changed. Reopen this editor before saving.'},{status:409});
+  let loadedBase: { stored: string; json: string } | undefined;
   if (body.documentDelta !== undefined) {
     if (body.document !== undefined || typeof body.id !== "string" || body.id.length > 160 ||
         typeof body.expectedRevision !== "number" || !Number.isSafeInteger(body.expectedRevision)) {
@@ -66,6 +67,7 @@ export async function POST(request: Request) {
         body.expectedRevision = base.revision;
       }
       body.document = applyNoteDelta(document, body.documentDelta as NoteDelta);
+      loadedBase = { stored: base.document_json, json: original };
     } catch {
       return NextResponse.json({ error: "The changed blocks could not be combined with the cloud copy. Your device draft is retained.", code: "NOTE_DELTA_INVALID" }, { status: 400 });
     }
@@ -113,10 +115,13 @@ export async function POST(request: Request) {
   if (!bodyText && !bodyHtml) return NextResponse.json({ error: "Add some note content before saving." }, { status: 400 });
 
   try {
+    let previousSnapshot: Parameters<typeof stageNoteDocument>[4];
     if(noteId){
       const oldDocument=await getHotD1Database().prepare('SELECT document_json FROM note_revision_metadata WHERE note_id=?1 AND user_id=?2').bind(noteId,identity.id).first<{document_json:string}>();
       if(oldDocument?.document_json){const pointer = readNoteChunkPointer(oldDocument.document_json);
-      const previousJson = pointer ? await restoreNoteDocument(getResourceR2Bucket(), identity.id, noteId, pointer) : oldDocument.document_json;
+      const previousJson = loadedBase?.stored === oldDocument.document_json ? loadedBase.json
+        : pointer ? await restoreNoteDocument(getResourceR2Bucket(), identity.id, noteId, pointer) : oldDocument.document_json;
+      if (pointer) previousSnapshot = { pointer, json: previousJson };
       let previous;try{previous=JSON.parse(previousJson);}catch{}if(previous?.engine==='tiptap'&&(!document||previous.engineSchemaVersion!==1||previous.schemaVersion!==1))return NextResponse.json({error:'This note uses the new editor. Update or reload CA Progress before editing it.',code:'NOTE_EDITOR_REQUIRED'},{status:409});if(hierarchyWriteNeedsReload(previous,body.editorCapabilities)||accountingWriteNeedsReload(previous,body.editorCapabilities)||workingNotesWriteNeedsReload(previous,body.editorCapabilities)||objectManipulationWriteNeedsReload(previous,body.editorCapabilities))return NextResponse.json({error:'This note uses newer editing controls. Reload CA Progress before saving. Your saved note is unchanged.',code:'NOTE_EDITOR_REQUIRED'},{status:409});if(document&&previous?.legacyHtml)document={...document,legacyHtml:previous.legacyHtml};else if(document&&previous?.format==='html')document={...document,legacyHtml:previous.html};}
     }
     if(noteId){
@@ -143,7 +148,7 @@ export async function POST(request: Request) {
     }
     if (documentJson && documentId && visibility === "private" && new TextEncoder().encode(documentJson).length > 256 * 1024) {
       try {
-        documentJson = await stageNoteDocument(getResourceR2Bucket(), identity.id, documentId, documentJson);
+        documentJson = await stageNoteDocument(getResourceR2Bucket(), identity.id, documentId, documentJson, previousSnapshot);
       } catch {
         return NextResponse.json({ error: "Cloud storage did not finish uploading the notebook chunks. Your saved revision is unchanged.", code: "NOTE_CHUNK_UPLOAD_FAILED" }, { status: 503 });
       }
