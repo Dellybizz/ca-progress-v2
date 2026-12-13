@@ -1,4 +1,5 @@
 'use client';
+import { createNoteDelta } from "@/lib/notes/document-delta";
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {invalidateWorkspacePages} from '@/lib/resources/workspace-page-cache';
 import {getNoteDraftCheckpoints,putOfflineMeta,getOfflineMutationResult} from '@/lib/offline/database';
@@ -9,12 +10,13 @@ import {noteStudyScope} from '@/lib/notes/study-scope';
 
 export type NoteSnapshot={title:string;document:StructuredNote;subjectId:string|null;chapterId:string|null;topicId:string|null;tags:string[];visibility:'private'|'shared';resourceIds:string[];sourceMessageId:string|null};
 export type NoteDraft={format:2;ownerId:string;contextKey:string;updatedAt:string;savedId:string|null;serverRevision:number|undefined;snapshot:NoteSnapshot;version:number;cloudVersion:number;baseline?:Record<string,unknown>|null;queuedReceipt?:string|null};
-type Options={ownerId:string|null|undefined;contextKey:string;draftId:string;noteId?:string;revision?:number;baseline?:Record<string,unknown>|null;enabled:boolean;snapshot:()=>NoteSnapshot;onDirtyChange?:(value:boolean)=>void;onSaved?:()=>void};
+type Options={ownerId:string|null|undefined;contextKey:string;draftId:string;noteId?:string;revision?:number;initialDocument?:StructuredNote|null;baseline?:Record<string,unknown>|null;enabled:boolean;snapshot:()=>NoteSnapshot;onDirtyChange?:(value:boolean)=>void;onSaved?:()=>void};
 export function useNotePersistence(options:Options){
  const scope=noteStudyScope(options.contextKey,options.ownerId);
  const latest=useRef(options);useLayoutEffect(()=>{latest.current=options;});
  const identity=useRef({owner:options.ownerId,context:scope}),id=useRef(options.noteId??null),revision=useRef(options.revision),version=useRef(0),cloudVersion=useRef(0),localVersion=useRef(0),writing=useRef(Promise.resolve()),saving=useRef<Promise<boolean>|null>(null),timer=useRef<ReturnType<typeof setTimeout>|null>(null),mounted=useRef(true),conflicted=useRef(false);
  const draftTimer=useRef<ReturnType<typeof setTimeout>|null>(null),draftDeadline=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const cloudDocument=useRef(options.initialDocument??null);
  const baseline=useRef(options.baseline??null),queuedReceipt=useRef<string|null>(null);
  const [status,setStatus]=useState<'ready'|'editing'|'saved'|'device'|'saving'|'error'>('ready'),[error,setError]=useState(''),[recovery,setRecovery]=useState<NoteDraft|null>(null),[savedId,setSavedId]=useState(options.noteId??null);
  const key=`typed-note-draft:${scope}:${options.draftId}`;
@@ -37,15 +39,26 @@ export function useNotePersistence(options:Options){
    const captured=version.current;
    try{
     const snapshot=latest.current.snapshot();
-    await persist(snapshot).catch(()=>undefined);if(!sameIdentity())return false;
+    const checkpointed=await persist(snapshot).then(()=>true,()=>false);if(!sameIdentity())return false;
     if(manual&&mounted.current)setStatus('saving');
     if(queuedReceipt.current){const receipt=await getOfflineMutationResult(latest.current.ownerId!,queuedReceipt.current);if(receipt?.data._offlineBaseline){baseline.current=receipt.data._offlineBaseline as Record<string,unknown>;queuedReceipt.current=null;}}
-    const result=await offlineMutationFetch(latest.current.ownerId!,'/api/v1/notes',{...snapshot,editorCapabilities:[HIERARCHY_EDITOR_CAPABILITY,ACCOUNTING_EDITOR_CAPABILITY,WORKING_NOTES_CAPABILITY,OBJECT_MANIPULATION_CAPABILITY],bodyHtml:'',id:id.current,clientId:options.draftId,expectedRevision:revision.current,expectedOwnerId:identity.current.owner,expectedContextKey:identity.current.context},{},baseline.current);
+    const requestBody={...snapshot,editorCapabilities:[HIERARCHY_EDITOR_CAPABILITY,ACCOUNTING_EDITOR_CAPABILITY,WORKING_NOTES_CAPABILITY,OBJECT_MANIPULATION_CAPABILITY],bodyHtml:'',id:id.current,clientId:options.draftId,expectedRevision:revision.current,expectedOwnerId:identity.current.owner,expectedContextKey:identity.current.context};
+    const serialized = JSON.stringify(snapshot.document);
+    const delta = checkpointed && navigator.onLine && id.current && typeof revision.current === "number" &&
+      !queuedReceipt.current && snapshot.visibility === "private" && cloudDocument.current && serialized.length > 128 * 1024
+      ? createNoteDelta(cloudDocument.current, snapshot.document) : null;
+    const useDelta = delta && JSON.stringify(delta).length < serialized.length;
+    const result = useDelta
+      ? { response: await fetch("/api/notes", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...requestBody, document: undefined, documentDelta: delta }) }),
+          queued: false, idempotencyKey: "" }
+      : await offlineMutationFetch(latest.current.ownerId!, '/api/v1/notes', requestBody, {}, baseline.current);
     const payload=await result.response.json() as {id?:string;noteRevision?:number;error?:string;code?:string;_offlineBaseline?:Record<string,unknown>};
     if(!sameIdentity())return false;
     if(result.response.status===409&&payload.id&&!id.current){id.current=payload.id;revision.current=payload.noteRevision;await persist();throw Error('The earlier draft was saved. Press Save to include your latest changes.');}
     if(!result.response.ok||!payload.id){if(payload.code==='NOTE_REVISION_CONFLICT'||payload.code==='NOTE_EDITOR_REQUIRED')conflicted.current=true;throw Error(payload.error??'The note could not be saved.');}
     id.current=payload.id;if(typeof payload.noteRevision==='number')revision.current=payload.noteRevision;
+    cloudDocument.current=result.queued?null:snapshot.document;
     if(payload._offlineBaseline)baseline.current=payload._offlineBaseline;
     queuedReceipt.current=result.queued?result.idempotencyKey:null;
     cloudVersion.current=captured;
@@ -88,6 +101,6 @@ export function useNotePersistence(options:Options){
  // Draft identity is fixed for the lifetime of an editor instance.
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[key,options.ownerId,options.draftId,scope]);
- const acceptRecovery=(draft:NoteDraft)=>{id.current=draft.savedId;revision.current=draft.serverRevision;baseline.current=draft.baseline??null;queuedReceipt.current=draft.queuedReceipt??null;version.current=Math.max(version.current,draft.version);cloudVersion.current=draft.cloudVersion;setRecovery(null);setSavedId(draft.savedId);conflicted.current=false;changed();};
+ const acceptRecovery=(draft:NoteDraft)=>{cloudDocument.current=null;id.current=draft.savedId;revision.current=draft.serverRevision;baseline.current=draft.baseline??null;queuedReceipt.current=draft.queuedReceipt??null;version.current=Math.max(version.current,draft.version);cloudVersion.current=draft.cloudVersion;setRecovery(null);setSavedId(draft.savedId);conflicted.current=false;changed();};
  return {changed,save,status,error,recovery,acceptRecovery,dismissRecovery:()=>setRecovery(null),savedId,hasChanges:()=>version.current>0};
 }

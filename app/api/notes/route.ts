@@ -1,3 +1,4 @@
+import { applyNoteDelta, type NoteDelta } from "@/lib/notes/document-delta";
 import { getResourceR2Bucket } from "@/lib/resources/r2";
 import { readNoteChunkPointer, restoreNoteDocument, stageNoteDocument } from "@/lib/notes/chunked-document";
 import {hierarchyWriteNeedsReload,accountingWriteNeedsReload,workingNotesWriteNeedsReload,objectManipulationWriteNeedsReload} from '@/lib/notes/hierarchy-compatibility';
@@ -29,6 +30,35 @@ export async function POST(request: Request) {
 
   if(body.expectedOwnerId!==undefined&&body.expectedOwnerId!==identity.id)return NextResponse.json({error:'Your account changed. Reopen this editor before saving.'},{status:409});
   if(typeof body.expectedContextKey==='string'&&noteStudyScope((await getStudentContext()).contextKey,identity.id)!==noteStudyScope(body.expectedContextKey,identity.id))return NextResponse.json({error:'Your study profile changed. Reopen this editor before saving.'},{status:409});
+  if (body.documentDelta !== undefined) {
+    if (body.document !== undefined || typeof body.id !== "string" || body.id.length > 160 ||
+        typeof body.expectedRevision !== "number" || !Number.isSafeInteger(body.expectedRevision)) {
+      return NextResponse.json({ error: "Invalid notebook update." }, { status: 400 });
+    }
+    const db = getHotD1Database();
+    const base = await db.prepare(`
+      SELECT m.document_json, (SELECT COALESCE(max(id),0) FROM resource_file_activity
+        WHERE entity_kind='note' AND entity_id=m.note_id AND owner_user_id=m.user_id) AS revision
+      FROM note_revision_metadata m JOIN notes n ON n.id=m.note_id AND n.user_id=m.user_id
+      WHERE m.note_id=?1 AND m.user_id=?2 AND n.visibility='private'
+    `).bind(body.id, identity.id).first<{ document_json: string; revision: number }>();
+    if (!base || base.revision !== body.expectedRevision) {
+      return NextResponse.json({ error: "The cloud note changed. Your device draft is retained.", code: "NOTE_REVISION_CONFLICT" }, { status: 409 });
+    }
+    try {
+      const pointer = readNoteChunkPointer(base.document_json);
+      const original = pointer
+        ? await restoreNoteDocument(getResourceR2Bucket(), identity.id, body.id, pointer)
+        : base.document_json;
+      const document = validateStructuredNote(JSON.parse(original));
+      if ((body.documentDelta as NoteDelta | null)?.baseDocumentRevision !== document.revisionId) {
+        return NextResponse.json({ error: "The cloud note changed. Your device draft is retained.", code: "NOTE_REVISION_CONFLICT" }, { status: 409 });
+      }
+      body.document = applyNoteDelta(document, body.documentDelta as NoteDelta);
+    } catch {
+      return NextResponse.json({ error: "The notebook update could not be reconstructed. Your device draft is retained." }, { status: 400 });
+    }
+  }
   const title = cleanText(body.title, 160);
   const rawHtml = typeof body.bodyHtml === "string" ? body.bodyHtml : "";
   let bodyHtml: string, bodyText: string;let document:StructuredNote|undefined;
@@ -115,7 +145,12 @@ export async function POST(request: Request) {
       }else await real.batch(staged.writes);
     }
     const revisionRow=await getHotD1Database().prepare("SELECT COALESCE(max(id),0) revision FROM resource_file_activity WHERE entity_kind='note' AND entity_id=?1 AND owner_user_id=?2").bind(result.id,identity.id).first<{revision:number}>();
-    return NextResponse.json({ id: result.id, status: result.status, visibility: result.visibility,noteRevision:revisionRow?.revision??0 }, { status: noteId ? 200 : 201 });
+    const offlineBaseline = body.documentDelta !== undefined
+      ? await getHotD1Database().prepare("SELECT title,body_html,subject_id,chapter_id,visibility,updated_at FROM notes WHERE id=?1 AND user_id=?2")
+        .bind(result.id, identity.id).first<Record<string, unknown>>()
+      : null;
+    return NextResponse.json({ id: result.id, status: result.status, visibility: result.visibility,noteRevision:revisionRow?.revision??0,
+      ...(offlineBaseline ? { _offlineBaseline: offlineBaseline } : {}) }, { status: noteId ? 200 : 201 });
   } catch (error) {
     if(/resource_save_guards|CHECK constraint/i.test(String(error)))return NextResponse.json({error:'This note changed on another device. Your draft is retained; reload the saved note before applying your edits.',code:'NOTE_REVISION_CONFLICT'},{status:409});
     return NextResponse.json({ error: error instanceof Error ? error.message : "Note could not be saved." }, { status: 400 });
