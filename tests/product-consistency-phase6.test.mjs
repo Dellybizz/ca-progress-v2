@@ -102,17 +102,19 @@ test("offline endpoint deduplicates replay, detects stale records, and chains de
   const { POST } = load("app/api/offline/mutations/route.ts", {
     "@/lib/offline/config": { OFFLINE_ENABLED: true },
     "next/server": { NextResponse: { json: Response.json } },
-    "@/lib/academic/student-context": { getStudentContext: async () => ({ mode: "ready", userId: "owner", contextKey: "scope" }) },
+    "@/lib/academic/student-context": { getStudentContext: async () => ({ mode: "ready", userId: "owner", contextKey: "owner:2026-12-13T18:00:00.000Z:intermediate:both:2027-01" }) },
     "@/lib/data/d1/client": { getD1RuntimeDatabase: () => real },
     "@/lib/offline/transaction-context": { offlineTransaction: transaction },
     "@/lib/offline/atomic": { stageOfflineWrites },
     "@/lib/offline/projection": projection,
+    "@/lib/notes/study-scope": load("lib/notes/study-scope.ts"),
     "@/lib/mobile/sync": { SYNC_DOMAINS: {}, syncJournalStatements: () => [] },
     ...Object.fromEntries(["resources/workspace", "progress", "planner/tasks", "planner/goals", "planner/revision-settings", "notes", "study/timer", "study/reflection"].map(route => [`@/app/api/${route}/route`, { POST: handler }])),
   });
   const id = crypto.randomUUID(), first = crypto.randomUUID();
   const send = (key, input) => POST(new Request("https://ca.test/api/offline/mutations", { method: "POST", headers: { "Idempotency-Key": key, "Content-Type": "application/json" }, body: JSON.stringify(input) }));
-  const input = { ownerId: "owner", contextKey: "scope", url: "/api/notes", body: { clientId: id, title: "First", bodyHtml: "<p>Draft</p>", offlineOccurredAt: "2026-09-10T10:00:00Z" }, expected: null };
+  const input = { ownerId: "owner", contextKey: "owner:2026-12-13T17:00:00.000Z:intermediate:both:2027-01", url: "/api/notes", body: { clientId: id, title: "First", bodyHtml: "<p>Draft</p>", offlineOccurredAt: "2026-09-10T10:00:00Z" }, expected: null };
+  assert.equal((await send(crypto.randomUUID(), { ...input, contextKey: input.contextKey.replace(":both:", ":group_1:") })).status, 409);
   const a = await send(first, input);
   assert.equal(a.status, 201, JSON.stringify(await a.clone().json()));
   const b = await send(first, input);
