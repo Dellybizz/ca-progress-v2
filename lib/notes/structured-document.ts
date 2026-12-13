@@ -35,7 +35,8 @@ export function validateStructuredNote(value:unknown,attachmentIds?:string[]):St
  if(attachmentIds&&(d.attachmentIds.some(id=>!attachmentIds.includes(id))||attachmentIds.some(id=>!d.attachmentIds.includes(id))))fail();
  const ids=new Set<string>();let count=0,textBytes=0;
  function walk(n:NoteNode,depth:number,mark=false){
-  if(!n||typeof n!=='object'||Array.isArray(n)||depth>32||++count>12000)fail();
+  if(!n||typeof n!=='object'||Array.isArray(n)||depth>32)fail();
+  if(++count>30000)throw Error('This note has too many document elements to save in its current format.');
   const names=(mark?markAttrs:allowedAttrs)[n.type];if(!names||Object.keys(n).some(k=>!['type','attrs','content','text','marks'].includes(k)))fail();
   if(n.attrs&&(!n.attrs||typeof n.attrs!=='object'||Array.isArray(n.attrs)||Object.keys(n.attrs).some(k=>!names.includes(k))))fail();
   const a=n.attrs??{};if(a.caPosition&&depth!==1&&!(n.type==='image'&&depth===2))fail();
@@ -78,7 +79,8 @@ export function validateStructuredNote(value:unknown,attachmentIds?:string[]):St
    else if(key==='colwidth'){if(!Array.isArray(v)||v.length>12||v.some(w=>!Number.isInteger(w)||w<25||w>1600))fail();}
    else if(['checked','open'].includes(key)){if(typeof v!=='boolean')fail();}
    else if(key==='crop'){if(!['contain','cover'].includes(String(v)))fail();}
-   else if(typeof v!=='string'||v.length>(key==='data'?(n.type==='ink'?INK_MAX_BYTES:40000):2000))fail();
+   else if(key==='data'&&n.type==='ink'){if(typeof v!=='string')fail();if(v.length>INK_MAX_BYTES)throw Error('Handwriting on one page is too large to save in its current format.');}
+   else if(typeof v!=='string'||v.length>(key==='data'?40000:2000))fail();
   }
   if(n.type==='ink'){if(a.pageInk&&!freePosition(a.caPosition))fail();parseInk(a.data);if(typeof a.label!=='string'||a.label.length>160)fail();}
   if(n.type==='diagram'){if(typeof a.kind!=='string'||typeof a.data!=='string'||typeof a.title!=='string'||typeof a.variant!=='string')fail();validateDiagram(a.kind,a.data);}

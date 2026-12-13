@@ -184,7 +184,15 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  ungroupIcon.disabled=ungroup.disabled=!chosen.some(stroke=>stroke.groupId);
  alignment.disabled=units.size<2;
  connect.disabled=chosen.length!==2||!chosen.every(isInkShape);}
- function render(){graphic.innerHTML=data.strokes.map(renderInkStroke).join('');label.value=node.attrs.label;dom.style.width=node.attrs.width+'%';widthSelect.value=String(node.attrs.width);selection=new Set([...selection].filter(id=>data.strokes.some(s=>s.id===id)));renderSelection();status.textContent=errorMessage||(data.strokes.length?`${data.strokes.length} strokes${selection.size?' · '+selection.size+' selected':''}`:'Blank drawing');undo.disabled=!editor.can().undo();redo.disabled=!editor.can().redo();selectAll.disabled=!data.strokes.length;}
+ let visible=!pageInk||typeof IntersectionObserver==='undefined';
+ const renderGraphic=()=>{graphic.innerHTML=visible||selected?data.strokes.map(renderInkStroke).join(''):'';};
+ const visibility=pageInk&&typeof IntersectionObserver!=='undefined'?new IntersectionObserver(([entry])=>{
+  if(visible===entry.isIntersecting)return;
+  visible=entry.isIntersecting;
+  if(active===null)renderGraphic();
+ },{rootMargin:'200px'}):null;
+ visibility?.observe(dom);
+ function render(){renderGraphic();label.value=node.attrs.label;dom.style.width=node.attrs.width+'%';widthSelect.value=String(node.attrs.width);selection=new Set([...selection].filter(id=>data.strokes.some(s=>s.id===id)));renderSelection();status.textContent=errorMessage||(data.strokes.length?`${data.strokes.length} strokes${selection.size?' · '+selection.size+' selected':''}`:'Blank drawing');undo.disabled=!editor.can().undo();redo.disabled=!editor.can().redo();selectAll.disabled=!data.strokes.length;}
  function startStroke(e:PointerEvent,paper?:DOMRectReadOnly){
   if(!editor.isEditable||active!==null||isPageSurface()&&!selected||tool==='text'||e.pointerType==='touch'&&!finger||e.button!==0&&e.button!==5)return;
   if(isPageSurface()&&(tool==='pen'||tool==='highlighter')&&e.button!==5){
@@ -286,11 +294,11 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
    colorInput.value=color;fingerInput.checked=finger;
   }
   dom.classList.add('ProseMirror-selectednode');
-  renderTools();
+  renderGraphic();renderTools();
  },deselectNode(){
   menu.hidePopover();
   selected=false;
   dom.classList.remove('ProseMirror-selectednode');
-  renderTools();
- },destroy(){menu.remove();cancelGesture?.();screenWidth.removeEventListener('change',rehomeTools);cancelAnimationFrame(resizeToolbar);toolbar.remove();}};
+  renderGraphic();renderTools();
+ },destroy(){visibility?.disconnect();menu.remove();cancelGesture?.();screenWidth.removeEventListener('change',rehomeTools);cancelAnimationFrame(resizeToolbar);toolbar.remove();}};
 }

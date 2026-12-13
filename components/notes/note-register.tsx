@@ -46,7 +46,9 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(measure);};
   const follow=({transaction}:{transaction:Transaction})=>{if(addedPage.current!==null||transaction.getMeta('noteContextSelection'))return;requestAnimationFrame(()=>{if(disposed||addedPage.current||editor.view.dom.closest('.note-studio')?.hasAttribute('data-context-open'))return;try{const dom=editor.view.dom,box=dom.getBoundingClientRect(),actualScale=box.width/dom.offsetWidth,at=editor.view.coordsAtPos(editor.state.selection.head),next=Math.max(1,Math.min(countRef.current,registerPageAt(dom,(at.left-box.left)/actualScale+g.margin,(at.top-box.top)/actualScale+g.margin)));if(next!==pageRef.current){pageRef.current=next;setPage(next);onPage.current(next);}}catch{/* Selection can disappear during editor teardown. */}});};
   const observer=new ResizeObserver(schedule);observer.observe(editor.view.dom);for(const child of Array.from(editor.view.dom.children))observer.observe(child);
-  const mutations=new MutationObserver(schedule);mutations.observe(editor.view.dom,{subtree:true,childList:true,attributes:true,characterData:true});editor.on('update',schedule);editor.on('selectionUpdate',follow);editor.view.dom.addEventListener('load',schedule,true);void document.fonts.ready.then(schedule);schedule();
+  const mutations=new MutationObserver(records=>{
+   if(records.some(({target})=>!(target instanceof Element&&target.closest('[data-note-page-ink=true] svg'))))schedule();
+  });mutations.observe(editor.view.dom,{subtree:true,childList:true,attributes:true,characterData:true});editor.on('update',schedule);editor.on('selectionUpdate',follow);editor.view.dom.addEventListener('load',schedule,true);void document.fonts.ready.then(schedule);schedule();
   return()=>{disposed=true;cancelAnimationFrame(frame);observer.disconnect();mutations.disconnect();editor.off('update',schedule);editor.off('selectionUpdate',follow);editor.view.dom.removeEventListener('load',schedule,true);};
  },[editor,enabled,stacked,g.innerWidth,g.innerHeight,g.margin,g.stride]);
  useEffect(()=>{

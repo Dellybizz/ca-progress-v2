@@ -152,3 +152,23 @@ test('dense ink fits the expanded structured limit and masked exports are stable
  assert.equal(api.renderStructuredNote(value),html);
  assert.equal(api.readStructuredNote(JSON.stringify(value)).content.content[1].attrs.data,value.content.content[1].attrs.data);
 });
+
+test('a 200-page mixed note keeps page anchors, linked text, images and tables through validation',()=>{
+ const value=doc({version:1,strokes:[]});
+ const attachment='22222222-2222-4222-8222-222222222222';
+ value.attachmentIds=[attachment];
+ value.content.content=[];
+ for(let page=1;page<=200;page++){
+  if(page>1)value.content.content.push({type:'pageBreak'});
+  value.content.content.push({type:'paragraph',content:[{type:'text',text:'Page '+page,marks:[{type:'link',attrs:{href:'https://example.com/'}}]},
+   ...(page%20===0?[{type:'image',attrs:{src:'/api/resources/'+attachment+'/access',alt:'Working example'}}]:[])]});
+  if(page%8===0)value.content.content.push({type:'table',content:[{type:'tableRow',content:[{type:'tableCell',content:[{type:'paragraph',content:[{type:'text',text:'Working '+page}]}]}]}]});
+  value.content.content.push({type:'ink',attrs:{label:'Handwriting',width:100,pageInk:true,
+   caPosition:JSON.stringify({version:2,page,x:0,y:0}),data:JSON.stringify({version:1,strokes:[stroke()]})}});
+ }
+ assert.deepEqual(api.validateStructuredNote(value,[attachment]),value);
+ assert.deepEqual(api.readStructuredNote(JSON.stringify(value)),value);
+ const html=api.renderStructuredNote(value);
+ assert.equal((html.match(/data-note-page-ink="true"/g)||[]).length,200);
+ assert.match(html,/Working 200/);
+});
