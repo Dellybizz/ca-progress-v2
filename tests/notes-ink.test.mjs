@@ -116,3 +116,14 @@ test('partial erasing masks the original tapered outline and moves the mask with
  const [moved]=api.transformInk([erased],new Set([erased.id]),10,20);
  assert.deepEqual(moved.cuts[0],[50,60,50,90,5]);
 });
+
+test('partial eraser reaches a visible pressure-expanded edge beyond the raw stroke width',()=>{
+ const pen={...stroke(),width:20,brush:api.INK_BRUSHES['brush-pen'].options,points:[[100,100,1],[150,100,1],[200,100,1],[250,100,1]]};
+ const path=api.renderInkStroke(pen);
+ const edge=[...path.matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map(match=>[Number(match[1]),Number(match[2]),.5]).find(([x,y])=>x>110&&x<240&&Math.abs(y-100)>11);
+ assert.ok(edge,'pressure produces visible ink beyond the nominal width');
+ const [first]=api.maskInkSegment(pen,[165,90,.5],[165,110,.5],5);
+ const [second]=api.maskInkSegment(first,edge,edge,1);
+ assert.equal(second.cuts.length,2);
+ assert.deepEqual(second.points,pen.points);
+});

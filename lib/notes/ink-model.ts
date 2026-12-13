@@ -168,10 +168,27 @@ function withinSweep(a:InkPoint,b:InkPoint,c:InkPoint,d:InkPoint,radius:number){
  if(side(a,b,c)*side(a,b,d)<0&&side(c,d,a)*side(c,d,b)<0)return true;
  return Math.min(segmentDistance(a,c,d),segmentDistance(b,c,d),segmentDistance(c,a,b),segmentDistance(d,a,b))<=radius;
 }
+function penOutline(s:InkStroke,brush=s.brush??INK_BRUSHES.pen.options):[number,number][]{
+ return getStroke(s.points,{
+ size:s.width,
+ thinning:brush.pressure,
+ smoothing:brush.smoothing,
+ streamline:brush.streamline,
+ ...(brush.taper?{start:{taper:brush.taper},end:{taper:brush.taper}}:{}),
+ simulatePressure:s.points.every(point=>point[2]===.5),
+ last:true
+});
+}
 export function inkHit(s:InkStroke,p:InkPoint,radius=10,previous=p){
  const points=strokeGeometry(s);
  const reach=radius+s.width/2;
- return points.some((to,i)=>withinSweep(previous,p,points[i-1]??to,to,reach));
+ if(points.some((to,i)=>withinSweep(previous,p,points[i-1]??to,to,reach+(s.brush?.tip==='chisel'?s.width*.32:0))))return true;
+ if(s.tool!=='pen'||s.points.length<2||s.brush?.tip==='polyline'||s.brush?.tip==='chisel')return false;
+ // Pressure and stabilization can paint outside the raw centerline's nominal width.
+ const polygon=penOutline(s).map(([x,y]):InkPoint=>[n(x),n(y),.5]);
+ return inkInside(previous,polygon)||inkInside(p,polygon)||polygon.some((end,index)=>
+  withinSweep(previous,p,polygon[index-1]??polygon.at(-1)!,end,radius)
+ );
 }
 /** Subtract the swept eraser capsule from a freehand stroke's centerline. */
 export function eraseInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radius:number,newId:()=>string){
@@ -276,15 +293,7 @@ export function renderInkStroke(s:InkStroke){
  else if(s.tool==='highlighter')shape=`<polyline ${common} points="${s.points.map(p=>`${p[0]},${p[1]}`).join(' ')}"/>`;
  else if(brush.tip==='polyline')shape=`<polyline ${common} points="${s.points.map(p=>`${p[0]},${p[1]}`).join(' ')}"/>`;
  else {
-  const outline=getStroke(s.points,{
-   size:s.width,
-   thinning:brush.pressure,
-   smoothing:brush.smoothing,
-   streamline:brush.streamline,
-   ...(brush.taper?{start:{taper:brush.taper},end:{taper:brush.taper}}:{}),
-   simulatePressure:s.points.every(point=>point[2]===.5),
-   last:true
-  });
+  const outline=penOutline(s,brush);
   const path=outline.map(([x,y],i)=>`${i?'L':'M'}${n(x)} ${n(y)}`).join('');
   shape=`<path fill="${s.color}" d="${path}Z"/>`;
   if(brush.tip==='graphite'){
