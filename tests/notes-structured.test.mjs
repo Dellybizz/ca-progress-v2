@@ -30,3 +30,16 @@ test('diagram identities allow duplicate labels, arbitrary branches and bounded 
  for(const patch of [{nodes:[m.nodes[0],m.nodes[0]]},{nodes:[{...m.nodes[0],x:NaN}]},{nodes:[{...m.nodes[0],y:4001}]},{edges:[{id:'bad',from:m.nodes[0].id,to:'missing',label:''}]},{color:'url(unsafe)'}])assert.throws(()=>api.validateObjectModel('tree',{...m,...patch}));
  const value=doc([{type:'diagram',attrs:{kind:'flow',variant:'Left to right',title:'Graph',data:JSON.stringify(m),width:60,height:400}}]);assert.deepEqual(api.readStructuredNote(JSON.stringify(value)),value);
 });
+
+test('TipTap links with a null or populated title survive Notes persistence and HTML rendering',()=>{
+ for(const title of [null,'Source "A" <reference>']){
+  const value=doc([{type:'paragraph',content:[{type:'text',text:'Reference',marks:[
+   {type:'link',attrs:{href:'https://example.com',target:'_blank',rel:'noopener noreferrer nofollow',class:null,title}}
+  ]}]}]);
+  assert.deepEqual(api.readStructuredNote(JSON.stringify(value)),value);
+  const html=api.renderStructuredNote(value);
+  assert.match(html,/href="https:\/\/example\.com"/);
+  if(title===null)assert.doesNotMatch(html,/ title=/);
+  else assert.match(html,/title="Source &quot;A&quot; &lt;reference&gt;"/);
+ }
+});
