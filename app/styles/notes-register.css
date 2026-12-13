@@ -213,3 +213,12 @@
 .note-ink-size[hidden],.note-ink-tools select[hidden]{display:none}
 .note-ink-size input{width:100%;min-width:0;accent-color:var(--color-brand)}
 .note-ink-size input[type=number]{border:1px solid var(--color-border);border-radius:5px;padding:3px;color:var(--color-text);background:var(--color-surface)}
+
+.note-ink-context-menu{position:fixed;inset:auto;margin:0;padding:4px;min-width:132px;color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-border);border-radius:8px;box-shadow:0 4px 16px #0003}
+.note-ink-context-menu button{display:block;width:100%;padding:7px;text-align:start;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer}
+.note-ink-context-menu button:hover:not(:disabled){background:var(--color-bg-subtle)}
+.note-ink-context-menu button:disabled{opacity:.45;cursor:default}
+.note-selection-colours:empty{display:none}
+.note-selection-colours{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:6px}
+.note-selection-colours label{display:inline-flex;gap:3px;align-items:center;font-size:11px}
+.note-selection-colours input{width:25px;height:24px;padding:2px}

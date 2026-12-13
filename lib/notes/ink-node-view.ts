@@ -102,20 +102,28 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  const selectAll=button('Select all ink',()=>{tool='lasso';remember();selection=new Set(data.strokes.map(s=>s.id));renderTools();render();},'Select');
  const smaller=button('Shrink selected ink',()=>resize(.9),'Shrink'),larger=button('Enlarge selected ink',()=>resize(1.1),'Enlarge');
  const remove=button('Delete selected ink',()=>{commit({version:1,strokes:data.strokes.filter(s=>!selection.has(s.id))});selection.clear();render();},'Delete');
- const duplicate=button('Duplicate ink',duplicateSelection);
- const recolor=button('Recolor selected ink',()=>{
-  const strokes=data.strokes.map(stroke=>selection.has(stroke.id)?{...stroke,color}:stroke);
-  commit({version:1,strokes});
- });
- const group=button('Group ink',()=>setGroup(crypto.randomUUID()));
- const ungroup=button('Ungroup ink',()=>setGroup(undefined));
+ icons.Duplicate='M8 8h12v12H8z M4 16V4h12';
+ const duplicate=button('Duplicate ink',duplicateSelection,'Duplicate');
+ const group=button('Group ink',()=>{menu.hidePopover();setGroup(crypto.randomUUID());});
+ const ungroup=button('Ungroup ink',()=>{menu.hidePopover();setGroup(undefined);});
+ const menu=document.createElement('div');
+ menu.className='note-ink-context-menu';
+ menu.setAttribute('popover','auto');
+ menu.setAttribute('role','group');
+ menu.setAttribute('aria-label','Selected ink options');
+ menu.append(group,ungroup);
+ colorInput.onchange=()=>{
+  if(!editor.isEditable||!selection.size)return;
+  const value=colorInput.value;
+  commit({version:1,strokes:data.strokes.map(stroke=>selection.has(stroke.id)?{...stroke,color:value}:stroke)});
+ };
  const connect=button('Connect shapes',()=>{
   const [from,to]=data.strokes.filter(stroke=>selection.has(stroke.id)&&isInkShape(stroke));
   if(!from||!to)return;
   const arrow:InkStroke={id:crypto.randomUUID(),tool:'arrow',color,width,points:[[0,0,.5],[0,0,.5]],binding:[from.id,to.id]};
   commit({version:1,strokes:[...data.strokes,arrow]});
  });
- for(const control of [duplicate,recolor,group,ungroup,connect])control.style.gridColumn='1/-1';
+ for(const control of [connect])control.style.gridColumn='1/-1';
  const alignment=document.createElement('select');
  alignment.setAttribute('aria-label','Align selected ink');
  for(const [value,label] of [['','Align ink'],['left','Left'],['center','Center'],['right','Right'],['top','Top'],['middle','Middle'],['bottom','Bottom']]){
@@ -163,8 +171,10 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
   if(dock&&toolbar.parentElement!==host)host.append(toolbar);
   else if(!dock&&toolbar.parentElement!==dom)top.after(toolbar);
   for(const [id,b] of tools)b.setAttribute('aria-pressed',String(id===tool));svg.style.touchAction=tool==='text'||!finger?'pan-y pinch-zoom':'none';svg.dataset.mode=tool;}
- function renderSelection(){overlay.innerHTML='';const box=inkBounds(data.strokes.filter(s=>selection.has(s.id)));if(box){const rect=document.createElementNS(svg.namespaceURI,'rect');for(const [k,v]of Object.entries({x:box.x-4,y:box.y-4,width:Math.max(8,box.right-box.x+8),height:Math.max(8,box.bottom-box.y+8),fill:'none',stroke:'#2563eb','stroke-width':2,'stroke-dasharray':'6 4'}))rect.setAttribute(k,String(v));overlay.append(rect);}for(const b of [smaller,larger,remove,duplicate,recolor])b.disabled=!selection.size;
+ function renderSelection(){overlay.innerHTML='';const box=inkBounds(data.strokes.filter(s=>selection.has(s.id)));if(box){const rect=document.createElementNS(svg.namespaceURI,'rect');for(const [k,v]of Object.entries({x:box.x-4,y:box.y-4,width:Math.max(8,box.right-box.x+8),height:Math.max(8,box.bottom-box.y+8),fill:'none',stroke:'#2563eb','stroke-width':2,'stroke-dasharray':'6 4'}))rect.setAttribute(k,String(v));overlay.append(rect);}for(const b of [smaller,larger,remove,duplicate])b.disabled=!selection.size;
  const chosen=data.strokes.filter(stroke=>selection.has(stroke.id));
+ if(chosen.length&&chosen.every(stroke=>stroke.color===chosen[0].color))colorInput.value=chosen[0].color;
+ else colorInput.value=color;
  const units=new Set(chosen.map(stroke=>stroke.groupId?'group:'+stroke.groupId:'stroke:'+stroke.id));
  group.disabled=units.size<2;
  ungroup.disabled=!chosen.some(stroke=>stroke.groupId);
@@ -234,8 +244,25 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
   const {pointer,paper}=(event as CustomEvent<{pointer:PointerEvent;paper:DOMRectReadOnly}>).detail;
   startStroke(pointer,paper);
  });
+ function showInkMenu(x:number,y:number){
+  if(!editor.isEditable||!selection.size)return;
+  if(!menu.isConnected)document.body.append(menu);
+  menu.style.left=Math.max(8,Math.min(x,innerWidth-148))+'px';
+  menu.style.top=Math.max(8,Math.min(y,innerHeight-100))+'px';
+  menu.showPopover();
+  (group.disabled?ungroup:group).focus({preventScroll:true});
+ }
+ svg.oncontextmenu=event=>{
+  if(!selection.size||!editor.isEditable)return;
+  event.preventDefault();event.stopPropagation();showInkMenu(event.clientX,event.clientY);
+ };
  svg.onclick=event=>{if(isPageSurface()&&tool!=='text')event.stopPropagation();};
  svg.onkeydown=e=>{
+  if(selection.size&&(e.key==='ContextMenu'||e.shiftKey&&e.key==='F10')){
+   e.preventDefault();e.stopPropagation();
+   const box=overlay.getBoundingClientRect();
+   showInkMenu(box.right,box.bottom);return;
+  }
   if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&['[',']'].includes(e.key)&&tool!=='text'&&tool!=='lasso'){
    e.preventDefault();e.stopPropagation();
    setSize(sizeValue()+(e.key===']'?1:-1));syncSize();return;
@@ -253,8 +280,9 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
   dom.classList.add('ProseMirror-selectednode');
   renderTools();
  },deselectNode(){
+  menu.hidePopover();
   selected=false;
   dom.classList.remove('ProseMirror-selectednode');
   renderTools();
- },destroy(){cancelGesture?.();screenWidth.removeEventListener('change',rehomeTools);cancelAnimationFrame(resizeToolbar);toolbar.remove();}};
+ },destroy(){menu.remove();cancelGesture?.();screenWidth.removeEventListener('change',rehomeTools);cancelAnimationFrame(resizeToolbar);toolbar.remove();}};
 }

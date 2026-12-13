@@ -22,7 +22,7 @@ function objectAction(editor:Editor,action:'duplicate'|'delete'|'up'|'down'){
  editor.view.dispatch(tr);editor.view.focus();
 }
 type ToolbarDialog='link'|'insert'|'formats'|'chart'|'image'|'math'|'formatting'|'financial'|'find'|'outline'|'layout';
-export function NoteToolbar({editor,open,toolsHost,onHandwriting,inkMode,onTextMode}:{editor:Editor;inkMode:boolean;onTextMode:()=>void;onHandwriting:()=>void;toolsHost:HTMLElement|null;open:(dialog:ToolbarDialog)=>void}){
+export function NoteToolbar({editor,open,toolsHost,onHandwriting,inkMode,onTextMode,selectionColorRef}:{selectionColorRef?:(element:HTMLDivElement|null)=>void;editor:Editor;inkMode:boolean;onTextMode:()=>void;onHandwriting:()=>void;toolsHost:HTMLElement|null;open:(dialog:ToolbarDialog)=>void}){
  const [showFormat,setShowFormat]=useState(false);
  const textPosition=useRef<number|null>(null);
  const mobile=useSyncExternalStore(subscribe,mobileSnapshot,()=>false);
@@ -77,6 +77,7 @@ export function NoteToolbar({editor,open,toolsHost,onHandwriting,inkMode,onTextM
    </div>
    <section className="note-selection-settings" aria-label="Selection settings">
     <h2>{selectionTitle}</h2>
+    <div ref={selectionColorRef} className="note-selection-colours"/>
     <div className="note-page-ink-tools" data-page-ink-tools="sidebar"/>
     {state.kind==='text'?<>
      {paragraphTools}<AdvancedFormatting editor={editor}/>
