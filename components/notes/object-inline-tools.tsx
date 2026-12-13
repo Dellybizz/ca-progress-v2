@@ -16,9 +16,9 @@ function Field({label,value,onValue,number=false,maxLength=80}:{label:string;val
 export function ObjectInlineTools({editor,selectionColorHost}:{editor:Editor;selectionColorHost?:HTMLElement|null}){
  const subscribe=useCallback((notify:()=>void)=>{editor.on('update',notify);return()=>{editor.off('update',notify);};},[editor]);const editable=useSyncExternalStore(subscribe,()=>editor.isEditable,()=>editor.isEditable);
  const selected=useEditorState({editor,selector:({editor:e})=>{const s=e.state.selection;return s instanceof NodeSelection&&s.node.type.name==='diagram'?{pos:s.from,attrs:s.node.attrs}:null;}});
- return editable&&selected?<ObjectControls key={selected.attrs.blockId??selected.pos} editor={editor} pos={selected.pos} attrs={selected.attrs}/>:null;
+ return editable&&selected?<ObjectControls key={selected.attrs.blockId??selected.pos} editor={editor} pos={selected.pos} attrs={selected.attrs} selectionColorHost={selectionColorHost}/>:null;
 }
-function ObjectControls({editor,pos,attrs}:{editor:Editor;pos:number;attrs:Record<string,unknown>}){
+function ObjectControls({editor,pos,attrs,selectionColorHost}:{selectionColorHost?:HTMLElement|null;editor:Editor;pos:number;attrs:Record<string,unknown>}){
  const root=useRef<HTMLDivElement>(null);const blockId=String(attrs.blockId??''),kind=String(attrs.kind),variant=String(attrs.variant),title=String(attrs.title);
  const model=objectModel(kind,String(attrs.data),variant),chart=model.type==='chart'?model:null,graph=model.type==='graph'?model:null;
  const graphic=(editor.view.nodeDOM(pos) as HTMLElement)?.querySelector<HTMLElement>('.note-diagram-graphic');
