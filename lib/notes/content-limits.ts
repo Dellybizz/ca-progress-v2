@@ -1,5 +1,6 @@
 export const NOTE_HTML_MAX_BYTES = 200_000;
-export const STRUCTURED_NOTE_HTML_MAX_BYTES = 600_000;
+// Leave room for extracted text and note metadata within D1's 2 MB row budget.
+export const STRUCTURED_NOTE_HTML_MAX_BYTES = 1_200_000;
 export const NOTE_TEXT_MAX_BYTES = 120_000;
 export const LEGACY_NOTE_TAGS = ['p','br','strong','b','em','i','u','ul','ol','li','blockquote','a','h1','h2','h3','h4','code','pre','mark','hr','table','thead','tbody','tfoot','tr','th','td'] as const;
 export function assertNoteContentSize(html: string, text?: string, structured = false) {
