@@ -9,7 +9,7 @@ import type {StructuredNote} from '@/lib/notes/structured-document';
 import {noteStudyScope} from '@/lib/notes/study-scope';
 
 export type NoteSnapshot={title:string;document:StructuredNote;subjectId:string|null;chapterId:string|null;topicId:string|null;tags:string[];visibility:'private'|'shared';resourceIds:string[];sourceMessageId:string|null};
-export type NoteDraft={format:2;ownerId:string;contextKey:string;updatedAt:string;savedId:string|null;serverRevision:number|undefined;snapshot:NoteSnapshot;version:number;cloudVersion:number;baseline?:Record<string,unknown>|null;queuedReceipt?:string|null};
+export type NoteDraft={format:2;ownerId:string;contextKey:string;updatedAt:string;savedId:string|null;serverRevision:number|undefined;snapshot:NoteSnapshot;version:number;cloudVersion:number;baseline?:Record<string,unknown>|null;queuedReceipt?:string|null;baseDocumentRevision?:string|null};
 type Options={ownerId:string|null|undefined;contextKey:string;draftId:string;noteId?:string;revision?:number;initialDocument?:StructuredNote|null;baseline?:Record<string,unknown>|null;enabled:boolean;snapshot:()=>NoteSnapshot;onDirtyChange?:(value:boolean)=>void;onSaved?:()=>void};
 export function useNotePersistence(options:Options){
  const scope=noteStudyScope(options.contextKey,options.ownerId);
@@ -17,6 +17,7 @@ export function useNotePersistence(options:Options){
  const identity=useRef({owner:options.ownerId,context:scope}),id=useRef(options.noteId??null),revision=useRef(options.revision),version=useRef(0),cloudVersion=useRef(0),localVersion=useRef(0),writing=useRef(Promise.resolve()),saving=useRef<Promise<boolean>|null>(null),timer=useRef<ReturnType<typeof setTimeout>|null>(null),mounted=useRef(true),conflicted=useRef(false);
  const draftTimer=useRef<ReturnType<typeof setTimeout>|null>(null),draftDeadline=useRef<ReturnType<typeof setTimeout>|null>(null);
  const cloudDocument=useRef(options.initialDocument??null);
+ const baseDocumentRevision=useRef(options.initialDocument?.revisionId??null);
  const baseline=useRef(options.baseline??null),queuedReceipt=useRef<string|null>(null);
  const [status,setStatus]=useState<'ready'|'editing'|'saved'|'device'|'saving'|'error'>('ready'),[error,setError]=useState(''),[recovery,setRecovery]=useState<NoteDraft|null>(null),[savedId,setSavedId]=useState(options.noteId??null);
  const key=`typed-note-draft:${scope}:${options.draftId}`;
@@ -26,7 +27,7 @@ export function useNotePersistence(options:Options){
   if(draftDeadline.current){clearTimeout(draftDeadline.current);draftDeadline.current=null;}
   if(!sameIdentity()||!latest.current.ownerId)return Promise.reject(Error('Your account or study profile changed. Reopen the note before saving.'));
   const captured=version.current,owner=latest.current.ownerId;
-  const draft:NoteDraft={format:2,ownerId:owner,contextKey:identity.current.context,updatedAt:new Date().toISOString(),savedId:id.current,serverRevision:revision.current,snapshot:snapshot??latest.current.snapshot(),version:captured,cloudVersion:cloudVersion.current,baseline:baseline.current,queuedReceipt:queuedReceipt.current};
+  const draft:NoteDraft={format:2,ownerId:owner,contextKey:identity.current.context,updatedAt:new Date().toISOString(),savedId:id.current,serverRevision:revision.current,snapshot:snapshot??latest.current.snapshot(),version:captured,cloudVersion:cloudVersion.current,baseline:baseline.current,queuedReceipt:queuedReceipt.current,baseDocumentRevision:baseDocumentRevision.current};
   writing.current=writing.current.catch(()=>undefined).then(async()=>{await putOfflineMeta(owner,key,draft);localVersion.current=Math.max(localVersion.current,captured);});
   return writing.current;
  };
@@ -59,6 +60,7 @@ export function useNotePersistence(options:Options){
     if(!result.response.ok||!payload.id){if(payload.code==='NOTE_REVISION_CONFLICT'||payload.code==='NOTE_EDITOR_REQUIRED')conflicted.current=true;throw Error(payload.error??'The note could not be saved.');}
     id.current=payload.id;if(typeof payload.noteRevision==='number')revision.current=payload.noteRevision;
     cloudDocument.current=result.queued?null:snapshot.document;
+    baseDocumentRevision.current=result.queued?null:snapshot.document.revisionId;
     if(payload._offlineBaseline)baseline.current=payload._offlineBaseline;
     queuedReceipt.current=result.queued?result.idempotencyKey:null;
     cloudVersion.current=captured;
@@ -89,6 +91,12 @@ export function useNotePersistence(options:Options){
    if(!active)return;
    const draft=drafts.filter(candidate=>candidate?.format===2&&candidate.ownerId===options.ownerId&&noteStudyScope(candidate.contextKey,options.ownerId)===scope)
     .sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))[0];
+   // A reload can land after D1 committed and before the browser got its reply.
+   // Revision IDs are regenerated for editor changes, including note metadata.
+   if(draft?.savedId && draft.savedId===options.noteId && !draft.queuedReceipt &&
+      draft.snapshot.document.revisionId===options.initialDocument?.revisionId){
+    return;
+   }
    if(draft&&(draft.version>draft.cloudVersion||draft.queuedReceipt||!options.noteId))setRecovery(draft);
   }).catch(()=>{if(active)setError('Device draft recovery is unavailable. Keep this note open until saved.');});
   const guard=(event:BeforeUnloadEvent)=>{if(version.current>localVersion.current){event.preventDefault();event.returnValue='';}};
@@ -101,6 +109,13 @@ export function useNotePersistence(options:Options){
  // Draft identity is fixed for the lifetime of an editor instance.
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[key,options.ownerId,options.draftId,scope]);
- const acceptRecovery=(draft:NoteDraft)=>{cloudDocument.current=null;id.current=draft.savedId;revision.current=draft.serverRevision;baseline.current=draft.baseline??null;queuedReceipt.current=draft.queuedReceipt??null;version.current=Math.max(version.current,draft.version);cloudVersion.current=draft.cloudVersion;setRecovery(null);setSavedId(draft.savedId);conflicted.current=false;changed();};
+ const acceptRecovery=(draft:NoteDraft)=>{
+  const current=latest.current;
+  const sameBase=Boolean(draft.savedId && draft.savedId===current.noteId && !draft.queuedReceipt &&
+    draft.baseDocumentRevision && draft.baseDocumentRevision===current.initialDocument?.revisionId &&
+    typeof current.revision==="number" && draft.serverRevision===current.revision);
+  cloudDocument.current=sameBase?current.initialDocument??null:null;
+  baseDocumentRevision.current=draft.baseDocumentRevision??null;
+  id.current=draft.savedId;revision.current=draft.serverRevision;baseline.current=draft.baseline??null;queuedReceipt.current=draft.queuedReceipt??null;version.current=Math.max(version.current,draft.version);cloudVersion.current=draft.cloudVersion;setRecovery(null);setSavedId(draft.savedId);conflicted.current=false;changed();};
  return {changed,save,status,error,recovery,acceptRecovery,dismissRecovery:()=>setRecovery(null),savedId,hasChanges:()=>version.current>0};
 }
