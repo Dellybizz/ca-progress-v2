@@ -15,7 +15,7 @@ export const Ink=Node.create({name:'ink',group:'block',atom:true,draggable:false
 type Tool='text'|'pen'|'highlighter'|'eraser'|'lasso'|'line'|'rectangle'|'ellipse';
 type BrushPreset=keyof typeof INK_BRUSHES;
 const pageTools=new WeakMap<Editor,{tool:Tool;color:string;width:number;finger:boolean;preset:BrushPreset;eraserMode:string;eraserSize:number}>();
-function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
+function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps){
  let errorMessage='';let node=initial,data=parseInk(node.attrs.data),tool:Tool=data.strokes.length?'text':'pen',color='#2563eb',width=3,finger=false,selection=new Set<string>(),active:number|null=null,cancelGesture:(()=>void)|null=null;
  const dom=document.createElement('figure');dom.className='note-ink';dom.contentEditable='false';
  const pageInk=node.attrs.pageInk===true;
@@ -168,7 +168,8 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
   dom.dataset.inkActive=String(selected&&tool!=='text');
   const register=dom.closest<HTMLElement>('.note-register');
   if(pageInk&&register)register.toggleAttribute('data-finger-ink',selected&&tool!=='text'&&finger);
-  const studio=editor.view.dom.closest('.note-studio');
+  // The NodeView receives ProseMirror's view before TipTap exposes editor.view.
+  const studio=view.dom.closest('.note-studio');
   const hosts=studio?.querySelectorAll<HTMLElement>('[data-page-ink-tools]');
   const host=hosts&&Array.from(hosts).find(el=>el.dataset.pageInkTools===(screenWidth.matches?'mobile':'sidebar'));
   const dock=selected&&host&&(isPageSurface()||!screenWidth.matches);
