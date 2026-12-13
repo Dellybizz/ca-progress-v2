@@ -11,6 +11,8 @@ import { offlineTransaction } from '@/lib/offline/transaction-context';
 import {getHotD1Database} from '@/lib/data/d1/runtime';
 import {getStudentContext} from '@/lib/academic/student-context';
 
+import {noteStudyScope} from '@/lib/notes/study-scope';
+
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
@@ -24,7 +26,7 @@ export async function POST(request: Request) {
   if(!body||typeof body!=='object'||Array.isArray(body))return NextResponse.json({error:'Invalid note request.'},{status:400});
 
   if(body.expectedOwnerId!==undefined&&body.expectedOwnerId!==identity.id)return NextResponse.json({error:'Your account changed. Reopen this editor before saving.'},{status:409});
-  if(typeof body.expectedContextKey==='string'&&(await getStudentContext()).contextKey!==body.expectedContextKey)return NextResponse.json({error:'Your study profile changed. Reopen this editor before saving.'},{status:409});
+  if(typeof body.expectedContextKey==='string'&&noteStudyScope((await getStudentContext()).contextKey,identity.id)!==noteStudyScope(body.expectedContextKey,identity.id))return NextResponse.json({error:'Your study profile changed. Reopen this editor before saving.'},{status:409});
   const title = cleanText(body.title, 160);
   const rawHtml = typeof body.bodyHtml === "string" ? body.bodyHtml : "";
   let bodyHtml: string, bodyText: string;let document:StructuredNote|undefined;

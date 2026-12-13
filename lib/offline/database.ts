@@ -280,3 +280,11 @@ export async function findSavedNoteDraft(ownerId:string,noteId:string){
    ? [{draftId:name.slice(name.lastIndexOf(':')+1),updatedAt:data.updatedAt}]:[];
  }).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))[0]??null;
 }
+
+/** Read checkpoints for this draft across previous profile metadata revisions. */
+export async function getNoteDraftCheckpoints<T>(ownerId: string, draftId: string) {
+  const rows = await ownerRows<{name: string; data: T}>('meta', ownerId);
+  return rows
+    .filter(row => row.name?.startsWith('typed-note-draft:') && row.name.endsWith(`:${draftId}`))
+    .map(row => row.data);
+}
