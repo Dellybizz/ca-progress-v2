@@ -1,4 +1,4 @@
-import {STRUCTURED_NOTE_HTML_MAX_BYTES} from './content-limits';
+import {PRIVATE_NOTE_SNAPSHOT_MAX_BYTES,STRUCTURED_NOTE_HTML_MAX_BYTES} from './content-limits';
 import {freePosition} from './manipulation';
 import {validPaperLines,type PaperLines} from './page-paper';
 import {normalizeWorkingNotes} from './working-notes';
@@ -27,16 +27,16 @@ const allowedAttrs:Record<string,string[]>={workingNote:['blockId','number','bac
 for(const type of ['diagram','image','ink','table','account','paragraph'])allowedAttrs[type].push('caPosition','caAspect');allowedAttrs.paragraph.push('width');allowedAttrs.image.push('blockId');allowedAttrs.account.push('caWidth','caScale');allowedAttrs.table.push('caScale');
 const markAttrs:Record<string,string[]>={bold:[],italic:[],underline:[],strike:[],code:[],subscript:[],superscript:[],link:['href','target','rel','class','title'],highlight:['color'],textStyle:['fontFamily','fontSize','color']};
 function fail():never{throw Error('Unsupported or invalid structured note. Your original content has been retained.');}
-export function validateStructuredNote(value:unknown,attachmentIds?:string[]):StructuredNote{
+export function validateStructuredNote(value:unknown,attachmentIds?:string[],privateSnapshot=false):StructuredNote{
  if(!value||typeof value!=='object'||Array.isArray(value))fail();
  const d=value as StructuredNote;if(d.schemaVersion!==1||d.engine!=='tiptap'||d.engineSchemaVersion!==1||d.kind!=='document'||typeof d.entryId!=='string'||d.entryId.length>160||typeof d.revisionId!=='string'||d.revisionId.length>160)fail();
- if(new TextEncoder().encode(JSON.stringify(d)).length>850_000)throw Error('Structured note is too large. Split it into smaller notes.');
+ if(new TextEncoder().encode(JSON.stringify(d)).length>(privateSnapshot?PRIVATE_NOTE_SNAPSHOT_MAX_BYTES:850_000))throw Error('Structured note is too large. Split it into smaller notes.');
  if(!Array.isArray(d.attachmentIds)||d.attachmentIds.length>20||d.attachmentIds.some(id=>typeof id!=='string'||!/^[0-9a-f-]{36}$/i.test(id)))fail();
  if(attachmentIds&&(d.attachmentIds.some(id=>!attachmentIds.includes(id))||attachmentIds.some(id=>!d.attachmentIds.includes(id))))fail();
  const ids=new Set<string>();let count=0,textBytes=0;
  function walk(n:NoteNode,depth:number,mark=false){
   if(!n||typeof n!=='object'||Array.isArray(n)||depth>32)fail();
-  if(++count>30000)throw Error('This note has too many document elements to save in its current format.');
+  if(++count>(privateSnapshot?250000:30000))throw Error('This note has too many document elements to save in its current format.');
   const names=(mark?markAttrs:allowedAttrs)[n.type];if(!names||Object.keys(n).some(k=>!['type','attrs','content','text','marks'].includes(k)))fail();
   if(n.attrs&&(!n.attrs||typeof n.attrs!=='object'||Array.isArray(n.attrs)||Object.keys(n.attrs).some(k=>!names.includes(k))))fail();
   const a=n.attrs??{};if(a.caPosition&&depth!==1&&!(n.type==='image'&&depth===2))fail();
@@ -100,7 +100,7 @@ export function validateStructuredNote(value:unknown,attachmentIds?:string[]):St
   }
   if(['doc','table','tableRow','listItem','taskItem','tableCell','tableHeader','bulletList','orderedList','taskList','callout','toggle','blockquote'].includes(n.type)&&!children.length)fail();
  }
- if(d.content?.type!=='doc')fail();walk(d.content,0);if(textBytes>120000)throw Error('Note text is too large. Split it into smaller notes.');
+ if(d.content?.type!=='doc')fail();walk(d.content,0);if(textBytes>(privateSnapshot?2_000_000:120000))throw Error('Note text is too large. Split it into smaller notes.');
  const l=d.layout;if(!l||(l.orientation!==undefined&&!['portrait','landscape'].includes(l.orientation))||(l.workingWidth!==undefined&&!['readable','wide','full'].includes(l.workingWidth))||(l.height!==undefined&&(!Number.isFinite(l.height)||l.height<100||l.height>420))||(l.language!==undefined&&!['en','hi','ur','ar'].includes(l.language))||!['continuous','page'].includes(l.mode)||!['a4','letter','custom'].includes(l.paper)||!Number.isFinite(l.width)||l.width<100||l.width>300||!Number.isFinite(l.margin)||l.margin<5||l.margin>40||typeof l.header!=='string'||l.header.length>160||typeof l.footer!=='string'||l.footer.length>160||typeof l.pageNumbers!=='boolean')fail();
  if(l.lines!==undefined&&!validPaperLines(l.lines))fail();
  if(l.pageLines!==undefined&&(!l.pageLines||typeof l.pageLines!=='object'||Array.isArray(l.pageLines)||Object.keys(l.pageLines).length>500||Object.entries(l.pageLines).some(([key,value])=>!/^([1-9]\d{0,3})$/.test(key)||Number(key)>5000||!validPaperLines(value))))fail();
@@ -139,4 +139,4 @@ export function renderStructuredNote(d:StructuredNote){
  }
  const html=render(normalizeWorkingNotes(d.content));if(new TextEncoder().encode(html).length>STRUCTURED_NOTE_HTML_MAX_BYTES)throw Error('Rendered note is too large. Split it into smaller notes.');return html;
 }
-export function readStructuredNote(json:string|null|undefined){if(!json)return null;try{const d=JSON.parse(json);return d.engine==='tiptap'?validateStructuredNote(d):null;}catch{return null;}}
+export function readStructuredNote(json:string|null|undefined){if(!json)return null;try{const d=JSON.parse(json);return d.engine==='tiptap'?validateStructuredNote(d,undefined,true):null;}catch{return null;}}

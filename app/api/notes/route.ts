@@ -2,7 +2,7 @@ import { applyNoteDelta, type NoteDelta } from "@/lib/notes/document-delta";
 import { getResourceR2Bucket } from "@/lib/resources/r2";
 import { readNoteChunkPointer, restoreNoteDocument, stageNoteDocument } from "@/lib/notes/chunked-document";
 import {hierarchyWriteNeedsReload,accountingWriteNeedsReload,workingNotesWriteNeedsReload,objectManipulationWriteNeedsReload} from '@/lib/notes/hierarchy-compatibility';
-import {validateStructuredNote,renderStructuredNote,type StructuredNote} from "@/lib/notes/structured-document";
+import {validateStructuredNote,renderStructuredNote,type NoteNode,type StructuredNote} from "@/lib/notes/structured-document";
 import { NextResponse } from "next/server";
 import { getProfileForUser, optionalUser } from "@/lib/auth/server";
 import { savePhase6Note } from "@/lib/notes/phase6";
@@ -42,27 +42,51 @@ export async function POST(request: Request) {
       FROM note_revision_metadata m JOIN notes n ON n.id=m.note_id AND n.user_id=m.user_id
       WHERE m.note_id=?1 AND m.user_id=?2 AND n.visibility='private'
     `).bind(body.id, identity.id).first<{ document_json: string; revision: number }>();
-    if (!base || base.revision !== body.expectedRevision) {
-      return NextResponse.json({ error: "The cloud note changed. Your device draft is retained.", code: "NOTE_REVISION_CONFLICT" }, { status: 409 });
+    if (!base) {
+      return NextResponse.json({ error: "The saved private note could not be found for this update.", code: "NOTE_BASE_UNAVAILABLE" }, { status: 409 });
+    }
+    if (base.revision !== body.expectedRevision) {
+      return NextResponse.json({ error: "The notebook record changed before upload. Your device draft is retained.", code: "NOTE_REVISION_CONFLICT" }, { status: 409 });
     }
     try {
       const pointer = readNoteChunkPointer(base.document_json);
       const original = pointer
         ? await restoreNoteDocument(getResourceR2Bucket(), identity.id, body.id, pointer)
         : base.document_json;
-      const document = validateStructuredNote(JSON.parse(original));
+      const document = validateStructuredNote(JSON.parse(original),undefined,true);
       if ((body.documentDelta as NoteDelta | null)?.baseDocumentRevision !== document.revisionId) {
-        return NextResponse.json({ error: "The cloud note changed. Your device draft is retained.", code: "NOTE_REVISION_CONFLICT" }, { status: 409 });
+        return NextResponse.json({ error: "The editor content changed before upload. Your device draft is retained.", code: "NOTE_REVISION_CONFLICT" }, { status: 409 });
       }
       body.document = applyNoteDelta(document, body.documentDelta as NoteDelta);
     } catch {
-      return NextResponse.json({ error: "The notebook update could not be reconstructed. Your device draft is retained." }, { status: 400 });
+      return NextResponse.json({ error: "The changed blocks could not be combined with the cloud copy. Your device draft is retained.", code: "NOTE_DELTA_INVALID" }, { status: 400 });
     }
   }
   const title = cleanText(body.title, 160);
   const rawHtml = typeof body.bodyHtml === "string" ? body.bodyHtml : "";
   let bodyHtml: string, bodyText: string;let document:StructuredNote|undefined;
-  try { if(body.document!==undefined)document=validateStructuredNote(body.document);bodyHtml = document?renderStructuredNote(document):sanitizeRichTextHtml(rawHtml); bodyText = richTextToPlainText(bodyHtml); assertNoteContentSize(bodyHtml, bodyText, Boolean(document)); }
+  const privateSnapshot = body.visibility === "private";
+  try {
+    if (body.document !== undefined) document = validateStructuredNote(body.document, undefined, privateSnapshot);
+    let preview = false;
+    if (document && privateSnapshot && new TextEncoder().encode(JSON.stringify(document)).length > 850_000) {
+      preview = true;
+      bodyHtml = privateNotePreview(document.content);
+    } else if (document) {
+      try {
+        bodyHtml = renderStructuredNote(document);
+      } catch (error) {
+        if (!privateSnapshot || !(error instanceof Error) || !/Rendered note is too large|Note text is too large/.test(error.message)) throw error;
+        preview = true;
+        bodyHtml = privateNotePreview(document.content);
+      }
+    } else {
+      bodyHtml = sanitizeRichTextHtml(rawHtml);
+    }
+    bodyText = richTextToPlainText(bodyHtml);
+    assertNoteContentSize(bodyHtml, bodyText, Boolean(document));
+    if (preview && !bodyText) throw new Error("Notebook preview could not be created.");
+  }
   catch (error) { const message=error instanceof Error?error.message:'Invalid document.';const large=/too large/i.test(message);return NextResponse.json({error:message,code:large?'DOCUMENT_TOO_LARGE':'INVALID_DOCUMENT'},{status:large?413:400}); }
   let visibility: "private" | "shared" = body.visibility === "shared" ? "shared" : "private";
   const noteId = typeof body.id === "string" && body.id.trim() && body.id.length<=160 ? body.id : null;
@@ -75,7 +99,7 @@ export async function POST(request: Request) {
   const sourceMessageId = nullableId(body.sourceMessageId);
   let resourceIds = Array.isArray(body.resourceIds) ? body.resourceIds.filter((value): value is string => typeof value === "string") : [];
   let tags = normalizeTags(body.tags);
-  if(document){try{validateStructuredNote(document,resourceIds);}catch(error){return NextResponse.json({error:String(error instanceof Error?error.message:error)},{status:400});}}
+  if(document){try{validateStructuredNote(document,resourceIds,privateSnapshot);}catch(error){return NextResponse.json({error:String(error instanceof Error?error.message:error)},{status:400});}}
 
   if (!title) return NextResponse.json({ error: "A note title is required." }, { status: 400 });
   if (!bodyText && !bodyHtml) return NextResponse.json({ error: "Add some note content before saving." }, { status: 400 });
@@ -106,8 +130,15 @@ export async function POST(request: Request) {
     }
     const documentId = noteId ?? createId;
     let documentJson = document ? JSON.stringify(document) : undefined;
+    if (documentJson && privateSnapshot && !documentId && new TextEncoder().encode(documentJson).length > 850_000) {
+      return NextResponse.json({ error: "This notebook needs a stable note ID before its chunks can be saved.", code: "NOTE_STORAGE_ID_REQUIRED" }, { status: 400 });
+    }
     if (documentJson && documentId && visibility === "private" && new TextEncoder().encode(documentJson).length > 256 * 1024) {
-      documentJson = await stageNoteDocument(getResourceR2Bucket(), identity.id, documentId, documentJson);
+      try {
+        documentJson = await stageNoteDocument(getResourceR2Bucket(), identity.id, documentId, documentJson);
+      } catch {
+        return NextResponse.json({ error: "Cloud storage did not finish uploading the notebook chunks. Your saved revision is unchanged.", code: "NOTE_CHUNK_UPLOAD_FAILED" }, { status: 503 });
+      }
     }
     const profile = await getProfileForUser(identity.id);
     const save = async () => {const result=await savePhase6Note({
@@ -145,14 +176,29 @@ export async function POST(request: Request) {
       }else await real.batch(staged.writes);
     }
     const revisionRow=await getHotD1Database().prepare("SELECT COALESCE(max(id),0) revision FROM resource_file_activity WHERE entity_kind='note' AND entity_id=?1 AND owner_user_id=?2").bind(result.id,identity.id).first<{revision:number}>();
-    const offlineBaseline = body.documentDelta !== undefined
+    const offlineBaseline = privateSnapshot
       ? await getHotD1Database().prepare("SELECT title,body_html,subject_id,chapter_id,visibility,updated_at FROM notes WHERE id=?1 AND user_id=?2")
         .bind(result.id, identity.id).first<Record<string, unknown>>()
       : null;
     return NextResponse.json({ id: result.id, status: result.status, visibility: result.visibility,noteRevision:revisionRow?.revision??0,
       ...(offlineBaseline ? { _offlineBaseline: offlineBaseline } : {}) }, { status: noteId ? 200 : 201 });
   } catch (error) {
-    if(/resource_save_guards|CHECK constraint/i.test(String(error)))return NextResponse.json({error:'This note changed on another device. Your draft is retained; reload the saved note before applying your edits.',code:'NOTE_REVISION_CONFLICT'},{status:409});
+    if(/resource_save_guards|CHECK constraint failed: ok\s*=\s*1/i.test(String(error)))return NextResponse.json({error:'The cloud revision changed during the final commit. Your device draft is retained.',code:'NOTE_REVISION_CONFLICT'},{status:409});
     return NextResponse.json({ error: error instanceof Error ? error.message : "Note could not be saved." }, { status: 400 });
   }
+}
+
+function privateNotePreview(root: NoteNode) {
+  let text = "";
+  function visit(node: NoteNode) {
+    if (text.length >= 8_000) return;
+    if (node.type === "text") text += (node.text ?? "").slice(0, 8_000 - text.length) + " ";
+    for (const child of node.content ?? []) {
+      if (text.length >= 8_000) break;
+      visit(child);
+    }
+  }
+  visit(root);
+  const excerpt = text.trim().replace(/[&<>]/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[character] ?? character);
+  return "<p>Open the notebook to view the complete content.</p>" + (excerpt ? `<p>${excerpt}</p>` : "");
 }

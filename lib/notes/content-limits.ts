@@ -8,3 +8,6 @@ export function assertNoteContentSize(html: string, text?: string, structured = 
     throw new Error('This note is too large. Split it into smaller notes; your content has not been shortened.');
   }
 }
+
+// Request budget for the current private chunked snapshot transport.
+export const PRIVATE_NOTE_SNAPSHOT_MAX_BYTES = 16 * 1024 * 1024;

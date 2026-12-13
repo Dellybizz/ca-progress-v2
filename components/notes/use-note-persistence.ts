@@ -49,15 +49,18 @@ export function useNotePersistence(options:Options){
       !queuedReceipt.current && snapshot.visibility === "private" && cloudDocument.current && serialized.length > 128 * 1024
       ? createNoteDelta(cloudDocument.current, snapshot.document) : null;
     const useDelta = delta && JSON.stringify(delta).length < serialized.length;
-    const result = useDelta
+    const uploadChunks = snapshot.visibility === 'private' && new TextEncoder().encode(serialized).length > 128 * 1024;
+    if (uploadChunks && !checkpointed) throw Error('This device could not store the draft. Keep the note open and retry before leaving.');
+    if (uploadChunks && !navigator.onLine) throw Error('You are offline. The full draft is saved on this device and will retry when you reconnect.');
+    const result = useDelta || uploadChunks
       ? { response: await fetch("/api/notes", { method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...requestBody, document: undefined, documentDelta: delta }) }),
+          body: JSON.stringify(useDelta ? { ...requestBody, document: undefined, documentDelta: delta } : requestBody) }).catch(()=>{throw Error('The upload connection was interrupted. Your draft is saved on this device.');}),
           queued: false, idempotencyKey: "" }
       : await offlineMutationFetch(latest.current.ownerId!, '/api/v1/notes', requestBody, {}, baseline.current);
-    const payload=await result.response.json() as {id?:string;noteRevision?:number;error?:string;code?:string;_offlineBaseline?:Record<string,unknown>};
+    const payload=await result.response.json().catch(()=>{throw Error('The server did not return a Notes save receipt. Reopen the note to check whether it saved.');}) as {id?:string;noteRevision?:number;error?:string;code?:string;_offlineBaseline?:Record<string,unknown>};
     if(!sameIdentity())return false;
     if(result.response.status===409&&payload.id&&!id.current){id.current=payload.id;revision.current=payload.noteRevision;await persist();throw Error('The earlier draft was saved. Press Save to include your latest changes.');}
-    if(!result.response.ok||!payload.id){if(payload.code==='NOTE_REVISION_CONFLICT'||payload.code==='NOTE_EDITOR_REQUIRED')conflicted.current=true;throw Error(payload.error??'The note could not be saved.');}
+    if(!result.response.ok||!payload.id){if(payload.code==='NOTE_REVISION_CONFLICT'||payload.code==='NOTE_EDITOR_REQUIRED')conflicted.current=true;throw Error(payload.error??`The cloud save failed (HTTP ${result.response.status}).`);}
     id.current=payload.id;if(typeof payload.noteRevision==='number')revision.current=payload.noteRevision;
     cloudDocument.current=result.queued?null:snapshot.document;
     baseDocumentRevision.current=result.queued?null:snapshot.document.revisionId;

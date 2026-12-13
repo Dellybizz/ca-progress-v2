@@ -1,3 +1,4 @@
+import { PRIVATE_NOTE_SNAPSHOT_MAX_BYTES } from "./content-limits";
 import type { ResourceR2Bucket } from "@/lib/resources/r2";
 
 const chunkSize = 256 * 1024;
@@ -17,7 +18,7 @@ async function digest(bytes: Uint8Array<ArrayBuffer>) {
 export function readNoteChunkPointer(json: string) {
   if (!json.startsWith('{"format":"note-chunks-v1"')) return null;
   const pointer = JSON.parse(json) as ChunkPointer;
-  if (!Array.isArray(pointer.chunks) || pointer.chunks.length < 1 || pointer.chunks.length > 4 ||
+  if (!Array.isArray(pointer.chunks) || pointer.chunks.length < 1 || pointer.chunks.length > Math.ceil(PRIVATE_NOTE_SNAPSHOT_MAX_BYTES / chunkSize) ||
       !pointer.chunks.every(hash => typeof hash === "string" && digestPattern.test(hash))) {
     throw new Error("Invalid notebook storage pointer.");
   }
@@ -28,7 +29,7 @@ export function readNoteChunkPointer(json: string) {
 export async function stageNoteDocument(bucket: ResourceR2Bucket, owner: string, note: string, json: string) {
   const bytes = new TextEncoder().encode(json);
   if (bytes.length <= chunkSize) return json;
-  if (bytes.length > 850_000) throw new Error("Structured note exceeds the current upload budget.");
+  if (bytes.length > PRIVATE_NOTE_SNAPSHOT_MAX_BYTES) throw new Error("Structured note exceeds the current upload budget.");
   const chunks: string[] = [];
   for (let offset = 0; offset < bytes.length; offset += chunkSize) {
     const part = bytes.slice(offset, offset + chunkSize);
