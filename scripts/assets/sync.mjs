@@ -3,6 +3,7 @@ import {readFileSync,writeFileSync,mkdirSync,existsSync} from "node:fs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {brandSvg,brandColors} from "../../config/assets/brand-geometry.mjs";
+import {pyqCoverSvg} from "../../config/assets/pyq-cover.mjs";
 const root=fileURLToPath(new URL("../../",import.meta.url));
 const catalogPath=path.join(root,"config/assets/catalog.json");
 const catalog=JSON.parse(readFileSync(catalogPath,"utf8"));
@@ -10,6 +11,7 @@ const check=process.argv.includes("--check");
 const hash=bytes=>createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex");
 function write(relative,bytes){const file=path.join(root,relative);const data=Buffer.from(bytes);if(check){if(!existsSync(file)||!readFileSync(file).equals(data))throw Error("Stale or missing asset: "+relative+"; run npm run assets:sync");return;}mkdirSync(path.dirname(file),{recursive:true});writeFileSync(file,data);}
 const vectors={
+ "resources-preview/pyq-cover.svg":pyqCoverSvg(),
  "brand/horizontal.svg":brandSvg("horizontal"),
  "brand/dark-mode.svg":brandSvg("horizontal",brandColors.darkInk,brandColors.darkGreen),
  "brand/monochrome.svg":brandSvg("horizontal","#000","#000"),

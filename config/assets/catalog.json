@@ -150,6 +150,16 @@
       "sha": "8bc2d53ce28288d1004a2ea9670fa4571b0343dc",
       "bytes": 8375,
       "url": "/assets/v1/8bc2d53ce28288d1004a2ea9670fa4571b0343dc/providers/linkedin.png"
+    },
+    "cover.pyq": {
+      "source": "resources-preview/pyq-cover.svg",
+      "category": "illustration",
+      "mime": "image/svg+xml",
+      "width": 1000,
+      "height": 1414,
+      "sha": "b13d1eb2b2911958cf6ea6832ab1042bcea7fcd3",
+      "bytes": 3996,
+      "url": "/assets/v1/b13d1eb2b2911958cf6ea6832ab1042bcea7fcd3/resources-preview/pyq-cover.svg"
     }
   }
 }
