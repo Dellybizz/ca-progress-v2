@@ -72,7 +72,7 @@ export function readNoteChunkPointer(json: string) {
 
 // Stage complete immutable objects before the existing D1 note transaction.
 export async function stageNoteDocument(
-  bucket: ResourceR2Bucket, owner: string, note: string, json: string, previous?: PreviousSnapshot,
+  bucket: ResourceR2Bucket, owner: string, note: string, json: string, previous?: PreviousSnapshot, openingSpread?: string[],
 ) {
   const encoder = new TextEncoder();
   const bytes = encoder.encode(json);
@@ -102,7 +102,7 @@ export async function stageNoteDocument(
     chunks.push(hash);
     sizes.push(range.end - range.start);
   }
-  return JSON.stringify({ format: "note-chunks-v1", chunks, sizes } satisfies ChunkPointer);
+  return JSON.stringify({ format: "note-chunks-v1", chunks, sizes, ...(openingSpread?.length ? { openingSpread } : {}) } satisfies ChunkPointer);
 }
 
 export async function restoreNoteDocument(bucket: ResourceR2Bucket, owner: string, note: string, pointer: ChunkPointer) {

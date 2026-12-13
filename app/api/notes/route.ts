@@ -2,7 +2,7 @@ import { applyNoteDelta, type NoteDelta } from "@/lib/notes/document-delta";
 import { getResourceR2Bucket } from "@/lib/resources/r2";
 import { readNoteChunkPointer, restoreNoteDocument, stageNoteDocument } from "@/lib/notes/chunked-document";
 import {hierarchyWriteNeedsReload,accountingWriteNeedsReload,workingNotesWriteNeedsReload,objectManipulationWriteNeedsReload} from '@/lib/notes/hierarchy-compatibility';
-import {validateStructuredNote,renderStructuredNote,type NoteNode,type StructuredNote} from "@/lib/notes/structured-document";
+import {validateStructuredNote,renderStructuredNote,renderNoteOpeningSpread,type NoteNode,type StructuredNote} from "@/lib/notes/structured-document";
 import { NextResponse } from "next/server";
 import { getProfileForUser, optionalUser } from "@/lib/auth/server";
 import { savePhase6Note } from "@/lib/notes/phase6";
@@ -146,9 +146,9 @@ export async function POST(request: Request) {
     if (documentJson && privateSnapshot && !documentId && new TextEncoder().encode(documentJson).length > 850_000) {
       return NextResponse.json({ error: "This notebook needs a stable note ID before its chunks can be saved.", code: "NOTE_STORAGE_ID_REQUIRED" }, { status: 400 });
     }
-    if (documentJson && documentId && visibility === "private" && new TextEncoder().encode(documentJson).length > 256 * 1024) {
+    if (document && documentJson && documentId && visibility === "private" && new TextEncoder().encode(documentJson).length > 256 * 1024) {
       try {
-        documentJson = await stageNoteDocument(getResourceR2Bucket(), identity.id, documentId, documentJson, previousSnapshot);
+        documentJson = await stageNoteDocument(getResourceR2Bucket(), identity.id, documentId, documentJson, previousSnapshot, renderNoteOpeningSpread(document));
       } catch {
         return NextResponse.json({ error: "Cloud storage did not finish uploading the notebook chunks. Your saved revision is unchanged.", code: "NOTE_CHUNK_UPLOAD_FAILED" }, { status: 503 });
       }

@@ -8,3 +8,9 @@
 .note-loading-frame .ui-skeleton{height:15px;width:160px}
 .note-loading-frame>section{background:var(--color-bg-subtle)}
 @media(max-width:719px){.note-loading-frame{height:calc(100dvh - var(--topbar-height,64px) - var(--bottom-nav-height,64px) - 8px);border-radius:0;border-inline:0}}
+
+.note-opening-preview { max-width: 72rem; margin: 1rem auto; padding: 0 1rem; }
+.note-opening-preview header { margin-bottom: 1rem; }
+.note-opening-preview h1 { margin: 0; overflow-wrap: anywhere; }
+.note-opening-pages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; }
+.note-opening-pages article { background: var(--surface, white); border: 1px solid var(--border, #d2d6dc); border-radius: .5rem; padding: 1rem; min-width: 0; overflow: auto; }

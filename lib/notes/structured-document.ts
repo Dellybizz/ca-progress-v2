@@ -140,3 +140,41 @@ export function renderStructuredNote(d:StructuredNote){
  const html=render(normalizeWorkingNotes(d.content));if(new TextEncoder().encode(html).length>STRUCTURED_NOTE_HTML_MAX_BYTES)throw Error('Rendered note is too large. Split it into smaller notes.');return html;
 }
 export function readStructuredNote(json:string|null|undefined){if(!json)return null;try{const d=JSON.parse(json);return d.engine==='tiptap'?validateStructuredNote(d,undefined,true):null;}catch{return null;}}
+
+/** Build a small, read-only preview from the document already validated for save. */
+export function renderNoteOpeningSpread(document: StructuredNote): string[] {
+  const pages: string[] = [];
+  const encoder = new TextEncoder();
+  let blocks: NoteNode[] = [];
+  let remaining = 64 * 1024;
+  let payloadBytes = 0;
+  const flush = () => {
+    if (!blocks.length) return;
+    try {
+      const html = renderStructuredNote({ ...document, content: { ...document.content, content: blocks } });
+      const size = encoder.encode(html).length;
+      if (size <= remaining) {
+        pages.push(html);
+        remaining -= size;
+      }
+    } catch {
+      // A document can be editable even when its rendered preview exceeds the HTML budget.
+    }
+    blocks = [];
+    payloadBytes = 0;
+  };
+  let breaks = 0;
+  for (const block of document.content.content ?? []) {
+    if (block.type === "pageBreak") {
+      flush();
+      if (++breaks >= 2) break;
+      continue;
+    }
+    const size = encoder.encode(JSON.stringify(block)).length;
+    if (blocks.length >= 32 || payloadBytes + size > 48 * 1024) break;
+    blocks.push(block);
+    payloadBytes += size;
+  }
+  if (breaks < 2) flush();
+  return pages;
+}
