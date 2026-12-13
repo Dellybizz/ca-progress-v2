@@ -211,6 +211,10 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
   const stroke:InkStroke={id:crypto.randomUUID(),tool:mode==='eraser'||mode==='lasso'?'pen':mode,color,width,points,...(mode==='pen'?brushAttributes():{})};
   const paint=()=>{frame=0;if(mode==='eraser'||moving)graphic.innerHTML=withBoundInkArrows(next).map(renderInkStroke).join('');else if(mode==='lasso')preview.innerHTML=`<polyline points="${points.map(p=>p.slice(0,2).join(',')).join(' ')}" fill="#2563eb10" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 4"/>`;else preview.innerHTML=renderInkStroke({...stroke,points});};
   let previousErasePoint=start;
+  // The SVG mask edge is antialiased. Cover its subpixel fringe at any register zoom.
+  const eraseFringe=mode==='eraser'?(paper
+   ? .75*Math.max(1000/paper.width,600/paper.height)
+   : .75*Math.max(Math.hypot(inverse!.a,inverse!.b),Math.hypot(inverse!.c,inverse!.d))):0;
   function sample(event:PointerEvent){moved ||= Math.hypot(event.clientX-e.clientX,event.clientY-e.clientY)>=2;
    if(!moved&&mode!=='eraser')return;
    const p=point(event);
@@ -218,7 +222,7 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
     const previous=next;
     const radius=eraserSize/2;
     const remaining=previous.flatMap(stroke=>eraserMode==='segment'
-     ? maskInkSegment(stroke,previousErasePoint,p,radius)
+     ? maskInkSegment(stroke,previousErasePoint,p,radius,eraseFringe)
      : inkHit(stroke,p,radius,previousErasePoint)?[]:[stroke]);
     if(remaining.length!==previous.length||remaining.some((stroke,index)=>stroke!==previous[index]))next=remaining;
     previousErasePoint=p;

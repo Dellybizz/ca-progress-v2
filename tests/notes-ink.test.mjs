@@ -127,3 +127,15 @@ test('partial eraser reaches a visible pressure-expanded edge beyond the raw str
  assert.equal(second.cuts.length,2);
  assert.deepEqual(second.points,pen.points);
 });
+
+test('partial erase covers the mask fringe and coalesces fully covered cuts',()=>{
+ const initial=stroke();
+ const point=[40,55,.5];
+ const [first]=api.maskInkSegment(initial,point,point,3,.75);
+ assert.equal(first.cuts[0][4],3.75);
+ assert.equal(api.maskInkSegment(first,point,point,3,.75)[0],first);
+ const [wider]=api.maskInkSegment(first,[20,30,.5],[60,80,.5],6,.75);
+ assert.equal(wider.cuts.length,1);
+ assert.equal(wider.cuts[0][4],6.75);
+ assert.deepEqual(wider.points,initial.points);
+});

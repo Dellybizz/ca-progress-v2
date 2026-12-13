@@ -235,21 +235,30 @@ export function eraseInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radiu
 }
 
 /** Erase pixels from the original outline without creating new tapered endpoints. */
-export function maskInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radius:number):InkStroke[]{
+export function maskInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radius:number,fringe=0):InkStroke[]{
+ radius=Math.min(64,n(radius+fringe));
  if(!inkHit(stroke,to,radius,from))return [stroke];
  if(stroke.tool!=='pen'&&stroke.tool!=='highlighter')return [];
  const cut:InkCut=[n(from[0]),n(from[1]),n(to[0]),n(to[1]),radius];
  const cuts=stroke.cuts??[];
+ const contains=(outer:InkCut,inner:InkCut)=>{
+  const gap=outer[4]-inner[4];
+  if(gap<0)return false;
+  const a:InkPoint=[outer[0],outer[1],.5],b:InkPoint=[outer[2],outer[3],.5];
+  return segmentDistance([inner[0],inner[1],.5],a,b)<=gap+.000001&&
+   segmentDistance([inner[2],inner[3],.5],a,b)<=gap+.000001;
+ };
+ if(cuts.some(existing=>contains(existing,cut)))return [stroke];
  const last=cuts.at(-1);
- if(last?.every((value,index)=>value===cut[index]))return [stroke];
  if(last&&last[2]===cut[0]&&last[3]===cut[1]&&last[4]===radius){
   const ax=last[2]-last[0],ay=last[3]-last[1],bx=cut[2]-cut[0],by=cut[3]-cut[1];
   if(Math.abs(ax*by-ay*bx)<.001&&ax*bx+ay*by>=0){
    return [{...stroke,cuts:[...cuts.slice(0,-1),[last[0],last[1],cut[2],cut[3],radius]]}];
   }
  }
- if(cuts.length>=MAX_INK_CUTS)return [stroke];
- return [{...stroke,cuts:[...cuts,cut]}];
+ const remaining=cuts.filter(existing=>!contains(cut,existing));
+ if(remaining.length>=MAX_INK_CUTS)return [stroke];
+ return [{...stroke,cuts:[...remaining,cut]}];
 }
 export function inkIntersectsLasso(stroke:InkStroke,polygon:InkPoint[]){
  const points=strokeGeometry(stroke);
