@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   const title = cleanText(body.title, 160);
   const rawHtml = typeof body.bodyHtml === "string" ? body.bodyHtml : "";
   let bodyHtml: string, bodyText: string;let document:StructuredNote|undefined;
-  try { if(body.document!==undefined)document=validateStructuredNote(body.document);bodyHtml = document?renderStructuredNote(document):sanitizeRichTextHtml(rawHtml); bodyText = richTextToPlainText(bodyHtml); assertNoteContentSize(bodyHtml, bodyText); }
+  try { if(body.document!==undefined)document=validateStructuredNote(body.document);bodyHtml = document?renderStructuredNote(document):sanitizeRichTextHtml(rawHtml); bodyText = richTextToPlainText(bodyHtml); assertNoteContentSize(bodyHtml, bodyText, Boolean(document)); }
   catch (error) { const message=error instanceof Error?error.message:'Invalid document.';const large=/too large/i.test(message);return NextResponse.json({error:message,code:large?'DOCUMENT_TOO_LARGE':'INVALID_DOCUMENT'},{status:large?413:400}); }
   let visibility: "private" | "shared" = body.visibility === "shared" ? "shared" : "private";
   const noteId = typeof body.id === "string" && body.id.trim() && body.id.length<=160 ? body.id : null;

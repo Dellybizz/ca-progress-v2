@@ -1,8 +1,9 @@
+import {STRUCTURED_NOTE_HTML_MAX_BYTES} from './content-limits';
 import {freePosition} from './manipulation';
 import {validPaperLines,type PaperLines} from './page-paper';
 import {normalizeWorkingNotes} from './working-notes';
 import {rowCalculation,columnRoles} from './accounting-semantics';
-import {parseInk,renderInk} from './ink-model';
+import {parseInk,renderInk,INK_MAX_BYTES} from './ink-model';
 import {financialConfig,totalFormula,canonicalAmount,rawAmount,numberCell,totalsStale,type FinancialConfig} from './financial-formats';
 import {renderDiagram,validateDiagram} from './ca-formats';
 /** Versioned, bounded document protocol. No DOM or editor dependency on the server. */
@@ -29,7 +30,7 @@ function fail():never{throw Error('Unsupported or invalid structured note. Your 
 export function validateStructuredNote(value:unknown,attachmentIds?:string[]):StructuredNote{
  if(!value||typeof value!=='object'||Array.isArray(value))fail();
  const d=value as StructuredNote;if(d.schemaVersion!==1||d.engine!=='tiptap'||d.engineSchemaVersion!==1||d.kind!=='document'||typeof d.entryId!=='string'||d.entryId.length>160||typeof d.revisionId!=='string'||d.revisionId.length>160)fail();
- if(new TextEncoder().encode(JSON.stringify(d)).length>600_000)throw Error('Structured note is too large. Split it into smaller notes.');
+ if(new TextEncoder().encode(JSON.stringify(d)).length>850_000)throw Error('Structured note is too large. Split it into smaller notes.');
  if(!Array.isArray(d.attachmentIds)||d.attachmentIds.length>20||d.attachmentIds.some(id=>typeof id!=='string'||!/^[0-9a-f-]{36}$/i.test(id)))fail();
  if(attachmentIds&&(d.attachmentIds.some(id=>!attachmentIds.includes(id))||attachmentIds.some(id=>!d.attachmentIds.includes(id))))fail();
  const ids=new Set<string>();let count=0,textBytes=0;
@@ -77,7 +78,7 @@ export function validateStructuredNote(value:unknown,attachmentIds?:string[]):St
    else if(key==='colwidth'){if(!Array.isArray(v)||v.length>12||v.some(w=>!Number.isInteger(w)||w<25||w>1600))fail();}
    else if(['checked','open'].includes(key)){if(typeof v!=='boolean')fail();}
    else if(key==='crop'){if(!['contain','cover'].includes(String(v)))fail();}
-   else if(typeof v!=='string'||v.length>(key==='data'?(n.type==='ink'?220000:40000):2000))fail();
+   else if(typeof v!=='string'||v.length>(key==='data'?(n.type==='ink'?INK_MAX_BYTES:40000):2000))fail();
   }
   if(n.type==='ink'){if(a.pageInk&&!freePosition(a.caPosition))fail();parseInk(a.data);if(typeof a.label!=='string'||a.label.length>160)fail();}
   if(n.type==='diagram'){if(typeof a.kind!=='string'||typeof a.data!=='string'||typeof a.title!=='string'||typeof a.variant!=='string')fail();validateDiagram(a.kind,a.data);}
@@ -107,6 +108,7 @@ export function validateStructuredNote(value:unknown,attachmentIds?:string[]):St
 export function renderStructuredNote(d:StructuredNote){
  validateStructuredNote(d);
  const scales=new Map<string,number>(),widths=new Map<string,number>();const measure=(n:NoteNode,parent=1)=>{const scale=['table','account'].includes(n.type)?parent*(Number(n.attrs?.caScale)||1):parent;if(n.attrs?.blockId&&['table','account'].includes(n.type)){scales.set(String(n.attrs.blockId),scale);widths.set(String(n.attrs.blockId),Number(n.attrs.caWidth)||100);}for(const child of n.content??[])measure(child,n.type==='account'?scale:parent);};measure(d.content);
+ let inkBlock=0;
  function render(n:NoteNode,inherited?:FinancialConfig):string{
   const a=n.attrs??{},cfg=n.type==='table'&&a.caFormat?financialConfig(a.caFormat):inherited;let content=n.content??[];if(n.type==='tableCell'&&cfg&&['amount','number','percent'].includes(String(a.caKind))){const raw=rawAmount(n,cfg.number);if(raw!==null&&raw!=='')content=numberCell(n,raw,cfg).content??content;}const children=content.map(c=>render(c,cfg)).join('');
   const scale=a.caOwner?scales.get(String(a.caOwner)):undefined;let style=n.type==='paragraph'&&a.width?`width:${Number(a.width)}%;`:'';if(scale!==undefined&&scale!==1)style+=`font-size:${scale*(n.type==='heading'?({1:1.8,2:1.5,3:1.2,4:1.05}[Number(a.level)]??1):1)}em;`;if(a.caOwner&&widths.has(String(a.caOwner)))style+=`max-width:${widths.get(String(a.caOwner))}%;`;if(n.type==='table'&&a.blockId&&scales.get(String(a.blockId))!==1)style+=`zoom:${scales.get(String(a.blockId))??1};`;if(a.caRole==='section')style+='font-weight:700;';if(a.caRole==='working')style+='font-style:italic;';if(a.caRole==='subtotal')style+='font-weight:650;border-top:2px solid #94a3b8;';if(a.caWidth)style+=`width:${Number(a.caWidth)}%;`;if(a.caHeight)style+=`height:${Number(a.caHeight)}px;`;if(a.caFill)style+=`background-color:${a.caFill};`;if(a.caBorder)style+=`border-color:${a.caBorder};`;if(n.type!=='diagram'&&(a.textAlign||a.align))style+=`text-align:${a.textAlign??a.align};`;if(a.lineHeight)style+=`line-height:${a.lineHeight};`;if(a.indent)style+=`margin-left:${Number(a.indent)*24}px;`;
@@ -120,7 +122,7 @@ export function renderStructuredNote(d:StructuredNote){
   if(n.type==='workingNote')return `<section${attrs} class="note-working" data-working-note="1" data-working-number="${a.number}"><header>Working note ${a.number}${(a.backlinks as string[]??[]).map((id,i)=>` <a class="note-working-backlink" href="#${esc(id)}">Back to answer${i?' '+(i+1):''}</a>`).join('')}</header><div class="note-working-body">${children}</div></section>`;
   if(n.type==='account')return `<div${attrs} data-ca-account="1" class="note-account">${children}</div>`;
   if(n.type==='table'&&a.caFormat){const cfg=financialConfig(a.caFormat),widths=(n.content?.[0]?.content??[]).flatMap(c=>Array.from({length:Number(c.attrs?.colspan)||1},(_,i)=>Number((c.attrs?.colwidth as number[]|undefined)?.[i])||120)),totalWidth=widths.reduce((a,b)=>a+b,0),colgroup=n.content?.[0]?.content?.some(c=>c.attrs?.colwidth)?'<colgroup>'+widths.map(w=>`<col style="width:${(w/totalWidth*100).toFixed(3)}%">`).join('')+'</colgroup>':'';return `<table${attrs} class="note-financial-table" data-ca-format-kind="${esc(cfg.formatId)}" data-ca-borders="${cfg.borders}" data-ca-density="${cfg.density}" data-ca-period-count="${cfg.periods.length}"${cfg.keepOnPage?' data-ca-keep-on-page="true"':''}>${colgroup}${n.content?.[0]?.content?.every(c=>c.type==='tableHeader')?`<thead>${render(n.content[0],cfg)}</thead><tbody>${n.content.slice(1).map(r=>render(r,cfg)).join('')}</tbody>`:children}</table>${totalsStale(n)?'<p class="note-total-warning">Totals need recalculation.</p>':''}`;}
-  if(n.type==='ink')return `<figure class="note-ink-output"${a.pageInk?' data-note-page-ink="true"':''}${attrs} style="width:${Number(a.width)||100}%;max-width:100%;break-inside:avoid"><figcaption>${esc(a.label)}</figcaption>${renderInk(parseInk(a.data),String(a.label),a.pageInk===true)}</figure>`;
+  if(n.type==='ink')return `<figure class="note-ink-output"${a.pageInk?' data-note-page-ink="true"':''}${attrs} style="width:${Number(a.width)||100}%;max-width:100%;break-inside:avoid"><figcaption>${esc(a.label)}</figcaption>${renderInk(parseInk(a.data),String(a.label),a.pageInk===true,++inkBlock)}</figure>`;
   if(n.type==='diagram')return `<figure class="note-diagram"${attrs} style="width:${Number(a.width)||100}%;max-width:100%;margin-left:${a.align==='right'||a.align==='center'?'auto':'0'};margin-right:${a.align==='left'||!a.align||a.align==='center'?'auto':'0'}"><figcaption>${esc(a.title)}</figcaption><div class="note-diagram-graphic"${a.height?` style="height:${Number(a.height)}px"`:''}>${renderDiagram(String(a.kind),String(a.data),String(a.title),String(a.variant))}</div><details><summary>Chart data</summary><pre>${esc(a.data)}</pre></details></figure>`;
   if(n.type==='hardBreak')return '<br>';
   if(n.type==='horizontalRule')return `<hr${attrs}>`;
@@ -133,6 +135,6 @@ export function renderStructuredNote(d:StructuredNote){
   if(n.type==='toggle')return `<details${attrs}${a.open?' open':''}><summary>${esc(a.summary??'Details')}</summary>${children}</details>`;
   const tag=tags[n.type];return `<${tag}${attrs}${n.type==='taskList'?' data-type="taskList"':''}${['tableCell','tableHeader'].includes(n.type)?` colspan="${Number(a.colspan)||1}" rowspan="${Number(a.rowspan)||1}"`:''}${n.type==='orderedList'?` start="${Number(a.start)||1}"`:''}>${children}</${tag}>`;
  }
- const html=render(normalizeWorkingNotes(d.content));if(new TextEncoder().encode(html).length>200000)throw Error('Rendered note is too large. Split it into smaller notes.');return html;
+ const html=render(normalizeWorkingNotes(d.content));if(new TextEncoder().encode(html).length>STRUCTURED_NOTE_HTML_MAX_BYTES)throw Error('Rendered note is too large. Split it into smaller notes.');return html;
 }
 export function readStructuredNote(json:string|null|undefined){if(!json)return null;try{const d=JSON.parse(json);return d.engine==='tiptap'?validateStructuredNote(d):null;}catch{return null;}}

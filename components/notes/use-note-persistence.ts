@@ -16,12 +16,12 @@ export function useNotePersistence(options:Options){
  const [status,setStatus]=useState<'ready'|'editing'|'saved'|'device'|'saving'|'error'>('ready'),[error,setError]=useState(''),[recovery,setRecovery]=useState<NoteDraft|null>(null),[savedId,setSavedId]=useState(options.noteId??null);
  const key=`typed-note-draft:${options.contextKey}:${options.draftId}`;
  const sameIdentity=()=>latest.current.ownerId===identity.current.owner&&latest.current.contextKey===identity.current.context;
- const persist=()=>{
+ const persist=async(snapshot?:NoteSnapshot)=>{
   if(draftTimer.current){clearTimeout(draftTimer.current);draftTimer.current=null;}
   if(draftDeadline.current){clearTimeout(draftDeadline.current);draftDeadline.current=null;}
   if(!sameIdentity()||!latest.current.ownerId)return Promise.reject(Error('Your account or study profile changed. Reopen the note before saving.'));
   const captured=version.current,owner=latest.current.ownerId;
-  const draft:NoteDraft={format:2,ownerId:owner,contextKey:latest.current.contextKey,updatedAt:new Date().toISOString(),savedId:id.current,serverRevision:revision.current,snapshot:latest.current.snapshot(),version:captured,cloudVersion:cloudVersion.current,baseline:baseline.current,queuedReceipt:queuedReceipt.current};
+  const draft:NoteDraft={format:2,ownerId:owner,contextKey:latest.current.contextKey,updatedAt:new Date().toISOString(),savedId:id.current,serverRevision:revision.current,snapshot:snapshot??latest.current.snapshot(),version:captured,cloudVersion:cloudVersion.current,baseline:baseline.current,queuedReceipt:queuedReceipt.current};
   writing.current=writing.current.catch(()=>undefined).then(async()=>{await putOfflineMeta(owner,key,draft);localVersion.current=Math.max(localVersion.current,captured);});
   return writing.current;
  };
@@ -31,9 +31,10 @@ export function useNotePersistence(options:Options){
   if(conflicted.current){setError('A newer saved note exists. Your device draft is safe. Reopen the saved note before continuing.');return false;}
   if(!version.current||version.current===cloudVersion.current){if(manual)latest.current.onSaved?.();return true;}
   const work=(async()=>{
-   const captured=version.current,snapshot=latest.current.snapshot();
+   const captured=version.current;
    try{
-    await persist();if(!sameIdentity())return false;
+    const snapshot=latest.current.snapshot();
+    await persist(snapshot).catch(()=>undefined);if(!sameIdentity())return false;
     if(manual&&mounted.current)setStatus('saving');
     if(queuedReceipt.current){const receipt=await getOfflineMutationResult(latest.current.ownerId!,queuedReceipt.current);if(receipt?.data._offlineBaseline){baseline.current=receipt.data._offlineBaseline as Record<string,unknown>;queuedReceipt.current=null;}}
     const result=await offlineMutationFetch(latest.current.ownerId!,'/api/v1/notes',{...snapshot,editorCapabilities:[HIERARCHY_EDITOR_CAPABILITY,ACCOUNTING_EDITOR_CAPABILITY,WORKING_NOTES_CAPABILITY,OBJECT_MANIPULATION_CAPABILITY],bodyHtml:'',id:id.current,clientId:options.draftId,expectedRevision:revision.current,expectedOwnerId:identity.current.owner,expectedContextKey:identity.current.context},{},baseline.current);
@@ -47,7 +48,7 @@ export function useNotePersistence(options:Options){
     cloudVersion.current=captured;
     invalidateWorkspacePages(JSON.stringify([identity.current.owner??'guest',identity.current.context]));
     // A later edit stays in the draft, even if it arrived during this request.
-    await persist();
+    await persist(version.current===captured?snapshot:undefined).catch(()=>undefined);
     if(mounted.current){setSavedId(payload.id);setError('');setStatus(version.current===captured?(result.queued?'device':'saved'):'editing');}
     latest.current.onDirtyChange?.(version.current!==captured);
     if(manual&&version.current===captured)latest.current.onSaved?.();

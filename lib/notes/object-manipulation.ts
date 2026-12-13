@@ -97,7 +97,16 @@ export const ObjectManipulation=Extension.create({name:'objectManipulation',addG
  const guide=document.createElement('div');guide.className='note-object-drop-guide';guide.hidden=true;document.body.append(guide);const vertical=document.createElement('div'),horizontal=document.createElement('div');vertical.className='note-alignment-guide vertical';horizontal.className='note-alignment-guide horizontal';document.body.append(vertical,horizontal);vertical.hidden=horizontal.hidden=true;
  const clearGuides=()=>{guide.hidden=vertical.hidden=horizontal.hidden=true;};
  const allPositions=()=>{const g=geometry(editor);editor.state.doc.descendants((n,pos)=>{if(!types.includes(n.type.name))return;const dom=editor.view.nodeDOM(pos);if(dom instanceof HTMLElement){if(n.type.name==='table')fitNumbers(n,dom);if(n.type.name==='account'){Array.from(dom.querySelectorAll<HTMLElement>('.tableWrapper')).forEach((wrapper,i)=>{const child=n.maybeChild(i);if(child)fitNumbers(child,wrapper);});}if(n.type.name==='account'){Array.from(dom.querySelectorAll('table')).forEach((table,i)=>table.style.zoom=String((Number(n.attrs.caScale)||1)*(Number(n.maybeChild(i)?.attrs.caScale)||1)));}if(n.type.name==='account'&&dom.style.width!==(n.attrs.caWidth??100)+'%')dom.style.width=(n.attrs.caWidth??100)+'%';if(n.attrs.caPosition||dom.dataset.notePosition||['table','account'].includes(n.type.name)&&n.attrs.caWidth!=null)positionObject(dom,n.attrs.caPosition,g.root,g.register,Number(n.attrs[['table','account'].includes(n.type.name)?'caWidth':'width'])||100,Number(n.attrs.caScale)||1);}if(['table','account'].includes(n.type.name))return false;});};
- const update=()=>{raf=0;if(disposed)return;if(!active){allPositions();lastDoc=editor.state.doc;}const t=target(editor),canvas=editor.view.dom.closest('.note-scroll-canvas')?.getBoundingClientRect();if(!t||!editor.isEditable||!canvas||t.node.type.name==='paragraph'&&!t.node.textContent.trim()){frame.hidden=true;bar.hidden=true;return;}const isTable=['table','account'].includes(t.node.type.name),whole=editor.state.selection instanceof NodeSelection;
+ let positionedDoc:PMNode|undefined,positionedLayout='';
+ const update=()=>{raf=0;if(disposed)return;if(!active){
+  const root=editor.view.dom,register=root.closest<HTMLElement>('.note-register');
+  const layout=register?.getAttribute('style')??String(root.clientWidth);
+  if(positionedDoc!==editor.state.doc||positionedLayout!==layout){
+   allPositions();
+   positionedDoc=editor.state.doc;positionedLayout=layout;
+  }
+  lastDoc=editor.state.doc;
+ }const t=target(editor),canvas=editor.view.dom.closest('.note-scroll-canvas')?.getBoundingClientRect();if(!t||!editor.isEditable||!canvas||t.node.type.name==='paragraph'&&!t.node.textContent.trim()){frame.hidden=true;bar.hidden=true;return;}const isTable=['table','account'].includes(t.node.type.name),whole=editor.state.selection instanceof NodeSelection;
  frame.dataset.selectionScope=isTable?(whole?'format':'cell'):'object';
  grab.hidden=!isTable;
  grab.setAttribute('aria-pressed',String(whole&&isTable));
@@ -268,6 +277,6 @@ export const ObjectManipulation=Extension.create({name:'objectManipulation',addG
  move.onkeydown=event=>moveWithArrow(event);
  const selectedFormatArrow=(event:KeyboardEvent)=>moveWithArrow(event,true);
  editor.view.dom.addEventListener('keydown',selectedFormatArrow,true);
- const observer=new ResizeObserver(schedule);observer.observe(editor.view.dom);window.addEventListener('scroll',schedule,true);window.addEventListener('resize',schedule);window.visualViewport?.addEventListener('resize',schedule);window.visualViewport?.addEventListener('scroll',schedule);schedule();
+ const observer=new ResizeObserver(()=>{positionedDoc=undefined;schedule();});observer.observe(editor.view.dom);window.addEventListener('scroll',schedule,true);window.addEventListener('resize',schedule);window.visualViewport?.addEventListener('resize',schedule);window.visualViewport?.addEventListener('scroll',schedule);schedule();
  return {update(){if(active&&editor.state.doc!==lastDoc)cancel?.();schedule();},destroy(){disposed=true;cancel?.();cancelAnimationFrame(raf);observer.disconnect();editor.view.dom.removeEventListener('click',selectFormatEdge);editor.view.dom.removeEventListener('keydown',selectedFormatArrow,true);window.removeEventListener('scroll',schedule,true);window.removeEventListener('resize',schedule);window.visualViewport?.removeEventListener('resize',schedule);window.visualViewport?.removeEventListener('scroll',schedule);portalProbe.remove();frame.remove();bar.remove();guide.remove();vertical.remove();horizontal.remove();}};
  }})];}});
