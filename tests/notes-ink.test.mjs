@@ -103,3 +103,16 @@ test('graphite, technical and angled chisel nibs retain distinct export geometry
  assert.deepEqual(api.readStructuredNote(JSON.stringify(doc({version:1,strokes:[chisel]}))),doc({version:1,strokes:[chisel]}));
  assert.throws(()=>api.validateInk({version:1,strokes:[{...chisel,brush:{...chisel.brush,angle:181}}]}));
 });
+
+test('partial erasing masks the original tapered outline and moves the mask with the stroke',()=>{
+ const pen={...stroke(),brush:api.INK_BRUSHES['brush-pen'].options};
+ const original=api.renderInkStroke(pen);
+ const [erased]=api.maskInkSegment(pen,[40,40,.5],[40,70,.5],5);
+ assert.deepEqual(erased.points,pen.points);
+ const output=api.renderInkStroke(erased);
+ assert.match(output,/<mask/);
+ assert.ok(output.includes(original.slice(original.indexOf('<path'),original.indexOf('</g>'))));
+ api.validateInk({version:1,strokes:[erased]});
+ const [moved]=api.transformInk([erased],new Set([erased.id]),10,20);
+ assert.deepEqual(moved.cuts[0],[50,60,50,90,5]);
+});

@@ -2,7 +2,10 @@ import {getStroke} from 'perfect-freehand';
 
 /** Bounded vector protocol shared by the editor, server, reader and PDF output. */
 export type InkPoint=[number,number,number];
-export type InkStroke={id:string;tool:'pen'|'highlighter'|'line'|'arrow'|'rectangle'|'ellipse';color:string;width:number;points:InkPoint[];groupId?:string;binding?:[string,string];brush?:InkBrush};
+export type InkStroke={id:string;tool:'pen'|'highlighter'|'line'|'arrow'|'rectangle'|'ellipse';color:string;width:number;points:InkPoint[];groupId?:string;binding?:[string,string];brush?:InkBrush;cuts?:InkCut[]};
+type InkCut=[number,number,number,number,number];
+const MAX_INK_CUTS=600;
+let nextMask=0;
 export type InkBrush={pressure:number;smoothing:number;streamline:number;taper:number;tip?:'round'|'polyline'|'chisel'|'graphite';angle?:number;opacity?:number};
 export const INK_BRUSHES={
  pen:{name:'Pen',width:3,options:{pressure:.55,smoothing:.55,streamline:.25,taper:0}},
@@ -22,7 +25,7 @@ export function validateInk(value:unknown):InkData{
  const data=value as InkData;if(data.version!==1||Object.keys(data).some(k=>!['version','strokes'].includes(k))||!Array.isArray(data.strokes)||data.strokes.length>400)return bad();
  const ids=new Set<string>();let points=0;
  for(const s of data.strokes){
-  if(!s||typeof s!=='object'||Array.isArray(s)||Object.keys(s).some(k=>!['id','tool','color','width','points','groupId','binding','brush'].includes(k))||typeof s.id!=='string'||!/^[-\w]{1,100}$/.test(s.id)||ids.has(s.id)||(s.groupId!==undefined&&(typeof s.groupId!=='string'||!/^[-\w]{1,100}$/.test(s.groupId)))||!['pen','highlighter','line','arrow','rectangle','ellipse'].includes(s.tool)||!/^#[\da-f]{6}$/i.test(s.color)||!finite(s.width,1,32)||!Array.isArray(s.points)||!s.points.length||s.points.length>4000)return bad();
+  if(!s||typeof s!=='object'||Array.isArray(s)||Object.keys(s).some(k=>!['id','tool','color','width','points','groupId','binding','brush','cuts'].includes(k))||typeof s.id!=='string'||!/^[-\w]{1,100}$/.test(s.id)||ids.has(s.id)||(s.groupId!==undefined&&(typeof s.groupId!=='string'||!/^[-\w]{1,100}$/.test(s.groupId)))||!['pen','highlighter','line','arrow','rectangle','ellipse'].includes(s.tool)||!/^#[\da-f]{6}$/i.test(s.color)||!finite(s.width,1,32)||!Array.isArray(s.points)||!s.points.length||s.points.length>4000)return bad();
   if(s.brush!==undefined){
    const brush=s.brush;
    if(s.tool!=='pen'||!brush||typeof brush!=='object'||Array.isArray(brush)||
@@ -32,6 +35,8 @@ export function validateInk(value:unknown):InkData{
       (brush.angle!==undefined&&!finite(brush.angle,0,180))||
       (brush.opacity!==undefined&&!finite(brush.opacity,.1,1)))return bad();
   }
+  if(s.cuts!==undefined&&((s.tool!=='pen'&&s.tool!=='highlighter')||!Array.isArray(s.cuts)||s.cuts.length>MAX_INK_CUTS||
+   s.cuts.some(cut=>!Array.isArray(cut)||cut.length!==5||!cut.slice(0,4).every(value=>finite(value,-4000,4000))||!finite(cut[4],.01,64))))return bad();
   ids.add(s.id);points+=s.points.length;if(points>INK_POINTS||s.points.some(p=>!Array.isArray(p)||p.length!==3||!finite(p[0],0,INK_WIDTH)||!finite(p[1],0,INK_HEIGHT)||!finite(p[2],0,1)))return bad();
   if(['line','arrow','rectangle','ellipse'].includes(s.tool)&&s.points.length!==2)return bad();
  }
@@ -50,7 +55,13 @@ export function transformInk(strokes:InkStroke[],ids:Set<string>,dx:number,dy:nu
  const box=inkBounds(strokes.filter(s=>ids.has(s.id)));if(!box)return strokes;
  scale=Math.max(.1,Math.min(scale,(INK_WIDTH-box.x)/Math.max(1,box.right-box.x),(INK_HEIGHT-box.y)/Math.max(1,box.bottom-box.y)));
  dx=Math.max(-box.x,Math.min(INK_WIDTH-(box.x+(box.right-box.x)*scale),dx));dy=Math.max(-box.y,Math.min(INK_HEIGHT-(box.y+(box.bottom-box.y)*scale),dy));
- return strokes.map(s=>ids.has(s.id)?{...s,points:s.points.map(p=>[n(box.x+(p[0]-box.x)*scale+dx),n(box.y+(p[1]-box.y)*scale+dy),p[2]] as InkPoint)}:s);
+ const x=(value:number)=>n(box.x+(value-box.x)*scale+dx);
+ const y=(value:number)=>n(box.y+(value-box.y)*scale+dy);
+ return strokes.map(stroke=>ids.has(stroke.id)?{
+  ...stroke,
+  points:stroke.points.map(([px,py,pressure]):InkPoint=>[x(px),y(py),pressure]),
+  ...(stroke.cuts?{cuts:stroke.cuts.map(([ax,ay,bx,by,radius]):InkCut=>[x(ax),y(ay),x(bx),y(by),Math.max(.01,Math.min(64,n(radius*scale)))])}:{})
+ }:stroke);
 }
 export function isInkShape(stroke:InkStroke){
  return stroke.tool==='rectangle'||stroke.tool==='ellipse';
@@ -206,6 +217,23 @@ export function eraseInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radiu
  return fragments;
 }
 
+/** Erase pixels from the original outline without creating new tapered endpoints. */
+export function maskInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radius:number):InkStroke[]{
+ if(!inkHit(stroke,to,radius,from))return [stroke];
+ if(stroke.tool!=='pen'&&stroke.tool!=='highlighter')return [];
+ const cut:InkCut=[n(from[0]),n(from[1]),n(to[0]),n(to[1]),radius];
+ const cuts=stroke.cuts??[];
+ const last=cuts.at(-1);
+ if(last?.every((value,index)=>value===cut[index]))return [stroke];
+ if(last&&last[2]===cut[0]&&last[3]===cut[1]&&last[4]===radius){
+  const ax=last[2]-last[0],ay=last[3]-last[1],bx=cut[2]-cut[0],by=cut[3]-cut[1];
+  if(Math.abs(ax*by-ay*bx)<.001&&ax*bx+ay*by>=0){
+   return [{...stroke,cuts:[...cuts.slice(0,-1),[last[0],last[1],cut[2],cut[3],radius]]}];
+  }
+ }
+ if(cuts.length>=MAX_INK_CUTS)return [stroke];
+ return [{...stroke,cuts:[...cuts,cut]}];
+}
 export function inkIntersectsLasso(stroke:InkStroke,polygon:InkPoint[]){
  const points=strokeGeometry(stroke);
  return points.some((point,i)=>inkInside(point,polygon)||i>0&&polygon.some((edge,j)=>
@@ -263,6 +291,13 @@ export function renderInkStroke(s:InkStroke){
    const center=s.points.map((point,i)=>`${i?'L':'M'}${point[0]} ${point[1]}`).join('');
    shape=`<g opacity=".48">${shape}</g><path fill="none" stroke="${s.color}" stroke-width="${n(s.width*.55)}" stroke-linecap="round" stroke-dasharray=".25 1.35 1.2 .65" opacity=".65" d="${center}"/>`;
   }
+ }
+ if(s.cuts?.length){
+  const id='note-ink-cut-'+(++nextMask);
+  const cuts=s.cuts.map(([ax,ay,bx,by,radius])=>ax===bx&&ay===by
+   ? `<circle cx="${ax}" cy="${ay}" r="${radius}" fill="black"/>`
+   : `<path d="M${ax} ${ay}L${bx} ${by}" stroke="black" stroke-width="${2*radius}" stroke-linecap="round"/>`).join('');
+  shape=`<defs><mask id="${id}" maskUnits="userSpaceOnUse" x="-64" y="-64" width="1128" height="728"><rect x="-64" y="-64" width="1128" height="728" fill="white"/>${cuts}</mask></defs><g mask="url(#${id})">${shape}</g>`;
  }
  const opacity=s.tool==='highlighter'?.28:s.brush?.opacity??1;
  return `<g data-ink-id="${s.id}"${opacity<1?` opacity="${opacity}"`:''}>${shape}</g>`;

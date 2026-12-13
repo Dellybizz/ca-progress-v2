@@ -3,7 +3,7 @@ import {Node,type Editor,type NodeViewRendererProps} from '@tiptap/core';
 import {NodeSelection} from '@tiptap/pm/state';
 import {startPageInkGesture} from './page-ink-gesture';
 import {closeHistory} from '@tiptap/pm/history';
-import {EMPTY_INK,parseInk,validateInk,renderInkStroke,inkIntersectsLasso,eraseInkSegment,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData,INK_POINTS} from './ink-model';
+import {EMPTY_INK,parseInk,validateInk,renderInkStroke,inkIntersectsLasso,maskInkSegment,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData,INK_POINTS} from './ink-model';
 
 /** A drawing is a document block: strokes retain fixed coordinates as surrounding text reflows. */
 export const Ink=Node.create({name:'ink',group:'block',atom:true,draggable:false,
@@ -106,6 +106,10 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  const duplicate=button('Duplicate ink',duplicateSelection,'Duplicate');
  const group=button('Group ink',()=>{menu.hidePopover();setGroup(crypto.randomUUID());});
  const ungroup=button('Ungroup ink',()=>{menu.hidePopover();setGroup(undefined);});
+ icons.Group='M3 3h6v6H3z M15 15h6v6h-6z M9 6h9v9 M6 9v9h9';
+ icons.Ungroup='M3 3h6v6H3z M15 15h6v6h-6z M15 3h6v6 M3 15v6h6';
+ const groupIcon=button('Group selected ink',()=>setGroup(crypto.randomUUID()),'Group');
+ const ungroupIcon=button('Ungroup selected ink',()=>setGroup(undefined),'Ungroup');
  const menu=document.createElement('div');
  menu.className='note-ink-context-menu';
  menu.setAttribute('popover','auto');
@@ -176,8 +180,8 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
  if(chosen.length&&chosen.every(stroke=>stroke.color===chosen[0].color))colorInput.value=chosen[0].color;
  else colorInput.value=color;
  const units=new Set(chosen.map(stroke=>stroke.groupId?'group:'+stroke.groupId:'stroke:'+stroke.id));
- group.disabled=units.size<2;
- ungroup.disabled=!chosen.some(stroke=>stroke.groupId);
+ groupIcon.disabled=group.disabled=units.size<2;
+ ungroupIcon.disabled=ungroup.disabled=!chosen.some(stroke=>stroke.groupId);
  alignment.disabled=units.size<2;
  connect.disabled=chosen.length!==2||!chosen.every(isInkShape);}
  function render(){graphic.innerHTML=data.strokes.map(renderInkStroke).join('');label.value=node.attrs.label;dom.style.width=node.attrs.width+'%';widthSelect.value=String(node.attrs.width);selection=new Set([...selection].filter(id=>data.strokes.some(s=>s.id===id)));renderSelection();status.textContent=errorMessage||(data.strokes.length?`${data.strokes.length} strokes${selection.size?' · '+selection.size+' selected':''}`:'Blank drawing');undo.disabled=!editor.can().undo();redo.disabled=!editor.can().redo();selectAll.disabled=!data.strokes.length;}
@@ -214,7 +218,7 @@ function inkNodeView({node:initial,editor,getPos}:NodeViewRendererProps){
     const previous=next;
     const radius=eraserSize/2;
     const remaining=previous.flatMap(stroke=>eraserMode==='segment'
-     ? eraseInkSegment(stroke,previousErasePoint,p,radius,()=>crypto.randomUUID())
+     ? maskInkSegment(stroke,previousErasePoint,p,radius)
      : inkHit(stroke,p,radius,previousErasePoint)?[]:[stroke]);
     if(remaining.length!==previous.length||remaining.some((stroke,index)=>stroke!==previous[index]))next=remaining;
     previousErasePoint=p;
