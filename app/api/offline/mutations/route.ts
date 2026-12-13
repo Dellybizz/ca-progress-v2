@@ -1,3 +1,4 @@
+import { noteStudyScope } from "@/lib/notes/study-scope";
 import { OFFLINE_ENABLED } from "@/lib/offline/config";
 import { entityKey, normalizeOfflineUrl } from "@/lib/offline/projection";
 import { NextResponse } from "next/server";
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
   try {
     const previous = await receipt();
     if (previous) return replay(previous);
-    if (input.contextKey !== context.contextKey) return json({ error: "Your academic selection changed. Review this edit before synchronizing." }, 409);
+    if (input.contextKey !== context.contextKey && !(input.url === "/api/notes" && typeof input.contextKey === "string" && noteStudyScope(input.contextKey, context.userId) === noteStudyScope(context.contextKey, context.userId))) return json({ error: "Your academic selection changed. Review this edit before synchronizing." }, 409);
     const body = input.body;
     let table: string, where: string, values: unknown[], columns: string[];
     if (input.url === "/api/progress") {

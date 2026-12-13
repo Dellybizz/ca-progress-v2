@@ -1,3 +1,4 @@
+import { noteStudyScope } from "@/lib/notes/study-scope";
 import {validateStructuredNote,renderStructuredNote} from "@/lib/notes/structured-document";
 import { OFFLINE_ENABLED } from "@/lib/offline/config";
 import { flushPendingMutations, getOfflineIdentity, getOfflineMutationResult, getOfflineSnapshot, getPendingMutations, queueOfflineMutation } from "@/lib/offline/database";
@@ -8,7 +9,7 @@ export type OfflineMutationResult = { response: Response; queued: boolean; idemp
 export async function projectedSnapshot<T>(ownerId: string, contextKey: string, kind: string) {
   let data = await getOfflineSnapshot<T>(ownerId, `${contextKey}:${kind}`);
   for (const row of await getPendingMutations(ownerId)) {
-    if (row.contextKey !== contextKey || row.status === "blocked") continue;
+    if ((row.contextKey !== contextKey && !(row.url === "/api/notes" && noteStudyScope(row.contextKey, ownerId) === noteStudyScope(contextKey, ownerId))) || row.status === "blocked") continue;
     const edit = JSON.parse(row.body);
     data = projectOfflineEdit(kind, data, edit.url, edit.body);
   }
@@ -28,7 +29,7 @@ export async function offlineMutationFetch(ownerId: string, url: string, body: R
   const model = await projectedSnapshot(ownerId, identity.contextKey, kind);
   const expected = expectedOverride === undefined ? conflictBaseline(url, durableBody, model) : expectedOverride;
   const pending = await getPendingMutations(ownerId);
-  const predecessor = pending.filter(row => row.contextKey === identity.contextKey && entityKey(row.url, JSON.parse(row.body).body) === entityKey(url, durableBody)).at(-1)?.idempotencyKey ?? null;
+  const predecessor = pending.filter(row => (row.contextKey === identity.contextKey || (url === "/api/notes" && row.url === url && noteStudyScope(row.contextKey, ownerId) === noteStudyScope(identity.contextKey, ownerId))) && entityKey(row.url, JSON.parse(row.body).body) === entityKey(url, durableBody)).at(-1)?.idempotencyKey ?? null;
   await queueOfflineMutation({ ownerId, contextKey: identity.contextKey, idempotencyKey, url, body: JSON.stringify({ ownerId, contextKey: identity.contextKey, url, body: durableBody, expected, predecessor }) });
   // The write-ahead record exists before the network request, including online edits.
   if (navigator.onLine) await flushPendingMutations(ownerId).catch(() => undefined);

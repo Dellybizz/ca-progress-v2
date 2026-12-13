@@ -1,3 +1,4 @@
+import { noteStudyScope } from "@/lib/notes/study-scope";
 import { projectOfflineEdit } from "@/lib/offline/projection";
 export const OFFLINE_DB_NAME = "ca-progress-offline";
 export const OFFLINE_SCHEMA_VERSION = 3;
@@ -202,7 +203,7 @@ export async function flushPendingMutations(ownerId: string, fetcher: typeof fet
       // Preserve order: dependent edits must not pass a failed/conflicted edit.
       if (row.status !== "pending" || Date.parse(row.nextAttemptAt) > Date.now()) break;
       if ((await getOfflineIdentity())?.userId !== ownerId) break;
-      if (row.contextKey !== current.contextKey) { await put("mutations", { ...row, status: "conflict", lastError: "Academic selection changed. Export and review this edit." }); break; }
+      if (row.contextKey !== current.contextKey && !(row.url === "/api/notes" && typeof current.contextKey === "string" && noteStudyScope(row.contextKey, ownerId) === noteStudyScope(current.contextKey, ownerId))) { await put("mutations", { ...row, status: "conflict", lastError: "Academic selection changed. Export and review this edit." }); break; }
       try {
         const response = await fetcher("/api/v1/offline/mutations", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-CA-API-Version": "1", "Idempotency-Key": row.idempotencyKey }, body: row.body });
         if (response.redirected || !response.headers.get("Content-Type")?.includes("application/json")) throw new Error("Synchronization did not return a valid response.");
