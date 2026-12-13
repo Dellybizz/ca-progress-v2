@@ -54,7 +54,7 @@ export function useNotePersistence(options:Options){
     if (uploadChunks && !navigator.onLine) throw Error('You are offline. The full draft is saved on this device and will retry when you reconnect.');
     const result = useDelta || uploadChunks
       ? { response: await fetch("/api/notes", { method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(useDelta ? { ...requestBody, document: undefined, documentDelta: delta } : requestBody) }).catch(()=>{throw Error('The upload connection was interrupted. Your draft is saved on this device.');}),
+          body: JSON.stringify(useDelta ? { ...requestBody, document: undefined, documentDelta: delta, expectedNoteBaseline: baseline.current } : requestBody) }).catch(()=>{throw Error('The upload connection was interrupted. Your draft is saved on this device.');}),
           queued: false, idempotencyKey: "" }
       : await offlineMutationFetch(latest.current.ownerId!, '/api/v1/notes', requestBody, {}, baseline.current);
     const payload=await result.response.json().catch(()=>{throw Error('The server did not return a Notes save receipt. Reopen the note to check whether it saved.');}) as {id?:string;noteRevision?:number;error?:string;code?:string;_offlineBaseline?:Record<string,unknown>};
@@ -116,9 +116,11 @@ export function useNotePersistence(options:Options){
   const current=latest.current;
   const sameBase=Boolean(draft.savedId && draft.savedId===current.noteId && !draft.queuedReceipt &&
     draft.baseDocumentRevision && draft.baseDocumentRevision===current.initialDocument?.revisionId &&
-    typeof current.revision==="number" && draft.serverRevision===current.revision);
+    typeof current.revision==="number" && (draft.serverRevision===current.revision ||
+      (draft.baseline && current.baseline && ["title","body_html","subject_id","chapter_id","visibility","updated_at"]
+        .every(key=>draft.baseline?.[key]===current.baseline?.[key]))));
   cloudDocument.current=sameBase?current.initialDocument??null:null;
   baseDocumentRevision.current=draft.baseDocumentRevision??null;
-  id.current=draft.savedId;revision.current=draft.serverRevision;baseline.current=draft.baseline??null;queuedReceipt.current=draft.queuedReceipt??null;version.current=Math.max(version.current,draft.version);cloudVersion.current=draft.cloudVersion;setRecovery(null);setSavedId(draft.savedId);conflicted.current=false;changed();};
+  id.current=draft.savedId;revision.current=sameBase?current.revision:draft.serverRevision;baseline.current=(sameBase?current.baseline:draft.baseline)??null;queuedReceipt.current=draft.queuedReceipt??null;version.current=Math.max(version.current,draft.version);cloudVersion.current=draft.cloudVersion;setRecovery(null);setSavedId(draft.savedId);conflicted.current=false;changed();};
  return {changed,save,status,error,recovery,acceptRecovery,dismissRecovery:()=>setRecovery(null),savedId,hasChanges:()=>version.current>0};
 }

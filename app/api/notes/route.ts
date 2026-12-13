@@ -37,16 +37,13 @@ export async function POST(request: Request) {
     }
     const db = getHotD1Database();
     const base = await db.prepare(`
-      SELECT m.document_json, (SELECT COALESCE(max(id),0) FROM resource_file_activity
+      SELECT m.document_json,n.title,n.body_html,n.subject_id,n.chapter_id,n.visibility,n.updated_at, (SELECT COALESCE(max(id),0) FROM resource_file_activity
         WHERE entity_kind='note' AND entity_id=m.note_id AND owner_user_id=m.user_id) AS revision
       FROM note_revision_metadata m JOIN notes n ON n.id=m.note_id AND n.user_id=m.user_id
       WHERE m.note_id=?1 AND m.user_id=?2 AND n.visibility='private'
-    `).bind(body.id, identity.id).first<{ document_json: string; revision: number }>();
+    `).bind(body.id, identity.id).first<{ document_json: string; revision: number; title: string; body_html: string; subject_id: string|null; chapter_id: string|null; visibility: string; updated_at: string }>();
     if (!base) {
       return NextResponse.json({ error: "The saved private note could not be found for this update.", code: "NOTE_BASE_UNAVAILABLE" }, { status: 409 });
-    }
-    if (base.revision !== body.expectedRevision) {
-      return NextResponse.json({ error: "The notebook record changed before upload. Your device draft is retained.", code: "NOTE_REVISION_CONFLICT" }, { status: 409 });
     }
     try {
       const pointer = readNoteChunkPointer(base.document_json);
@@ -56,6 +53,17 @@ export async function POST(request: Request) {
       const document = validateStructuredNote(JSON.parse(original),undefined,true);
       if ((body.documentDelta as NoteDelta | null)?.baseDocumentRevision !== document.revisionId) {
         return NextResponse.json({ error: "The editor content changed before upload. Your device draft is retained.", code: "NOTE_REVISION_CONFLICT" }, { status: 409 });
+      }
+      if (base.revision !== body.expectedRevision) {
+        const expected = body.expectedNoteBaseline;
+        const keys = ["title", "body_html", "subject_id", "chapter_id", "visibility", "updated_at"] as const;
+        if (!expected || typeof expected !== "object" ||
+            !keys.every(key => (expected as Record<string, unknown>)[key] === base[key])) {
+          return NextResponse.json({ error: "The notebook record changed before upload. Your device draft is retained.", code: "NOTE_REVISION_CONFLICT" }, { status: 409 });
+        }
+        // Non-content file activity can advance the number. The final D1
+        // transaction still compares against the precise revision read above.
+        body.expectedRevision = base.revision;
       }
       body.document = applyNoteDelta(document, body.documentDelta as NoteDelta);
     } catch {
