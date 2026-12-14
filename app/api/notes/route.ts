@@ -94,7 +94,17 @@ export async function POST(request: Request) {
       bodyHtml = sanitizeRichTextHtml(rawHtml);
     }
     bodyText = richTextToPlainText(bodyHtml);
-    assertNoteContentSize(bodyHtml, bodyText, Boolean(document));
+    if (document && privateSnapshot && !preview) {
+      try {
+        assertNoteContentSize(bodyHtml, bodyText);
+      } catch (error) {
+        if (!(error instanceof Error) || !/too large/i.test(error.message)) throw error;
+        preview = true;
+        bodyHtml = privateNotePreview(document.content);
+        bodyText = richTextToPlainText(bodyHtml);
+      }
+    }
+    assertNoteContentSize(bodyHtml, bodyText, Boolean(document) && !privateSnapshot);
     if (preview && !bodyText) throw new Error("Notebook preview could not be created.");
   }
   catch (error) { const message=error instanceof Error?error.message:'Invalid document.';const large=/too large/i.test(message);return NextResponse.json({error:message,code:large?'DOCUMENT_TOO_LARGE':'INVALID_DOCUMENT'},{status:large?413:400}); }
