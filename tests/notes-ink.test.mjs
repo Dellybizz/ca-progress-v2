@@ -239,3 +239,25 @@ test('the partial eraser remains active past 600 cuts on one stroke',()=>{
  assert.equal(next.cuts.length,601);
  assert.deepEqual(api.parseInk(api.serializeInk({version:1,strokes:[next]})).strokes,[next]);
 });
+
+test('identical eraser cut lists share storage and keep exact pressure and cut geometry',()=>{
+ const cuts=Array.from({length:180},(_,i)=>[i+.2,300,i+1,301,5]);
+ const data={version:1,strokes:Array.from({length:40},(_,i)=>({...stroke(),id:'overlap-'+i,cuts}))};
+ const packed=api.serializeInk(data);
+ const model=JSON.parse(packed);
+ assert.equal(model.cutSets.length,1);
+ assert.ok(packed.length<JSON.stringify(data).length/10);
+ assert.deepEqual(api.parseInk(packed),data);
+ // The previous indexed representation remains readable.
+ const legacy={version:2,cuts,strokes:[{...stroke(),cuts:[0,2]}]};
+ assert.deepEqual(api.parseInk(JSON.stringify(legacy)).strokes[0].cuts,[cuts[0],cuts[2]]);
+});
+
+test('cached hit geometry remains correct when a stroke is moved or widened',()=>{
+ const highlighter={...stroke('highlighter'),points:[[10,20,.5],[40,20,.5]]};
+ assert.equal(api.inkHit(highlighter,[30,29,.5],1),false);
+ assert.equal(api.inkHit({...highlighter,width:24},[30,29,.5],1),true);
+ const [moved]=api.transformInk([highlighter],new Set([highlighter.id]),0,100);
+ assert.equal(api.inkHit(moved,[30,20,.5],1),false);
+ assert.equal(api.inkHit(moved,[30,120,.5],1),true);
+});

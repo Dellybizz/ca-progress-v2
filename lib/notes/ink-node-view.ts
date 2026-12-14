@@ -3,7 +3,7 @@ import {Node,type Editor,type NodeViewRendererProps} from '@tiptap/core';
 import {NodeSelection} from '@tiptap/pm/state';
 import {startPageInkGesture} from './page-ink-gesture';
 import {closeHistory} from '@tiptap/pm/history';
-import {EMPTY_INK,parseInk,serializeInk,renderInkStrokes,inkIntersectsLasso,maskInkSegment,maskInkSweep,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData} from './ink-model';
+import {EMPTY_INK,parseInk,serializeInk,renderInkStroke,renderInkStrokes,inkIntersectsLasso,maskInkSegment,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData} from './ink-model';
 
 /** A drawing is a document block: strokes retain fixed coordinates as surrounding text reflows. */
 export const Ink=Node.create({name:'ink',group:'block',atom:true,draggable:false,
@@ -217,27 +217,47 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps){
   svg.setPointerCapture(e.pointerId);
   const mode=e.button===5?'eraser':tool,start=point(e),original=data.strokes,selectedBox=inkBounds(original.filter(s=>selection.has(s.id))),moving=mode==='lasso'&&selectedBox&&start[0]>=selectedBox.x-8&&start[0]<=selectedBox.right+8&&start[1]>=selectedBox.y-8&&start[1]<=selectedBox.bottom+8;
   const continuations:InkStroke[]=[];
-  const preview=document.createElementNS(svg.namespaceURI,'g');overlay.append(preview);let points:InkPoint[]=[start],next=original,moved=false,frame=0;
+  const preview=document.createElementNS(svg.namespaceURI,'g');overlay.append(preview);
+  let paintedContinuations=0;let points:InkPoint[]=[start],next=original,moved=false,frame=0;
   const stroke:InkStroke={id:crypto.randomUUID(),tool:mode==='eraser'||mode==='lasso'?'pen':mode,color,width,points,...(mode==='pen'?brushAttributes():{})};
-  const paint=()=>{frame=0;if(mode==='eraser'||moving)graphic.innerHTML=renderInkStrokes(withBoundInkArrows(next));else if(mode==='lasso')preview.innerHTML=`<polyline points="${points.map(p=>p.slice(0,2).join(',')).join(' ')}" fill="#2563eb10" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 4"/>`;else preview.innerHTML=renderInkStrokes([...continuations,{...stroke,points}]);};
   let previousErasePoint=start;
-  const eraseSamples:InkPoint[]=[start];
-  // The SVG mask edge is antialiased. Cover its subpixel fringe at any register zoom.
+  const pendingErasePoints:InkPoint[]=[];
   const eraseFringe=mode==='eraser'?(paper
    ? .75*Math.max(1000/paper.width,600/paper.height)
    : .75*Math.max(Math.hypot(inverse!.a,inverse!.b),Math.hypot(inverse!.c,inverse!.d))):0;
-  function sample(event:PointerEvent){moved ||= Math.hypot(event.clientX-e.clientX,event.clientY-e.clientY)>=2;
-   if(!moved&&mode!=='eraser')return;
-   const p=point(event);
-   if(mode==='eraser'){
-    if(eraserMode==='segment'&&(p[0]!==previousErasePoint[0]||p[1]!==previousErasePoint[1]))eraseSamples.push(p);
+  const flushErase=()=>{
+   const before=next;
+   const radius=eraserSize/2;
+   for(const p of pendingErasePoints){
     const previous=next;
-    const radius=eraserSize/2;
     const remaining=previous.flatMap(stroke=>eraserMode==='segment'
      ? maskInkSegment(stroke,previousErasePoint,p,radius,eraseFringe)
      : inkHit(stroke,p,radius,previousErasePoint)?[]:[stroke]);
     if(remaining.length!==previous.length||remaining.some((stroke,index)=>stroke!==previous[index]))next=remaining;
     previousErasePoint=p;
+   }
+   pendingErasePoints.length=0;
+   return next!==before;
+  };
+  const paint=()=>{
+   frame=0;
+   if(mode==='eraser'){
+    if(flushErase())graphic.innerHTML=renderInkStrokes(withBoundInkArrows(next));
+   }else if(moving)graphic.innerHTML=renderInkStrokes(withBoundInkArrows(next));
+   else if(mode==='lasso')preview.innerHTML=`<polyline points="${points.map(p=>p.slice(0,2).join(',')).join(' ')}" fill="#2563eb10" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 4"/>`;
+   else {
+    for(;paintedContinuations<continuations.length;paintedContinuations++){
+     preview.insertAdjacentHTML('beforebegin',renderInkStroke(continuations[paintedContinuations]));
+    }
+    preview.innerHTML=renderInkStroke({...stroke,points});
+   }
+  };
+  function sample(event:PointerEvent){moved ||= Math.hypot(event.clientX-e.clientX,event.clientY-e.clientY)>=2;
+   if(!moved&&mode!=='eraser')return;
+   const p=point(event);
+   if(mode==='eraser'){
+    const last=pendingErasePoints.at(-1)??previousErasePoint;
+    if((!moved&&!pendingErasePoints.length&&next===original)||last[0]!==p[0]||last[1]!==p[1])pendingErasePoints.push(p);
    }
    else if(moving)next=transformInk(original,selection,p[0]-start[0],p[1]-start[1]);
    else if(['line','rectangle','ellipse'].includes(mode))points=[start,p];
@@ -254,19 +274,15 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps){
   const abort=(event?:PointerEvent)=>{if(event&&event.pointerId!==active)return;cleanup();render();};
   const finish=(event:PointerEvent)=>{if(event.pointerId!==active)return;sample(event);cleanup();
    if(mode==='eraser'||moving){
-    if(mode==='eraser'&&eraserMode==='segment'&&next!==original){
-     const compact=maskInkSweep(original,eraseSamples,eraserSize/2,eraseFringe);
-     const cuts=(strokes:InkStroke[])=>strokes.reduce((total,item)=>total+(item.cuts?.length??0),0);
-     if(compact.length===next.length&&compact.every((item,index)=>item.id===next[index].id)&&cuts(compact)<=cuts(next))next=compact;
-    }
-    if(next!==original)commit({version:1,strokes:next});
+    if(mode==='eraser')flushErase();
+    if(next!==original&&commit({version:1,strokes:next}))return;
    }
    else if(mode==='lasso'){
     const picked=new Set(event.shiftKey?selection:[]);
     for(const s of original)if(points.length>2?inkIntersectsLasso(s,points):inkHit(s,start))picked.add(s.id);
     selection=expandInkSelection(original,picked);
    }
-   else if(moved||e.pointerType==='pen'&&['pen','highlighter'].includes(mode)){commit({version:1,strokes:[...original,...continuations,{...stroke,points}]});}
+   else if(moved||e.pointerType==='pen'&&['pen','highlighter'].includes(mode)){if(commit({version:1,strokes:[...original,...continuations,{...stroke,points}]}))return;}
    render();
   };
   cancelGesture=abort;svg.addEventListener('pointermove',move);svg.addEventListener('pointerup',finish);svg.addEventListener('pointercancel',abort);svg.addEventListener('lostpointercapture',abort);if(mode==='eraser')sample(e);

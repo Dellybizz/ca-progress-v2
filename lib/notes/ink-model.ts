@@ -69,7 +69,21 @@ export function serializeInk(data:InkData){
  const plain=JSON.stringify(data);
  const legacyLimit=plain.length>320_000||data.strokes.length>800||
   data.strokes.reduce((total,stroke)=>total+stroke.points.length,0)>10_000||data.strokes.some(stroke=>(stroke.cuts?.length??0)>600);
- const packed=JSON.stringify({version:2,cuts,strokes});
+ const sets=new Map<string,number>();
+ const cutSets:number[][]=[];
+ const sharedStrokes=strokes.map(stroke=>{
+  if(!('cuts' in stroke)||!stroke.cuts)return stroke;
+  const key=stroke.cuts.join(',');
+  const existing=sets.get(key);
+  if(existing!==undefined)return {...stroke,cuts:existing};
+  const id=cutSets.length;
+  cutSets.push(stroke.cuts);
+  sets.set(key,id);
+  return {...stroke,cuts:id};
+ });
+ const indexed=JSON.stringify({version:2,cuts,strokes});
+ const shared=JSON.stringify({version:2,cuts,cutSets,strokes:sharedStrokes});
+ const packed=shared.length<indexed.length?shared:indexed;
  const serialized=legacyLimit||packed.length<plain.length?packed:plain;
  if(serialized.length>INK_MAX_BYTES)throw Error('This drawing has reached its storage limit. Your existing ink is intact.');
  return serialized;
@@ -79,16 +93,19 @@ export function parseInk(data:unknown){
  if(typeof data!=='string'||data.length>INK_MAX_BYTES)return invalid();
  const value=JSON.parse(data);
  if(value?.version!==2)return validateInk(value);
- if(Object.keys(value).some(key=>!['version','cuts','strokes'].includes(key))||
+ if(Object.keys(value).some(key=>!['version','cuts','cutSets','strokes'].includes(key))||
   !Array.isArray(value.cuts)||!Array.isArray(value.strokes)||value.strokes.length>MAX_INK_STROKES)return invalid();
+ if(value.cutSets!==undefined&&!Array.isArray(value.cutSets))return invalid();
  let cutReferences=0;
- const strokes=value.strokes.map((stroke:Omit<InkStroke,'cuts'>&{cuts?:number[]})=>{
+ const strokes=value.strokes.map((stroke:Omit<InkStroke,'cuts'>&{cuts?:number[]|number})=>{
   if(!stroke||typeof stroke!=='object'||Array.isArray(stroke))return invalid();
   if(stroke.cuts===undefined)return stroke;
-  if(!Array.isArray(stroke.cuts)||stroke.cuts.length>MAX_INK_CUTS)return invalid();
-  cutReferences+=stroke.cuts.length;
+  const references=typeof stroke.cuts==='number'&&Number.isSafeInteger(stroke.cuts)&&stroke.cuts>=0
+   ? value.cutSets?.[stroke.cuts]:stroke.cuts;
+  if(!Array.isArray(references)||references.length>MAX_INK_CUTS)return invalid();
+  cutReferences+=references.length;
   if(cutReferences>MAX_INK_CUT_REFERENCES)return invalid();
-  return {...stroke,cuts:stroke.cuts.map(id=>{
+  return {...stroke,cuts:references.map(id=>{
    if(!Number.isSafeInteger(id)||id<0||id>=value.cuts.length)return invalid();
    return value.cuts[id];
   })};
@@ -227,16 +244,38 @@ function penOutline(s:InkStroke,brush=s.brush??INK_BRUSHES.pen.options):[number,
  last:true
 });
 }
+type InkBounds={x:number;y:number;right:number;bottom:number};
+type HitGeometry={tool:InkStroke['tool'];width:number;brush:InkBrush|undefined;
+ points:InkPoint[];bounds:InkBounds;polygon?:InkPoint[];polygonBounds?:InkBounds};
+const hitGeometry=new WeakMap<InkPoint[],HitGeometry>();
+
+function overlapsInkBounds(bounds:InkBounds,a:InkPoint,b:InkPoint,radius:number){
+ return Math.max(a[0],b[0])+radius>=bounds.x&&Math.min(a[0],b[0])-radius<=bounds.right&&
+  Math.max(a[1],b[1])+radius>=bounds.y&&Math.min(a[1],b[1])-radius<=bounds.bottom;
+}
+
 export function inkHit(s:InkStroke,p:InkPoint,radius=10,previous=p){
- const points=strokeGeometry(s);
- const reach=radius+s.width/2;
- if(points.some((to,i)=>withinSweep(previous,p,points[i-1]??to,to,reach+(s.brush?.tip==='chisel'?s.width*.32:0))))return true;
+ let geometry=hitGeometry.get(s.points);
+ if(!geometry||geometry.width!==s.width||geometry.tool!==s.tool||geometry.brush!==s.brush){
+  const points=strokeGeometry(s);
+  geometry={points,bounds:inkBounds([{...s,points}])!,tool:s.tool,width:s.width,brush:s.brush};
+  hitGeometry.set(s.points,geometry);
+ }
+ const {points,bounds}=geometry;
+ const reach=radius+s.width/2+(s.brush?.tip==='chisel'?s.width*.32:0);
+ if(overlapsInkBounds(bounds,previous,p,reach)&&
+  points.some((to,i)=>withinSweep(previous,p,points[i-1]??to,to,reach)))return true;
  if(s.tool!=='pen'||s.points.length<2||s.brush?.tip==='polyline'||s.brush?.tip==='chisel')return false;
- // Pressure and stabilization can paint outside the raw centerline's nominal width.
- const polygon=penOutline(s).map(([x,y]):InkPoint=>[n(x),n(y),.5]);
- return inkInside(previous,polygon)||inkInside(p,polygon)||polygon.some((end,index)=>
-  withinSweep(previous,p,polygon[index-1]??polygon.at(-1)!,end,radius)
- );
+ // The exact pressure outline can extend past the centerline. Cache it once per
+ // stroke geometry, including through successive eraser edits to its masks.
+ if(!geometry.polygon){
+  geometry.polygon=penOutline(s).map(([x,y]):InkPoint=>[n(x),n(y),.5]);
+  geometry.polygonBounds=inkBounds([{...s,points:geometry.polygon}])??undefined;
+ }
+ const {polygon,polygonBounds}=geometry;
+ return !!polygonBounds&&overlapsInkBounds(polygonBounds,previous,p,radius)&&
+  (inkInside(previous,polygon)||inkInside(p,polygon)||polygon.some((end,index)=>
+   withinSweep(previous,p,polygon[index-1]??polygon.at(-1)!,end,radius)));
 }
 /** Subtract the swept eraser capsule from a freehand stroke's centerline. */
 export function eraseInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radius:number,newId:()=>string){
@@ -285,8 +324,7 @@ export function eraseInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radiu
 /** Erase pixels from the original outline without creating new tapered endpoints. */
 export function maskInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radius:number,fringe=0):InkStroke[]{
  radius=Math.min(64,n(radius+fringe));
- if(!inkHit(stroke,to,radius,from))return [stroke];
- if(stroke.tool!=='pen'&&stroke.tool!=='highlighter')return [];
+ if(stroke.tool!=='pen'&&stroke.tool!=='highlighter')return inkHit(stroke,to,radius,from)?[]:[stroke];
  const cut:InkCut=[n(from[0]),n(from[1]),n(to[0]),n(to[1]),radius];
  const cuts=stroke.cuts??[];
  const contains=(outer:InkCut,inner:InkCut)=>{
@@ -296,7 +334,7 @@ export function maskInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radius
   return segmentDistance([inner[0],inner[1],.5],a,b)<=gap+.000001&&
    segmentDistance([inner[2],inner[3],.5],a,b)<=gap+.000001;
  };
- if(cuts.some(existing=>contains(existing,cut)))return [stroke];
+ if(!inkHit(stroke,to,radius,from)||cuts.some(existing=>contains(existing,cut)))return [stroke];
  const last=cuts.at(-1);
  if(last&&last[2]===cut[0]&&last[3]===cut[1]&&last[4]===radius){
   const ax=last[2]-last[0],ay=last[3]-last[1],bx=cut[2]-cut[0],by=cut[3]-cut[1];
@@ -378,7 +416,7 @@ function renderInkCuts(cuts:InkCut[]){
   `<path d="${group.path}" fill="none" stroke="black" stroke-width="${radius*2}" stroke-linecap="round" stroke-linejoin="round"/>`
  ).join('');
 }
-function renderStroke(s:InkStroke,maskId?:string,masks?:Map<string,string>){
+function strokeShape(s:InkStroke){
  const brush:InkBrush=s.brush??INK_BRUSHES.pen.options;
  const common=`fill="none" stroke="${s.color}" stroke-width="${s.width}" stroke-linecap="round" stroke-linejoin="round"`,a=s.points[0],b=s.points.at(-1)!;let shape='';
  if(s.tool==='rectangle')shape=`<rect ${common} x="${n(Math.min(a[0],b[0]))}" y="${n(Math.min(a[1],b[1]))}" width="${n(Math.abs(b[0]-a[0]))}" height="${n(Math.abs(b[1]-a[1]))}"/>`;
@@ -403,6 +441,17 @@ function renderStroke(s:InkStroke,maskId?:string,masks?:Map<string,string>){
    shape=`<g opacity=".48">${shape}</g><path fill="none" stroke="${s.color}" stroke-width="${n(s.width*.55)}" stroke-linecap="round" stroke-dasharray=".25 1.35 1.2 .65" opacity=".65" d="${center}"/>`;
   }
  }
+ return shape;
+}
+
+const shapesByPoints=new WeakMap<InkPoint[],{tool:InkStroke['tool'];width:number;color:string;brush:InkBrush|undefined;shape:string}>();
+function renderStroke(s:InkStroke,maskId?:string,masks?:Map<string,string>){
+ let cached=masks?shapesByPoints.get(s.points):undefined;
+ if(!cached||cached.tool!==s.tool||cached.width!==s.width||cached.color!==s.color||cached.brush!==s.brush){
+  cached={tool:s.tool,width:s.width,color:s.color,brush:s.brush,shape:strokeShape(s)};
+  if(masks)shapesByPoints.set(s.points,cached);
+ }
+ let shape=cached.shape;
  if(s.cuts?.length){
   const key=masks?JSON.stringify(s.cuts):'';
   const existing=masks?.get(key);

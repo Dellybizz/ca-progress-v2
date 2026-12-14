@@ -4,7 +4,7 @@ import {freePosition} from './manipulation';
 import {EMPTY_INK,INK_HEIGHT,INK_WIDTH,parseInk,serializeInk,renderInkStroke,type InkPoint,type InkStroke} from './ink-model';
 
 type Sample={x:number;y:number;pressure:number};
-type Paper={page:number;sheet:HTMLElement;rect:DOMRect;strokes:InkStroke[];overlay:SVGSVGElement|null};
+type Paper={page:number;sheet:HTMLElement;rect:DOMRect;strokes:InkStroke[];overlay:SVGSVGElement|null;preview:SVGGElement|null;painted:number};
 type Brush=Pick<InkStroke,'tool'|'color'|'width'|'brush'>;
 
 /** Clip to each sheet independently so no ink connects through the gutter. */
@@ -27,7 +27,7 @@ export function startPageInkGesture(editor:Editor,surface:SVGSVGElement,event:Po
  const canvas=track?.closest('.note-scroll-canvas')?.getBoundingClientRect();
  if(!track||!canvas)return null;
  const papers:Paper[]=Array.from(track.querySelectorAll<HTMLElement>('.note-register-sheet')).map((sheet,index)=>({
-  page:index+1,sheet,rect:sheet.getBoundingClientRect(),strokes:[],overlay:null
+  page:index+1,sheet,rect:sheet.getBoundingClientRect(),strokes:[],overlay:null,preview:null,painted:0
  })).filter(({rect})=>rect.bottom>canvas.top&&rect.top<canvas.bottom&&rect.right>canvas.left&&rect.left<canvas.right);
  const sample=(e:PointerEvent)=>({x:e.clientX,y:e.clientY,pressure:e.pointerType==='pen'?Math.round(Math.max(.05,e.pressure)*100)/100:.5});
  const first=sample(event);
@@ -51,8 +51,14 @@ export function startPageInkGesture(editor:Editor,surface:SVGSVGElement,event:Po
     overlay.classList.add('note-page-stroke-preview');
     paper.sheet.append(overlay);
     paper.overlay=overlay;
+    paper.preview=document.createElementNS('http://www.w3.org/2000/svg','g');
+    overlay.append(paper.preview);
    }
-   paper.overlay.innerHTML=paper.strokes.map(renderInkStroke).join('');
+   const active=paper.strokes.length-1;
+   for(;paper.painted<active;paper.painted++){
+    paper.preview!.insertAdjacentHTML('beforebegin',renderInkStroke(paper.strokes[paper.painted]));
+   }
+   paper.preview!.innerHTML=renderInkStroke(paper.strokes[active]);
   }
   dirty.clear();
  };

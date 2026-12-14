@@ -24,3 +24,7 @@ The codec leaves every structured field intact, including layout, links, financi
 The previous page handwriting payload limit could reject a drawing after an eraser gesture and prevent the editor from displaying the committed transaction. Handwriting now validates its serialized form before dispatch. Identical eraser capsules are stored once in dense drawings, and identical SVG masks share one definition. Existing drawings remain readable. The earlier editor cannot overwrite a note saved with the new handwriting format. The note keeps bounded document and drawing budgets.
 
 When a save needs attention, the editor offers a JSON download of the current device draft including unsaved changes. The draft write queue coalesces pending checkpoints while preserving the newest snapshot.
+
+## Fast gestures and smaller edits
+
+Eraser samples are processed in display-frame batches and flushed on release. Hit testing and redraws reuse the original pressure geometry across mask changes. Live pen previews keep completed strokes on screen while updating the active stroke. Matching eraser cut lists share their exact coordinates and indexes. The save protocol can send only the changed blocks when separated edits leave intermediate pages, tables, links and image references intact. It keeps the original block-splice protocol for structural edits and preserves original image files.
