@@ -28,3 +28,7 @@ When a save needs attention, the editor offers a JSON download of the current de
 ## Fast gestures and smaller edits
 
 Eraser samples are processed in display-frame batches and flushed on release. Hit testing and redraws reuse the original pressure geometry across mask changes. Live pen previews keep completed strokes on screen while updating the active stroke. Matching eraser cut lists share their exact coordinates and indexes. The save protocol can send only the changed blocks when separated edits leave intermediate pages, tables, links and image references intact. It keeps the original block-splice protocol for structural edits and preserves original image files.
+
+## Long notebooks
+
+The register keeps page positions for navigation and mounts decorations near the viewport. Page handwriting mounts near the viewport or when selected and releases its drawing controls offscreen. A pen gesture checks the geometry of nearby sheets. Changes to an existing page's ink preserve unaffected SVG stroke elements and skip register pagination and object placement when their inputs are unchanged. The document still uses the private notebook storage budget.

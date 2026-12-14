@@ -27,6 +27,28 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
  const scale=typeof zoom==='number'?zoom:zoom==='width'?fitWidth:Math.min(fitWidth,(available.height-12)/g.height);
  const safeScale=Math.max(.15,Math.min(3,scale)),start=Math.min(page,count);
  const sheets=stacked?Math.max(2,Math.ceil(count/2)*2):count;
+ const [paperWindow,setPaperWindow]=useState({first:1,last:6});
+ useLayoutEffect(()=>{
+  const el=windowRef.current,host=el?.closest('.note-scroll-canvas'),track=el?.querySelector('.note-register-track');
+  if(!enabled||!el||!host||!track)return;
+  let frame=0;
+  const refresh=()=>{
+   frame=0;
+   const viewport=host.getBoundingClientRect(),bounds=track.getBoundingClientRect();
+   const hostScale=viewport.width/(host as HTMLElement).offsetWidth||1;
+   const stride=(stacked?g.height+PAGE_GAP:g.stride)*safeScale*hostScale;
+   const offset=stacked?viewport.top-bounds.top:viewport.left-bounds.left;
+   const length=stacked?viewport.height:viewport.width;
+   const first=Math.max(1,(Math.floor(offset/stride)-2)*spread+1);
+   const last=Math.min(sheets,(Math.ceil((offset+length)/stride)+2)*spread);
+   setPaperWindow(old=>old.first===first&&old.last===last?old:{first,last});
+  };
+  const schedule=()=>{if(!frame)frame=requestAnimationFrame(refresh);};
+  host.addEventListener('scroll',schedule,{passive:true});
+  el.addEventListener('scroll',schedule,{passive:true});
+  refresh();
+  return()=>{cancelAnimationFrame(frame);host.removeEventListener('scroll',schedule);el.removeEventListener('scroll',schedule);};
+ },[enabled,safeScale,sheets,spread,stacked,g.height,g.stride,available]);
  const stackHeight=Math.ceil(sheets/spread)*(g.height+PAGE_GAP)-PAGE_GAP;
  useLayoutEffect(()=>{onPage.current=onPageChange;});
  useEffect(()=>{if(!enabled||!root.current)return;const host=root.current.closest('.note-scroll-canvas') as HTMLElement;const update=()=>setAvailable(old=>{const padding=getComputedStyle(host);const next={width:host.clientWidth-parseFloat(padding.paddingLeft)-parseFloat(padding.paddingRight),height:host.clientHeight-parseFloat(padding.paddingTop)-parseFloat(padding.paddingBottom)};return old.width===next.width&&old.height===next.height?old:next;});let frame=0;const observer=new ResizeObserver(()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;update();});});observer.observe(host);update();return()=>{cancelAnimationFrame(frame);observer.disconnect();};},[enabled]);
@@ -39,7 +61,10 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
     for(const child of Array.from(dom.children)){
      if(child.closest('[data-note-position]')||child.matches('[data-note-companion]'))continue;
      for(const rect of child.getClientRects()){
-      n=Math.max(n,registerPageAt(dom,(rect.left-box.left)/scale+g.margin+1,(rect.top-box.top)/scale+g.margin+1));
+      const x=(rect.left-box.left)/scale+g.margin+1,y=(rect.top-box.top)/scale+g.margin+1;
+      const column=Math.floor(x/g.stride);
+      const index=stacked?Math.max(0,Math.floor(y/(g.height+PAGE_GAP)))*2+Math.max(0,Math.min(1,column))+1:Math.max(1,column+1);
+      n=Math.max(n,index);
      }
     }
    }
@@ -47,13 +72,14 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
    if(!stacked)n=Math.max(n,positionedPageCount(dom,g.innerWidth+g.margin,g.stride));
    const currentDocument=editor.state.doc;if(currentDocument!==measuredDocument){measuredDocument=currentDocument;positionedCount=1;currentDocument.descendants(node=>{if(node.attrs.caPosition){try{positionedCount=Math.max(positionedCount,Math.min(5000,Number(JSON.parse(node.attrs.caPosition).page)||1));}catch{}}});}n=Math.max(n,positionedCount);countRef.current=n;if(stacked)n=Math.min(5000,Math.max(2,Math.ceil(n/2)*2));setCount(old=>old===n?old:n);const requested=addedPage.current?.page??null;const next=requested!==null&&requested<=n?requested:Math.min(pageRef.current,n);if(pageRef.current!==next){pageRef.current=next;setPage(next);onPage.current(next);}};
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(measure);};
+  const onUpdate=({transaction}:{transaction:Transaction})=>{if(!transaction.getMeta('noteInkContentOnly'))schedule();};
   const follow=({transaction}:{transaction:Transaction})=>{if(drawing.current||addedPage.current!==null||transaction.getMeta('noteContextSelection')||transaction.getMeta('notePageInkSelection'))return;requestAnimationFrame(()=>{if(disposed||drawing.current||addedPage.current||editor.view.dom.closest('.note-studio')?.hasAttribute('data-context-open'))return;try{const dom=editor.view.dom,box=dom.getBoundingClientRect(),actualScale=box.width/dom.offsetWidth,at=editor.view.coordsAtPos(editor.state.selection.head),next=Math.max(1,Math.min(countRef.current,registerPageAt(dom,(at.left-box.left)/actualScale+g.margin,(at.top-box.top)/actualScale+g.margin)));if(next!==pageRef.current){pageRef.current=next;setPage(next);onPage.current(next);}}catch{/* Selection can disappear during editor teardown. */}});};
   const observer=new ResizeObserver(schedule);observer.observe(editor.view.dom);for(const child of Array.from(editor.view.dom.children))observer.observe(child);
   const mutations=new MutationObserver(records=>{
-   if(records.some(({target})=>!(target instanceof Element&&target.closest('[data-note-page-ink=true] svg'))))schedule();
-  });mutations.observe(editor.view.dom,{subtree:true,childList:true,attributes:true,characterData:true});editor.on('update',schedule);editor.on('selectionUpdate',follow);editor.view.dom.addEventListener('load',schedule,true);void document.fonts.ready.then(schedule);schedule();
-  return()=>{disposed=true;cancelAnimationFrame(frame);observer.disconnect();mutations.disconnect();editor.off('update',schedule);editor.off('selectionUpdate',follow);editor.view.dom.removeEventListener('load',schedule,true);};
- },[editor,enabled,stacked,g.innerWidth,g.innerHeight,g.margin,g.stride]);
+   if(records.some(({target})=>!(target instanceof Element&&target.closest('[data-note-page-ink=true]'))))schedule();
+  });mutations.observe(editor.view.dom,{subtree:true,childList:true,attributes:true,characterData:true});editor.on('update',onUpdate);editor.on('selectionUpdate',follow);editor.view.dom.addEventListener('load',schedule,true);void document.fonts.ready.then(schedule);schedule();
+  return()=>{disposed=true;cancelAnimationFrame(frame);observer.disconnect();mutations.disconnect();editor.off('update',onUpdate);editor.off('selectionUpdate',follow);editor.view.dom.removeEventListener('load',schedule,true);};
+ },[editor,enabled,stacked,g.innerWidth,g.innerHeight,g.margin,g.stride,g.height]);
  useEffect(()=>{
   if(!enabled||!root.current||!window.visualViewport)return;
   const host=root.current.closest<HTMLElement>('.note-scroll-canvas');
@@ -146,8 +172,10 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
    if(stacked){
     const sheet=pageElements[start-1];
     if(sheet){
-     const top=sheet.getBoundingClientRect().top-host.getBoundingClientRect().top+host.scrollTop;
-     if(appended||top<host.scrollTop||top+g.height*safeScale>host.scrollTop+host.clientHeight)host.scrollTo({top:top-8,behavior});
+     const viewport=host.getBoundingClientRect(),rect=sheet.getBoundingClientRect();
+     const hostScale=viewport.width/host.offsetWidth||1;
+     const top=(rect.top-viewport.top)/hostScale+host.scrollTop;
+     if(appended||rect.top<viewport.top||rect.bottom>viewport.bottom)host.scrollTo({top:top-8,behavior});
     }
    }else el.scrollTo({left:(start-1)*g.stride*safeScale,behavior});
   };
@@ -270,11 +298,11 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
   aria-label="Scroll register horizontally" tabIndex={0}><div/></div>,scrollbarHost):null}
  {enabled&&navigationHost?createPortal(<nav className="note-register-nav" aria-label="Register pages"><div><button type="button" aria-label="Previous page" disabled={start===1} onClick={()=>go(Math.max(1,start-1))}>‹</button><label>Page<select aria-label="Selected page" value={Math.min(page,count)} onChange={e=>go(Number(e.target.value))}>{Array.from({length:count},(_,i)=><option key={i+1} value={i+1}>{i+1}</option>)}</select><span>of {count}</span></label><button type="button" aria-label="Next page" disabled={start+1>count} onClick={()=>go(start+1)}>›</button><button type="button" className="note-register-add" aria-label={stacked?"Add spread":"Add page"} disabled={!editor.isEditable||count>=5000} onClick={addPage}>+</button></div><label><span className="sr-only">Page zoom</span><select aria-label="Page zoom" value={zoom} onChange={e=>chooseZoom(['auto','width','page'].includes(e.target.value)?e.target.value as 'auto'|'width'|'page':Number(e.target.value))}><option value="auto">Automatic</option><option value="width">Fit width</option><option value="page">Fit page</option>{Array.from(new Set([.5,.75,1,1.25,1.5,...(typeof zoom==='number'?[zoom]:[])])).sort((a,b)=>a-b).map(n=><option key={n} value={n}>{Math.round(n*100)}%</option>)}</select><small>{Math.round(safeScale*100)}%</small></label></nav>,navigationHost):null}
  <div ref={windowRef} className="note-register-window"><div className="note-register-track">
- {enabled?<div className="note-register-sheets">{Array.from({length:sheets},(_,i)=>{const n=i+1,paper=paperLinesFor(layout,n);return <div key={n} className="note-register-sheet" data-active={n===page} onClick={()=>{pageRef.current=n;setPage(n);onPage.current(n);}} style={{left:(stacked?i%2:i)*g.stride,top:stacked?Math.floor(i/2)*(g.height+PAGE_GAP):0}}><div className="note-register-ruling" data-line-style={paper.style} style={{backgroundImage:paperBackground(paper)}}/>{paper.marginLine?<span className="note-register-margin-line"/>:null}<header className="note-register-heading" aria-hidden="true">
+ {enabled?<div className="note-register-sheets">{Array.from({length:sheets},(_,i)=>{const n=i+1,paper=n>=paperWindow.first&&n<=paperWindow.last?paperLinesFor(layout,n):null;return <div key={n} className="note-register-sheet" data-active={n===page} onClick={()=>{pageRef.current=n;setPage(n);onPage.current(n);}} style={{left:(stacked?i%2:i)*g.stride,top:stacked?Math.floor(i/2)*(g.height+PAGE_GAP):0}}>{paper&&<><div className="note-register-ruling" data-line-style={paper.style} style={{backgroundImage:paperBackground(paper)}}/>{paper.marginLine?<span className="note-register-margin-line"/>:null}<header className="note-register-heading" aria-hidden="true">
  <span className="note-register-topic">Topic <span>{layout.header||title}</span></span>
  <span className="note-register-date">Date <span/></span>
  {layout.pageNumbers?<span className="note-register-page-number">Page <span>{n}</span></span>:null}
- </header><footer aria-hidden="true"><AssetImage id="brand.horizontal" className="note-register-brand" alt=""/><span>{layout.footer}</span></footer></div>;})}</div>:null}
+ </header><footer aria-hidden="true"><AssetImage id="brand.horizontal" className="note-register-brand" alt=""/><span>{layout.footer}</span></footer></>}</div>;})}</div>:null}
  <div className="note-register-content">{children}</div>
  </div></div>
  {enabled&&editor.isEditable?<div className="note-register-bottom">

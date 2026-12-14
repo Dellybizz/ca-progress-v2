@@ -1,7 +1,7 @@
 import type {Editor} from '@tiptap/core';
 import {closeHistory} from '@tiptap/pm/history';
 import {freePosition} from './manipulation';
-import {EMPTY_INK,INK_HEIGHT,INK_WIDTH,parseInk,serializeInk,renderInkStroke,type InkPoint,type InkStroke} from './ink-model';
+import {EMPTY_INK,INK_HEIGHT,INK_WIDTH,readInkNode,rememberInkNode,serializeInk,renderInkStroke,type InkPoint,type InkStroke} from './ink-model';
 
 type Sample={x:number;y:number;pressure:number};
 type Paper={page:number;sheet:HTMLElement;rect:DOMRect;strokes:InkStroke[];overlay:SVGSVGElement|null;preview:SVGGElement|null;painted:number};
@@ -26,9 +26,25 @@ export function startPageInkGesture(editor:Editor,surface:SVGSVGElement,event:Po
  const track=surface.closest('.note-register-track');
  const canvas=track?.closest('.note-scroll-canvas')?.getBoundingClientRect();
  if(!track||!canvas)return null;
- const papers:Paper[]=Array.from(track.querySelectorAll<HTMLElement>('.note-register-sheet')).map((sheet,index)=>({
-  page:index+1,sheet,rect:sheet.getBoundingClientRect(),strokes:[],overlay:null,preview:null,painted:0
- })).filter(({rect})=>rect.bottom>canvas.top&&rect.top<canvas.bottom&&rect.right>canvas.left&&rect.left<canvas.right);
+ const sheets=track.querySelector('.note-register-sheets')?.children;
+ const firstSheet=sheets?.[0] as HTMLElement|undefined;
+ if(!sheets||!firstSheet)return null;
+ const register=track.closest<HTMLElement>('.note-register');
+ const stacked=register?.dataset.stackedRegister==='true';
+ const firstBox=firstSheet.getBoundingClientRect();
+ const width=Number.parseFloat(register?.style.getPropertyValue('--register-width')??'');
+ const gap=Number.parseFloat(register?.style.getPropertyValue('--register-gap')??'')*firstBox.width/width||0;
+ const stride=(stacked?firstBox.height:firstBox.width)+gap;
+ if(!stride)return null;
+ const firstIndex=Math.max(0,Math.floor((stacked?canvas.top-firstBox.top:canvas.left-firstBox.left)/stride))*(stacked?2:1);
+ const lastIndex=Math.min(sheets.length,Math.ceil((stacked?canvas.bottom-firstBox.top:canvas.right-firstBox.left)/stride)*(stacked?2:1));
+ const papers:Paper[]=[];
+ for(let index=firstIndex;index<lastIndex;index++){
+  const sheet=sheets[index] as HTMLElement,rect=sheet.getBoundingClientRect();
+  if(rect.bottom>canvas.top&&rect.top<canvas.bottom&&rect.right>canvas.left&&rect.left<canvas.right){
+   papers.push({page:index+1,sheet,rect,strokes:[],overlay:null,preview:null,painted:0});
+  }
+ }
  const sample=(e:PointerEvent)=>({x:e.clientX,y:e.clientY,pressure:e.pointerType==='pen'?Math.round(Math.max(.05,e.pressure)*100)/100:.5});
  const first=sample(event);
  const startPaper=papers.find(({rect})=>first.x>=rect.left&&first.x<=rect.right&&first.y>=rect.top&&first.y<=rect.bottom);
@@ -117,17 +133,24 @@ export function startPageInkGesture(editor:Editor,surface:SVGSVGElement,event:Po
     if(position)existing.set(position.page,{node,offset});
    });
    const tr=closeHistory(editor.state.tr);
+   let addedLayer=false;
    for(const paper of papers){
     if(!paper.strokes.length)continue;
-    const current=existing.get(paper.page),data=current?parseInk(current.node.attrs.data):EMPTY_INK;
+    const current=existing.get(paper.page),data=current?readInkNode(current.node):EMPTY_INK;
     const next={version:1 as const,strokes:[...data.strokes,...paper.strokes]};
     const payload=serializeInk(next);
-    if(current)tr.setNodeMarkup(tr.mapping.map(current.offset),undefined,{...current.node.attrs,data:payload});
-    else tr.insert(tr.doc.content.size,editor.schema.nodes.ink.create({
-     pageInk:true,caPosition:JSON.stringify({version:2,page:paper.page,x:0,y:0}),data:payload
-    }));
+    const position=current?tr.mapping.map(current.offset):tr.doc.content.size;
+    if(current)tr.setNodeMarkup(position,undefined,{...current.node.attrs,data:payload});
+    else {
+     addedLayer=true;
+     tr.insert(position,editor.schema.nodes.ink.create({
+      pageInk:true,caPosition:JSON.stringify({version:2,page:paper.page,x:0,y:0}),data:payload
+     }));
+    }
+    const revised=tr.doc.nodeAt(position);
+    if(revised)rememberInkNode(revised,next);
    }
-   if(tr.docChanged){editor.view.dispatch(tr);editor.view.dispatch(closeHistory(editor.state.tr));}
+   if(tr.docChanged){if(!addedLayer)tr.setMeta('noteInkContentOnly',true);editor.view.dispatch(tr);editor.view.dispatch(closeHistory(editor.state.tr));}
   }catch(error){report(error instanceof Error?error.message:'Could not save the stroke.');}
  };
  try{surface.setPointerCapture(event.pointerId);}catch{return null;}

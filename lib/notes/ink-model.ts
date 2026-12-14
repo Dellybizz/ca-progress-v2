@@ -52,6 +52,10 @@ export function validateInk(value:unknown):InkData{
 // A sweep often cuts many overlapping strokes. Store each exact capsule once.
 export function serializeInk(data:InkData){
  validateInk(data);
+ const plain=JSON.stringify(data);
+ const legacyLimit=plain.length>320_000||data.strokes.length>800||
+  data.strokes.reduce((total,stroke)=>total+stroke.points.length,0)>10_000||data.strokes.some(stroke=>(stroke.cuts?.length??0)>600||stroke.cuts?.some(cut=>cut.length===6)||Boolean(stroke.cuts?.length&&isInkShape(stroke)));
+ if(!legacyLimit&&!data.strokes.some(stroke=>stroke.cuts?.length))return plain;
  const cuts:InkCut[]=[];
  const index=new Map<string,number>();
  const strokes=data.strokes.map(({cuts:strokeCuts,...stroke})=>{
@@ -66,9 +70,6 @@ export function serializeInk(data:InkData){
    return id;
   })};
  });
- const plain=JSON.stringify(data);
- const legacyLimit=plain.length>320_000||data.strokes.length>800||
-  data.strokes.reduce((total,stroke)=>total+stroke.points.length,0)>10_000||data.strokes.some(stroke=>(stroke.cuts?.length??0)>600||stroke.cuts?.some(cut=>cut.length===6)||Boolean(stroke.cuts?.length&&isInkShape(stroke)));
  const sets=new Map<string,number>();
  const cutSets:number[][]=[];
  const sharedStrokes=strokes.map(stroke=>{
@@ -111,6 +112,19 @@ export function parseInk(data:unknown){
   })};
  });
  return validateInk({version:1,strokes});
+}
+// ProseMirror nodes are immutable. Preserve the parsed model through a local
+// transaction so unchanged strokes can keep their SVG elements and geometry.
+const inkNodes=new WeakMap<{attrs:Record<string,unknown>},InkData>();
+export function rememberInkNode(node:{attrs:Record<string,unknown>},data:InkData){
+ inkNodes.set(node,data);
+}
+export function readInkNode(node:{attrs:Record<string,unknown>}){
+ const existing=inkNodes.get(node);
+ if(existing)return existing;
+ const data=parseInk(node.attrs.data);
+ rememberInkNode(node,data);
+ return data;
 }
 export function inkBounds(strokes:InkStroke[]){if(!strokes.length)return null;let x=Infinity,y=Infinity,right=-Infinity,bottom=-Infinity;
  for(const stroke of strokes)for(const [px,py] of stroke.points){x=Math.min(x,px);y=Math.min(y,py);right=Math.max(right,px);bottom=Math.max(bottom,py);}

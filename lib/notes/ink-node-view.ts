@@ -3,21 +3,58 @@ import {Node,type Editor,type NodeViewRendererProps} from '@tiptap/core';
 import {NodeSelection} from '@tiptap/pm/state';
 import {startPageInkGesture} from './page-ink-gesture';
 import {closeHistory} from '@tiptap/pm/history';
-import {EMPTY_INK,parseInk,serializeInk,renderInkStroke,renderInkStrokes,inkIntersectsLasso,maskInkSegment,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData} from './ink-model';
+import {EMPTY_INK,readInkNode,rememberInkNode,serializeInk,renderInkStroke,inkIntersectsLasso,maskInkSegment,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData} from './ink-model';
 
 /** A drawing is a document block: strokes retain fixed coordinates as surrounding text reflows. */
 export const Ink=Node.create({name:'ink',group:'block',atom:true,draggable:false,
  addAttributes(){return {data:{default:JSON.stringify(EMPTY_INK)},label:{default:'Handwriting'},width:{default:100},pageInk:{default:null}};},
  parseHTML(){return [];}, // Ink is accepted only through the validated structured protocol, never pasted SVG.
  renderHTML({node,HTMLAttributes}){return ['figure',{...HTMLAttributes,class:'note-ink-output'},['figcaption',node.attrs.label],['div','Handwriting · open the structured note to edit']];},
- addNodeView(){return inkNodeView;}
+ addNodeView(){return props=>props.node.attrs.pageInk&&typeof IntersectionObserver!=='undefined'?pageInkNodeView(props):inkNodeView(props);}
 });
 type Tool='text'|'pen'|'highlighter'|'eraser'|'lasso'|'line'|'rectangle'|'ellipse';
 type BrushPreset=keyof typeof INK_BRUSHES;
 const pageTools=new WeakMap<Editor,{tool:Tool;color:string;width:number;finger:boolean;preset:BrushPreset;eraserSize:number}>();
-function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps){
- let errorMessage='';let node=initial,data=parseInk(node.attrs.data),tool:Tool=data.strokes.length?'text':'pen',color='#2563eb',width=3,finger=false,selection=new Set<string>(),active:number|null=null,cancelGesture:(()=>void)|null=null;
- const dom=document.createElement('figure');dom.className='note-ink';dom.contentEditable='false';
+const pageInkObservers=new WeakMap<Editor,{observer:IntersectionObserver;callbacks:WeakMap<Element,(visible:boolean)=>void>}>();
+function pageInkNodeView(props:NodeViewRendererProps){
+ const dom=document.createElement('figure');
+ dom.className='note-ink';
+ dom.dataset.notePageInk='true';
+ dom.contentEditable='false';
+ const placeholder=document.createElement('div');
+ placeholder.className='note-ink-placeholder';
+ dom.append(placeholder);
+ let node=props.node,inner:ReturnType<typeof inkNodeView>|null=null,selected=false,nearby=false;
+ const mount=()=>inner??(inner=inkNodeView({...props,node},dom));
+ const reconcile=()=>{
+  if(nearby||selected)mount();
+  else if(inner){inner.destroy();inner=null;dom.replaceChildren(placeholder);}
+ };
+ let track=pageInkObservers.get(props.editor);
+ if(!track){
+  const callbacks=new WeakMap<Element,(visible:boolean)=>void>();
+  const observer=new IntersectionObserver(entries=>{
+   for(const entry of entries)callbacks.get(entry.target)?.(entry.isIntersecting);
+  },{rootMargin:'200px'});
+  track={callbacks,observer};pageInkObservers.set(props.editor,track);
+ }
+ track.callbacks.set(dom,visible=>{nearby=visible;reconcile();});
+ track.observer.observe(dom);
+ return {
+  dom,stopEvent:()=>true,ignoreMutation:()=>true,
+  update(next:typeof node){
+   if(next.type!==node.type||next.attrs.pageInk!==node.attrs.pageInk)return false;
+   node=next;
+   return inner?.update(next)??true;
+  },
+  selectNode(){selected=true;mount().selectNode();},
+  deselectNode(){inner?.deselectNode();selected=false;reconcile();},
+  destroy(){track.observer.unobserve(dom);track.callbacks.delete(dom);inner?.destroy();},
+ };
+}
+function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,root?:HTMLElement){
+ let errorMessage='';let node=initial,data=readInkNode(node),tool:Tool=data.strokes.length?'text':'pen',color='#2563eb',width=3,finger=false,selection=new Set<string>(),active:number|null=null,cancelGesture:(()=>void)|null=null;
+ const dom=root??document.createElement('figure');dom.replaceChildren();dom.className='note-ink';dom.contentEditable='false';
  const pageInk=node.attrs.pageInk===true;
  if(pageInk)dom.dataset.notePageInk='true';
  const modeChanged=(drawing:boolean)=>dom.dispatchEvent(new CustomEvent('note-ink-mode',{bubbles:true,detail:drawing}));
@@ -44,7 +81,7 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps){
  const hint=document.createElement('div');hint.className='note-ink-hint';hint.textContent='Anchored drawing · Text scrolls · Draw with pen or mouse · Enable finger drawing for touch';dom.append(hint);
  function selectNode(){const pos=getPos();if(typeof pos==='number'&&(!editor.state.selection.eq(NodeSelection.create(editor.state.doc,pos))))editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc,pos)).setMeta('notePageInkSelection',pageInk));}
  function commit(next:InkData,patch:Record<string,unknown>={}){
-  try{next={...next,strokes:withBoundInkArrows(next.strokes)};const payload=serializeInk(next);errorMessage='';const pos=getPos();if(typeof pos!=='number')return false;const tr=closeHistory(editor.state.tr).setNodeMarkup(pos,undefined,{...node.attrs,...patch,data:payload});editor.view.dispatch(tr);editor.view.dispatch(closeHistory(editor.state.tr));return true;}
+  try{next={...next,strokes:withBoundInkArrows(next.strokes)};const payload=serializeInk(next);errorMessage='';const pos=getPos();if(typeof pos!=='number')return false;const tr=closeHistory(editor.state.tr).setNodeMarkup(pos,undefined,{...node.attrs,...patch,data:payload});const revised=tr.doc.nodeAt(pos);if(revised)rememberInkNode(revised,next);if(pageInk)tr.setMeta('noteInkContentOnly',true);editor.view.dispatch(tr);editor.view.dispatch(closeHistory(editor.state.tr));return true;}
   catch(error){errorMessage=error instanceof Error?error.message:'Drawing could not be saved.';render();return false;}
  }
  label.onchange=()=>commit(data,{label:label.value.trim()||'Handwriting'});
@@ -176,15 +213,39 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps){
  ungroupIcon.disabled=ungroup.disabled=!chosen.some(stroke=>stroke.groupId);
  alignment.disabled=units.size<2;
  connect.disabled=chosen.length!==2||!chosen.every(isInkShape);}
- let visible=!pageInk||typeof IntersectionObserver==='undefined';
- const renderGraphic=()=>{graphic.innerHTML=visible||selected?renderInkStrokes(data.strokes):'';};
- const visibility=pageInk&&typeof IntersectionObserver!=='undefined'?new IntersectionObserver(([entry])=>{
+ let visible=!!root||!pageInk||typeof IntersectionObserver==='undefined';
+ const painted=new Map<string,{stroke:InkStroke;element:Element}>();
+ function paintStrokes(strokes:InkStroke[]){
+  const ids=new Set(strokes.map(stroke=>stroke.id));
+  for(const [id,entry] of painted){
+   if(!ids.has(id)){entry.element.remove();painted.delete(id);}
+  }
+  let previous:Element|null=null;
+  for(const stroke of strokes){
+   let entry=painted.get(stroke.id);
+   if(entry?.stroke!==stroke){
+    const placeholder=document.createElementNS(svg.namespaceURI,'g');
+    if(entry)entry.element.replaceWith(placeholder);
+    else graphic.insertBefore(placeholder,previous?previous.nextSibling:graphic.firstChild);
+    const before=placeholder.previousElementSibling;
+    placeholder.outerHTML=renderInkStroke(stroke);
+    const element=(before?before.nextElementSibling:graphic.firstElementChild)!;
+    entry={stroke,element};
+    painted.set(stroke.id,entry);
+   }
+   const expected:Element|null=previous?previous.nextElementSibling:graphic.firstElementChild;
+   if(entry.element!==expected)graphic.insertBefore(entry.element,expected);
+   previous=entry.element;
+  }
+ }
+ const renderGraphic=()=>paintStrokes(visible||selected?data.strokes:[]);
+ const visibility=!root&&pageInk&&typeof IntersectionObserver!=='undefined'?new IntersectionObserver(([entry])=>{
   if(visible===entry.isIntersecting)return;
   visible=entry.isIntersecting;
   if(active===null)renderGraphic();
  },{rootMargin:'200px'}):null;
  visibility?.observe(dom);
- function render(){renderGraphic();label.value=node.attrs.label;dom.style.width=node.attrs.width+'%';widthSelect.value=String(node.attrs.width);selection=new Set([...selection].filter(id=>data.strokes.some(s=>s.id===id)));renderSelection();dom.toggleAttribute('data-ink-error',Boolean(errorMessage));status.textContent=errorMessage||(data.strokes.length?`${data.strokes.length} strokes${selection.size?' · '+selection.size+' selected':''}`:'Blank drawing');undo.disabled=!editor.can().undo();redo.disabled=!editor.can().redo();selectAll.disabled=!data.strokes.length;}
+ function render(){renderGraphic();label.value=node.attrs.label;if(!pageInk||dom.style.position!=='absolute')dom.style.width=node.attrs.width+'%';widthSelect.value=String(node.attrs.width);selection=new Set([...selection].filter(id=>data.strokes.some(s=>s.id===id)));renderSelection();dom.toggleAttribute('data-ink-error',Boolean(errorMessage));status.textContent=errorMessage||(data.strokes.length?`${data.strokes.length} strokes${selection.size?' · '+selection.size+' selected':''}`:'Blank drawing');undo.disabled=!editor.can().undo();redo.disabled=!editor.can().redo();selectAll.disabled=!data.strokes.length;}
  function startStroke(e:PointerEvent,paper?:DOMRectReadOnly){
   if(!editor.isEditable||active!==null||isPageSurface()&&!selected||tool==='text'||e.pointerType==='touch'&&!finger||e.button!==0&&e.button!==5)return;
   if(isPageSurface()&&(tool==='pen'||tool==='highlighter')&&e.button!==5){
@@ -233,8 +294,8 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps){
   const paint=()=>{
    frame=0;
    if(mode==='eraser'){
-    if(flushErase())graphic.innerHTML=renderInkStrokes(withBoundInkArrows(next));
-   }else if(moving)graphic.innerHTML=renderInkStrokes(withBoundInkArrows(next));
+    if(flushErase())paintStrokes(withBoundInkArrows(next));
+   }else if(moving)paintStrokes(withBoundInkArrows(next));
    else if(mode==='lasso')preview.innerHTML=`<polyline points="${points.map(p=>p.slice(0,2).join(',')).join(' ')}" fill="#2563eb10" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 4"/>`;
    else {
     for(;paintedContinuations<continuations.length;paintedContinuations++){
@@ -331,7 +392,7 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps){
   }
   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cancelGesture?.();selection.clear();tool='text';remember();if(pageInk)modeChanged(false);renderTools();render();return;}if(e.ctrlKey||e.metaKey){if(e.key.toLowerCase()==='d'&&selection.size){e.preventDefault();e.stopPropagation();duplicateSelection();return;}if(e.key.toLowerCase()==='z'){e.preventDefault();e.stopPropagation();cancelGesture?.();if(e.shiftKey)editor.commands.redo();else editor.commands.undo();}return;}if(!selection.size)return;if(['Delete','Backspace'].includes(e.key)){e.preventDefault();e.stopPropagation();remove.click();}else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();e.stopPropagation();const n=e.shiftKey?10:2;commit({version:1,strokes:transformInk(data.strokes,selection,e.key==='ArrowLeft'?-n:e.key==='ArrowRight'?n:0,e.key==='ArrowUp'?-n:e.key==='ArrowDown'?n:0)});}};
  renderTools();render();
- return {dom,update(next:typeof node){if(next.type!==node.type)return false;cancelGesture?.();node=next;data=parseInk(node.attrs.data);render();return true;},stopEvent(){return true;},ignoreMutation(){return true;},selectNode(){
+ return {dom,update(next:typeof node){if(next.type!==node.type)return false;cancelGesture?.();const changed=next.attrs.data!==node.attrs.data;node=next;if(changed)data=readInkNode(node);render();return true;},stopEvent(){return true;},ignoreMutation(){return true;},selectNode(){
   selected=true;
   if(isPageSurface()){
    const saved=pageTools.get(editor);
