@@ -3,7 +3,7 @@ import {getStroke} from 'perfect-freehand';
 /** Bounded vector protocol shared by the editor, server, reader and PDF output. */
 export type InkPoint=[number,number,number];
 export type InkStroke={id:string;tool:'pen'|'highlighter'|'line'|'arrow'|'rectangle'|'ellipse';color:string;width:number;points:InkPoint[];groupId?:string;binding?:[string,string];brush?:InkBrush;cuts?:InkCut[]};
-type InkCut=[number,number,number,number,number];
+type InkCut=[number,number,number,number,number,number?];
 const MAX_INK_CUTS=8192, MAX_INK_STROKES=4000, MAX_INK_CUT_REFERENCES=250_000;
 let nextMask=0;
 export type InkBrush={pressure:number;smoothing:number;streamline:number;taper:number;tip?:'round'|'polyline'|'chisel'|'graphite';angle?:number;opacity?:number};
@@ -35,8 +35,8 @@ export function validateInk(value:unknown):InkData{
       (brush.angle!==undefined&&!finite(brush.angle,0,180))||
       (brush.opacity!==undefined&&!finite(brush.opacity,.1,1)))return bad();
   }
-  if(s.cuts!==undefined&&((s.tool!=='pen'&&s.tool!=='highlighter')||!Array.isArray(s.cuts)||s.cuts.length>MAX_INK_CUTS||
-   s.cuts.some(cut=>!Array.isArray(cut)||cut.length!==5||!cut.slice(0,4).every(value=>finite(value,-4000,4000))||!finite(cut[4],.01,64))))return bad();
+  if(s.cuts!==undefined&&(!Array.isArray(s.cuts)||s.cuts.length>MAX_INK_CUTS||
+   s.cuts.some(cut=>!Array.isArray(cut)||(cut.length!==5&&cut.length!==6)||!cut.slice(0,4).every(value=>finite(value,-4000,4000))||!finite(cut[4],.01,64)||(cut.length===6&&!finite(cut[5],.01,8)))))return bad();
   cutReferences+=s.cuts?.length??0;if(cutReferences>MAX_INK_CUT_REFERENCES)return bad();
   ids.add(s.id);points+=s.points.length;if(points>INK_POINTS||s.points.some(p=>!Array.isArray(p)||p.length!==3||!finite(p[0],0,INK_WIDTH)||!finite(p[1],0,INK_HEIGHT)||!finite(p[2],0,1)))return bad();
   if(['line','arrow','rectangle','ellipse'].includes(s.tool)&&s.points.length!==2)return bad();
@@ -68,7 +68,7 @@ export function serializeInk(data:InkData){
  });
  const plain=JSON.stringify(data);
  const legacyLimit=plain.length>320_000||data.strokes.length>800||
-  data.strokes.reduce((total,stroke)=>total+stroke.points.length,0)>10_000||data.strokes.some(stroke=>(stroke.cuts?.length??0)>600);
+  data.strokes.reduce((total,stroke)=>total+stroke.points.length,0)>10_000||data.strokes.some(stroke=>(stroke.cuts?.length??0)>600||stroke.cuts?.some(cut=>cut.length===6)||Boolean(stroke.cuts?.length&&isInkShape(stroke)));
  const sets=new Map<string,number>();
  const cutSets:number[][]=[];
  const sharedStrokes=strokes.map(stroke=>{
@@ -125,7 +125,7 @@ export function transformInk(strokes:InkStroke[],ids:Set<string>,dx:number,dy:nu
  return strokes.map(stroke=>ids.has(stroke.id)?{
   ...stroke,
   points:stroke.points.map(([px,py,pressure]):InkPoint=>[x(px),y(py),pressure]),
-  ...(stroke.cuts?{cuts:stroke.cuts.map(([ax,ay,bx,by,radius]):InkCut=>[x(ax),y(ay),x(bx),y(by),Math.max(.01,Math.min(64,n(radius*scale)))])}:{})
+  ...(stroke.cuts?{cuts:stroke.cuts.map(([ax,ay,bx,by,radius,aspect]):InkCut=>[x(ax),y(ay),x(bx),y(by),Math.max(.01,Math.min(64,n(radius*scale))),...(aspect===undefined?[]:[aspect] as [number])])}:{})
  }:stroke);
 }
 export function isInkShape(stroke:InkStroke){
@@ -322,24 +322,23 @@ export function eraseInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radiu
 }
 
 /** Erase pixels from the original outline without creating new tapered endpoints. */
-export function maskInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radius:number,fringe=0):InkStroke[]{
+export function maskInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radius:number,fringe=0,aspect=1):InkStroke[]{
  radius=Math.min(64,n(radius+fringe));
- if(stroke.tool!=='pen'&&stroke.tool!=='highlighter')return inkHit(stroke,to,radius,from)?[]:[stroke];
- const cut:InkCut=[n(from[0]),n(from[1]),n(to[0]),n(to[1]),radius];
+ const cut:InkCut=[n(from[0]),n(from[1]),n(to[0]),n(to[1]),radius,...(aspect===1?[]:[aspect] as [number])];
  const cuts=stroke.cuts??[];
  const contains=(outer:InkCut,inner:InkCut)=>{
   const gap=outer[4]-inner[4];
-  if(gap<0)return false;
-  const a:InkPoint=[outer[0],outer[1],.5],b:InkPoint=[outer[2],outer[3],.5];
-  return segmentDistance([inner[0],inner[1],.5],a,b)<=gap+.000001&&
-   segmentDistance([inner[2],inner[3],.5],a,b)<=gap+.000001;
+  if(gap<0||(outer[5]??1)!==(inner[5]??1))return false;
+  const a:InkPoint=[outer[0],outer[1]/aspect,.5],b:InkPoint=[outer[2],outer[3]/aspect,.5];
+  return segmentDistance([inner[0],inner[1]/aspect,.5],a,b)<=gap+.000001&&
+   segmentDistance([inner[2],inner[3]/aspect,.5],a,b)<=gap+.000001;
  };
- if(!inkHit(stroke,to,radius,from)||cuts.some(existing=>contains(existing,cut)))return [stroke];
+ if(!inkHit(stroke,to,radius*Math.max(1,aspect)+(stroke.tool==='arrow'?8:0),from)||cuts.some(existing=>contains(existing,cut)))return [stroke];
  const last=cuts.at(-1);
- if(last&&last[2]===cut[0]&&last[3]===cut[1]&&last[4]===radius){
+ if(last&&last[2]===cut[0]&&last[3]===cut[1]&&last[4]===radius&&(last[5]??1)===aspect){
   const ax=last[2]-last[0],ay=last[3]-last[1],bx=cut[2]-cut[0],by=cut[3]-cut[1];
   if(Math.abs(ax*by-ay*bx)<.001&&ax*bx+ay*by>=0){
-   return [{...stroke,cuts:[...cuts.slice(0,-1),[last[0],last[1],cut[2],cut[3],radius]]}];
+   return [{...stroke,cuts:[...cuts.slice(0,-1),[last[0],last[1],...cut.slice(2)] as InkCut]}];
   }
  }
  const remaining=cuts.filter(existing=>!contains(cut,existing));
@@ -404,16 +403,17 @@ export function maskInkSweep(strokes:InkStroke[],samples:InkPoint[],radius:numbe
 }
 
 function renderInkCuts(cuts:InkCut[]){
- const byRadius=new Map<number,{path:string;lastX:number;lastY:number}>();
- for(const [ax,ay,bx,by,radius] of cuts){
-  const group=byRadius.get(radius);
+ const groups=new Map<string,{path:string;lastX:number;lastY:number;radius:number;aspect:number}>();
+ for(const [ax,ay,bx,by,radius,aspect=1] of cuts){
+  const key=`${radius}:${aspect}`;
+  const group=groups.get(key);
   const segment=group&&group.lastX===ax&&group.lastY===ay
-   ? `L${bx} ${by}`
-   : `M${ax} ${ay}L${bx} ${by}`;
-  byRadius.set(radius,{path:(group?.path??'')+segment,lastX:bx,lastY:by});
+   ? `L${bx} ${by/aspect}`
+   : `M${ax} ${ay/aspect}L${bx} ${by/aspect}`;
+  groups.set(key,{path:(group?.path??'')+segment,lastX:bx,lastY:by,radius,aspect});
  }
- return Array.from(byRadius,([radius,group])=>
-  `<path d="${group.path}" fill="none" stroke="black" stroke-width="${radius*2}" stroke-linecap="round" stroke-linejoin="round"/>`
+ return Array.from(groups.values(),({path,radius,aspect})=>
+  `<path d="${path}"${aspect===1?'':` transform="scale(1 ${aspect})"`} fill="none" stroke="black" stroke-width="${radius*2}" stroke-linecap="round" stroke-linejoin="round"/>`
  ).join('');
 }
 function strokeShape(s:InkStroke){

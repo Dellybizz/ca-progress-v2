@@ -261,3 +261,15 @@ test('cached hit geometry remains correct when a stroke is moved or widened',()=
  assert.equal(api.inkHit(moved,[30,20,.5],1),false);
  assert.equal(api.inkHit(moved,[30,120,.5],1),true);
 });
+
+test('circular erasing on stretched paper masks only the swept footprint, including on shapes',()=>{
+ const line={...stroke('line'),points:[[0,50,.5],[100,50,.5]]};
+ const [erased]=api.maskInkSegment(line,[50,50,.5],[50,50,.5],6,0,1.5);
+ assert.deepEqual(erased.points,line.points);
+ assert.deepEqual(erased.cuts,[[50,50,50,50,6,1.5]]);
+ const data={version:1,strokes:[erased]};
+ assert.deepEqual(api.parseInk(api.serializeInk(data)),data);
+ const html=api.renderInk(data);
+ assert.match(html,/<mask /);
+ assert.match(html,/transform="scale\(1 1.5\)"[^>]*stroke-width="12"/);
+});

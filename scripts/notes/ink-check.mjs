@@ -7,14 +7,25 @@ export async function checkInk(page,content,width){
  const count=()=>canvas.locator('[data-ink-id]').count();
  const tool=async name=>{await ink.getByRole('button',{name,exact:true}).click();};
  async function gesture(points){await canvas.scrollIntoViewIfNeeded();const b=await canvas.boundingBox();const p=([x,y])=>({x:b.x+x/1000*b.width,y:b.y+y/600*b.height});const first=p(points[0]);await page.mouse.move(first.x,first.y);await page.mouse.down();for(const xy of points.slice(1)){const n=p(xy);await page.mouse.move(n.x,n.y,{steps:5});}await page.mouse.up();}
- await tool('Pen');await gesture([[100,100],[180,110],[250,100]]);assert.equal(await count(),1);
+ async function checkTip(filled){
+  const bounds=await canvas.boundingBox();
+  await page.mouse.move(bounds.x+bounds.width*.5,bounds.y+bounds.height*.5);
+  const tip=page.locator('.note-ink-tip');
+  assert.equal(await tip.getAttribute('data-filled'),String(filled));
+  const box=await tip.boundingBox();
+  assert.equal(box.width,box.height);
+  const matrixWidth=await canvas.evaluate(node=>Math.hypot(node.getScreenCTM().a,node.getScreenCTM().b));
+  const size=Number(await ink.getByLabel('Tool size in pixels',{exact:true}).inputValue());
+  assert.ok(Math.abs(box.width-size*matrixWidth)<.1);
+ }
+ await tool('Pen');await checkTip(false);await gesture([[100,100],[180,110],[250,100]]);assert.equal(await count(),1);
  await tool('Highlighter');await ink.getByLabel('Ink colour',{exact:true}).fill('#facc15');await gesture([[100,200],[300,200]]);assert.equal(await count(),2);assert.equal(await canvas.locator('[data-ink-id]').last().getAttribute('opacity'),'0.28');
  await tool('Line');await gesture([[100,300],[350,300]]);await tool('Rectangle');await gesture([[500,80],[750,230]]);await tool('Ellipse');await gesture([[500,350],[750,500]]);assert.equal(await count(),5);
  await tool('Undo ink');assert.equal(await count(),4);await tool('Redo ink');assert.equal(await count(),5);
  await tool('Lasso');await gesture([[50,50],[300,50],[300,150],[50,150],[50,50]]);assert.match(await ink.locator('.note-ink-status').textContent(),/1 selected/);
  const before=await canvas.locator('[data-ink-id]').first().innerHTML();await gesture([[180,105],[210,135]]);assert.notEqual(await canvas.locator('[data-ink-id]').first().innerHTML(),before);await tool('Shrink selected ink');await tool('Enlarge selected ink');await canvas.focus();await page.keyboard.press('ArrowRight');assert.match(await ink.locator('.note-ink-status').textContent(),/1 selected/);
  await tool('Delete selected ink');assert.equal(await count(),4);await tool('Undo ink');assert.equal(await count(),5);
- await tool('Eraser');await gesture([[170,200],[180,200]]);assert.ok(await count()<5);await tool('Undo ink');assert.equal(await count(),5);
+ await tool('Eraser');await checkTip(true);await gesture([[170,200],[180,200]]);assert.equal(await count(),5);assert.ok(await canvas.locator('mask').count());await tool('Undo ink');assert.equal(await count(),5);
  await tool('Pen');await canvas.scrollIntoViewIfNeeded();let b=await canvas.boundingBox();await page.mouse.move(b.x+b.width*.1,b.y+b.height*.8);await page.mouse.down();await page.mouse.move(b.x+b.width*.2,b.y+b.height*.8);await canvas.dispatchEvent('pointercancel',{pointerId:1,pointerType:'mouse'});await page.mouse.up();assert.equal(await count(),5,'cancelled gesture leaves saved ink unchanged');
  if(width===390){
   const session=await page.context().newCDPSession(page);
