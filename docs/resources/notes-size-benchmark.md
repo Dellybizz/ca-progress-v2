@@ -12,3 +12,9 @@ Open a note and choose **More → Notes benchmark**. The panel captures a baseli
 ## Acceptance
 
 The Notes suite covers structured and rendered ink, pressure, masks and multi-page documents. The benchmark regression compares the byte change from brush ink with a page break. A local Chromium run exercised typing, page breaks, drawing, erasing on page 3 and save-body byte measurement. A synthetic 1,000-sample stroke rendered as 325 bytes after the change, down from 4,664 bytes. The original 20-page notebook still needs its own follow-up production test.
+
+## Lossless saves and recovery
+
+Large private saves compress the existing JSON snapshot or delta when gzip reduces the body size. The benchmark reports the transmitted body bytes and the size before compression. Device draft checkpoints and new R2 chunks use the same lossless codec. Existing raw drafts and chunks can still be opened. Chunk hashes continue to verify the original UTF-8 bytes, and the save route bounds decoded requests before parsing.
+
+The codec leaves every structured field intact, including layout, links, financial formats, ink pressure samples and eraser geometry. Images continue to reference separate original files. A normal edit never recompresses or reuploads an image file. No database migration is needed. Existing R2 objects remain immutable and can be reused.

@@ -1,3 +1,4 @@
+import { NotePayloadLimitError, readNoteRequest } from "@/lib/notes/lossless-codec";
 import { applyNoteDelta, type NoteDelta } from "@/lib/notes/document-delta";
 import { getResourceR2Bucket } from "@/lib/resources/r2";
 import { readNoteChunkPointer, restoreNoteDocument, stageNoteDocument } from "@/lib/notes/chunked-document";
@@ -25,8 +26,13 @@ export async function POST(request: Request) {
   if (!identity) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
   let body: Record<string, unknown>;
-  try { body = await request.json() as Record<string, unknown>; }
-  catch { return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 }); }
+  try { body = await readNoteRequest(request) as Record<string, unknown>; }
+  catch (error) {
+    if (error instanceof NotePayloadLimitError) {
+      return NextResponse.json({ error: error.message, code: "DOCUMENT_TOO_LARGE" }, { status: 413 });
+    }
+    return NextResponse.json({ error: "Invalid note payload." }, { status: 400 });
+  }
   if(!body||typeof body!=='object'||Array.isArray(body))return NextResponse.json({error:'Invalid note request.'},{status:400});
 
   if(body.expectedOwnerId!==undefined&&body.expectedOwnerId!==identity.id)return NextResponse.json({error:'Your account changed. Reopen this editor before saving.'},{status:409});

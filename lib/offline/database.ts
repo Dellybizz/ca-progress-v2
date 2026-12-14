@@ -1,3 +1,4 @@
+import { decodeNoteGzip, gzipIfSmaller, NOTE_REQUEST_MAX_BYTES } from "@/lib/notes/lossless-codec";
 import { noteStudyScope } from "@/lib/notes/study-scope";
 import { projectOfflineEdit } from "@/lib/offline/projection";
 export const OFFLINE_DB_NAME = "ca-progress-offline";
@@ -258,7 +259,15 @@ export async function clearOfflineOwner(ownerId: string) {
 }
 export async function exportOfflineOwner(ownerId: string) {
   const result: Record<string, unknown[]> = {};
-  for (const name of STORES) result[name] = (await ownerRows<Row>(name, ownerId)).map(({ file, ...row }) => ({ ...row, ...(file ? { file: { size: (file as Blob).size, type: (file as Blob).type, note: "Download this file separately from Offline files." } } : {}) }));
+  for (const name of STORES) {
+    const rows = await ownerRows<Row>(name, ownerId);
+    result[name] = await Promise.all(rows.map(async ({ file, ...row }) => {
+      if (name === "meta" && typeof row.name === "string" && row.name.startsWith("typed-note-draft:")) {
+        return { ...row, data: await restoreNoteDraft(row.data as CompressedNoteDraft) };
+      }
+      return { ...row, ...(file ? { file: { size: (file as Blob).size, type: (file as Blob).type, note: "Download this file separately from Offline files." } } : {}) };
+    }));
+  }
   return { schemaVersion: OFFLINE_SCHEMA_VERSION, ownerId, exportedAt: new Date().toISOString(), stores: result };
 }
 export async function offlineStorageEstimate() { const estimate = await navigator.storage?.estimate?.(); return { usage: estimate?.usage ?? 0, quota: estimate?.quota ?? 0 }; }
@@ -273,6 +282,22 @@ export async function enforceOfflineStorageLimit(ownerId: string, force = false)
   }
 }
 
+type CompressedNoteDraft = { snapshotGzip?: Blob };
+
+export async function putNoteDraftCheckpoint<T extends { snapshot: unknown }>(ownerId: string, key: string, draft: T) {
+  const { snapshot, ...metadata } = draft;
+  const source = new Blob([JSON.stringify(snapshot)]);
+  const compressed = source.size <= NOTE_REQUEST_MAX_BYTES ? await gzipIfSmaller(source) : null;
+  await putOfflineMeta(ownerId, key, compressed ? { ...metadata, snapshotGzip: compressed } : draft);
+}
+
+async function restoreNoteDraft<T>(data: T & CompressedNoteDraft): Promise<T> {
+  if (!(data?.snapshotGzip instanceof Blob)) return data;
+  const { snapshotGzip, ...metadata } = data;
+  const bytes = await decodeNoteGzip(snapshotGzip.stream(), NOTE_REQUEST_MAX_BYTES);
+  return { ...metadata, snapshot: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) } as T;
+}
+
 export async function findSavedNoteDraft(ownerId:string,noteId:string){
  const rows=await ownerRows<{key:string;data:{format:number;ownerId:string;savedId:string;updatedAt:string}}>('meta',ownerId);
  return rows.flatMap(({key,data})=>{
@@ -284,8 +309,7 @@ export async function findSavedNoteDraft(ownerId:string,noteId:string){
 
 /** Read checkpoints for this draft across previous profile metadata revisions. */
 export async function getNoteDraftCheckpoints<T>(ownerId: string, draftId: string) {
-  const rows = await ownerRows<{name: string; data: T}>('meta', ownerId);
-  return rows
-    .filter(row => row.name?.startsWith('typed-note-draft:') && row.name.endsWith(`:${draftId}`))
-    .map(row => row.data);
+  const rows = await ownerRows<{name: string; data: T & CompressedNoteDraft}>('meta', ownerId);
+  const checkpoints = rows.filter(row => row.name?.startsWith('typed-note-draft:') && row.name.endsWith(`:${draftId}`));
+  return Promise.all(checkpoints.map(row => restoreNoteDraft(row.data)));
 }

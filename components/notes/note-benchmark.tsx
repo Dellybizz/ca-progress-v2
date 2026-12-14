@@ -7,7 +7,7 @@ import {NOTE_HTML_MAX_BYTES,STRUCTURED_NOTE_HTML_MAX_BYTES} from '@/lib/notes/co
 import type {NoteSnapshot} from './use-note-persistence';
 
 type Measurement=ReturnType<typeof measureNote>;
-export type NoteSaveMeasurement={bytes:number;transport:'Full snapshot'|'Document delta'|'Save mutation'};
+export type NoteSaveMeasurement={bytes:number;uncompressedBytes?:number;transport:'Full snapshot'|'Document delta'|'Save mutation'|`${'Full snapshot'|'Document delta'} (gzip)`};
 type Sample={label:string;value:Measurement;previous?:Measurement};
 const format=(bytes:number|null)=>bytes===null?'Unavailable':bytes.toLocaleString();
 const change=(now:number|null,before:number|null|undefined)=>{
@@ -70,6 +70,7 @@ export function NoteBenchmark({editor,snapshot,saveObserverRef,onClose}:{
   {current&&<p>{current.strokes} strokes · {current.points} samples · {current.cuts} eraser cuts · {current.images} images · {current.pageBreaks} page breaks</p>}
   {current?.error&&<p role="status">{current.error}</p>}
   <p>{save?`${save.transport}: ${format(save.bytes)} B (latest save)`:'No save measured yet'}</p>
+  {save?.uncompressedBytes!==undefined&&<p>Before compression {format(save.uncompressedBytes)} B · Saved {format(save.uncompressedBytes-save.bytes)} B</p>}
   <button type="button" onClick={()=>{setSave(undefined);reset(n=>n+1);}}>Reset baseline</button>
   <div className="note-benchmark-history"><table>
    <caption>Recent edits · change in bytes</caption>

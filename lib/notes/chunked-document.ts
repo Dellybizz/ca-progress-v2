@@ -1,3 +1,4 @@
+import { decodeNoteGzip, gzipIfSmaller } from "./lossless-codec";
 import { Buffer } from "node:buffer";
 import { PRIVATE_NOTE_SNAPSHOT_MAX_BYTES } from "./content-limits";
 import type { ResourceR2Bucket } from "@/lib/resources/r2";
@@ -97,7 +98,11 @@ export async function stageNoteDocument(
       const part = bytes.slice(range.start, range.end);
       hash = await digest(part);
       const key = objectKey(owner, note, hash);
-      if (!bucket.head || !(await bucket.head(key))) await bucket.put(key, part);
+      if (!bucket.head || !(await bucket.head(key))) {
+        const compressed = await gzipIfSmaller(new Blob([part]));
+        if (compressed) await bucket.put(key, compressed, { customMetadata: { noteCodec: "gzip" } });
+        else await bucket.put(key, part);
+      }
     }
     chunks.push(hash);
     sizes.push(range.end - range.start);
@@ -112,9 +117,11 @@ export async function restoreNoteDocument(bucket: ResourceR2Bucket, owner: strin
   for (const [index, hash] of pointer.chunks.entries()) {
     const object = await bucket.get(objectKey(owner, note, hash));
     if (!object || object.size > chunkSize) throw new Error("Notebook content is unavailable.");
-    const bytes = new Uint8Array(await new Response(object.body).arrayBuffer());
+    const compressed = object.customMetadata?.noteCodec === "gzip";
+    const bytes = compressed ? await decodeNoteGzip(object.body, pointer.sizes?.[index] ?? chunkSize)
+      : new Uint8Array(await new Response(object.body).arrayBuffer());
     total += bytes.length;
-    if (bytes.length !== object.size || total > PRIVATE_NOTE_SNAPSHOT_MAX_BYTES ||
+    if ((!compressed && bytes.length !== object.size) || total > PRIVATE_NOTE_SNAPSHOT_MAX_BYTES ||
         (pointer.sizes && pointer.sizes[index] !== bytes.length)) {
       throw new Error("Notebook chunk size failed integrity verification.");
     }

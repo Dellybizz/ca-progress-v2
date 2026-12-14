@@ -1,10 +1,11 @@
 'use client';
 import type {NoteSaveMeasurement} from './note-benchmark';
+import {gzipIfSmaller, NOTE_GZIP_TYPE} from "@/lib/notes/lossless-codec";
 import {noteBytes} from '@/lib/notes/benchmark';
 import { createNoteDelta } from "@/lib/notes/document-delta";
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {invalidateWorkspacePages} from '@/lib/resources/workspace-page-cache';
-import {getNoteDraftCheckpoints,putOfflineMeta,getOfflineMutationResult} from '@/lib/offline/database';
+import {getNoteDraftCheckpoints,putNoteDraftCheckpoint,getOfflineMutationResult} from '@/lib/offline/database';
 import {offlineMutationFetch} from '@/lib/offline/mutation';
 import {HIERARCHY_EDITOR_CAPABILITY,ACCOUNTING_EDITOR_CAPABILITY,WORKING_NOTES_CAPABILITY,OBJECT_MANIPULATION_CAPABILITY} from '@/lib/notes/hierarchy-compatibility';
 import type {StructuredNote} from '@/lib/notes/structured-document';
@@ -30,7 +31,7 @@ export function useNotePersistence(options:Options){
   if(!sameIdentity()||!latest.current.ownerId)return Promise.reject(Error('Your account or study profile changed. Reopen the note before saving.'));
   const captured=version.current,owner=latest.current.ownerId;
   const draft:NoteDraft={format:2,ownerId:owner,contextKey:identity.current.context,updatedAt:new Date().toISOString(),savedId:id.current,serverRevision:revision.current,snapshot:snapshot??latest.current.snapshot(),version:captured,cloudVersion:cloudVersion.current,baseline:baseline.current,queuedReceipt:queuedReceipt.current,baseDocumentRevision:baseDocumentRevision.current};
-  writing.current=writing.current.catch(()=>undefined).then(async()=>{await putOfflineMeta(owner,key,draft);localVersion.current=Math.max(localVersion.current,captured);});
+  writing.current=writing.current.catch(()=>undefined).then(async()=>{await putNoteDraftCheckpoint(owner,key,draft);localVersion.current=Math.max(localVersion.current,captured);});
   return writing.current;
  };
  const save=async(manual=false):Promise<boolean>=>{
@@ -57,10 +58,16 @@ export function useNotePersistence(options:Options){
     const directBody = useDelta || uploadChunks
       ? JSON.stringify(useDelta ? { ...requestBody, document: undefined, documentDelta: delta, expectedNoteBaseline: baseline.current } : requestBody)
       : null;
-    if(directBody!==null)latest.current.onMeasureSave?.({bytes:noteBytes(directBody),transport:useDelta?'Document delta':'Full snapshot'});
+    const compressed = directBody === null ? null : await gzipIfSmaller(new Blob([directBody]));
+    if (!sameIdentity()) return false;
+    if(directBody!==null)latest.current.onMeasureSave?.({
+      bytes:compressed?.size ?? noteBytes(directBody),
+      ...(compressed ? {uncompressedBytes: noteBytes(directBody)} : {}),
+      transport:`${useDelta?'Document delta':'Full snapshot'}${compressed?' (gzip)':''}`,
+    });
     const result = directBody!==null
-      ? { response: await fetch("/api/notes", { method: "POST", headers: { "Content-Type": "application/json" },
-          body: directBody }).catch(()=>{throw Error('The upload connection was interrupted. Your draft is saved on this device.');}),
+      ? { response: await fetch("/api/notes", { method: "POST", headers: { "Content-Type": compressed ? NOTE_GZIP_TYPE : "application/json" },
+          body: compressed ?? directBody }).catch(()=>{throw Error('The upload connection was interrupted. Your draft is saved on this device.');}),
           queued: false, idempotencyKey: "" }
       : await offlineMutationFetch(latest.current.ownerId!, '/api/v1/notes', requestBody, {}, baseline.current);
     if(directBody===null&&'body' in result)latest.current.onMeasureSave?.({bytes:noteBytes(JSON.stringify(result.body)),transport:'Save mutation'});
