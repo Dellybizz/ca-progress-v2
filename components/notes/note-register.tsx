@@ -15,6 +15,9 @@ const serverStackedPages=()=>false;
 
 export function NoteRegister({editor,layout,title,children,onPageChange,pageRequest,navigationHost,scrollbarHost,inkMode,onPageInk}:{editor:Editor;layout:NoteLayout;title:string;children:ReactNode;onPageChange:(page:number)=>void;pageRequest?:{page:number}|null;navigationHost:HTMLElement|null;scrollbarHost:HTMLElement|null;inkMode:boolean;onPageInk:(page:number)=>Element|null|undefined}){
  const root=useRef<HTMLDivElement>(null),windowRef=useRef<HTMLDivElement>(null),countRef=useRef(1),textCountRef=useRef(1),pageRef=useRef(1),addedPage=useRef<{page:number;top:number;left:number}|null>(null),onPage=useRef(onPageChange);
+ const drawing=useRef(inkMode);
+ const inkPointerPage=useRef<number|null>(null);
+ useLayoutEffect(()=>{drawing.current=inkMode;},[inkMode]);
  const scrollbarRef=useRef<HTMLDivElement>(null);
  const [count,setCount]=useState(1),[page,setPage]=useState(1),[available,setAvailable]=useState({width:1000,height:700}),[zoom,setZoom]=useState<'auto'|'width'|'page'|number>('auto');
  const stacked=useSyncExternalStore(subscribeToColumnSupport,supportsStackedPages,serverStackedPages);
@@ -44,7 +47,7 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
    if(!stacked)n=Math.max(n,positionedPageCount(dom,g.innerWidth+g.margin,g.stride));
    const currentDocument=editor.state.doc;if(currentDocument!==measuredDocument){measuredDocument=currentDocument;positionedCount=1;currentDocument.descendants(node=>{if(node.attrs.caPosition){try{positionedCount=Math.max(positionedCount,Math.min(5000,Number(JSON.parse(node.attrs.caPosition).page)||1));}catch{}}});}n=Math.max(n,positionedCount);countRef.current=n;if(stacked)n=Math.min(5000,Math.max(2,Math.ceil(n/2)*2));setCount(old=>old===n?old:n);const requested=addedPage.current?.page??null;const next=requested!==null&&requested<=n?requested:Math.min(pageRef.current,n);if(pageRef.current!==next){pageRef.current=next;setPage(next);onPage.current(next);}};
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(measure);};
-  const follow=({transaction}:{transaction:Transaction})=>{if(addedPage.current!==null||transaction.getMeta('noteContextSelection'))return;requestAnimationFrame(()=>{if(disposed||addedPage.current||editor.view.dom.closest('.note-studio')?.hasAttribute('data-context-open'))return;try{const dom=editor.view.dom,box=dom.getBoundingClientRect(),actualScale=box.width/dom.offsetWidth,at=editor.view.coordsAtPos(editor.state.selection.head),next=Math.max(1,Math.min(countRef.current,registerPageAt(dom,(at.left-box.left)/actualScale+g.margin,(at.top-box.top)/actualScale+g.margin)));if(next!==pageRef.current){pageRef.current=next;setPage(next);onPage.current(next);}}catch{/* Selection can disappear during editor teardown. */}});};
+  const follow=({transaction}:{transaction:Transaction})=>{if(drawing.current||addedPage.current!==null||transaction.getMeta('noteContextSelection')||transaction.getMeta('notePageInkSelection'))return;requestAnimationFrame(()=>{if(disposed||drawing.current||addedPage.current||editor.view.dom.closest('.note-studio')?.hasAttribute('data-context-open'))return;try{const dom=editor.view.dom,box=dom.getBoundingClientRect(),actualScale=box.width/dom.offsetWidth,at=editor.view.coordsAtPos(editor.state.selection.head),next=Math.max(1,Math.min(countRef.current,registerPageAt(dom,(at.left-box.left)/actualScale+g.margin,(at.top-box.top)/actualScale+g.margin)));if(next!==pageRef.current){pageRef.current=next;setPage(next);onPage.current(next);}}catch{/* Selection can disappear during editor teardown. */}});};
   const observer=new ResizeObserver(schedule);observer.observe(editor.view.dom);for(const child of Array.from(editor.view.dom.children))observer.observe(child);
   const mutations=new MutationObserver(records=>{
    if(records.some(({target})=>!(target instanceof Element&&target.closest('[data-note-page-ink=true] svg'))))schedule();
@@ -60,7 +63,7 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
   const reveal=()=>{
    cancelAnimationFrame(frame);
    frame=requestAnimationFrame(()=>{
-    if(window.innerWidth>719||Math.abs(viewport.scale-1)>.01||window.innerHeight-viewport.height<100||!editor.isFocused)return;
+    if(window.innerWidth>719||Math.abs(viewport.scale-1)>.01||window.innerHeight-viewport.height<100||drawing.current||!editor.isFocused)return;
     try{
      const cursor=editor.view.coordsAtPos(editor.state.selection.head);
      const edge=Math.min(host.getBoundingClientRect().bottom,viewport.offsetTop+viewport.height)-24;
@@ -128,6 +131,11 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
    }
    if(!addedPage.current)return;
   }
+  if(inkPointerPage.current===start&&!addedPage.current&&previous.request===pageRequest){
+   inkPointerPage.current=null;
+   return;
+  }
+  inkPointerPage.current=null;
   const pending=addedPage.current;
   const appended=pending?.page===start;
   const animate=appended&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -207,6 +215,7 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
   if(!paper)return;
   const surface=onPageInk(page);
   if(!surface)return;
+  if(page!==pageRef.current){inkPointerPage.current=page;go(page);}
   event.stopPropagation();
   surface.dispatchEvent(new CustomEvent('note-ink-start',{detail:{pointer:event.nativeEvent,paper}}));
  }

@@ -285,6 +285,26 @@ function renderChisel(stroke:InkStroke,brush:InkBrush){
  const center=stroke.points.map((point,i)=>`${i?'L':'M'}${coord(point)}`).join('');
  return `<path fill="${stroke.color}" d="${sweep}"/><path fill="none" stroke="${stroke.color}" stroke-width="${n(nib)}" stroke-linecap="round" d="${edges}${center}"/>`;
 }
+// Simplify only the displayed outline. Keep all editable pressure samples
+// and use the original outline for hit testing and erasing.
+function compactOutline(outline:[number,number][],tolerance:number){
+ if(outline.length<4)return outline;
+ const points=outline.map(([x,y]):InkPoint=>[x,y,.5]);
+ const keep=new Uint8Array(points.length);
+ const last=points.length-1;
+ keep[0]=keep[last]=1;
+ const pending:Array<[number,number]>=[[0,last]];
+ while(pending.length){
+  const [start,end]=pending.pop()!;
+  let furthest=0,distance=tolerance;
+  for(let i=start+1;i<end;i++){
+   const next=segmentDistance(points[i],points[start],points[end]);
+   if(next>distance){furthest=i;distance=next;}
+  }
+  if(furthest){keep[furthest]=1;pending.push([start,furthest],[furthest,end]);}
+ }
+ return outline.filter((_,index)=>keep[index]);
+}
 function renderStroke(s:InkStroke,maskId?:string){
  const brush:InkBrush=s.brush??INK_BRUSHES.pen.options;
  const common=`fill="none" stroke="${s.color}" stroke-width="${s.width}" stroke-linecap="round" stroke-linejoin="round"`,a=s.points[0],b=s.points.at(-1)!;let shape='';
@@ -302,7 +322,7 @@ function renderStroke(s:InkStroke,maskId?:string){
  else if(s.tool==='highlighter')shape=`<polyline ${common} points="${s.points.map(p=>`${p[0]},${p[1]}`).join(' ')}"/>`;
  else if(brush.tip==='polyline')shape=`<polyline ${common} points="${s.points.map(p=>`${p[0]},${p[1]}`).join(' ')}"/>`;
  else {
-  const outline=penOutline(s,brush);
+  const outline=compactOutline(penOutline(s,brush),Math.min(.12,s.width/20));
   const path=outline.map(([x,y],i)=>`${i?'L':'M'}${n(x)} ${n(y)}`).join('');
   shape=`<path fill="${s.color}" d="${path}Z"/>`;
   if(brush.tip==='graphite'){

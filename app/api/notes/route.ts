@@ -2,11 +2,12 @@ import { applyNoteDelta, type NoteDelta } from "@/lib/notes/document-delta";
 import { getResourceR2Bucket } from "@/lib/resources/r2";
 import { readNoteChunkPointer, restoreNoteDocument, stageNoteDocument } from "@/lib/notes/chunked-document";
 import {hierarchyWriteNeedsReload,accountingWriteNeedsReload,workingNotesWriteNeedsReload,objectManipulationWriteNeedsReload} from '@/lib/notes/hierarchy-compatibility';
-import {validateStructuredNote,renderStructuredNote,renderNoteOpeningSpread,type NoteNode,type StructuredNote} from "@/lib/notes/structured-document";
+import {validateStructuredNote,renderStructuredNote,renderNoteOpeningSpread,type StructuredNote} from "@/lib/notes/structured-document";
 import { NextResponse } from "next/server";
 import { getProfileForUser, optionalUser } from "@/lib/auth/server";
 import { savePhase6Note } from "@/lib/notes/phase6";
 import { cleanText, normalizeTags, nullableId, richTextToPlainText, sanitizeRichTextHtml } from "@/lib/resources/validation";
+import { privateNotePreview } from "@/lib/notes/save-preview";
 import { assertNoteContentSize } from '@/lib/notes/content-limits';
 import { getD1RuntimeDatabase } from '@/lib/data/d1/client';
 import { stageOfflineWrites } from '@/lib/offline/atomic';
@@ -209,19 +210,4 @@ export async function POST(request: Request) {
     if(/resource_save_guards|CHECK constraint failed: ok\s*=\s*1/i.test(String(error)))return NextResponse.json({error:'The cloud revision changed during the final commit. Your device draft is retained.',code:'NOTE_REVISION_CONFLICT'},{status:409});
     return NextResponse.json({ error: error instanceof Error ? error.message : "Note could not be saved." }, { status: 400 });
   }
-}
-
-function privateNotePreview(root: NoteNode) {
-  let text = "";
-  function visit(node: NoteNode) {
-    if (text.length >= 8_000) return;
-    if (node.type === "text") text += (node.text ?? "").slice(0, 8_000 - text.length) + " ";
-    for (const child of node.content ?? []) {
-      if (text.length >= 8_000) break;
-      visit(child);
-    }
-  }
-  visit(root);
-  const excerpt = text.trim().replace(/[&<>]/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[character] ?? character);
-  return "<p>Open the notebook to view the complete content.</p>" + (excerpt ? `<p>${excerpt}</p>` : "");
 }

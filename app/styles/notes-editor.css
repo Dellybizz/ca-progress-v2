@@ -215,3 +215,34 @@
 .note-document[contenteditable=false] .note-account-sides>.tableWrapper{padding:0!important}
 
 .note-account-boundaries button{touch-action:manipulation}
+
+.note-benchmark {
+  position: fixed;
+  inset: auto auto 1rem 1rem;
+  z-index: 45;
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: min(72vh, 40rem);
+  overflow: auto;
+  padding: 1rem;
+  border: 1px solid var(--border, #a4adbb);
+  border-radius: .65rem;
+  background: var(--background, Canvas);
+  color: var(--foreground, CanvasText);
+  box-shadow: 0 8px 24px #0003;
+}
+.note-benchmark header { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+.note-benchmark[data-minimized="true"] { width:auto; }
+.note-benchmark header > div { display:flex; gap:.35rem; }
+.note-benchmark h2 { margin:0; font-size:1.05rem; }
+.note-benchmark p { margin:.55rem 0; font-size:.85rem; }
+.note-benchmark dl { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:.5rem; margin:.7rem 0; }
+.note-benchmark dt { font-size:.8rem; }
+.note-benchmark dd { margin:0; font-weight:650; }
+.note-benchmark button { padding:.35rem .65rem; border:1px solid var(--border,#a4adbb); border-radius:.3rem; }
+.note-benchmark-history { overflow:auto; margin-top:.7rem; }
+.note-benchmark table { width:100%; text-align:right; font-size:.8rem; font-variant-numeric:tabular-nums; }
+.note-benchmark caption,.note-benchmark tbody th,.note-benchmark thead th:first-child { text-align:left; }
+.note-benchmark :is(td,th) { padding:.25rem; }
+@media (max-width: 719px) {
+  .note-benchmark { inset:auto 1rem 5rem; max-height:40vh; }
+}

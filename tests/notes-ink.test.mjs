@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {build} from 'esbuild';
-const built=await build({stdin:{contents:"export * from './lib/notes/ink-model';export * from './lib/notes/page-ink-gesture';export * from './lib/notes/structured-document';",resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,platform:'node',format:'esm'});const api=await import('data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].text).toString('base64'));
+const built=await build({stdin:{contents:"export * from './lib/notes/ink-model';export * from './lib/notes/page-ink-gesture';export * from './lib/notes/structured-document';export * from './lib/notes/benchmark';",resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,platform:'node',format:'esm'});const api=await import('data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].text).toString('base64'));
 const stroke=(tool='pen')=>({id:'stroke-1',tool,color:'#2563eb',width:3,points:[[20,30,.2],[60,80,.8]]});
 const doc=data=>({schemaVersion:1,engine:'tiptap',engineSchemaVersion:1,kind:'document',entryId:'test',revisionId:'test',content:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Typed explanation'}]},{type:'ink',attrs:{blockId:'block-ink',label:'Working <1>',width:75,data:JSON.stringify(data)}}]},attachmentIds:[],sourceAttribution:null,layout:{...api.DEFAULT_LAYOUT}});
 test('ink remains structured and editable across server roundtrip and safe reader export',()=>{const data={version:1,strokes:['pen','highlighter','line','rectangle','ellipse'].map((t,i)=>({...stroke(t),id:'stroke-'+i}))};const value=doc(data);assert.deepEqual(api.readStructuredNote(JSON.stringify(value)),value);const html=api.renderStructuredNote(value);assert.match(html,/Working &lt;1&gt;/);assert.match(html,/width:75%/);assert.match(html,/<svg/);assert.match(html,/<ellipse/);assert.match(html,/opacity="0.28"/);assert.equal((html.match(/data-ink-id/g)||[]).length,5);assert.doesNotMatch(html,/data:image|<script/);});
@@ -171,4 +171,22 @@ test('a 200-page mixed note keeps page anchors, linked text, images and tables t
  const html=api.renderStructuredNote(value);
  assert.equal((html.match(/data-note-page-ink="true"/g)||[]).length,200);
  assert.match(html,/Working 200/);
+});
+
+test('benchmark separates the UTF-8 cost of brush ink and a page break',()=>{
+ const points=Array.from({length:1000},(_,i)=>[20+i*.8,30+i*.4,.5]);
+ const ink={...stroke(),brush:api.INK_BRUSHES['brush-pen'].options,points};
+ const empty=doc({version:1,strokes:[]});
+ const drawn=doc({version:1,strokes:[ink]});
+ const before=api.measureNote(empty),after=api.measureNote(drawn);
+ assert.equal(after.points,1000);
+ assert.ok(after.inkJson>before.inkJson);
+ assert.ok(after.inkHtml>before.inkHtml);
+ assert.ok(after.inkHtml<3000,'a smooth dense stroke needs a compact outline');
+ assert.equal(after.structured,Buffer.byteLength(JSON.stringify(drawn)));
+ drawn.content.content.push({type:'pageBreak'},{type:'paragraph'});
+ const next=api.measureNote(drawn);
+ assert.equal(next.pageBreaks,1);
+ assert.equal(next.inkHtml,after.inkHtml);
+ assert.ok(next.html>after.html);
 });

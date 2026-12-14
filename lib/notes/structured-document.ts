@@ -107,8 +107,8 @@ export function validateStructuredNote(value:unknown,attachmentIds?:string[],pri
  if(d.legacyHtml!==undefined&&(typeof d.legacyHtml!=='string'||new TextEncoder().encode(d.legacyHtml).length>200000))fail();
  return d;
 }
-export function renderStructuredNote(d:StructuredNote){
- validateStructuredNote(d);
+export function renderStructuredNote(d:StructuredNote, options?:{benchmark:true;onInk?:(markup:string)=>void}){
+ validateStructuredNote(d,undefined,options?.benchmark);
  const scales=new Map<string,number>(),widths=new Map<string,number>();const measure=(n:NoteNode,parent=1)=>{const scale=['table','account'].includes(n.type)?parent*(Number(n.attrs?.caScale)||1):parent;if(n.attrs?.blockId&&['table','account'].includes(n.type)){scales.set(String(n.attrs.blockId),scale);widths.set(String(n.attrs.blockId),Number(n.attrs.caWidth)||100);}for(const child of n.content??[])measure(child,n.type==='account'?scale:parent);};measure(d.content);
  let inkBlock=0;
  function render(n:NoteNode,inherited?:FinancialConfig):string{
@@ -124,7 +124,7 @@ export function renderStructuredNote(d:StructuredNote){
   if(n.type==='workingNote')return `<section${attrs} class="note-working" data-working-note="1" data-working-number="${a.number}"><header>Working note ${a.number}${(a.backlinks as string[]??[]).map((id,i)=>` <a class="note-working-backlink" href="#${esc(id)}">Back to answer${i?' '+(i+1):''}</a>`).join('')}</header><div class="note-working-body">${children}</div></section>`;
   if(n.type==='account')return `<div${attrs} data-ca-account="1" class="note-account">${children}</div>`;
   if(n.type==='table'&&a.caFormat){const cfg=financialConfig(a.caFormat),widths=(n.content?.[0]?.content??[]).flatMap(c=>Array.from({length:Number(c.attrs?.colspan)||1},(_,i)=>Number((c.attrs?.colwidth as number[]|undefined)?.[i])||120)),totalWidth=widths.reduce((a,b)=>a+b,0),colgroup=n.content?.[0]?.content?.some(c=>c.attrs?.colwidth)?'<colgroup>'+widths.map(w=>`<col style="width:${(w/totalWidth*100).toFixed(3)}%">`).join('')+'</colgroup>':'';return `<table${attrs} class="note-financial-table" data-ca-format-kind="${esc(cfg.formatId)}" data-ca-borders="${cfg.borders}" data-ca-density="${cfg.density}" data-ca-period-count="${cfg.periods.length}"${cfg.keepOnPage?' data-ca-keep-on-page="true"':''}>${colgroup}${n.content?.[0]?.content?.every(c=>c.type==='tableHeader')?`<thead>${render(n.content[0],cfg)}</thead><tbody>${n.content.slice(1).map(r=>render(r,cfg)).join('')}</tbody>`:children}</table>${totalsStale(n)?'<p class="note-total-warning">Totals need recalculation.</p>':''}`;}
-  if(n.type==='ink')return `<figure class="note-ink-output"${a.pageInk?' data-note-page-ink="true"':''}${attrs} style="width:${Number(a.width)||100}%;max-width:100%;break-inside:avoid"><figcaption>${esc(a.label)}</figcaption>${renderInk(parseInk(a.data),String(a.label),a.pageInk===true,++inkBlock)}</figure>`;
+  if(n.type==='ink'){const markup=`<figure class="note-ink-output"${a.pageInk?' data-note-page-ink="true"':''}${attrs} style="width:${Number(a.width)||100}%;max-width:100%;break-inside:avoid"><figcaption>${esc(a.label)}</figcaption>${renderInk(parseInk(a.data),String(a.label),a.pageInk===true,++inkBlock)}</figure>`;options?.onInk?.(markup);return markup;}
   if(n.type==='diagram')return `<figure class="note-diagram"${attrs} style="width:${Number(a.width)||100}%;max-width:100%;margin-left:${a.align==='right'||a.align==='center'?'auto':'0'};margin-right:${a.align==='left'||!a.align||a.align==='center'?'auto':'0'}"><figcaption>${esc(a.title)}</figcaption><div class="note-diagram-graphic"${a.height?` style="height:${Number(a.height)}px"`:''}>${renderDiagram(String(a.kind),String(a.data),String(a.title),String(a.variant))}</div><details><summary>Chart data</summary><pre>${esc(a.data)}</pre></details></figure>`;
   if(n.type==='hardBreak')return '<br>';
   if(n.type==='horizontalRule')return `<hr${attrs}>`;
@@ -137,7 +137,7 @@ export function renderStructuredNote(d:StructuredNote){
   if(n.type==='toggle')return `<details${attrs}${a.open?' open':''}><summary>${esc(a.summary??'Details')}</summary>${children}</details>`;
   const tag=tags[n.type];return `<${tag}${attrs}${n.type==='taskList'?' data-type="taskList"':''}${['tableCell','tableHeader'].includes(n.type)?` colspan="${Number(a.colspan)||1}" rowspan="${Number(a.rowspan)||1}"`:''}${n.type==='orderedList'?` start="${Number(a.start)||1}"`:''}>${children}</${tag}>`;
  }
- const html=render(normalizeWorkingNotes(d.content));if(new TextEncoder().encode(html).length>STRUCTURED_NOTE_HTML_MAX_BYTES)throw Error('Rendered note is too large. Split it into smaller notes.');return html;
+ const html=render(normalizeWorkingNotes(d.content));if(!options?.benchmark&&new TextEncoder().encode(html).length>STRUCTURED_NOTE_HTML_MAX_BYTES)throw Error('Rendered note is too large. Split it into smaller notes.');return html;
 }
 export function readStructuredNote(json:string|null|undefined){if(!json)return null;try{const d=JSON.parse(json);return d.engine==='tiptap'?validateStructuredNote(d,undefined,true):null;}catch{return null;}}
 

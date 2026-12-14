@@ -1,9 +1,10 @@
 import { noteStudyScope } from "@/lib/notes/study-scope";
 import {validateStructuredNote,renderStructuredNote} from "@/lib/notes/structured-document";
+import {privateNotePreview} from "@/lib/notes/save-preview";
 import { OFFLINE_ENABLED } from "@/lib/offline/config";
 import { flushPendingMutations, getOfflineIdentity, getOfflineMutationResult, getOfflineSnapshot, getPendingMutations, queueOfflineMutation } from "@/lib/offline/database";
 import { conflictBaseline, entityKey, projectOfflineEdit, snapshotKind, normalizeOfflineUrl } from "@/lib/offline/projection";
-import { assertNoteContentSize, LEGACY_NOTE_TAGS } from '@/lib/notes/content-limits';
+import { assertNoteContentSize, LEGACY_NOTE_TAGS, NOTE_HTML_MAX_BYTES } from '@/lib/notes/content-limits';
 export type OfflineMutationResult = { response: Response; queued: boolean; idempotencyKey: string; body: Record<string, unknown> };
 
 export async function projectedSnapshot<T>(ownerId: string, contextKey: string, kind: string) {
@@ -25,7 +26,7 @@ export async function offlineMutationFetch(ownerId: string, url: string, body: R
   const identity = await getOfflineIdentity();
   if (!ownerId || identity?.userId !== ownerId) throw new Error("Your account changed. Reopen this screen before saving.");
   const idempotencyKey = crypto.randomUUID();
-  const durableBody = { ...body, ...(url === "/api/notes" ? { bodyHtml: body.document?renderStructuredNote(validateStructuredNote(body.document)):safeLocalHtml(String(body.bodyHtml ?? "")) } : {}), clientId: typeof body.clientId === 'string' ? body.clientId : idempotencyKey, offlineOccurredAt: new Date().toISOString() };
+  const durableBody = { ...body, ...(url === "/api/notes" ? { bodyHtml: noteMutationHtml(body) } : {}), clientId: typeof body.clientId === 'string' ? body.clientId : idempotencyKey, offlineOccurredAt: new Date().toISOString() };
   const model = await projectedSnapshot(ownerId, identity.contextKey, kind);
   const expected = expectedOverride === undefined ? conflictBaseline(url, durableBody, model) : expectedOverride;
   const pending = await getPendingMutations(ownerId);
@@ -38,6 +39,20 @@ export async function offlineMutationFetch(ownerId: string, url: string, body: R
   const row = (await getPendingMutations(ownerId)).find(row => row.idempotencyKey === idempotencyKey);
   if (row && row.status !== "pending") throw new Error(row.lastError ?? "Your edit needs review in Offline data.");
   return { response: Response.json({ queued: true, clientId: durableBody.clientId, id: durableBody.clientId, ...queuedResponse }, { status: 202 }), queued: true, idempotencyKey, body: durableBody };
+}
+
+function noteMutationHtml(body:Record<string,unknown>){
+ if(!body.document)return safeLocalHtml(String(body.bodyHtml??''));
+ const isPrivate=body.visibility==='private';
+ const document=validateStructuredNote(body.document,undefined,isPrivate);
+ if(!isPrivate)return renderStructuredNote(document);
+ try{
+  const full=renderStructuredNote(document);
+  if(new TextEncoder().encode(full).length<=NOTE_HTML_MAX_BYTES)return full;
+ }catch(error){
+  if(!(error instanceof Error)||!/Rendered note is too large|Note text is too large|Structured note is too large/.test(error.message))throw error;
+ }
+ return privateNotePreview(document.content);
 }
 
 export function safeLocalHtml(html: string) {

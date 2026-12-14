@@ -1,4 +1,6 @@
 'use client';
+import type {NoteSaveMeasurement} from './note-benchmark';
+import {noteBytes} from '@/lib/notes/benchmark';
 import { createNoteDelta } from "@/lib/notes/document-delta";
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {invalidateWorkspacePages} from '@/lib/resources/workspace-page-cache';
@@ -10,7 +12,7 @@ import {noteStudyScope} from '@/lib/notes/study-scope';
 
 export type NoteSnapshot={title:string;document:StructuredNote;subjectId:string|null;chapterId:string|null;topicId:string|null;tags:string[];visibility:'private'|'shared';resourceIds:string[];sourceMessageId:string|null};
 export type NoteDraft={format:2;ownerId:string;contextKey:string;updatedAt:string;savedId:string|null;serverRevision:number|undefined;snapshot:NoteSnapshot;version:number;cloudVersion:number;baseline?:Record<string,unknown>|null;queuedReceipt?:string|null;baseDocumentRevision?:string|null};
-type Options={ownerId:string|null|undefined;contextKey:string;draftId:string;noteId?:string;revision?:number;initialDocument?:StructuredNote|null;baseline?:Record<string,unknown>|null;enabled:boolean;snapshot:()=>NoteSnapshot;onDirtyChange?:(value:boolean)=>void;onSaved?:()=>void};
+type Options={ownerId:string|null|undefined;contextKey:string;draftId:string;noteId?:string;revision?:number;initialDocument?:StructuredNote|null;baseline?:Record<string,unknown>|null;enabled:boolean;snapshot:()=>NoteSnapshot;onDirtyChange?:(value:boolean)=>void;onSaved?:()=>void;onMeasureSave?:(measurement:NoteSaveMeasurement)=>void};
 export function useNotePersistence(options:Options){
  const scope=noteStudyScope(options.contextKey,options.ownerId);
  const latest=useRef(options);useLayoutEffect(()=>{latest.current=options;});
@@ -52,11 +54,16 @@ export function useNotePersistence(options:Options){
     const uploadChunks = snapshot.visibility === 'private' && new TextEncoder().encode(serialized).length > 128 * 1024;
     if (uploadChunks && !checkpointed) throw Error('This device could not store the draft. Keep the note open and retry before leaving.');
     if (uploadChunks && !navigator.onLine) throw Error('You are offline. The full draft is saved on this device and will retry when you reconnect.');
-    const result = useDelta || uploadChunks
+    const directBody = useDelta || uploadChunks
+      ? JSON.stringify(useDelta ? { ...requestBody, document: undefined, documentDelta: delta, expectedNoteBaseline: baseline.current } : requestBody)
+      : null;
+    if(directBody!==null)latest.current.onMeasureSave?.({bytes:noteBytes(directBody),transport:useDelta?'Document delta':'Full snapshot'});
+    const result = directBody!==null
       ? { response: await fetch("/api/notes", { method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(useDelta ? { ...requestBody, document: undefined, documentDelta: delta, expectedNoteBaseline: baseline.current } : requestBody) }).catch(()=>{throw Error('The upload connection was interrupted. Your draft is saved on this device.');}),
+          body: directBody }).catch(()=>{throw Error('The upload connection was interrupted. Your draft is saved on this device.');}),
           queued: false, idempotencyKey: "" }
       : await offlineMutationFetch(latest.current.ownerId!, '/api/v1/notes', requestBody, {}, baseline.current);
+    if(directBody===null&&'body' in result)latest.current.onMeasureSave?.({bytes:noteBytes(JSON.stringify(result.body)),transport:'Save mutation'});
     const payload=await result.response.json().catch(()=>{throw Error('The server did not return a Notes save receipt. Reopen the note to check whether it saved.');}) as {id?:string;noteRevision?:number;error?:string;code?:string;_offlineBaseline?:Record<string,unknown>};
     if(!sameIdentity())return false;
     if(result.response.status===409&&payload.id&&!id.current){id.current=payload.id;revision.current=payload.noteRevision;await persist();throw Error('The earlier draft was saved. Press Save to include your latest changes.');}

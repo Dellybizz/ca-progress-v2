@@ -42,7 +42,7 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 1000 600');svg.setAttribute('aria-label','Drawing surface');svg.setAttribute('role','group');svg.setAttribute('tabindex','0');svg.classList.add('note-ink-canvas');if(pageInk)svg.setAttribute('preserveAspectRatio','none');
  const graphic=document.createElementNS(svg.namespaceURI,'g'),overlay=document.createElementNS(svg.namespaceURI,'g');svg.append(graphic,overlay);dom.append(svg);
  const hint=document.createElement('div');hint.className='note-ink-hint';hint.textContent='Anchored drawing · Text scrolls · Draw with pen or mouse · Enable finger drawing for touch';dom.append(hint);
- function selectNode(){const pos=getPos();if(typeof pos==='number'&&(!editor.state.selection.eq(NodeSelection.create(editor.state.doc,pos))))editor.commands.setNodeSelection(pos);}
+ function selectNode(){const pos=getPos();if(typeof pos==='number'&&(!editor.state.selection.eq(NodeSelection.create(editor.state.doc,pos))))editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc,pos)).setMeta('notePageInkSelection',pageInk));}
  function commit(next:InkData,patch:Record<string,unknown>={}){
   try{next={...next,strokes:withBoundInkArrows(next.strokes)};validateInk(next);errorMessage='';const pos=getPos();if(typeof pos!=='number')return false;const tr=closeHistory(editor.state.tr).setNodeMarkup(pos,undefined,{...node.attrs,...patch,data:JSON.stringify(next)});editor.view.dispatch(tr);editor.view.dispatch(closeHistory(editor.state.tr));return true;}
   catch(error){errorMessage=error instanceof Error?error.message:'Drawing could not be saved.';render();return false;}
