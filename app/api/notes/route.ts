@@ -2,7 +2,7 @@ import { NotePayloadLimitError, readNoteRequest } from "@/lib/notes/lossless-cod
 import { applyNoteDelta, type NoteDelta } from "@/lib/notes/document-delta";
 import { getResourceR2Bucket } from "@/lib/resources/r2";
 import { readNoteChunkPointer, restoreNoteDocument, stageNoteDocument } from "@/lib/notes/chunked-document";
-import {hierarchyWriteNeedsReload,accountingWriteNeedsReload,workingNotesWriteNeedsReload,objectManipulationWriteNeedsReload} from '@/lib/notes/hierarchy-compatibility';
+import {hierarchyWriteNeedsReload,accountingWriteNeedsReload,workingNotesWriteNeedsReload,objectManipulationWriteNeedsReload,denseInkWriteNeedsReload} from '@/lib/notes/hierarchy-compatibility';
 import {validateStructuredNote,renderStructuredNote,renderNoteOpeningSpread,type StructuredNote} from "@/lib/notes/structured-document";
 import { NextResponse } from "next/server";
 import { getProfileForUser, optionalUser } from "@/lib/auth/server";
@@ -139,7 +139,7 @@ export async function POST(request: Request) {
       const previousJson = loadedBase?.stored === oldDocument.document_json ? loadedBase.json
         : pointer ? await restoreNoteDocument(getResourceR2Bucket(), identity.id, noteId, pointer) : oldDocument.document_json;
       if (pointer) previousSnapshot = { pointer, json: previousJson };
-      let previous;try{previous=JSON.parse(previousJson);}catch{}if(previous?.engine==='tiptap'&&(!document||previous.engineSchemaVersion!==1||previous.schemaVersion!==1))return NextResponse.json({error:'This note uses the new editor. Update or reload CA Progress before editing it.',code:'NOTE_EDITOR_REQUIRED'},{status:409});if(hierarchyWriteNeedsReload(previous,body.editorCapabilities)||accountingWriteNeedsReload(previous,body.editorCapabilities)||workingNotesWriteNeedsReload(previous,body.editorCapabilities)||objectManipulationWriteNeedsReload(previous,body.editorCapabilities))return NextResponse.json({error:'This note uses newer editing controls. Reload CA Progress before saving. Your saved note is unchanged.',code:'NOTE_EDITOR_REQUIRED'},{status:409});if(document&&previous?.legacyHtml)document={...document,legacyHtml:previous.legacyHtml};else if(document&&previous?.format==='html')document={...document,legacyHtml:previous.html};}
+      let previous;try{previous=JSON.parse(previousJson);}catch{}if(previous?.engine==='tiptap'&&(!document||previous.engineSchemaVersion!==1||previous.schemaVersion!==1))return NextResponse.json({error:'This note uses the new editor. Update or reload CA Progress before editing it.',code:'NOTE_EDITOR_REQUIRED'},{status:409});if(hierarchyWriteNeedsReload(previous,body.editorCapabilities)||accountingWriteNeedsReload(previous,body.editorCapabilities)||workingNotesWriteNeedsReload(previous,body.editorCapabilities)||objectManipulationWriteNeedsReload(previous,body.editorCapabilities)||denseInkWriteNeedsReload(previous,body.editorCapabilities))return NextResponse.json({error:'This note uses newer editing controls. Reload CA Progress before saving. Your saved note is unchanged.',code:'NOTE_EDITOR_REQUIRED'},{status:409});if(document&&previous?.legacyHtml)document={...document,legacyHtml:previous.legacyHtml};else if(document&&previous?.format==='html')document={...document,legacyHtml:previous.html};}
     }
     if(noteId){
       const db=getHotD1Database();

@@ -28,3 +28,15 @@ export function workingNotesWriteNeedsReload(previous:unknown,capabilities:unkno
 export const OBJECT_MANIPULATION_CAPABILITY='object-placement-v2';
 export function requiresObjectManipulation(value:unknown):boolean{if(!value||typeof value!=='object')return false;const n=value as {type?:string;attrs?:Record<string,unknown>;content?:unknown};if(n.attrs&&(n.attrs.caPosition!=null||n.attrs.caScale!=null||n.attrs.caAspect!=null||n.type==='account'&&n.attrs.caWidth!=null))return true;return Array.isArray(n.content)?n.content.some(requiresObjectManipulation):requiresObjectManipulation(n.content);}
 export function objectManipulationWriteNeedsReload(previous:unknown,capabilities:unknown){return requiresObjectManipulation(previous)&&(!Array.isArray(capabilities)||!capabilities.includes(OBJECT_MANIPULATION_CAPABILITY));}
+
+export const DENSE_INK_CAPABILITY='dense-ink-v2';
+export function denseInkWriteNeedsReload(previous:unknown,capabilities:unknown){
+ if(Array.isArray(capabilities)&&capabilities.includes(DENSE_INK_CAPABILITY))return false;
+ function hasPackedInk(value:unknown):boolean{
+  if(!value||typeof value!=='object')return false;
+  const node=value as {type?:string;attrs?:{data?:unknown};content?:unknown};
+  if(node.type==='ink'&&typeof node.attrs?.data==='string'&&/^\s*\{\s*"version"\s*:\s*2[,}]/.test(node.attrs.data))return true;
+  return Array.isArray(node.content)?node.content.some(hasPackedInk):hasPackedInk(node.content);
+ }
+ return hasPackedInk(previous);
+}

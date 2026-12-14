@@ -191,7 +191,8 @@
 }
 .note-register .note-document [data-note-page-ink=true].ProseMirror-selectednode{outline:none}
 .note-register [data-note-page-ink=true][data-ink-active=true] .note-ink-canvas{pointer-events:auto}
-.note-register [data-note-page-ink=true] :is(.note-ink-heading,.note-ink-hint,.note-ink-tools),
+.note-register [data-note-page-ink=true]:not([data-ink-error]) .note-ink-heading,
+.note-register [data-note-page-ink=true] :is(.note-ink-hint,.note-ink-tools),
 .note-register-print-flow [data-note-page-ink=true] figcaption{display:none}
 .note-register .note-document [data-note-page-ink=true] .note-ink-canvas,
 .note-register-print-flow [data-note-page-ink=true] svg{
@@ -222,3 +223,7 @@
 .note-selection-colours{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:6px}
 .note-selection-colours label{display:inline-flex;gap:3px;align-items:center;font-size:11px}
 .note-selection-colours input{width:25px;height:24px;padding:2px}
+
+.note-register [data-note-page-ink=true][data-ink-error] .note-ink-heading{position:absolute;top:8px;left:8px;right:8px;z-index:1;pointer-events:none}
+.note-register [data-note-page-ink=true][data-ink-error] .note-ink-heading input{display:none}
+.note-register [data-note-page-ink=true][data-ink-error] .note-ink-status{max-width:none;font-size:12px}

@@ -3,8 +3,8 @@ const built=await build({stdin:{contents:"export * from './lib/notes/ink-model';
 const stroke=(tool='pen')=>({id:'stroke-1',tool,color:'#2563eb',width:3,points:[[20,30,.2],[60,80,.8]]});
 const doc=data=>({schemaVersion:1,engine:'tiptap',engineSchemaVersion:1,kind:'document',entryId:'test',revisionId:'test',content:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Typed explanation'}]},{type:'ink',attrs:{blockId:'block-ink',label:'Working <1>',width:75,data:JSON.stringify(data)}}]},attachmentIds:[],sourceAttribution:null,layout:{...api.DEFAULT_LAYOUT}});
 test('ink remains structured and editable across server roundtrip and safe reader export',()=>{const data={version:1,strokes:['pen','highlighter','line','rectangle','ellipse'].map((t,i)=>({...stroke(t),id:'stroke-'+i}))};const value=doc(data);assert.deepEqual(api.readStructuredNote(JSON.stringify(value)),value);const html=api.renderStructuredNote(value);assert.match(html,/Working &lt;1&gt;/);assert.match(html,/width:75%/);assert.match(html,/<svg/);assert.match(html,/<ellipse/);assert.match(html,/opacity="0.28"/);assert.equal((html.match(/data-ink-id/g)||[]).length,5);assert.doesNotMatch(html,/data:image|<script/);});
-test('untrusted ink cannot inject SVG, colors, attributes or nonfinite geometry',()=>{for(const patch of [{tool:'script'},{color:'url(javascript:bad)'},{width:0},{width:Infinity},{id:'x" onclick="bad'},{points:[[NaN,2,.5]]},{points:[[1001,2,.5]]},{points:[[2,-1,.5]]},{points:[[2,1,2]]},{points:[[2,1,.5,7]]},{html:'<script>'},{tool:'ellipse',points:[[1,2,.5]]}])assert.throws(()=>api.validateInk({version:1,strokes:[{...stroke(),...patch}]}));for(const data of [{version:2,strokes:[]},{version:1,strokes:[stroke(),stroke()]},{version:1,strokes:[],svg:'bad'},{version:1,strokes:Array.from({length:801},(_,i)=>({...stroke(),id:'x'+i}))}])assert.throws(()=>api.validateInk(data));const invalid=doc({version:1,strokes:[]});invalid.content.content[1].attrs.data='<svg onload="bad">';assert.throws(()=>api.validateStructuredNote(invalid));});
-test('ink limits bound storage and generated SVG while retaining pressure samples',()=>{const data={version:1,strokes:[{...stroke(),points:Array.from({length:4000},(_,i)=>[i%1000,i%600,(i%10)/10])}]};api.validateInk(data);assert.ok(api.renderStructuredNote(doc(data)).length<200000);data.strokes.push({...stroke(),id:'overflow',points:data.strokes[0].points},{...stroke(),id:'overflow-2',points:data.strokes[0].points});assert.throws(()=>api.validateInk(data));assert.match(api.renderInk({version:1,strokes:[stroke()]}),/<path fill="#2563eb" d="M[^"]+Z"/);});
+test('untrusted ink cannot inject SVG, colors, attributes or nonfinite geometry',()=>{for(const patch of [{tool:'script'},{color:'url(javascript:bad)'},{width:0},{width:Infinity},{id:'x" onclick="bad'},{points:[[NaN,2,.5]]},{points:[[1001,2,.5]]},{points:[[2,-1,.5]]},{points:[[2,1,2]]},{points:[[2,1,.5,7]]},{html:'<script>'},{tool:'ellipse',points:[[1,2,.5]]}])assert.throws(()=>api.validateInk({version:1,strokes:[{...stroke(),...patch}]}));for(const data of [{version:2,strokes:[]},{version:1,strokes:[stroke(),stroke()]},{version:1,strokes:[],svg:'bad'},{version:1,strokes:Array.from({length:4001},(_,i)=>({...stroke(),id:'x'+i}))}])assert.throws(()=>api.validateInk(data));const invalid=doc({version:1,strokes:[]});invalid.content.content[1].attrs.data='<svg onload="bad">';assert.throws(()=>api.validateStructuredNote(invalid));});
+test('ink limits bound storage and generated SVG while retaining pressure samples',()=>{const data={version:1,strokes:[{...stroke(),points:Array.from({length:4000},(_,i)=>[i%1000,i%600,(i%10)/10])}]};api.validateInk(data);assert.ok(api.renderStructuredNote(doc(data)).length<200000);data.strokes.push(...Array.from({length:25},(_,i)=>({...stroke(),id:'overflow-'+i,points:data.strokes[0].points})));assert.throws(()=>api.validateInk(data));assert.match(api.renderInk({version:1,strokes:[stroke()]}),/<path fill="#2563eb" d="M[^"]+Z"/);});
 test('lasso geometry, stroke erasing and bounded selection transforms preserve other ink',()=>{const a=stroke(),b={...stroke(),id:'other',points:[[900,500,.5],[950,550,.5]]};assert.equal(api.inkInside([20,30,.5],[[0,0,.5],[100,0,.5],[100,100,.5],[0,100,.5]]),true);assert.equal(api.inkHit(a,[40,55,.5]),true);assert.equal(api.inkHit(a,[800,500,.5]),false);const moved=api.transformInk([a,b],new Set([a.id]),-100,1000,2);assert.deepEqual(moved[1],b);api.validateInk({version:1,strokes:moved});assert.deepEqual(moved[0].points.map(p=>p[2]),a.points.map(p=>p[2]));assert.equal(api.inkBounds([moved[0]]).bottom,600);assert.equal(api.inkHit({...a,tool:'rectangle'},[40,30,.5]),true);assert.equal(api.inkHit({...a,tool:'ellipse'},[40,30,.5]),true);});
 
 test('page ink preserves its sheet anchor and fills the paper in the exported markup',()=>{
@@ -212,4 +212,30 @@ test('a dense eraser sweep keeps the bends and records few cuts without altering
   [samples[220][0],samples[220][1],samples[220][0],samples[220][1]].map(v=>Math.round(v*100)/100));
  const [bent]=api.maskInkSweep([pen],[[35,31,.5],[44,55,.5],[42,82,.5]],5);
  assert.ok(bent.cuts.length>1);
+});
+
+test('dense erasing crosses the former page and per-stroke limits without losing any strokes',()=>{
+ const cuts=Array.from({length:720},(_,i)=>[i%600,i%500,(i%600)+1,i%500,5]);
+ const data={version:1,strokes:Array.from({length:100},(_,i)=>({...stroke(),id:'dense-'+i,cuts}))};
+ assert.ok(JSON.stringify(data).length>320_000);
+ const packed=api.serializeInk(data);
+ assert.ok(packed.length<350_000);
+ assert.deepEqual(api.parseInk(packed),data);
+ assert.equal((api.renderInk(data).match(/<mask /g)||[]).length,1);
+ const saved=doc({version:1,strokes:[]});
+ saved.content.content[1].attrs.data=packed;
+ assert.deepEqual(api.readStructuredNote(JSON.stringify(saved)),saved);
+ const later={...data,strokes:[...data.strokes,{...stroke(),id:'later'}]};
+ assert.deepEqual(api.parseInk(api.serializeInk(later)),later);
+ const tampered=JSON.parse(packed);
+ tampered.strokes[0].cuts=[tampered.cuts.length];
+ assert.throws(()=>api.parseInk(JSON.stringify(tampered)));
+});
+
+test('the partial eraser remains active past 600 cuts on one stroke',()=>{
+ const base={...stroke(),tool:'highlighter',points:[[0,300,.5],[1000,300,.5]],
+  cuts:Array.from({length:600},(_,i)=>[i,301,i,301,1])};
+ const [next]=api.maskInkSegment(base,[900,300,.5],[901,300,.5],2);
+ assert.equal(next.cuts.length,601);
+ assert.deepEqual(api.parseInk(api.serializeInk({version:1,strokes:[next]})).strokes,[next]);
 });

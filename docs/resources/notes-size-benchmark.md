@@ -18,3 +18,9 @@ The Notes suite covers structured and rendered ink, pressure, masks and multi-pa
 Large private saves compress the existing JSON snapshot or delta when gzip reduces the body size. The benchmark reports the transmitted body bytes and the size before compression. Device draft checkpoints and new R2 chunks use the same lossless codec. Existing raw drafts and chunks can still be opened. Chunk hashes continue to verify the original UTF-8 bytes, and the save route bounds decoded requests before parsing.
 
 The codec leaves every structured field intact, including layout, links, financial formats, ink pressure samples and eraser geometry. Images continue to reference separate original files. A normal edit never recompresses or reuploads an image file. No database migration is needed. Existing R2 objects remain immutable and can be reused.
+
+## Dense handwriting continuity
+
+The previous page handwriting payload limit could reject a drawing after an eraser gesture and prevent the editor from displaying the committed transaction. Handwriting now validates its serialized form before dispatch. Identical eraser capsules are stored once in dense drawings, and identical SVG masks share one definition. Existing drawings remain readable. The earlier editor cannot overwrite a note saved with the new handwriting format. The note keeps bounded document and drawing budgets.
+
+When a save needs attention, the editor offers a JSON download of the current device draft including unsaved changes. The draft write queue coalesces pending checkpoints while preserving the newest snapshot.

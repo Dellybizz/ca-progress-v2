@@ -1,7 +1,7 @@
 import type {Editor} from '@tiptap/core';
 import {closeHistory} from '@tiptap/pm/history';
 import {freePosition} from './manipulation';
-import {EMPTY_INK,INK_HEIGHT,INK_WIDTH,parseInk,renderInkStroke,type InkPoint,type InkStroke} from './ink-model';
+import {EMPTY_INK,INK_HEIGHT,INK_WIDTH,parseInk,serializeInk,renderInkStroke,type InkPoint,type InkStroke} from './ink-model';
 
 type Sample={x:number;y:number;pressure:number};
 type Paper={page:number;sheet:HTMLElement;rect:DOMRect;strokes:InkStroke[];overlay:SVGSVGElement|null};
@@ -115,8 +115,7 @@ export function startPageInkGesture(editor:Editor,surface:SVGSVGElement,event:Po
     if(!paper.strokes.length)continue;
     const current=existing.get(paper.page),data=current?parseInk(current.node.attrs.data):EMPTY_INK;
     const next={version:1 as const,strokes:[...data.strokes,...paper.strokes]};
-    const payload=JSON.stringify(next);
-    parseInk(payload);
+    const payload=serializeInk(next);
     if(current)tr.setNodeMarkup(tr.mapping.map(current.offset),undefined,{...current.node.attrs,data:payload});
     else tr.insert(tr.doc.content.size,editor.schema.nodes.ink.create({
      pageInk:true,caPosition:JSON.stringify({version:2,page:paper.page,x:0,y:0}),data:payload

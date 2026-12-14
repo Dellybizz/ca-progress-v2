@@ -3,7 +3,7 @@ import {Node,type Editor,type NodeViewRendererProps} from '@tiptap/core';
 import {NodeSelection} from '@tiptap/pm/state';
 import {startPageInkGesture} from './page-ink-gesture';
 import {closeHistory} from '@tiptap/pm/history';
-import {EMPTY_INK,parseInk,validateInk,renderInkStroke,inkIntersectsLasso,maskInkSegment,maskInkSweep,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData,INK_POINTS} from './ink-model';
+import {EMPTY_INK,parseInk,serializeInk,renderInkStrokes,inkIntersectsLasso,maskInkSegment,maskInkSweep,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData} from './ink-model';
 
 /** A drawing is a document block: strokes retain fixed coordinates as surrounding text reflows. */
 export const Ink=Node.create({name:'ink',group:'block',atom:true,draggable:false,
@@ -44,7 +44,7 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps){
  const hint=document.createElement('div');hint.className='note-ink-hint';hint.textContent='Anchored drawing · Text scrolls · Draw with pen or mouse · Enable finger drawing for touch';dom.append(hint);
  function selectNode(){const pos=getPos();if(typeof pos==='number'&&(!editor.state.selection.eq(NodeSelection.create(editor.state.doc,pos))))editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc,pos)).setMeta('notePageInkSelection',pageInk));}
  function commit(next:InkData,patch:Record<string,unknown>={}){
-  try{next={...next,strokes:withBoundInkArrows(next.strokes)};validateInk(next);errorMessage='';const pos=getPos();if(typeof pos!=='number')return false;const tr=closeHistory(editor.state.tr).setNodeMarkup(pos,undefined,{...node.attrs,...patch,data:JSON.stringify(next)});editor.view.dispatch(tr);editor.view.dispatch(closeHistory(editor.state.tr));return true;}
+  try{next={...next,strokes:withBoundInkArrows(next.strokes)};const payload=serializeInk(next);errorMessage='';const pos=getPos();if(typeof pos!=='number')return false;const tr=closeHistory(editor.state.tr).setNodeMarkup(pos,undefined,{...node.attrs,...patch,data:payload});editor.view.dispatch(tr);editor.view.dispatch(closeHistory(editor.state.tr));return true;}
   catch(error){errorMessage=error instanceof Error?error.message:'Drawing could not be saved.';render();return false;}
  }
  label.onchange=()=>commit(data,{label:label.value.trim()||'Handwriting'});
@@ -186,14 +186,14 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps){
  alignment.disabled=units.size<2;
  connect.disabled=chosen.length!==2||!chosen.every(isInkShape);}
  let visible=!pageInk||typeof IntersectionObserver==='undefined';
- const renderGraphic=()=>{graphic.innerHTML=visible||selected?data.strokes.map(renderInkStroke).join(''):'';};
+ const renderGraphic=()=>{graphic.innerHTML=visible||selected?renderInkStrokes(data.strokes):'';};
  const visibility=pageInk&&typeof IntersectionObserver!=='undefined'?new IntersectionObserver(([entry])=>{
   if(visible===entry.isIntersecting)return;
   visible=entry.isIntersecting;
   if(active===null)renderGraphic();
  },{rootMargin:'200px'}):null;
  visibility?.observe(dom);
- function render(){renderGraphic();label.value=node.attrs.label;dom.style.width=node.attrs.width+'%';widthSelect.value=String(node.attrs.width);selection=new Set([...selection].filter(id=>data.strokes.some(s=>s.id===id)));renderSelection();status.textContent=errorMessage||(data.strokes.length?`${data.strokes.length} strokes${selection.size?' · '+selection.size+' selected':''}`:'Blank drawing');undo.disabled=!editor.can().undo();redo.disabled=!editor.can().redo();selectAll.disabled=!data.strokes.length;}
+ function render(){renderGraphic();label.value=node.attrs.label;dom.style.width=node.attrs.width+'%';widthSelect.value=String(node.attrs.width);selection=new Set([...selection].filter(id=>data.strokes.some(s=>s.id===id)));renderSelection();dom.toggleAttribute('data-ink-error',Boolean(errorMessage));status.textContent=errorMessage||(data.strokes.length?`${data.strokes.length} strokes${selection.size?' · '+selection.size+' selected':''}`:'Blank drawing');undo.disabled=!editor.can().undo();redo.disabled=!editor.can().redo();selectAll.disabled=!data.strokes.length;}
  function startStroke(e:PointerEvent,paper?:DOMRectReadOnly){
   if(!editor.isEditable||active!==null||isPageSurface()&&!selected||tool==='text'||e.pointerType==='touch'&&!finger||e.button!==0&&e.button!==5)return;
   if(isPageSurface()&&(tool==='pen'||tool==='highlighter')&&e.button!==5){
@@ -216,9 +216,10 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps){
   e.preventDefault();e.stopPropagation();selectNode();svg.focus({preventScroll:true});active=e.pointerId;
   svg.setPointerCapture(e.pointerId);
   const mode=e.button===5?'eraser':tool,start=point(e),original=data.strokes,selectedBox=inkBounds(original.filter(s=>selection.has(s.id))),moving=mode==='lasso'&&selectedBox&&start[0]>=selectedBox.x-8&&start[0]<=selectedBox.right+8&&start[1]>=selectedBox.y-8&&start[1]<=selectedBox.bottom+8;
+  const continuations:InkStroke[]=[];
   const preview=document.createElementNS(svg.namespaceURI,'g');overlay.append(preview);let points:InkPoint[]=[start],next=original,moved=false,frame=0;
   const stroke:InkStroke={id:crypto.randomUUID(),tool:mode==='eraser'||mode==='lasso'?'pen':mode,color,width,points,...(mode==='pen'?brushAttributes():{})};
-  const paint=()=>{frame=0;if(mode==='eraser'||moving)graphic.innerHTML=withBoundInkArrows(next).map(renderInkStroke).join('');else if(mode==='lasso')preview.innerHTML=`<polyline points="${points.map(p=>p.slice(0,2).join(',')).join(' ')}" fill="#2563eb10" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 4"/>`;else preview.innerHTML=renderInkStroke({...stroke,points});};
+  const paint=()=>{frame=0;if(mode==='eraser'||moving)graphic.innerHTML=renderInkStrokes(withBoundInkArrows(next));else if(mode==='lasso')preview.innerHTML=`<polyline points="${points.map(p=>p.slice(0,2).join(',')).join(' ')}" fill="#2563eb10" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 4"/>`;else preview.innerHTML=renderInkStrokes([...continuations,{...stroke,points}]);};
   let previousErasePoint=start;
   const eraseSamples:InkPoint[]=[start];
   // The SVG mask edge is antialiased. Cover its subpixel fringe at any register zoom.
@@ -240,7 +241,12 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps){
    }
    else if(moving)next=transformInk(original,selection,p[0]-start[0],p[1]-start[1]);
    else if(['line','rectangle','ellipse'].includes(mode))points=[start,p];
-   else if(points.length<4000&&original.reduce((n,s)=>n+s.points.length,0)+points.length<INK_POINTS){const last=points.at(-1)!;if(Math.hypot(p[0]-last[0],p[1]-last[1])>=.6)points.push(p);}
+   else {const last=points.at(-1)!;if(Math.hypot(p[0]-last[0],p[1]-last[1])>=.6){
+    if(points.length===4000&&(mode==='pen'||mode==='highlighter')){
+     continuations.push({...stroke,id:crypto.randomUUID(),points});points=[last];
+    }
+    if(points.length<4000)points.push(p);
+   }}
    if(!frame)frame=requestAnimationFrame(paint);
   }
   const move=(event:PointerEvent)=>{if(event.pointerId!==active)return;event.preventDefault();for(const eventPart of event.getCoalescedEvents?.().length?event.getCoalescedEvents():[event])sample(eventPart);};
@@ -260,7 +266,7 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps){
     for(const s of original)if(points.length>2?inkIntersectsLasso(s,points):inkHit(s,start))picked.add(s.id);
     selection=expandInkSelection(original,picked);
    }
-   else if(moved||e.pointerType==='pen'&&['pen','highlighter'].includes(mode)){commit({version:1,strokes:[...original,{...stroke,points}]});}
+   else if(moved||e.pointerType==='pen'&&['pen','highlighter'].includes(mode)){commit({version:1,strokes:[...original,...continuations,{...stroke,points}]});}
    render();
   };
   cancelGesture=abort;svg.addEventListener('pointermove',move);svg.addEventListener('pointerup',finish);svg.addEventListener('pointercancel',abort);svg.addEventListener('lostpointercapture',abort);if(mode==='eraser')sample(e);

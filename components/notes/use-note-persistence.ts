@@ -7,7 +7,7 @@ import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {invalidateWorkspacePages} from '@/lib/resources/workspace-page-cache';
 import {getNoteDraftCheckpoints,putNoteDraftCheckpoint,getOfflineMutationResult} from '@/lib/offline/database';
 import {offlineMutationFetch} from '@/lib/offline/mutation';
-import {HIERARCHY_EDITOR_CAPABILITY,ACCOUNTING_EDITOR_CAPABILITY,WORKING_NOTES_CAPABILITY,OBJECT_MANIPULATION_CAPABILITY} from '@/lib/notes/hierarchy-compatibility';
+import {HIERARCHY_EDITOR_CAPABILITY,ACCOUNTING_EDITOR_CAPABILITY,WORKING_NOTES_CAPABILITY,OBJECT_MANIPULATION_CAPABILITY,DENSE_INK_CAPABILITY} from '@/lib/notes/hierarchy-compatibility';
 import type {StructuredNote} from '@/lib/notes/structured-document';
 import {noteStudyScope} from '@/lib/notes/study-scope';
 
@@ -18,6 +18,7 @@ export function useNotePersistence(options:Options){
  const scope=noteStudyScope(options.contextKey,options.ownerId);
  const latest=useRef(options);useLayoutEffect(()=>{latest.current=options;});
  const identity=useRef({owner:options.ownerId,context:scope}),id=useRef(options.noteId??null),revision=useRef(options.revision),version=useRef(0),cloudVersion=useRef(0),localVersion=useRef(0),writing=useRef(Promise.resolve()),saving=useRef<Promise<boolean>|null>(null),timer=useRef<ReturnType<typeof setTimeout>|null>(null),mounted=useRef(true),conflicted=useRef(false);
+ const newestCheckpoint=useRef(0);
  const draftTimer=useRef<ReturnType<typeof setTimeout>|null>(null),draftDeadline=useRef<ReturnType<typeof setTimeout>|null>(null);
  const cloudDocument=useRef(options.initialDocument??null);
  const baseDocumentRevision=useRef(options.initialDocument?.revisionId??null);
@@ -31,7 +32,12 @@ export function useNotePersistence(options:Options){
   if(!sameIdentity()||!latest.current.ownerId)return Promise.reject(Error('Your account or study profile changed. Reopen the note before saving.'));
   const captured=version.current,owner=latest.current.ownerId;
   const draft:NoteDraft={format:2,ownerId:owner,contextKey:identity.current.context,updatedAt:new Date().toISOString(),savedId:id.current,serverRevision:revision.current,snapshot:snapshot??latest.current.snapshot(),version:captured,cloudVersion:cloudVersion.current,baseline:baseline.current,queuedReceipt:queuedReceipt.current,baseDocumentRevision:baseDocumentRevision.current};
-  writing.current=writing.current.catch(()=>undefined).then(async()=>{await putNoteDraftCheckpoint(owner,key,draft);localVersion.current=Math.max(localVersion.current,captured);});
+  const checkpoint=++newestCheckpoint.current;
+  writing.current=writing.current.catch(()=>undefined).then(async()=>{
+   if(checkpoint!==newestCheckpoint.current)return;
+   await putNoteDraftCheckpoint(owner,key,draft);
+   localVersion.current=Math.max(localVersion.current,captured);
+  });
   return writing.current;
  };
  const save=async(manual=false):Promise<boolean>=>{
@@ -43,10 +49,10 @@ export function useNotePersistence(options:Options){
    const captured=version.current;
    try{
     const snapshot=latest.current.snapshot();
-    const checkpointed=await persist(snapshot).then(()=>true,()=>false);if(!sameIdentity())return false;
+    const checkpointed=await persist(snapshot).then(()=>localVersion.current>=captured,()=>false);if(!sameIdentity())return false;
     if(manual&&mounted.current)setStatus('saving');
     if(queuedReceipt.current){const receipt=await getOfflineMutationResult(latest.current.ownerId!,queuedReceipt.current);if(receipt?.data._offlineBaseline){baseline.current=receipt.data._offlineBaseline as Record<string,unknown>;queuedReceipt.current=null;}}
-    const requestBody={...snapshot,editorCapabilities:[HIERARCHY_EDITOR_CAPABILITY,ACCOUNTING_EDITOR_CAPABILITY,WORKING_NOTES_CAPABILITY,OBJECT_MANIPULATION_CAPABILITY],bodyHtml:'',id:id.current,clientId:options.draftId,expectedRevision:revision.current,expectedOwnerId:identity.current.owner,expectedContextKey:identity.current.context};
+    const requestBody={...snapshot,editorCapabilities:[HIERARCHY_EDITOR_CAPABILITY,ACCOUNTING_EDITOR_CAPABILITY,WORKING_NOTES_CAPABILITY,OBJECT_MANIPULATION_CAPABILITY,DENSE_INK_CAPABILITY],bodyHtml:'',id:id.current,clientId:options.draftId,expectedRevision:revision.current,expectedOwnerId:identity.current.owner,expectedContextKey:identity.current.context};
     const serialized = JSON.stringify(snapshot.document);
     const delta = checkpointed && navigator.onLine && id.current && typeof revision.current === "number" &&
       !queuedReceipt.current && snapshot.visibility === "private" && cloudDocument.current && serialized.length > 128 * 1024
