@@ -73,10 +73,10 @@ export function NoteBenchmark({editor,snapshot,saveObserverRef,onClose}:{
   <button type="button" onClick={()=>{setSave(undefined);reset(n=>n+1);}}>Reset baseline</button>
   <div className="note-benchmark-history"><table>
    <caption>Recent edits · change in bytes</caption>
-   <thead><tr><th scope="col">Edit</th><th scope="col">JSON</th><th scope="col">HTML</th><th scope="col">Ink HTML</th></tr></thead>
+   <thead><tr><th scope="col">Edit</th><th scope="col">JSON</th><th scope="col">HTML</th><th scope="col">Ink HTML</th><th scope="col">Cuts</th></tr></thead>
    <tbody>{samples.map(({label,value,previous})=><tr key={label}>
     <th scope="row">{label}</th><td>{change(value.structured,previous?.structured)}</td>
-    <td>{change(value.html,previous?.html)}</td><td>{change(value.inkHtml,previous?.inkHtml)}</td>
+    <td>{change(value.html,previous?.html)}</td><td>{change(value.inkHtml,previous?.inkHtml)}</td><td>{change(value.cuts,previous?.cuts)}</td>
    </tr>)}</tbody>
   </table></div>
   </div>

@@ -190,3 +190,26 @@ test('benchmark separates the UTF-8 cost of brush ink and a page break',()=>{
  assert.equal(next.inkHtml,after.inkHtml);
  assert.ok(next.html>after.html);
 });
+
+test('existing eraser cuts share SVG paths without losing radii, dots or separated subpaths',()=>{
+ const ink={...stroke(),cuts:[[20,30,20,30,3],[30,40,38,42,3],[38,42,49,44,3],[45,40,45,40,5]]};
+ const html=api.renderInkStroke(ink);
+ assert.match(html,/d="M20 30L20 30M30 40L38 42L49 44"[^>]*stroke-width="6"/);
+ assert.match(html,/d="M45 40L45 40"[^>]*stroke-width="10"/);
+ assert.equal((html.match(/stroke="black"/g)||[]).length,2);
+});
+
+test('a dense eraser sweep keeps the bends and records few cuts without altering editable ink',()=>{
+ const pen={...stroke(),points:[[20,30,.2],[40,55,.5],[60,80,.8]]};
+ const samples=Array.from({length:450},(_,i)=>{
+  const t=i/449;
+  return [35+t*9,31+t*52+Math.sin(i)*.02,.5];
+ });
+ const [erased]=api.maskInkSweep([pen],samples,5,.75);
+ assert.equal(erased.cuts.length,1);
+ assert.deepEqual(erased.points,pen.points);
+ assert.deepEqual(api.maskInkSweep([pen],[samples[220]],5,.75)[0].cuts[0].slice(0,4),
+  [samples[220][0],samples[220][1],samples[220][0],samples[220][1]].map(v=>Math.round(v*100)/100));
+ const [bent]=api.maskInkSweep([pen],[[35,31,.5],[44,55,.5],[42,82,.5]],5);
+ assert.ok(bent.cuts.length>1);
+});

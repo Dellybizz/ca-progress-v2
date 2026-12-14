@@ -3,7 +3,7 @@ import {Node,type Editor,type NodeViewRendererProps} from '@tiptap/core';
 import {NodeSelection} from '@tiptap/pm/state';
 import {startPageInkGesture} from './page-ink-gesture';
 import {closeHistory} from '@tiptap/pm/history';
-import {EMPTY_INK,parseInk,validateInk,renderInkStroke,inkIntersectsLasso,maskInkSegment,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData,INK_POINTS} from './ink-model';
+import {EMPTY_INK,parseInk,validateInk,renderInkStroke,inkIntersectsLasso,maskInkSegment,maskInkSweep,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData,INK_POINTS} from './ink-model';
 
 /** A drawing is a document block: strokes retain fixed coordinates as surrounding text reflows. */
 export const Ink=Node.create({name:'ink',group:'block',atom:true,draggable:false,
@@ -220,6 +220,7 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps){
   const stroke:InkStroke={id:crypto.randomUUID(),tool:mode==='eraser'||mode==='lasso'?'pen':mode,color,width,points,...(mode==='pen'?brushAttributes():{})};
   const paint=()=>{frame=0;if(mode==='eraser'||moving)graphic.innerHTML=withBoundInkArrows(next).map(renderInkStroke).join('');else if(mode==='lasso')preview.innerHTML=`<polyline points="${points.map(p=>p.slice(0,2).join(',')).join(' ')}" fill="#2563eb10" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 4"/>`;else preview.innerHTML=renderInkStroke({...stroke,points});};
   let previousErasePoint=start;
+  const eraseSamples:InkPoint[]=[start];
   // The SVG mask edge is antialiased. Cover its subpixel fringe at any register zoom.
   const eraseFringe=mode==='eraser'?(paper
    ? .75*Math.max(1000/paper.width,600/paper.height)
@@ -228,6 +229,7 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps){
    if(!moved&&mode!=='eraser')return;
    const p=point(event);
    if(mode==='eraser'){
+    if(eraserMode==='segment'&&(p[0]!==previousErasePoint[0]||p[1]!==previousErasePoint[1]))eraseSamples.push(p);
     const previous=next;
     const radius=eraserSize/2;
     const remaining=previous.flatMap(stroke=>eraserMode==='segment'
@@ -245,7 +247,14 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps){
   const cleanup=()=>{if(frame)cancelAnimationFrame(frame);svg.removeEventListener('pointermove',move);svg.removeEventListener('pointerup',finish);svg.removeEventListener('pointercancel',abort);svg.removeEventListener('lostpointercapture',abort);const id=active;active=null;cancelGesture=null;if(id!==null&&svg.hasPointerCapture(id))svg.releasePointerCapture(id);};
   const abort=(event?:PointerEvent)=>{if(event&&event.pointerId!==active)return;cleanup();render();};
   const finish=(event:PointerEvent)=>{if(event.pointerId!==active)return;sample(event);cleanup();
-   if(mode==='eraser'||moving){if(next!==original)commit({version:1,strokes:next});}
+   if(mode==='eraser'||moving){
+    if(mode==='eraser'&&eraserMode==='segment'&&next!==original){
+     const compact=maskInkSweep(original,eraseSamples,eraserSize/2,eraseFringe);
+     const cuts=(strokes:InkStroke[])=>strokes.reduce((total,item)=>total+(item.cuts?.length??0),0);
+     if(compact.length===next.length&&compact.every((item,index)=>item.id===next[index].id)&&cuts(compact)<=cuts(next))next=compact;
+    }
+    if(next!==original)commit({version:1,strokes:next});
+   }
    else if(mode==='lasso'){
     const picked=new Set(event.shiftKey?selection:[]);
     for(const s of original)if(points.length>2?inkIntersectsLasso(s,points):inkHit(s,start))picked.add(s.id);

@@ -287,7 +287,7 @@ function renderChisel(stroke:InkStroke,brush:InkBrush){
 }
 // Simplify only the displayed outline. Keep all editable pressure samples
 // and use the original outline for hit testing and erasing.
-function compactOutline(outline:[number,number][],tolerance:number){
+function compactOutline<T extends [number,number] | InkPoint>(outline:T[],tolerance:number){
  if(outline.length<4)return outline;
  const points=outline.map(([x,y]):InkPoint=>[x,y,.5]);
  const keep=new Uint8Array(points.length);
@@ -304,6 +304,32 @@ function compactOutline(outline:[number,number][],tolerance:number){
   if(furthest){keep[furthest]=1;pending.push([start,furthest],[furthest,end]);}
  }
  return outline.filter((_,index)=>keep[index]);
+}
+/** A committed eraser sweep can be represented by its bends rather than every pointer sample. */
+export function maskInkSweep(strokes:InkStroke[],samples:InkPoint[],radius:number,fringe=0){
+ const points=compactOutline(samples,.12);
+ if(!points.length)return strokes;
+ let next=strokes;
+ for(let index=0;index<points.length;index++){
+  const start=points[Math.max(0,index-1)],end=points[index];
+  const updated=next.flatMap(stroke=>maskInkSegment(stroke,start,end,radius,fringe));
+  if(updated.length!==next.length||updated.some((stroke,i)=>stroke!==next[i]))next=updated;
+ }
+ return next;
+}
+
+function renderInkCuts(cuts:InkCut[]){
+ const byRadius=new Map<number,{path:string;lastX:number;lastY:number}>();
+ for(const [ax,ay,bx,by,radius] of cuts){
+  const group=byRadius.get(radius);
+  const segment=group&&group.lastX===ax&&group.lastY===ay
+   ? `L${bx} ${by}`
+   : `M${ax} ${ay}L${bx} ${by}`;
+  byRadius.set(radius,{path:(group?.path??'')+segment,lastX:bx,lastY:by});
+ }
+ return Array.from(byRadius,([radius,group])=>
+  `<path d="${group.path}" fill="none" stroke="black" stroke-width="${radius*2}" stroke-linecap="round" stroke-linejoin="round"/>`
+ ).join('');
 }
 function renderStroke(s:InkStroke,maskId?:string){
  const brush:InkBrush=s.brush??INK_BRUSHES.pen.options;
@@ -332,9 +358,7 @@ function renderStroke(s:InkStroke,maskId?:string){
  }
  if(s.cuts?.length){
   const id=maskId??'note-ink-cut-'+(++nextMask);
-  const cuts=s.cuts.map(([ax,ay,bx,by,radius])=>ax===bx&&ay===by
-   ? `<circle cx="${ax}" cy="${ay}" r="${radius}" fill="black"/>`
-   : `<path d="M${ax} ${ay}L${bx} ${by}" stroke="black" stroke-width="${2*radius}" stroke-linecap="round"/>`).join('');
+  const cuts=renderInkCuts(s.cuts);
   shape=`<defs><mask id="${id}" maskUnits="userSpaceOnUse" x="-64" y="-64" width="1128" height="728"><rect x="-64" y="-64" width="1128" height="728" fill="white"/>${cuts}</mask></defs><g mask="url(#${id})">${shape}</g>`;
  }
  const opacity=s.tool==='highlighter'?.28:s.brush?.opacity??1;
