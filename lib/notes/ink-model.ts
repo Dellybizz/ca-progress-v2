@@ -125,7 +125,7 @@ export function transformInk(strokes:InkStroke[],ids:Set<string>,dx:number,dy:nu
  return strokes.map(stroke=>ids.has(stroke.id)?{
   ...stroke,
   points:stroke.points.map(([px,py,pressure]):InkPoint=>[x(px),y(py),pressure]),
-  ...(stroke.cuts?{cuts:stroke.cuts.map(([ax,ay,bx,by,radius,aspect]):InkCut=>[x(ax),y(ay),x(bx),y(by),Math.max(.01,Math.min(64,n(radius*scale))),...(aspect===undefined?[]:[aspect] as [number])])}:{})
+  ...(stroke.cuts?{cuts:stroke.cuts.map(([ax,ay,bx,by,radius,aspect]):InkCut=>[x(ax),y(ay),x(bx),y(by),Math.max(.01,Math.min(64,n(radius*scale))),...(aspect===undefined?[] as []:[aspect] as [number])])}:{})
  }:stroke);
 }
 export function isInkShape(stroke:InkStroke){
@@ -324,7 +324,7 @@ export function eraseInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radiu
 /** Erase pixels from the original outline without creating new tapered endpoints. */
 export function maskInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radius:number,fringe=0,aspect=1):InkStroke[]{
  radius=Math.min(64,n(radius+fringe));
- const cut:InkCut=[n(from[0]),n(from[1]),n(to[0]),n(to[1]),radius,...(aspect===1?[]:[aspect] as [number])];
+ const cut:InkCut=[n(from[0]),n(from[1]),n(to[0]),n(to[1]),radius,...(aspect===1?[] as []:[aspect] as [number])];
  const cuts=stroke.cuts??[];
  const contains=(outer:InkCut,inner:InkCut)=>{
   const gap=outer[4]-inner[4];
