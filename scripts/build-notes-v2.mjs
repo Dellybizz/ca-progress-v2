@@ -27,6 +27,7 @@ try {
  run('git',['apply',resolve('scripts/notes/brainotes-mobile.patch')]);
  run('git',['apply',resolve('scripts/notes/brainotes-structured-formats.patch')]);
  run('git',['apply',resolve('scripts/notes/brainotes-format-usability.patch')]);
+ run('git',['apply',resolve('scripts/notes/brainotes-ruled-width.patch')]);
  const horizontal = readFileSync(resolve('public/brand/horizontal.svg'), 'utf8');
  const dark = readFileSync(resolve('public/brand/dark-mode.svg'), 'utf8');
  function wordmarkPaths(svg) {

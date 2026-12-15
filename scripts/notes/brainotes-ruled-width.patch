@@ -1,0 +1,128 @@
+diff --git a/src/lib/engine/format-item.test.ts b/src/lib/engine/format-item.test.ts
+index 9381c1f..09bfe39 100644
+--- a/src/lib/engine/format-item.test.ts
++++ b/src/lib/engine/format-item.test.ts
+@@ -22,4 +22,10 @@ describe('accounting formats', () => {
+     expect(moved).toEqual({...small,y:24});
+     expect(moved.type === 'format' && moved.h).toBeCloseTo(original.h * .2);
+   });
++
++  it('changes only the width and column stops when resizing a ruled format', () => {
++    const [item] = formatItems({columns:['Account','Amount'], weights:[2,1], rows:[['Cash','']]}, 'Ledger', 360, 700, 24)!;
++    const narrowed = transformItem({...item, x:24, y:48}, {k:.5, ax:384, ay:200, dx:0, dy:0, widthOnly:true});
++    expect(narrowed).toMatchObject({x:204,y:48,w:180,h:item.h,rules:item.rules,columns:[0,120,180],scale:1});
++  });
+ });
+diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
+index 0ac44df..70c8c4d 100644
+--- a/src/lib/engine/tools/select.ts
++++ b/src/lib/engine/tools/select.ts
+@@ -174,10 +174,22 @@ export class SelectTool implements Tool {
+     return [b.minX, b.minY, b.maxX, b.minY, b.maxX, b.maxY, b.minX, b.maxY];
+   }
+ 
++  private ruledFormatsSelected() {
++    return !this.view.isBoard && this.items.some((item) => item.type === 'format') &&
++      this.view.doc.notebook.pages[this.index]?.paper.style === 'lines';
++  }
++
+   private handleAt(x: number, y: number): number {
+     const box = this.box();
+     if (!box || !this.shown()) return -1;
+-    const c = this.corners(this.screenBox(box));
++    const screen = this.screenBox(box);
++    if (this.ruledFormatsSelected()) {
++      if (this.items.some((item) => item.type !== 'format') ||
++          Math.abs(y - (screen.minY + screen.maxY) / 2) > HANDLE_HIT) return -1;
++      if (Math.abs(x - screen.minX) <= HANDLE_HIT) return 0;
++      return Math.abs(x - screen.maxX) <= HANDLE_HIT ? 1 : -1;
++    }
++    const c = this.corners(screen);
+     for (let i = 0; i < 4; i++) {
+       if (Math.abs(x - c[i * 2]) <= HANDLE_HIT && Math.abs(y - c[i * 2 + 1]) <= HANDLE_HIT) return i;
+     }
+@@ -379,6 +391,12 @@ export class SelectTool implements Tool {
+     const ax = c[((this.corner + 2) % 4) * 2];
+     const ay = c[((this.corner + 2) % 4) * 2 + 1];
+     const ox = c[this.corner * 2] - ax;
++    if (this.ruledFormatsSelected()) {
++      if (this.items.some((item) => item.type !== 'format')) return moveBy(0, 0);
++      const min = Math.max(...this.items.map((item) => item.type === 'format' ? Math.min(1, 72 / item.w) : 1));
++      const k = ox === 0 ? 1 : Math.max(min, Math.min(50, 1 + dx / ox));
++      return { k, ax, ay, dx: 0, dy: 0, widthOnly: true };
++    }
+     const oy = c[this.corner * 2 + 1] - ay;
+     // the dragged corner follows the pointer along the diagonal, the ratio stays
+     const len = ox * ox + oy * oy;
+@@ -538,25 +556,26 @@ export class SelectTool implements Tool {
+     const covered = emptyBox();
+     if (this.started && this.mode !== 'idle') {
+       const c = this.change(this.mode);
++      const verticalScale = c.widthOnly ? 1 : c.k;
+       const sprite = this.sprite;
+       if (sprite) {
+         const at = this.view.toDevice(this.index, {
+           minX: c.ax + (sprite.x - c.ax) * c.k + c.dx,
+-          minY: c.ay + (sprite.y - c.ay) * c.k + c.dy,
++          minY: c.ay + (sprite.y - c.ay) * verticalScale + c.dy,
+           maxX: 0,
+           maxY: 0
+         });
+         const k = (this.view.cam.zoom * dpr * c.k) / sprite.scale;
+         const w = sprite.canvas.width * k;
+-        const h = sprite.canvas.height * k;
++        const h = sprite.canvas.height * (this.view.cam.zoom * dpr * verticalScale) / sprite.scale;
+         ctx.drawImage(sprite.canvas, at.minX, at.minY, w, h);
+         growBox(covered, { minX: at.minX, minY: at.minY, maxX: at.minX + w, maxY: at.minY + h });
+       }
+       box = {
+         minX: c.ax + (box.minX - c.ax) * c.k + c.dx,
+-        minY: c.ay + (box.minY - c.ay) * c.k + c.dy,
++        minY: c.ay + (box.minY - c.ay) * verticalScale + c.dy,
+         maxX: c.ax + (box.maxX - c.ax) * c.k + c.dx,
+-        maxY: c.ay + (box.maxY - c.ay) * c.k + c.dy
++        maxY: c.ay + (box.maxY - c.ay) * verticalScale + c.dy
+       };
+     }
+     const b = this.screenBox(box);
+@@ -583,11 +602,14 @@ export class SelectTool implements Tool {
+     }
+     ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+     const r = Math.round(HANDLE * dpr);
+-    const corners = [x0, y0, x1, y0, x1, y1, x0, y1];
+-    for (let i = 0; i < 8; i += 2) {
++    const midY = (y0 + y1) / 2;
++    const handles = this.ruledFormatsSelected()
++      ? (this.items.every((item) => item.type === 'format') ? [x0, midY, x1, midY] : [])
++      : [x0, y0, x1, y0, x1, y1, x0, y1];
++    for (let i = 0; i < handles.length; i += 2) {
+       ctx.fillStyle = '#ffffff';
+-      ctx.fillRect(corners[i] - r, corners[i + 1] - r, r * 2, r * 2);
+-      ctx.strokeRect(corners[i] - r, corners[i + 1] - r, r * 2, r * 2);
++      ctx.fillRect(handles[i] - r, handles[i + 1] - r, r * 2, r * 2);
++      ctx.strokeRect(handles[i] - r, handles[i + 1] - r, r * 2, r * 2);
+     }
+     const pad = r + dpr * 2;
+     growBox(covered, { minX: x0 - pad, minY: y0 - pad, maxX: x1 + pad, maxY: y1 + pad });
+diff --git a/src/lib/engine/transform.ts b/src/lib/engine/transform.ts
+index 7c0932e..2857de0 100644
+--- a/src/lib/engine/transform.ts
++++ b/src/lib/engine/transform.ts
+@@ -5,6 +5,7 @@ import type { Item, Stroke, TextItem } from './types';
+ // a move or a scale: x' = ax + (x - ax) * k + dx
+ export interface Change {
+   k: number;
++  widthOnly?: boolean;
+   ax: number;
+   ay: number;
+   dx: number;
+@@ -68,6 +69,9 @@ export function transformItem(item: Item, c: Change): Item {
+     return { ...item, x: x(item.x), y: y(item.y), size, w: scaledWidth(item, size) };
+   }
+   if (item.type === 'format') {
++    if (c.widthOnly) {
++      return { ...item, x: x(item.x), w: item.w * k, columns: item.columns.map((stop) => stop * k) };
++    }
+     return { ...item, x: x(item.x), y: y(item.y), w: item.w * k, h: item.h * k, scale: item.scale * k };
+   }
+   return { ...item, x: x(item.x), y: y(item.y), w: item.w * k, h: item.h * k };
