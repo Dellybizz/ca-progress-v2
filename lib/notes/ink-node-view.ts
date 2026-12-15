@@ -3,7 +3,7 @@ import {Node,type Editor,type NodeViewRendererProps} from '@tiptap/core';
 import {NodeSelection} from '@tiptap/pm/state';
 import {startPageInkGesture} from './page-ink-gesture';
 import {closeHistory} from '@tiptap/pm/history';
-import {EMPTY_INK,readInkNode,rememberInkNode,serializeInk,renderInkStroke,inkIntersectsLasso,maskInkSegment,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData} from './ink-model';
+import {EMPTY_INK,readInkNode,rememberInkNode,serializeInk,renderInkStroke,inkIntersectsLasso,prepareInkEraser,renderInkMask,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData} from './ink-model';
 
 /** A drawing is a document block: strokes retain fixed coordinates as surrounding text reflows. */
 export const Ink=Node.create({name:'ink',group:'block',atom:true,draggable:false,
@@ -214,28 +214,51 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
  alignment.disabled=units.size<2;
  connect.disabled=chosen.length!==2||!chosen.every(isInkShape);}
  let visible=!!root||!pageInk||typeof IntersectionObserver==='undefined';
+ const definitions=document.createElementNS(svg.namespaceURI,'defs');
+ svg.prepend(definitions);
+ type Cuts=NonNullable<InkStroke['cuts']>;
+ const masks=new Map<Cuts,Element>();
  const painted=new Map<string,{stroke:InkStroke;element:Element}>();
  function paintStrokes(strokes:InkStroke[]){
   const ids=new Set(strokes.map(stroke=>stroke.id));
   for(const [id,entry] of painted){
    if(!ids.has(id)){entry.element.remove();painted.delete(id);}
   }
+  const usedMasks=new Set<Cuts>();
   let previous:Element|null=null;
   for(const stroke of strokes){
    let entry=painted.get(stroke.id);
-   if(entry?.stroke!==stroke){
+   const old=entry?.stroke;
+   if(!entry||!old||old.points!==stroke.points||old.color!==stroke.color||
+      old.tool!==stroke.tool||old.width!==stroke.width||old.brush!==stroke.brush){
     const placeholder=document.createElementNS(svg.namespaceURI,'g');
     if(entry)entry.element.replaceWith(placeholder);
     else graphic.insertBefore(placeholder,previous?previous.nextSibling:graphic.firstChild);
     const before=placeholder.previousElementSibling;
-    placeholder.outerHTML=renderInkStroke(stroke);
+    placeholder.outerHTML=renderInkStroke({...stroke,cuts:undefined});
     const element=(before?before.nextElementSibling:graphic.firstElementChild)!;
     entry={stroke,element};
     painted.set(stroke.id,entry);
    }
+   if(stroke.cuts?.length){
+    const cuts=stroke.cuts;
+    usedMasks.add(cuts);
+    let mask=masks.get(cuts);
+    if(!mask){
+     const id='note-live-mask-'+crypto.randomUUID();
+     definitions.insertAdjacentHTML('beforeend',renderInkMask(cuts,id));
+     mask=definitions.lastElementChild!;
+     masks.set(cuts,mask);
+    }
+    if(entry.stroke!==stroke||!entry.element.hasAttribute('mask'))entry.element.setAttribute('mask',`url(#${mask.id})`);
+   }else if(entry.element.hasAttribute('mask'))entry.element.removeAttribute('mask');
+   entry.stroke=stroke;
    const expected:Element|null=previous?previous.nextElementSibling:graphic.firstElementChild;
    if(entry.element!==expected)graphic.insertBefore(entry.element,expected);
    previous=entry.element;
+  }
+  for(const [cuts,mask] of masks){
+   if(!usedMasks.has(cuts)){mask.remove();masks.delete(cuts);}
   }
  }
  const renderGraphic=()=>paintStrokes(visible||selected?data.strokes:[]);
@@ -284,8 +307,9 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
    const radius=eraserSize/2;
    for(const p of pendingErasePoints){
     const previous=next;
-    const remaining=previous.flatMap(stroke=>maskInkSegment(stroke,previousErasePoint,p,radius,0,eraseAspect));
-    if(remaining.length!==previous.length||remaining.some((stroke,index)=>stroke!==previous[index]))next=remaining;
+    const erase=prepareInkEraser(previousErasePoint,p,radius,0,eraseAspect);
+    const remaining=previous.map(erase);
+    if(remaining.some((stroke,index)=>stroke!==previous[index]))next=remaining;
     previousErasePoint=p;
    }
    pendingErasePoints.length=0;

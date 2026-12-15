@@ -23,7 +23,7 @@ export function validateInk(value:unknown):InkData{
  const bad=()=>{throw Error('This drawing is invalid or too large. Split your work into smaller drawing blocks.');};
  if(!value||typeof value!=='object'||Array.isArray(value))return bad();
  const data=value as InkData;if(data.version!==1||Object.keys(data).some(k=>!['version','strokes'].includes(k))||!Array.isArray(data.strokes)||data.strokes.length>MAX_INK_STROKES)return bad();
- const ids=new Set<string>();let points=0,cutReferences=0;
+ const ids=new Set<string>(),checkedCuts=new Set<InkCut[]>();let points=0,cutReferences=0;
  for(const s of data.strokes){
   if(!s||typeof s!=='object'||Array.isArray(s)||Object.keys(s).some(k=>!['id','tool','color','width','points','groupId','binding','brush','cuts'].includes(k))||typeof s.id!=='string'||!/^[-\w]{1,100}$/.test(s.id)||ids.has(s.id)||(s.groupId!==undefined&&(typeof s.groupId!=='string'||!/^[-\w]{1,100}$/.test(s.groupId)))||!['pen','highlighter','line','arrow','rectangle','ellipse'].includes(s.tool)||!/^#[\da-f]{6}$/i.test(s.color)||!finite(s.width,1,32)||!Array.isArray(s.points)||!s.points.length||s.points.length>4000)return bad();
   if(s.brush!==undefined){
@@ -36,7 +36,8 @@ export function validateInk(value:unknown):InkData{
       (brush.opacity!==undefined&&!finite(brush.opacity,.1,1)))return bad();
   }
   if(s.cuts!==undefined&&(!Array.isArray(s.cuts)||s.cuts.length>MAX_INK_CUTS||
-   s.cuts.some(cut=>!Array.isArray(cut)||(cut.length!==5&&cut.length!==6)||!cut.slice(0,4).every(value=>finite(value,-4000,4000))||!finite(cut[4],.01,64)||(cut.length===6&&!finite(cut[5],.01,8)))))return bad();
+   (!checkedCuts.has(s.cuts)&&s.cuts.some(cut=>!Array.isArray(cut)||(cut.length!==5&&cut.length!==6)||!cut.slice(0,4).every(value=>finite(value,-4000,4000))||!finite(cut[4],.01,64)||(cut.length===6&&!finite(cut[5],.01,8))))))return bad();
+  if(s.cuts)checkedCuts.add(s.cuts);
   cutReferences+=s.cuts?.length??0;if(cutReferences>MAX_INK_CUT_REFERENCES)return bad();
   ids.add(s.id);points+=s.points.length;if(points>INK_POINTS||s.points.some(p=>!Array.isArray(p)||p.length!==3||!finite(p[0],0,INK_WIDTH)||!finite(p[1],0,INK_HEIGHT)||!finite(p[2],0,1)))return bad();
   if(['line','arrow','rectangle','ellipse'].includes(s.tool)&&s.points.length!==2)return bad();
@@ -52,40 +53,50 @@ export function validateInk(value:unknown):InkData{
 // A sweep often cuts many overlapping strokes. Store each exact capsule once.
 export function serializeInk(data:InkData){
  validateInk(data);
- const plain=JSON.stringify(data);
- const legacyLimit=plain.length>320_000||data.strokes.length>800||
+ const legacyLimit=data.strokes.length>800||
   data.strokes.reduce((total,stroke)=>total+stroke.points.length,0)>10_000||data.strokes.some(stroke=>(stroke.cuts?.length??0)>600||stroke.cuts?.some(cut=>cut.length===6)||Boolean(stroke.cuts?.length&&isInkShape(stroke)));
- if(!legacyLimit&&!data.strokes.some(stroke=>stroke.cuts?.length))return plain;
+ const plain=legacyLimit?null:JSON.stringify(data);
+ if(plain&&plain.length<=320_000&&!data.strokes.some(stroke=>stroke.cuts?.length))return plain;
  const cuts:InkCut[]=[];
  const index=new Map<string,number>();
+ const indexedCuts=new Map<InkCut[],number[]>();
  const strokes=data.strokes.map(({cuts:strokeCuts,...stroke})=>{
   if(!strokeCuts)return stroke;
-  return {...stroke,cuts:strokeCuts.map(cut=>{
-   const key=JSON.stringify(cut);
-   const existing=index.get(key);
-   if(existing!==undefined)return existing;
-   const id=cuts.length;
-   cuts.push(cut);
-   index.set(key,id);
-   return id;
-  })};
+  let references=indexedCuts.get(strokeCuts);
+  if(!references){
+   references=strokeCuts.map(cut=>{
+    const key=JSON.stringify(cut);
+    const existing=index.get(key);
+    if(existing!==undefined)return existing;
+    const id=cuts.length;
+    cuts.push(cut);
+    index.set(key,id);
+    return id;
+   });
+   indexedCuts.set(strokeCuts,references);
+  }
+  return {...stroke,cuts:references};
  });
  const sets=new Map<string,number>();
  const cutSets:number[][]=[];
+ const setIds=new Map<number[],number>();
  const sharedStrokes=strokes.map(stroke=>{
   if(!('cuts' in stroke)||!stroke.cuts)return stroke;
+  const known=setIds.get(stroke.cuts);
+  if(known!==undefined)return {...stroke,cuts:known};
   const key=stroke.cuts.join(',');
   const existing=sets.get(key);
-  if(existing!==undefined)return {...stroke,cuts:existing};
+  if(existing!==undefined){setIds.set(stroke.cuts,existing);return {...stroke,cuts:existing};}
   const id=cutSets.length;
   cutSets.push(stroke.cuts);
   sets.set(key,id);
+  setIds.set(stroke.cuts,id);
   return {...stroke,cuts:id};
  });
  const indexed=JSON.stringify({version:2,cuts,strokes});
  const shared=JSON.stringify({version:2,cuts,cutSets,strokes:sharedStrokes});
  const packed=shared.length<indexed.length?shared:indexed;
- const serialized=legacyLimit||packed.length<plain.length?packed:plain;
+ const serialized=!plain||plain.length>320_000||packed.length<plain.length?packed:plain;
  if(serialized.length>INK_MAX_BYTES)throw Error('This drawing has reached its storage limit. Your existing ink is intact.');
  return serialized;
 }
@@ -98,6 +109,7 @@ export function parseInk(data:unknown){
   !Array.isArray(value.cuts)||!Array.isArray(value.strokes)||value.strokes.length>MAX_INK_STROKES)return invalid();
  if(value.cutSets!==undefined&&!Array.isArray(value.cutSets))return invalid();
  let cutReferences=0;
+ const decoded=new Map<number[],InkCut[]>();
  const strokes=value.strokes.map((stroke:Omit<InkStroke,'cuts'>&{cuts?:number[]|number})=>{
   if(!stroke||typeof stroke!=='object'||Array.isArray(stroke))return invalid();
   if(stroke.cuts===undefined)return stroke;
@@ -106,10 +118,15 @@ export function parseInk(data:unknown){
   if(!Array.isArray(references)||references.length>MAX_INK_CUTS)return invalid();
   cutReferences+=references.length;
   if(cutReferences>MAX_INK_CUT_REFERENCES)return invalid();
-  return {...stroke,cuts:references.map(id=>{
-   if(!Number.isSafeInteger(id)||id<0||id>=value.cuts.length)return invalid();
-   return value.cuts[id];
-  })};
+  let cuts=decoded.get(references);
+  if(!cuts){
+   cuts=references.map(id=>{
+    if(!Number.isSafeInteger(id)||id<0||id>=value.cuts.length)return invalid();
+    return value.cuts[id];
+   });
+   decoded.set(references,cuts);
+  }
+  return {...stroke,cuts};
  });
  return validateInk({version:1,strokes});
 }
@@ -335,11 +352,14 @@ export function eraseInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radiu
  return fragments;
 }
 
-/** Erase pixels from the original outline without creating new tapered endpoints. */
-export function maskInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radius:number,fringe=0,aspect=1):InkStroke[]{
+const noCuts:InkCut[]=[];
+
+/** Strokes with identical cut histories share the result of this sweep. */
+export function prepareInkEraser(from:InkPoint,to:InkPoint,radius:number,fringe=0,aspect=1){
  radius=Math.min(64,n(radius+fringe));
  const cut:InkCut=[n(from[0]),n(from[1]),n(to[0]),n(to[1]),radius,...(aspect===1?[] as []:[aspect] as [number])];
- const cuts=stroke.cuts??[];
+ const reach=radius*Math.max(1,aspect);
+ const results=new Map<InkCut[],InkCut[]>();
  const contains=(outer:InkCut,inner:InkCut)=>{
   const gap=outer[4]-inner[4];
   if(gap<0||(outer[5]??1)!==(inner[5]??1))return false;
@@ -347,16 +367,28 @@ export function maskInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radius
   return segmentDistance([inner[0],inner[1]/aspect,.5],a,b)<=gap+.000001&&
    segmentDistance([inner[2],inner[3]/aspect,.5],a,b)<=gap+.000001;
  };
- if(!inkHit(stroke,to,radius*Math.max(1,aspect)+(stroke.tool==='arrow'?8:0),from)||cuts.some(existing=>contains(existing,cut)))return [stroke];
- const last=cuts.at(-1);
- if(last&&last[2]===cut[0]&&last[3]===cut[1]&&last[4]===radius&&(last[5]??1)===aspect){
-  const ax=last[2]-last[0],ay=last[3]-last[1],bx=cut[2]-cut[0],by=cut[3]-cut[1];
-  if(Math.abs(ax*by-ay*bx)<.001&&ax*bx+ay*by>=0){
-   return [{...stroke,cuts:[...cuts.slice(0,-1),[last[0],last[1],...cut.slice(2)] as InkCut]}];
+ function applyCuts(cuts:InkCut[]){
+  if(cuts.some(existing=>contains(existing,cut)))return cuts;
+  const last=cuts.at(-1);
+  if(last&&last[2]===cut[0]&&last[3]===cut[1]&&last[4]===radius&&(last[5]??1)===aspect){
+   const ax=last[2]-last[0],ay=last[3]-last[1],bx=cut[2]-cut[0],by=cut[3]-cut[1];
+   if(Math.abs(ax*by-ay*bx)<.001&&ax*bx+ay*by>=0){
+    return [...cuts.slice(0,-1),[last[0],last[1],...cut.slice(2)] as InkCut];
+   }
   }
+  return [...cuts.filter(existing=>!contains(cut,existing)),cut];
  }
- const remaining=cuts.filter(existing=>!contains(cut,existing));
- return [{...stroke,cuts:[...remaining,cut]}];
+ return (stroke:InkStroke):InkStroke=>{
+  const cuts=stroke.cuts??noCuts;
+  let updated=results.get(cuts);
+  if(updated===cuts||!inkHit(stroke,to,reach+(stroke.tool==='arrow'?8:0),from))return stroke;
+  if(!updated){updated=applyCuts(cuts);results.set(cuts,updated);}
+  return updated===cuts?stroke:{...stroke,cuts:updated};
+ };
+}
+
+export function maskInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radius:number,fringe=0,aspect=1):InkStroke[]{
+ return [prepareInkEraser(from,to,radius,fringe,aspect)(stroke)];
 }
 export function inkIntersectsLasso(stroke:InkStroke,polygon:InkPoint[]){
  const points=strokeGeometry(stroke);
@@ -459,6 +491,10 @@ function strokeShape(s:InkStroke){
 }
 
 const shapesByPoints=new WeakMap<InkPoint[],{tool:InkStroke['tool'];width:number;color:string;brush:InkBrush|undefined;shape:string}>();
+export function renderInkMask(cuts:InkCut[],id:string){
+ return `<mask id="${id}" maskUnits="userSpaceOnUse" x="-64" y="-64" width="1128" height="728"><rect x="-64" y="-64" width="1128" height="728" fill="white"/>${renderInkCuts(cuts)}</mask>`;
+}
+
 function renderStroke(s:InkStroke,maskId?:string,masks?:Map<string,string>){
  let cached=masks?shapesByPoints.get(s.points):undefined;
  if(!cached||cached.tool!==s.tool||cached.width!==s.width||cached.color!==s.color||cached.brush!==s.brush){
@@ -470,7 +506,7 @@ function renderStroke(s:InkStroke,maskId?:string,masks?:Map<string,string>){
   const key=masks?JSON.stringify(s.cuts):'';
   const existing=masks?.get(key);
   const id=existing??maskId??'note-ink-cut-'+(++nextMask);
-  const definition=existing?'':`<defs><mask id="${id}" maskUnits="userSpaceOnUse" x="-64" y="-64" width="1128" height="728"><rect x="-64" y="-64" width="1128" height="728" fill="white"/>${renderInkCuts(s.cuts)}</mask></defs>`;
+  const definition=existing?'':`<defs>${renderInkMask(s.cuts,id)}</defs>`;
   masks?.set(key,id);
   shape=`${definition}<g mask="url(#${id})">${shape}</g>`;
  }

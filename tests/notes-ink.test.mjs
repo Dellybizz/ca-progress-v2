@@ -273,3 +273,18 @@ test('circular erasing on stretched paper masks only the swept footprint, includ
  assert.match(html,/<mask /);
  assert.match(html,/transform="scale\(1 1.5\)"[^>]*stroke-width="12"/);
 });
+
+test('overlapping strokes share one exact eraser mask through repeated sweeps and reload',()=>{
+ const strokes=Array.from({length:120},(_,i)=>({...stroke('line'),id:'parallel-'+i,points:[[0,50,.5],[900,50,.5]]}));
+ let shared=strokes,individual=strokes;
+ for(let i=0;i<30;i++){
+  const p=[20+i*15,50,.5];
+  shared=shared.map(api.prepareInkEraser(p,p,3,0,1.5));
+  individual=individual.map(line=>api.maskInkSegment(line,p,p,3,0,1.5)[0]);
+ }
+ assert.deepEqual(shared,individual);
+ assert.ok(shared.every(line=>line.cuts===shared[0].cuts));
+ const restored=api.parseInk(api.serializeInk({version:1,strokes:shared}));
+ assert.deepEqual(restored.strokes,shared);
+ assert.ok(restored.strokes.every(line=>line.cuts===restored.strokes[0].cuts));
+});
