@@ -3,7 +3,7 @@ import {Node,type Editor,type NodeViewRendererProps} from '@tiptap/core';
 import {NodeSelection} from '@tiptap/pm/state';
 import {startPageInkGesture} from './page-ink-gesture';
 import {closeHistory} from '@tiptap/pm/history';
-import {EMPTY_INK,readInkNode,rememberInkNode,serializeInk,renderCommittedInkStroke,renderInkStroke,inkIntersectsLasso,indexInkForEraser,prepareInkEraser,renderInkMask,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData} from './ink-model';
+import {EMPTY_INK,readInkNode,rememberInkNode,serializeInk,renderCommittedInkStroke,renderInkStroke,inkIntersectsLasso,indexInkForEraser,prepareInkEraser,fullyErasedInk,renderInkMask,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData} from './ink-model';
 
 /** A drawing is a document block: strokes retain fixed coordinates as surrounding text reflows. */
 export const Ink=Node.create({name:'ink',group:'block',atom:true,draggable:false,
@@ -321,6 +321,7 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
   const aspect=paper?paper.width*600/(paper.height*1000)
    : Math.hypot(inverse!.c,inverse!.d)/Math.hypot(inverse!.a,inverse!.b);
   const eraseAspect=Math.max(.01,Math.min(8,Math.round(aspect*10000)/10000));
+  const touchedInk=new Set<number>();
   let findCandidates:ReturnType<typeof indexInkForEraser>|undefined;
   const flushErase=(previewMasks=false)=>{
    if(!pendingErasePoints.length)return;
@@ -332,6 +333,7 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
     const erase=prepareInkEraser(previousErasePoint,p,radius,0,eraseAspect);
     for(const index of findCandidates(previousErasePoint,p,reach)){
      const stroke=erase(next[index]);
+     if(stroke.cuts?.length)touchedInk.add(index);
      if(stroke===next[index])continue;
      if(next===original)next=original.slice();
      next[index]=stroke;
@@ -380,7 +382,12 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
   const abort=(event?:PointerEvent)=>{if(event&&event.pointerId!==active)return;cleanup();render();};
   const finish=(event:PointerEvent)=>{if(event.pointerId!==active)return;sample(event);cleanup();
    if(mode==='eraser'||moving){
-    if(mode==='eraser')flushErase();
+    if(mode==='eraser'){
+     flushErase();
+     const removed=new Set<InkStroke['id']>();
+     for(const index of touchedInk)if(fullyErasedInk(next[index]))removed.add(next[index].id);
+     if(removed.size)next=next.filter(stroke=>!removed.has(stroke.id));
+    }
     if(next!==original&&commit({version:1,strokes:next}))return;
    }
    else if(mode==='lasso'){

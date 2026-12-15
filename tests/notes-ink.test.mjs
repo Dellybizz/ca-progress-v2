@@ -308,3 +308,14 @@ test('spatial eraser checks local strokes and gives the same cuts as a full scan
  assert.deepEqual(local,full);
  assert.ok(checked<600*90/10);
 });
+
+test('fully covered ink leaves the render model while partially visible ink stays',()=>{
+ const line={...stroke('line'),points:[[10,50,.5],[90,50,.5]]};
+ const part=api.maskInkSegment(line,[10,50,.5],[49,50,.5],8)[0];
+ assert.equal(api.fullyErasedInk(part),false);
+ const covered=api.maskInkSegment(part,[53,50,.5],[90,50,.5],8)[0];
+ assert.equal(api.fullyErasedInk(covered),true);
+ const gap=api.maskInkSegment(part,[75,50,.5],[90,50,.5],8)[0];
+ assert.equal(api.fullyErasedInk(gap),false);
+ assert.equal(api.fullyErasedInk(line),false);
+});

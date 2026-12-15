@@ -434,6 +434,41 @@ export function prepareInkEraser(from:InkPoint,to:InkPoint,radius:number,fringe=
 export function maskInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radius:number,fringe=0,aspect=1):InkStroke[]{
  return [prepareInkEraser(from,to,radius,fringe,aspect)(stroke)];
 }
+/** Only retire a stroke when its painted bounds are covered by the cut union. */
+export function fullyErasedInk(stroke:InkStroke){
+ if(!stroke.cuts?.length)return false;
+ const geometry=getHitGeometry(stroke);
+ const outline=getHitOutline(stroke,geometry);
+ const pad=stroke.width*(stroke.brush?.tip==='chisel'?.83:.5)+(stroke.tool==='arrow'?8:0);
+ const raw=geometry.bounds;
+ const bounds=outline&&stroke.brush?.tip!=='graphite'?outline:{
+  x:Math.min(raw.x-pad,outline?.x??Infinity),
+  y:Math.min(raw.y-pad,outline?.y??Infinity),
+  right:Math.max(raw.right+pad,outline?.right??-Infinity),
+  bottom:Math.max(raw.bottom+pad,outline?.bottom??-Infinity),
+ };
+ const covered=(box:InkBounds,cuts:InkCut[],depth:number):boolean=>{
+  const nearby:InkCut[]=[];
+  for(const cut of cuts){
+   const [ax,ay,bx,by,radius,aspect=1]=cut;
+   if(Math.max(ax,bx)+radius<box.x||Math.min(ax,bx)-radius>box.right||
+      Math.max(ay,by)+radius*aspect<box.y||Math.min(ay,by)-radius*aspect>box.bottom)continue;
+   const a:InkPoint=[ax,ay/aspect,.5],b:InkPoint=[bx,by/aspect,.5];
+   const inside=(x:number,y:number)=>segmentDistance([x,y/aspect,.5],a,b)<radius-.02;
+   if(inside(box.x,box.y)&&inside(box.right,box.y)&&inside(box.x,box.bottom)&&inside(box.right,box.bottom))return true;
+   nearby.push(cut);
+  }
+  if(depth===0||nearby.length<2)return false;
+  if(box.right-box.x>=box.bottom-box.y){
+   const mid=(box.x+box.right)/2;
+   return covered({...box,right:mid},nearby,depth-1)&&covered({...box,x:mid},nearby,depth-1);
+  }
+  const mid=(box.y+box.bottom)/2;
+  return covered({...box,bottom:mid},nearby,depth-1)&&covered({...box,y:mid},nearby,depth-1);
+ };
+ return covered(bounds,stroke.cuts,6);
+}
+
 export function inkIntersectsLasso(stroke:InkStroke,polygon:InkPoint[]){
  const points=strokeGeometry(stroke);
  return points.some((point,i)=>inkInside(point,polygon)||i>0&&polygon.some((edge,j)=>
