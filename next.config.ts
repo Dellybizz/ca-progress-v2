@@ -20,7 +20,14 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return {
       beforeFiles: [],
-      afterFiles: [],
+      afterFiles: [
+        { source: "/notes-2", destination: "/notes-2/index.html" },
+        { source: "/notes-2/app", destination: "/notes-2/app/index.html" },
+        ...["privacy", "terms", "imprint"].map(page => ({
+          source: `/notes-2/app/${page}`,
+          destination: `/notes-2/app/${page}/index.html`,
+        })),
+      ],
       // Physical v1 handlers (for example bootstrap and capabilities) win first.
       // All other approved v1 paths reuse the established route/service layer.
       fallback: [{ source: "/api/v1/:path*", destination: "/api/:path*" }],

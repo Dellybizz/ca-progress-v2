@@ -1,0 +1,56 @@
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+
+const upstream = 'https://github.com/swimmingbrain/brainotes.git';
+const revision = '6682d3279ca95a802400148470a97bd0cdb54eb3';
+const base = '/notes-2/app';
+const destination = resolve('public/notes-2/app');
+const source = mkdtempSync(join(tmpdir(), 'ca-brainotes-'));
+const run = (command,args) => execFileSync(command,args,{cwd:source,stdio:'inherit'});
+function edit(file,from,to) {
+ const path = join(source,file), value = readFileSync(path,'utf8');
+ if (!value.includes(from)) throw new Error(`Upstream integration point changed: ${file}`);
+ writeFileSync(path,value.replaceAll(from,to));
+}
+try {
+ run('git',['init','--quiet']);
+ run('git',['fetch','--depth=1',upstream,revision]);
+ run('git',['checkout','--quiet','--detach','FETCH_HEAD']);
+ edit('svelte.config.js',"base: ''",`base: '${base}', relative: false`);
+ writeFileSync(join(source,'src/routes/+layout.ts'),
+  readFileSync(join(source,'src/routes/+layout.ts'),'utf8')+"\nexport const trailingSlash = 'always';\n");
+ edit('src/routes/+layout.svelte',"navigator.serviceWorker.register('/service-worker.js')",
+  `navigator.serviceWorker.register('${base}/service-worker.js', { scope: '${base}/' })`);
+ edit('src/service-worker.ts', "const APP_PREFIX = 'brainotes-app-';", "const APP_PREFIX = 'caprogress-notes2-app-';");
+ edit('src/service-worker.ts', "'brainotes-v1'", "'caprogress-notes2-v1'");
+ edit('src/service-worker.ts', "'brainotes-fonts-v1'", "'caprogress-notes2-fonts-v1'");
+ edit('src/service-worker.ts', "names.filter((n) => !keep.includes(n))", "names.filter((n) => n.startsWith(APP_PREFIX) && !keep.includes(n))");
+ edit('src/service-worker.ts', "if (url.origin !== sw.location.origin) return;", `if (url.origin !== sw.location.origin || !url.pathname.startsWith('${base}/')) return;`);
+ edit('src/service-worker.ts', "url.pathname.startsWith('/_app/immutable/')", `url.pathname.startsWith('${base}/_app/immutable/')`);
+ edit('src/service-worker.ts', "app?.match('/')", `app?.match('${base}/')`);
+ edit('src/service-worker.ts', "files.filter((f) =>", `files.filter((file) => { const f = file.slice('${base}'.length); return`);
+ edit('src/service-worker.ts', "test(f)))", "test(f)); })");
+ edit('static/manifest.json', '"start_url": "/"', `"start_url": "${base}/",\n  "scope": "${base}/"`);
+ edit('static/manifest.json', '"src": "/favicon.svg"', `"src": "${base}/favicon.svg"`);
+ for (const file of ['imprint/+page.svelte','privacy/+page.svelte','terms/+page.svelte','+error.svelte']) {
+  edit('src/routes/'+file,'href="/"',`href="${base}/"`);
+ }
+ for (const file of readdirSync(join(source,'src/routes')).filter(file=>['privacy','imprint','terms'].includes(file))){
+  edit(`src/routes/${file}/+page.svelte`,`https://notes.swimmingbrain.dev/${file}`,`https://caprogress.in${base}/${file}/`);
+ }
+ edit('src/lib/pdf/pdf.ts', '`pdfjs/${dir}/`', '`/notes-2/app/pdfjs/${dir}/`');
+ edit('src/app.html','https://notes.swimmingbrain.dev/',`https://caprogress.in${base}/`);
+ run('npx',['--yes','pnpm@10.34.1','install','--frozen-lockfile']);
+ run('npx',['--yes','pnpm@10.34.1','test']);
+ run('npx',['--yes','pnpm@10.34.1','build']);
+ rmSync(destination,{recursive:true,force:true});
+ mkdirSync(destination,{recursive:true});
+ cpSync(join(source,'build'),destination,{recursive:true});
+ cpSync(join(source,'LICENSE'),join(destination,'LICENSE.txt'));
+ cpSync(join(source,'THIRD_PARTY_LICENSES'),join(destination,'THIRD_PARTY_LICENSES'),{recursive:true});
+ writeFileSync(join(destination,'upstream.json'),JSON.stringify({upstream,revision}));
+} finally {
+ rmSync(source,{recursive:true,force:true});
+}
