@@ -20,6 +20,23 @@ try {
  run('git',['checkout','--quiet','--detach','FETCH_HEAD']);
  run('git',['apply',resolve('scripts/notes/brainotes-paint-eraser.patch')]);
  run('git',['apply',resolve('scripts/notes/brainotes-register.patch')]);
+ run('git',['apply',resolve('scripts/notes/brainotes-paper-brand.patch')]);
+ const horizontal = readFileSync(resolve('public/brand/horizontal.svg'), 'utf8');
+ const dark = readFileSync(resolve('public/brand/dark-mode.svg'), 'utf8');
+ function wordmarkPaths(svg) {
+  const paths = [...svg.matchAll(/<path\s+([^>]+)>/g)].map(([, attributes]) => ({
+   fill: attributes.match(/\bfill="(#[a-f\d]+)"/i)?.[1],
+   path: attributes.match(/\bd="([^"]+)"/)?.[1]
+  }));
+  const polygon = /^(?:M-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?(?:\s+-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?)*Z)+$/;
+  if (!svg.includes('viewBox="0 0 1328 224"') || !paths.length || paths.some(({fill,path}) => !fill || !polygon.test(path))) {
+   throw new Error('CA Progress wordmark requires a 1328 by 224 SVG with filled polygons');
+  }
+  return paths;
+ }
+ writeFileSync(join(source,'src/lib/editor/brand-assets.ts'),
+  `export const lightBrand = ${JSON.stringify(wordmarkPaths(horizontal))};\nexport const darkBrand = ${JSON.stringify(wordmarkPaths(dark))};\n`);
+ writeFileSync(join(source,'static/ca-progress-wordmark.svg'),dark);
  edit('svelte.config.js',"base: ''",`base: '${base}', relative: false`);
  writeFileSync(join(source,'src/routes/+layout.ts'),
   readFileSync(join(source,'src/routes/+layout.ts'),'utf8')+"\nexport const trailingSlash = 'always';\n");

@@ -1,0 +1,589 @@
+diff --git a/src/lib/editor/actions.ts b/src/lib/editor/actions.ts
+index 87e1a1c..2634532 100644
+--- a/src/lib/editor/actions.ts
++++ b/src/lib/editor/actions.ts
+@@ -28,7 +28,8 @@ export interface Actions {
+   // the page on screen
+   setPaperStyle: (style: PaperStyle) => void;
+   setPaperColor: (color: PaperColor) => void;
+-  setPagePaper: (index: number, paper: { style?: PaperStyle; color?: PaperColor }) => void;
++  setPagePaper: (index: number, paper: Partial<Pick<import('$lib/engine/types').Paper, 'style' | 'color' | 'sideMargin'>>) => void;
++  setSideMargin: (margin: import('$lib/editor/paper').SideMargin) => void;
+   paperOnAllPages: (index: number) => void;
+   deleteSelection: () => void;
+   duplicateSelection: () => void;
+@@ -75,6 +76,7 @@ export const actions: Actions = {
+   setPaperStyle: nothing,
+   setPaperColor: nothing,
+   setPagePaper: nothing,
++  setSideMargin: nothing,
+   paperOnAllPages: nothing,
+   deleteSelection: nothing,
+   duplicateSelection: nothing,
+diff --git a/src/lib/editor/brand.ts b/src/lib/editor/brand.ts
+new file mode 100644
+index 0000000..ef81b7a
+--- /dev/null
++++ b/src/lib/editor/brand.ts
+@@ -0,0 +1,11 @@
++import { lightBrand, darkBrand } from './brand-assets';
++
++export function brandFor(dark: boolean) {
++  return dark ? darkBrand : lightBrand;
++}
++
++export function brandPosition(width: number, height: number) {
++  const edge = Math.min(12, width / 10, height / 10);
++  const scale = Math.min(84 / 1328, width / 1328 / 3, height / 224 / 4);
++  return { x: width - edge - 1328 * scale, y: height - edge - 224 * scale, scale };
++}
+diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
+index 878a9d2..268f1b2 100644
+--- a/src/lib/editor/canvas.ts
++++ b/src/lib/editor/canvas.ts
+@@ -1,6 +1,6 @@
+ import { get } from 'svelte/store';
+ import { actions, plugActions, type Point } from './actions';
+-import { spacingFor } from './paper';
++import { sideMargin, spacingFor, type SideMargin } from './paper';
+ import type { ToolId } from './tools';
+ import { copyItem, copyPage, Doc, newId, newPageData, newPageMeta, type DocChange, type PageData } from '$lib/engine/doc';
+ import { History, type Op } from '$lib/engine/history';
+@@ -39,6 +39,7 @@ import {
+   pageList,
+   paperColor,
+   paperStyle,
++  paperSideMargin,
+   selectionCount,
+   toolOptions,
+   zoomPercent,
+@@ -133,6 +134,7 @@ function syncPage() {
+   if (doc.pageCount > 0) {
+     paperStyle.set(doc.notebook.pages[index].paper.style);
+     paperColor.set(doc.notebook.pages[index].paper.color);
++    paperSideMargin.set(sideMargin(doc.notebook.pages[index].paper));
+   }
+   syncCount();
+ }
+@@ -463,12 +465,12 @@ async function duplicatePage(index: number) {
+   view?.goToPage(at + 1);
+ }
+ 
+-function setPagePaper(index: number, change: { style?: PaperStyle; color?: PaperColor }) {
++function setPagePaper(index: number, change: { style?: PaperStyle; color?: PaperColor; sideMargin?: SideMargin }) {
+   const meta = doc?.notebook.pages[index];
+   if (!history || !meta) return;
+   const after = { ...meta.paper, ...change };
+   if (change.style) after.spacing = spacingFor(meta.paper, change.style);
+-  if (after.style === meta.paper.style && after.color === meta.paper.color) return;
++  if (after.style === meta.paper.style && after.color === meta.paper.color && sideMargin(after) === sideMargin(meta.paper)) return;
+   history.run({ type: 'paper', pageId: meta.id, before: { ...meta.paper }, after });
+ }
+ 
+@@ -479,7 +481,7 @@ function paperOnAllPages(index: number) {
+   const ops: Op[] = [];
+   for (const meta of doc.notebook.pages) {
+     const p = meta.paper;
+-    if (p.style === paper.style && p.spacing === paper.spacing && p.color === paper.color) continue;
++    if (p.style === paper.style && p.spacing === paper.spacing && p.color === paper.color && sideMargin(p) === sideMargin(paper)) continue;
+     ops.push({ type: 'paper', pageId: meta.id, before: { ...p }, after: { ...paper } });
+   }
+   if (ops.length > 0) history.run({ type: 'batch', ops });
+@@ -569,6 +571,9 @@ plugActions({
+     if (doc && doc.pageCount > 0) setPagePaper(current(), { color });
+   },
+   setPagePaper,
++  setSideMargin: (margin) => {
++    if (doc?.kind === 'paper') setPagePaper(current(), { sideMargin: margin });
++  },
+   paperOnAllPages,
+   deleteSelection: () => select?.remove(),
+   duplicateSelection: () => {
+diff --git a/src/lib/editor/paper.ts b/src/lib/editor/paper.ts
+index ace2071..d49ff8e 100644
+--- a/src/lib/editor/paper.ts
++++ b/src/lib/editor/paper.ts
+@@ -1,5 +1,25 @@
+ import type { PageSize, PaperColor, PaperStyle } from '$lib/stores/preferences';
+ 
++import type { Paper } from '$lib/engine/types';
++
++export type SideMargin = 'off' | 'left' | 'right';
++export const SIDE_MARGINS: SideMargin[] = ['off', 'left', 'right'];
++
++export function sideMargin(paper: Paper): SideMargin {
++  return paper.sideMargin ?? 'left';
++}
++
++export function marginX(paper: Paper, width: number): number | null {
++  if (paper.style !== 'blank' && paper.style !== 'lines') return null;
++  const side = sideMargin(paper);
++  const inset = Math.min(48, width / 5);
++  return side === 'off' ? null : side === 'left' ? inset : width - inset;
++}
++
++export function ruleBand(spacing: number, height: number) {
++  return { top: 2 * spacing, end: (Math.ceil(height / spacing) - 1) * spacing };
++}
++
+ export const PAPER_COLORS: Record<PaperColor, { paper: string; rule: string; label: string }> = {
+   white: { paper: '#ffffff', rule: 'rgba(60, 90, 140, 0.22)', label: 'White' },
+   cream: { paper: '#f7f1e3', rule: 'rgba(120, 90, 50, 0.22)', label: 'Cream' },
+diff --git a/src/lib/engine/doc.ts b/src/lib/engine/doc.ts
+index d08b397..8678d5e 100644
+--- a/src/lib/engine/doc.ts
++++ b/src/lib/engine/doc.ts
+@@ -61,7 +61,7 @@ export function newPageMeta(kind: NotebookKind, setup: PaperSetup): PageMeta {
+     id: newId(),
+     w: size.w,
+     h: size.h,
+-    paper: { style: setup.style, spacing: setup.spacing, color: setup.color }
++    paper: { style: setup.style, spacing: setup.spacing, color: setup.color, sideMargin: setup.sideMargin }
+   };
+ }
+ 
+diff --git a/src/lib/engine/render.ts b/src/lib/engine/render.ts
+index 8b787a1..bf0a001 100644
+--- a/src/lib/engine/render.ts
++++ b/src/lib/engine/render.ts
+@@ -1,4 +1,5 @@
+-import { PAPER_COLORS } from '$lib/editor/paper';
++import { marginX, PAPER_COLORS, ruleBand } from '$lib/editor/paper';
++import { brandFor, brandPosition } from '$lib/editor/brand';
+ import { pdfIsDark, shotsOf } from '$lib/pdf/pdf';
+ import { pickShots } from '$lib/pdf/shots';
+ import { bitmapFor } from './images';
+@@ -177,13 +178,16 @@ export function drawPattern(
+   y0: number,
+   x1: number,
+   y1: number,
+-  everywhere = false
++  everywhere = false,
++  pageHeight?: number
+ ) {
+   const step = paper.spacing * s;
+   // closer than this it is only noise
+   if (paper.style === 'blank' || step < 6) return;
+   const first = everywhere ? -Infinity : 1;
+-  const ky0 = Math.max(first, Math.ceil((y0 - oy) / step));
++  const band = !everywhere && paper.style === 'lines' && pageHeight !== undefined ? ruleBand(paper.spacing, pageHeight) : null;
++  const ky0 = Math.max(first, band ? 2 : first, Math.ceil((y0 - oy) / step));
++  const ruleEnd = band ? Math.min(y1, oy + band.end * s) : y1;
+   const kx0 = Math.max(first, Math.ceil((x0 - ox) / step));
+   ctx.strokeStyle = PAPER_COLORS[paper.color].rule;
+   ctx.globalAlpha = 1;
+@@ -206,7 +210,7 @@ export function drawPattern(
+   const lw = Math.max(1, Math.round(s * 0.5));
+   const half = lw % 2 === 1 ? 0.5 : 0;
+   ctx.lineWidth = lw;
+-  for (let k = ky0; oy + k * step < y1; k++) {
++  for (let k = ky0; oy + k * step < ruleEnd; k++) {
+     const y = Math.round(oy + k * step) + half;
+     ctx.moveTo(x0, y);
+     ctx.lineTo(x1, y);
+@@ -251,8 +255,43 @@ export function drawSheet(
+     Math.max(left, 0),
+     Math.max(top, 0),
+     Math.min(right, viewW),
+-    Math.min(bottom, viewH)
++    Math.min(bottom, viewH),
++    false,
++    h / s
+   );
++  drawSideMargin(ctx, paper, x, y, w / s, h / s, s);
++}
++
++function drawSideMargin(ctx: Ctx, paper: Paper, x: number, y: number, w: number, h: number, scale: number) {
++  const margin = marginX(paper, w);
++  if (margin === null || h <= paper.spacing * 2) return;
++  const lineX = x + margin * scale;
++  ctx.fillStyle = paper.color === 'dark' ? '#915560' : '#dca4ab';
++  ctx.fillRect(lineX, y + paper.spacing * scale, Math.max(1, scale * 0.75), (h - paper.spacing * 2) * scale);
++}
++
++const brandPaths = new Map<string, Path2D>();
++
++export function drawPageBrand(ctx: Ctx, paper: Paper, x: number, y: number, w: number, h: number, scale: number) {
++  const mark = brandPosition(w, h);
++  if (mark.scale * scale * 1328 < 8) return;
++  const left = x + mark.x * scale;
++  const top = y + mark.y * scale;
++  if (left >= ctx.canvas.width || top >= ctx.canvas.height ||
++      left + mark.scale * scale * 1328 <= 0 || top + mark.scale * scale * 224 <= 0) return;
++  ctx.save();
++  ctx.translate(left, top);
++  ctx.scale(mark.scale * scale, mark.scale * scale);
++  for (const { fill, path } of brandFor(paper.color === 'dark')) {
++    let outline = brandPaths.get(path);
++    if (!outline) {
++      outline = new Path2D(path);
++      brandPaths.set(path, outline);
++    }
++    ctx.fillStyle = fill;
++    ctx.fill(outline, 'evenodd');
++  }
++  ctx.restore();
+ }
+ 
+ export interface Frame {
+@@ -295,7 +334,8 @@ export function pageJob(
+         ctx.globalAlpha = 1;
+         ctx.fillStyle = PAPER_COLORS[paper.color].paper;
+         ctx.fillRect(0, 0, width, height);
+-        drawPattern(ctx, paper, ox, oy, scale, 0, 0, width, height, everywhere);
++        drawPattern(ctx, paper, ox, oy, scale, 0, 0, width, height, everywhere, page.meta.h);
++        if (!everywhere) drawSideMargin(ctx, paper, ox, oy, page.meta.w, page.meta.h, scale);
+         // the pdf page and the pictures lie on the paper, under all the ink
+         ctx.beginPath();
+         ctx.rect(0, 0, width, height);
+@@ -303,6 +343,10 @@ export function pageJob(
+         ctx.setTransform(scale, 0, 0, scale, ox, oy);
+         if (page.meta.pdf) drawPdfBackground(ctx, page.meta.pdf, scale, page.meta);
+         for (const image of images) drawImageItem(ctx, image, dark);
++        if (!everywhere) {
++          ctx.setTransform(1, 0, 0, 1, 0, 0);
++          drawPageBrand(ctx, paper, ox, oy, page.meta.w, page.meta.h, scale);
++        }
+         ctx.restore();
+       }
+       // the highlighter goes on its own layer first, then under the ink
+diff --git a/src/lib/engine/types.ts b/src/lib/engine/types.ts
+index 65bf49b..5a0ab92 100644
+--- a/src/lib/engine/types.ts
++++ b/src/lib/engine/types.ts
+@@ -8,6 +8,7 @@ export interface Paper {
+   style: PaperStyle;
+   spacing: number;
+   color: PaperColor;
++  sideMargin?: import('$lib/editor/paper').SideMargin;
+ }
+ 
+ // page counts from 1, w and h are the pdf page in points, x and y its place on the page
+diff --git a/src/lib/engine/view.ts b/src/lib/engine/view.ts
+index ac82911..eb81830 100644
+--- a/src/lib/engine/view.ts
++++ b/src/lib/engine/view.ts
+@@ -24,6 +24,7 @@ import {
+   drawImageItem,
+   drawItem,
+   drawPattern,
++  drawPageBrand,
+   drawSheet,
+   HIGHLIGHTER_ALPHA,
+   isDark,
+@@ -1014,6 +1015,7 @@ export class CanvasView {
+       drawSheet(ctx, paper, (r.x - this.cam.x) * s, (r.y - this.cam.y) * s, r.w * s, r.h * s, s, w, h);
+       this.drawPdf(ctx, i);
+       this.drawImages(ctx, i);
++      drawPageBrand(ctx, paper, (r.x - this.cam.x) * s, (r.y - this.cam.y) * s, r.w, r.h, s);
+     }
+     this.wantPdf(from, to);
+   }
+diff --git a/src/lib/export/ops.test.ts b/src/lib/export/ops.test.ts
+index eb5f52f..d7d3967 100644
+--- a/src/lib/export/ops.test.ts
++++ b/src/lib/export/ops.test.ts
+@@ -61,14 +61,19 @@ describe('export ops', () => {
+     expect(shapePathOps({ ...base, kind: 'line', x2: 30, y2: 40 })).toBe('30 40 m 30.01 40 l');
+   });
+ 
+-  it('rules a page one step in from its edges and a board everywhere', () => {
++  it('leaves one extra rule free at each end of lined pages and rules boards everywhere', () => {
+     const lines = patternOps({ style: 'lines', spacing: 24, color: 'white' }, { x: 0, y: 0, w: 595, h: 842 }, false);
+-    // 24, 48 ... 840
+-    expect(lines.split('\n').filter((p) => p.endsWith(' l'))).toHaveLength(35);
++    // 48, 72 ... 816
++    expect(lines.split('\n').filter((p) => p.endsWith(' l'))).toHaveLength(33);
+     const grid = patternOps({ style: 'grid', spacing: 100, color: 'cream' }, { x: -250, y: -150, w: 500, h: 300 }, true);
+     // rows at -100, 0, 100 and columns at -200 ... 200
+     expect(grid.split('\n').filter((p) => p.endsWith(' l'))).toHaveLength(3 + 5);
+-    expect(patternOps({ style: 'blank', spacing: 24, color: 'white' }, { x: 0, y: 0, w: 100, h: 100 }, false)).toBe('');
++    const frame = { x: 0, y: 0, w: 595, h: 842 };
++    const blank = { style: 'blank', spacing: 24, color: 'white' } as const;
++    expect(patternOps(blank, frame, false)).toContain('48 24 0.75 794 re f');
++    expect(patternOps({ ...blank, sideMargin: 'right' }, frame, false)).toContain('547 24 0.75 794 re f');
++    expect(patternOps({ ...blank, sideMargin: 'off' }, frame, false)).toBe('');
++    expect(patternOps(blank, frame, true)).toBe('');
+     expect(patternOps({ style: 'dots', spacing: 24, color: 'white' }, { x: 0, y: 0, w: 100, h: 100 }, false)).toBe('');
+   });
+ 
+diff --git a/src/lib/export/ops.ts b/src/lib/export/ops.ts
+index 53a52c8..13a5cbf 100644
+--- a/src/lib/export/ops.ts
++++ b/src/lib/export/ops.ts
+@@ -3,7 +3,7 @@ import type { Frame } from '$lib/engine/render';
+ import { shapeLines } from '$lib/engine/shapes';
+ import { outlineOf, PF_SCALE, scaledPoints } from '$lib/engine/stroke';
+ import type { Item, PageMeta, Paper, Shape, Stroke } from '$lib/engine/types';
+-import { PAPER_COLORS } from '$lib/editor/paper';
++import { marginX, PAPER_COLORS, ruleBand } from '$lib/editor/paper';
+ 
+ // pdf drawing commands in page units, the page sets up y going down once
+ 
+@@ -134,20 +134,34 @@ export function shapeOps(shape: Shape, color: string): string {
+ // a page starts its pattern one step in, a board has it everywhere
+ export function patternOps(paper: Paper, frame: Frame, everywhere: boolean): string {
+   const step = paper.spacing;
+-  if ((paper.style !== 'lines' && paper.style !== 'grid') || !(step > 0)) return '';
++  if (!(step > 0)) return '';
+   const colors = PAPER_COLORS[paper.color];
+   const x0 = frame.x;
+   const y0 = frame.y;
+   const x1 = frame.x + frame.w;
+   const y1 = frame.y + frame.h;
+   const first = (v: number) => Math.max(everywhere ? -Infinity : 1, Math.ceil(v / step));
+-  const parts: string[] = [`${rgb(blendOver(colors.rule, colors.paper))} RG ${num(RULE)} w 0 J`];
+-  for (let j = first(y0); j * step < y1; j++) parts.push(`${num(x0)} ${num(j * step)} m ${num(x1)} ${num(j * step)} l`);
++  const parts: string[] = [];
++  if (paper.style === 'lines' || paper.style === 'grid') {
++    const band = !everywhere && paper.style === 'lines' ? ruleBand(step, frame.h) : null;
++    const offset = band ? y0 : 0;
++    const start = band ? band.top / step : first(y0);
++    const end = band ? y0 + band.end : y1;
++    parts.push(`${rgb(blendOver(colors.rule, colors.paper))} RG ${num(RULE)} w 0 J`);
++    for (let j = start; offset + j * step < end; j++) {
++      const y = num(offset + j * step);
++      parts.push(`${num(x0)} ${y} m ${num(x1)} ${y} l`);
++    }
++  }
+   if (paper.style === 'grid') {
+     for (let i = first(x0); i * step < x1; i++) parts.push(`${num(i * step)} ${num(y0)} m ${num(i * step)} ${num(y1)} l`);
+   }
+-  if (parts.length === 1) return '';
+-  parts.push('S');
++  if (parts.length > 1) parts.push('S');
++  else parts.length = 0;
++  const margin = everywhere ? null : marginX(paper, frame.w);
++  if (margin !== null && frame.h > step * 2) {
++    parts.push(`${fillColor(paper.color === 'dark' ? '#915560' : '#dca4ab')} ${num(x0 + margin)} ${num(y0 + step)} 0.75 ${num(frame.h - step * 2)} re f`);
++  }
+   return parts.join('\n');
+ }
+ 
+diff --git a/src/lib/export/pdf.ts b/src/lib/export/pdf.ts
+index 9818172..5189cc7 100644
+--- a/src/lib/export/pdf.ts
++++ b/src/lib/export/pdf.ts
+@@ -17,6 +17,7 @@ import { drawItem, HIGHLIGHTER_ALPHA, inkColor, isDark, isMarker, isPaperImage,
+ import { PENS } from '$lib/engine/stroke';
+ import { LINE_HEIGHT, textLayout } from '$lib/engine/text';
+ import type { ImageItem, Item, Notebook, PageMeta, PdfBackground, TextItem } from '$lib/engine/types';
++import { brandFor, brandPosition } from '$lib/editor/brand';
+ import { PAPER_COLORS } from '$lib/editor/paper';
+ import { capScale, pdfDark, renderPart } from '$lib/pdf/pdf';
+ import { isJpeg, jpegOrientation } from './jpeg';
+@@ -36,6 +37,14 @@ import {
+   strokePathOps
+ } from './ops';
+ 
++const brandOps = [false, true].map((dark) => brandFor(dark).map(({ fill, path }) => {
++  const polygons = path.split('M').filter(Boolean).map((polygon) => {
++    const points = polygon.trim().replace(/Z$/, '').trim().split(/\s+/);
++    return points.map((point, index) => `${point.replace(',', ' ')} ${index === 0 ? 'm' : 'l'}`).join(' ') + ' h';
++  });
++  return `${fillColor(fill)} ${polygons.join(' ')} f*`;
++}).join('\n'));
++
+ export interface ExportPage {
+   meta: PageMeta;
+   items: Item[];
+@@ -156,6 +165,7 @@ class PdfWriter {
+   private sources = new Map<string, Promise<Source | null>>();
+   private forms = new Map<string, Promise<Form | null>>();
+   private pictures = new Map<string, Promise<PDFRef | null>>();
++  private brands = new Map<boolean, Promise<PDFRef>>();
+   private tiles = new Map<string, Promise<PDFRef>>();
+   private started = 0;
+ 
+@@ -199,6 +209,18 @@ class PdfWriter {
+       parts.push(await this.image(item, res));
+       await this.breathe();
+     }
++    if (!board) {
++      const mark = brandPosition(frame.w, frame.h);
++      let ref = this.brands.get(dark);
++      if (!ref) {
++        ref = this.stream(encoder.encode(brandOps[dark ? 1 : 0]), {
++          Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 1328, 224]
++        });
++        this.brands.set(dark, ref);
++      }
++      const scale = mark.scale.toFixed(6);
++      parts.push(`q ${scale} 0 0 ${scale} ${num(mark.x)} ${num(mark.y)} cm /${res.xobject(await ref)} Do Q`);
++    }
+     const marks = items.filter(isMarker);
+     if (marks.length > 0) parts.push(await this.highlighter(marks, meta, frame, res));
+     for (const item of items) {
+diff --git a/src/lib/storage/file.ts b/src/lib/storage/file.ts
+index f2be038..e6fbb2f 100644
+--- a/src/lib/storage/file.ts
++++ b/src/lib/storage/file.ts
+@@ -133,6 +133,7 @@ function isPage(p: PageMeta): boolean {
+   if (!paper || !STYLES.includes(paper.style) || !COLORS.includes(paper.color) || !isNumber(paper.spacing) || paper.spacing <= 0) {
+     return false;
+   }
++  if (paper.sideMargin !== undefined && !['off', 'left', 'right'].includes(paper.sideMargin)) return false;
+   const bg = p.pdf;
+   return !bg || (typeof bg.assetId === 'string' && [bg.page, bg.x, bg.y, bg.w, bg.h].every(isNumber));
+ }
+diff --git a/src/lib/stores/app.ts b/src/lib/stores/app.ts
+index ef6b03c..4717423 100644
+--- a/src/lib/stores/app.ts
++++ b/src/lib/stores/app.ts
+@@ -265,6 +265,7 @@ export const notebookName = writable('');
+ export const notebookKind = writable<NotebookKind>('paper');
+ export const notebookTex = writable('');
+ export const pageList = writable<PageInfo[]>([]);
++export const paperSideMargin = writable(get(preferences).paper.sideMargin);
+ export const paperStyle = writable<PaperStyle>(get(preferences).paper.style);
+ export const paperColor = writable<PaperColor>(get(preferences).paper.color);
+ export const zoomPercent = writable(100);
+diff --git a/src/lib/stores/preferences.test.ts b/src/lib/stores/preferences.test.ts
+index a93dcca..8d2ab21 100644
+--- a/src/lib/stores/preferences.test.ts
++++ b/src/lib/stores/preferences.test.ts
+@@ -92,7 +92,7 @@ describe('mergePreferences', () => {
+   });
+ 
+   it('starts new notebooks on dots 12 apart, a stored style without a step gets its own', () => {
+-    expect(defaultPreferences().paper).toEqual({ style: 'dots', spacing: 12, color: 'white', size: 'a4' });
++    expect(defaultPreferences().paper).toEqual({ style: 'dots', spacing: 12, color: 'white', size: 'a4', sideMargin: 'left' });
+     expect(mergePreferences({ paper: { style: 'lines' } }).paper.spacing).toBe(24);
+     expect(mergePreferences({ paper: { style: 'dots', spacing: 30 } }).paper.spacing).toBe(30);
+   });
+diff --git a/src/lib/stores/preferences.ts b/src/lib/stores/preferences.ts
+index 7525848..0f24883 100644
+--- a/src/lib/stores/preferences.ts
++++ b/src/lib/stores/preferences.ts
+@@ -1,6 +1,6 @@
+ import { writable } from 'svelte/store';
+ import { browser } from '$app/environment';
+-import { STYLE_SPACING } from '$lib/editor/paper';
++import { SIDE_MARGINS, STYLE_SPACING, type SideMargin } from '$lib/editor/paper';
+ import type { ToolId } from '$lib/editor/tools';
+ 
+ export type PenType = 'ballpoint' | 'fountain' | 'marker' | 'pencil' | 'highlighter';
+@@ -26,7 +26,7 @@ export interface Preferences {
+   tools: Record<ToolId, boolean>;
+   pens: PenPreset[];
+   defaultPen: string;
+-  paper: { style: PaperStyle; spacing: number; color: PaperColor; size: PageSize };
++  paper: { style: PaperStyle; spacing: number; color: PaperColor; size: PageSize; sideMargin: SideMargin };
+   fingerDraws: boolean;
+   pressure: number;
+   smoothing: number;
+@@ -72,7 +72,7 @@ export function defaultPreferences(): Preferences {
+       { id: 'yellow', type: 'highlighter', color: '#ffd43b', size: 18 }
+     ],
+     defaultPen: 'black',
+-    paper: { style: 'dots', spacing: STYLE_SPACING.dots, color: 'white', size: 'a4' },
++    paper: { style: 'dots', spacing: STYLE_SPACING.dots, color: 'white', size: 'a4', sideMargin: 'left' },
+     fingerDraws: false,
+     pressure: 0.5,
+     smoothing: 0.5,
+@@ -160,6 +160,7 @@ export function mergePreferences(stored: unknown): Preferences {
+   merged.pdfLayout = oneOf(merged.pdfLayout, ['full', 'below', 'beside'], defaults.pdfLayout);
+   merged.paper.style = oneOf(merged.paper.style, ['blank', 'lines', 'grid', 'dots'], defaults.paper.style);
+   merged.paper.color = oneOf(merged.paper.color, ['white', 'cream', 'dark'], defaults.paper.color);
++  merged.paper.sideMargin = oneOf(merged.paper.sideMargin, SIDE_MARGINS, defaults.paper.sideMargin);
+   merged.paper.size = oneOf(merged.paper.size, ['a4', 'letter', 'wide'], defaults.paper.size);
+   // a stored style without a step gets the step of that style
+   if (!isObject(stored.paper) || typeof stored.paper.spacing !== 'number') {
+diff --git a/src/lib/ui/TopBar.svelte b/src/lib/ui/TopBar.svelte
+index 8490fdc..7721867 100644
+--- a/src/lib/ui/TopBar.svelte
++++ b/src/lib/ui/TopBar.svelte
+@@ -1,5 +1,5 @@
+ <script lang="ts">
+-  import Logo from './Logo.svelte';
++  import { base } from '$app/paths';
+   import Icon from './Icon.svelte';
+   import Menu from './Menu.svelte';
+   import { actions } from '$lib/editor/actions';
+@@ -44,9 +44,8 @@
+ 
+ <div class="topbar">
+   <div class="topbar-left">
+-    <div class="logo" title="braiNOTES">
+-      <span class="logo-icon"><Logo size={20} /></span>
+-      <span class="logo-text">braiNOTES</span>
++    <div class="logo" title="CA Progress Notes">
++      <img src={`${base}/ca-progress-wordmark.svg`} alt="CA Progress Notes" />
+     </div>
+     <span class="separator"></span>
+     {#if $notebookOpen}
+@@ -184,17 +183,10 @@
+     user-select: none;
+   }
+ 
+-  .logo-icon {
+-    display: flex;
+-    align-items: center;
+-    color: var(--accent);
+-  }
+-
+-  .logo-text {
+-    font-family: var(--font-brand);
+-    font-style: italic;
+-    font-size: 16px;
+-    color: var(--text-primary);
++  .logo img {
++    display: block;
++    width: 102px;
++    height: auto;
+   }
+ 
+   .file-info {
+@@ -339,8 +331,8 @@
+   }
+ 
+   @media (max-width: 600px) {
+-    .logo-text {
+-      display: none;
++    .logo img {
++      width: 78px;
+     }
+ 
+     .workspaces {
+diff --git a/src/lib/ui/options/PaperSelect.svelte b/src/lib/ui/options/PaperSelect.svelte
+index eb86c43..c5f0771 100644
+--- a/src/lib/ui/options/PaperSelect.svelte
++++ b/src/lib/ui/options/PaperSelect.svelte
+@@ -3,14 +3,14 @@
+   import Menu from '../Menu.svelte';
+   import { actions } from '$lib/editor/actions';
+   import { PAPER_STYLES } from '$lib/editor/commands';
+-  import { PAPER_COLORS, spacingFor } from '$lib/editor/paper';
+-  import { addToast, paperColor, paperStyle, type MenuItem } from '$lib/stores/app';
++  import { PAPER_COLORS, SIDE_MARGINS, spacingFor } from '$lib/editor/paper';
++  import { addToast, notebookKind, paperColor, paperSideMargin, paperStyle, type MenuItem } from '$lib/stores/app';
+   import { preferences, type PaperColor } from '$lib/stores/preferences';
+ 
+   function makeDefault() {
+     const style = $paperStyle;
+     const color = $paperColor;
+-    preferences.update((p) => ({ ...p, paper: { ...p.paper, style, color, spacing: spacingFor(p.paper, style) } }));
++    preferences.update((p) => ({ ...p, paper: { ...p.paper, style, color, sideMargin: $paperSideMargin, spacing: spacingFor(p.paper, style) } }));
+     addToast(`New notebooks start on ${PAPER_COLORS[color].label.toLowerCase()} ${style} paper`, 'success');
+   }
+ 
+@@ -20,10 +20,18 @@
+       checked: $paperColor === color,
+       action: () => actions.setPaperColor(color)
+     })),
++    ...($notebookKind === 'paper' && ($paperStyle === 'blank' || $paperStyle === 'lines') ? [
++      { separator: true, label: '' },
++      ...SIDE_MARGINS.map((side) => ({
++        label: side === 'off' ? 'No side margin' : side === 'left' ? 'Left side margin' : 'Right side margin',
++        checked: $paperSideMargin === side,
++        action: () => actions.setSideMargin(side)
++      }))
++    ] : []),
+     { separator: true, label: '' },
+     {
+       label: 'Make default paper',
+-      checked: $preferences.paper.style === $paperStyle && $preferences.paper.color === $paperColor,
++      checked: $preferences.paper.style === $paperStyle && $preferences.paper.color === $paperColor && $preferences.paper.sideMargin === $paperSideMargin,
+       action: makeDefault
+     }
+   ]);
