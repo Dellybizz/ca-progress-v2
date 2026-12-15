@@ -63,6 +63,50 @@ try {
  edit('src/service-worker.ts', "app?.match('/')", `app?.match('${base}/')`);
  edit('src/service-worker.ts', "files.filter((f) =>", `files.filter((file) => { const f = file.slice('${base}'.length); return`);
  edit('src/service-worker.ts', "test(f)))", "test(f)); })");
+ // Keep the editor shell fresh across releases; never cache HTML as a hashed script.
+ edit('src/service-worker.ts', 'const response = await fetch(request);\n  if (response.ok) await put(APP_CACHE, request, response.clone());',
+  `const response = await fetch(request, { cache: 'no-cache' });
+  if (response.ok && !response.headers.get('content-type')?.includes('text/html')) await put(APP_CACHE, request, response.clone());`);
+ edit('src/service-worker.ts', 'const response = await fetch(request);\n    if (response.status === 200) await put(CACHE_NAME, request, response.clone());',
+  `const response = await fetch(request, request.mode === 'navigate' ? { cache: 'no-store' } : undefined);
+    if (response.status === 200) await put(CACHE_NAME, request, response.clone());`);
+ edit('src/service-worker.ts', 'older[older.length - 1]', '...older.slice(-3)');
+ // Install a recovery control before the SvelteKit bootstrap runs.
+ // Do not reload automatically or erase locally stored notebooks.
+ edit('src/app.html', '</head>', `
+    <script>
+      (() => {
+        function offerRecovery(value) {
+          const detail = String(value?.message || value || '');
+          if (!/failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed|unable to preload css/i.test(detail)) return;
+          if (document.getElementById('ca-notes-recover')) return;
+          const show = () => {
+            if (document.getElementById('ca-notes-recover')) return;
+            const panel = document.createElement('div');
+            panel.id = 'ca-notes-recover';
+            panel.setAttribute('role', 'alert');
+            panel.style.cssText = 'position:fixed;bottom:16px;left:16px;right:16px;z-index:2147483647;padding:16px;background:#fff;color:#172b23;border:1px solid #b5c9be;border-radius:8px;font:14px system-ui;box-shadow:0 4px 24px #0003';
+            panel.textContent = 'The editor may have been updated. Save any open work before reloading. Stored notebooks will not be deleted.';
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = 'Reload editor';
+            button.style.cssText = 'margin-left:12px;padding:8px 14px;cursor:pointer';
+            button.onclick = () => location.reload();
+            panel.append(button);
+            document.body.append(panel);
+          };
+          if (document.body) show(); else document.addEventListener('DOMContentLoaded', show, { once: true });
+        }
+        addEventListener('vite:preloadError', event => offerRecovery(event.payload));
+        addEventListener('unhandledrejection', event => offerRecovery(event.reason));
+        addEventListener('error', event => offerRecovery(event.error || event.message));
+        addEventListener('ca-notes-chunk-error', event => offerRecovery(event.detail));
+      })();
+    </script>
+  </head>`);
+ edit('src/hooks.client.ts', 'const el = document.createElement(\'div\');',
+  `window.dispatchEvent(new CustomEvent('ca-notes-chunk-error', { detail: err }));
+  const el = document.createElement('div');`);
  edit('static/manifest.json', '"start_url": "/"', `"start_url": "${base}/",\n  "scope": "${base}/"`);
  edit('static/manifest.json', '"src": "/favicon.svg"', `"src": "${base}/favicon.svg"`);
  for (const file of ['imprint/+page.svelte','privacy/+page.svelte','terms/+page.svelte','+error.svelte']) {
