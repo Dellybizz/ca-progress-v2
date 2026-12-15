@@ -277,7 +277,7 @@ function penOutline(s:InkStroke,brush=s.brush??INK_BRUSHES.pen.options):[number,
 }
 type InkBounds={x:number;y:number;right:number;bottom:number};
 type HitGeometry={tool:InkStroke['tool'];width:number;brush:InkBrush|undefined;
- points:InkPoint[];bounds:InkBounds;polygon?:InkPoint[];polygonBounds?:InkBounds};
+ points:InkPoint[];bounds:InkBounds;outline?:[number,number][];polygon?:InkPoint[];polygonBounds?:InkBounds};
 const hitGeometry=new WeakMap<InkPoint[],HitGeometry>();
 
 function overlapsInkBounds(bounds:InkBounds,a:InkPoint,b:InkPoint,radius:number){
@@ -285,28 +285,72 @@ function overlapsInkBounds(bounds:InkBounds,a:InkPoint,b:InkPoint,radius:number)
   Math.max(a[1],b[1])+radius>=bounds.y&&Math.min(a[1],b[1])-radius<=bounds.bottom;
 }
 
-export function inkHit(s:InkStroke,p:InkPoint,radius=10,previous=p){
+function getHitGeometry(s:InkStroke){
  let geometry=hitGeometry.get(s.points);
  if(!geometry||geometry.width!==s.width||geometry.tool!==s.tool||geometry.brush!==s.brush){
   const points=strokeGeometry(s);
   geometry={points,bounds:inkBounds([{...s,points}])!,tool:s.tool,width:s.width,brush:s.brush};
   hitGeometry.set(s.points,geometry);
  }
+ return geometry;
+}
+
+function getHitOutline(s:InkStroke,geometry:HitGeometry){
+ if(s.tool!=='pen'||s.points.length<2||s.brush?.tip==='polyline'||s.brush?.tip==='chisel')return;
+ if(!geometry.polygon){
+  geometry.outline??=penOutline(s);
+  geometry.polygon=geometry.outline.map(([x,y]):InkPoint=>[n(x),n(y),.5]);
+  geometry.polygonBounds=inkBounds([{...s,points:geometry.polygon}])??undefined;
+ }
+ return geometry.polygonBounds;
+}
+
+export function inkHit(s:InkStroke,p:InkPoint,radius=10,previous=p){
+ const geometry=getHitGeometry(s);
  const {points,bounds}=geometry;
  const reach=radius+s.width/2+(s.brush?.tip==='chisel'?s.width*.32:0);
  if(overlapsInkBounds(bounds,previous,p,reach)&&
   points.some((to,i)=>withinSweep(previous,p,points[i-1]??to,to,reach)))return true;
- if(s.tool!=='pen'||s.points.length<2||s.brush?.tip==='polyline'||s.brush?.tip==='chisel')return false;
- // The exact pressure outline can extend past the centerline. Cache it once per
- // stroke geometry, including through successive eraser edits to its masks.
- if(!geometry.polygon){
-  geometry.polygon=penOutline(s).map(([x,y]):InkPoint=>[n(x),n(y),.5]);
-  geometry.polygonBounds=inkBounds([{...s,points:geometry.polygon}])??undefined;
- }
- const {polygon,polygonBounds}=geometry;
- return !!polygonBounds&&overlapsInkBounds(polygonBounds,previous,p,radius)&&
+ const polygonBounds=getHitOutline(s,geometry);
+ const polygon=geometry.polygon;
+ return !!polygon&&!!polygonBounds&&overlapsInkBounds(polygonBounds,previous,p,radius)&&
   (inkInside(previous,polygon)||inkInside(p,polygon)||polygon.some((end,index)=>
    withinSweep(previous,p,polygon[index-1]??polygon.at(-1)!,end,radius)));
+}
+/** Index the exact hit-test bounds so each sample checks nearby strokes only. */
+export function indexInkForEraser(strokes:InkStroke[]){
+ const cell=48;
+ const bins=new Map<number,Map<number,number[]>>();
+ const floor=(coordinate:number)=>Math.floor(coordinate/cell);
+ let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+ strokes.forEach((stroke,index)=>{
+  const geometry=getHitGeometry(stroke);
+  const outline=getHitOutline(stroke,geometry)??geometry.bounds;
+  const {bounds}=geometry;
+  const pad=stroke.width*(stroke.brush?.tip==='chisel'?.82:.5)+(stroke.tool==='arrow'?8:0);
+  const left=floor(Math.min(bounds.x-pad,outline.x)),right=floor(Math.max(bounds.right+pad,outline.right));
+  const top=floor(Math.min(bounds.y-pad,outline.y)),bottom=floor(Math.max(bounds.bottom+pad,outline.bottom));
+  minX=Math.min(minX,left);maxX=Math.max(maxX,right);minY=Math.min(minY,top);maxY=Math.max(maxY,bottom);
+  for(let y=top;y<=bottom;y++){
+   let row=bins.get(y);
+   if(!row){row=new Map();bins.set(y,row);}
+   for(let x=left;x<=right;x++){
+    const bucket=row.get(x);
+    if(bucket)bucket.push(index);else row.set(x,[index]);
+   }
+  }
+ });
+ return (from:InkPoint,to:InkPoint,radius:number)=>{
+  const left=Math.max(minX,floor(Math.min(from[0],to[0])-radius)),right=Math.min(maxX,floor(Math.max(from[0],to[0])+radius));
+  const top=Math.max(minY,floor(Math.min(from[1],to[1])-radius)),bottom=Math.min(maxY,floor(Math.max(from[1],to[1])+radius));
+  const candidates=new Set<number>();
+  for(let y=top;y<=bottom;y++){
+   const row=bins.get(y);
+   if(!row)continue;
+   for(let x=left;x<=right;x++)for(const index of row.get(x)??[])candidates.add(index);
+  }
+  return candidates;
+ };
 }
 /** Subtract the swept eraser capsule from a freehand stroke's centerline. */
 export function eraseInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radius:number,newId:()=>string){
@@ -462,7 +506,7 @@ function renderInkCuts(cuts:InkCut[]){
   `<path d="${path}"${aspect===1?'':` transform="scale(1 ${aspect})"`} fill="none" stroke="black" stroke-width="${radius*2}" stroke-linecap="round" stroke-linejoin="round"/>`
  ).join('');
 }
-function strokeShape(s:InkStroke){
+function strokeShape(s:InkStroke,stable=false){
  const brush:InkBrush=s.brush??INK_BRUSHES.pen.options;
  const common=`fill="none" stroke="${s.color}" stroke-width="${s.width}" stroke-linecap="round" stroke-linejoin="round"`,a=s.points[0],b=s.points.at(-1)!;let shape='';
  if(s.tool==='rectangle')shape=`<rect ${common} x="${n(Math.min(a[0],b[0]))}" y="${n(Math.min(a[1],b[1]))}" width="${n(Math.abs(b[0]-a[0]))}" height="${n(Math.abs(b[1]-a[1]))}"/>`;
@@ -479,7 +523,9 @@ function strokeShape(s:InkStroke){
  else if(s.tool==='highlighter')shape=`<polyline ${common} points="${s.points.map(p=>`${p[0]},${p[1]}`).join(' ')}"/>`;
  else if(brush.tip==='polyline')shape=`<polyline ${common} points="${s.points.map(p=>`${p[0]},${p[1]}`).join(' ')}"/>`;
  else {
-  const outline=compactOutline(penOutline(s,brush),Math.min(.12,s.width/20));
+  const geometry=stable?getHitGeometry(s):undefined;
+  const pressureOutline=geometry?(geometry.outline??=penOutline(s,brush)):penOutline(s,brush);
+  const outline=compactOutline(pressureOutline,Math.min(.12,s.width/20));
   const path=outline.map(([x,y],i)=>`${i?'L':'M'}${n(x)} ${n(y)}`).join('');
   shape=`<path fill="${s.color}" d="${path}Z"/>`;
   if(brush.tip==='graphite'){
@@ -495,10 +541,10 @@ export function renderInkMask(cuts:InkCut[],id:string){
  return `<mask id="${id}" maskUnits="userSpaceOnUse" x="-64" y="-64" width="1128" height="728"><rect x="-64" y="-64" width="1128" height="728" fill="white"/>${renderInkCuts(cuts)}</mask>`;
 }
 
-function renderStroke(s:InkStroke,maskId?:string,masks?:Map<string,string>){
+function renderStroke(s:InkStroke,maskId?:string,masks?:Map<string,string>,stable=Boolean(masks)){
  let cached=masks?shapesByPoints.get(s.points):undefined;
  if(!cached||cached.tool!==s.tool||cached.width!==s.width||cached.color!==s.color||cached.brush!==s.brush){
-  cached={tool:s.tool,width:s.width,color:s.color,brush:s.brush,shape:strokeShape(s)};
+  cached={tool:s.tool,width:s.width,color:s.color,brush:s.brush,shape:strokeShape(s,stable)};
   if(masks)shapesByPoints.set(s.points,cached);
  }
  let shape=cached.shape;
@@ -514,6 +560,7 @@ function renderStroke(s:InkStroke,maskId?:string,masks?:Map<string,string>){
  return `<g data-ink-id="${s.id}"${opacity<1?` opacity="${opacity}"`:''}>${shape}</g>`;
 }
 export function renderInkStroke(stroke:InkStroke){return renderStroke(stroke);}
+export function renderCommittedInkStroke(stroke:InkStroke){return renderStroke(stroke,undefined,undefined,true);}
 export function renderInkStrokes(strokes:InkStroke[],maskScope?:number){
  const masks=new Map<string,string>();
  return strokes.map((stroke,index)=>renderStroke(stroke,maskScope===undefined?undefined:`note-ink-export-${maskScope}-${index}`,masks)).join('');

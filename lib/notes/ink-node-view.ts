@@ -3,7 +3,7 @@ import {Node,type Editor,type NodeViewRendererProps} from '@tiptap/core';
 import {NodeSelection} from '@tiptap/pm/state';
 import {startPageInkGesture} from './page-ink-gesture';
 import {closeHistory} from '@tiptap/pm/history';
-import {EMPTY_INK,readInkNode,rememberInkNode,serializeInk,renderInkStroke,inkIntersectsLasso,prepareInkEraser,renderInkMask,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData} from './ink-model';
+import {EMPTY_INK,readInkNode,rememberInkNode,serializeInk,renderCommittedInkStroke,renderInkStroke,inkIntersectsLasso,indexInkForEraser,prepareInkEraser,renderInkMask,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData} from './ink-model';
 
 /** A drawing is a document block: strokes retain fixed coordinates as surrounding text reflows. */
 export const Ink=Node.create({name:'ink',group:'block',atom:true,draggable:false,
@@ -217,14 +217,36 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
  const definitions=document.createElementNS(svg.namespaceURI,'defs');
  svg.prepend(definitions);
  type Cuts=NonNullable<InkStroke['cuts']>;
- const masks=new Map<Cuts,Element>();
- const painted=new Map<string,{stroke:InkStroke;element:Element}>();
+ type LiveMask={element:Element;users:number};
+ type PaintedStroke={stroke:InkStroke;element:Element;cuts?:Cuts};
+ const masks=new Map<Cuts,LiveMask>();
+ const painted=new Map<string,PaintedStroke>();
+ function releaseMask(cuts: Cuts|undefined){
+  if(!cuts)return;
+  const mask=masks.get(cuts);
+  if(mask&&--mask.users===0){mask.element.remove();masks.delete(cuts);}
+ }
+ function updateMask(entry:PaintedStroke,stroke:InkStroke){
+  const cuts=stroke.cuts?.length?stroke.cuts:undefined;
+  if(entry.cuts===cuts)return;
+  releaseMask(entry.cuts);
+  entry.cuts=cuts;
+  if(!cuts){entry.element.removeAttribute('mask');return;}
+  let mask=masks.get(cuts);
+  if(!mask){
+   const id='note-live-mask-'+crypto.randomUUID();
+   definitions.insertAdjacentHTML('beforeend',renderInkMask(cuts,id));
+   mask={element:definitions.lastElementChild!,users:0};
+   masks.set(cuts,mask);
+  }
+  mask.users++;
+  entry.element.setAttribute('mask',`url(#${mask.element.id})`);
+ }
  function paintStrokes(strokes:InkStroke[]){
   const ids=new Set(strokes.map(stroke=>stroke.id));
   for(const [id,entry] of painted){
-   if(!ids.has(id)){entry.element.remove();painted.delete(id);}
+   if(!ids.has(id)){releaseMask(entry.cuts);entry.element.remove();painted.delete(id);}
   }
-  const usedMasks=new Set<Cuts>();
   let previous:Element|null=null;
   for(const stroke of strokes){
    let entry=painted.get(stroke.id);
@@ -232,33 +254,19 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
    if(!entry||!old||old.points!==stroke.points||old.color!==stroke.color||
       old.tool!==stroke.tool||old.width!==stroke.width||old.brush!==stroke.brush){
     const placeholder=document.createElementNS(svg.namespaceURI,'g');
-    if(entry)entry.element.replaceWith(placeholder);
+    if(entry){releaseMask(entry.cuts);entry.element.replaceWith(placeholder);}
     else graphic.insertBefore(placeholder,previous?previous.nextSibling:graphic.firstChild);
     const before=placeholder.previousElementSibling;
-    placeholder.outerHTML=renderInkStroke({...stroke,cuts:undefined});
+    placeholder.outerHTML=renderCommittedInkStroke({...stroke,cuts:undefined});
     const element=(before?before.nextElementSibling:graphic.firstElementChild)!;
     entry={stroke,element};
     painted.set(stroke.id,entry);
    }
-   if(stroke.cuts?.length){
-    const cuts=stroke.cuts;
-    usedMasks.add(cuts);
-    let mask=masks.get(cuts);
-    if(!mask){
-     const id='note-live-mask-'+crypto.randomUUID();
-     definitions.insertAdjacentHTML('beforeend',renderInkMask(cuts,id));
-     mask=definitions.lastElementChild!;
-     masks.set(cuts,mask);
-    }
-    if(entry.stroke!==stroke||!entry.element.hasAttribute('mask'))entry.element.setAttribute('mask',`url(#${mask.id})`);
-   }else if(entry.element.hasAttribute('mask'))entry.element.removeAttribute('mask');
+   updateMask(entry,stroke);
    entry.stroke=stroke;
    const expected:Element|null=previous?previous.nextElementSibling:graphic.firstElementChild;
    if(entry.element!==expected)graphic.insertBefore(entry.element,expected);
    previous=entry.element;
-  }
-  for(const [cuts,mask] of masks){
-   if(!usedMasks.has(cuts)){mask.remove();masks.delete(cuts);}
   }
  }
  const renderGraphic=()=>paintStrokes(visible||selected?data.strokes:[]);
@@ -269,6 +277,17 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
  },{rootMargin:'200px'}):null;
  visibility?.observe(dom);
  function render(){renderGraphic();label.value=node.attrs.label;if(!pageInk||dom.style.position!=='absolute')dom.style.width=node.attrs.width+'%';widthSelect.value=String(node.attrs.width);selection=new Set([...selection].filter(id=>data.strokes.some(s=>s.id===id)));renderSelection();dom.toggleAttribute('data-ink-error',Boolean(errorMessage));status.textContent=errorMessage||(data.strokes.length?`${data.strokes.length} strokes${selection.size?' · '+selection.size+' selected':''}`:'Blank drawing');undo.disabled=!editor.can().undo();redo.disabled=!editor.can().redo();selectAll.disabled=!data.strokes.length;}
+ let eraserIndex:{strokes:InkStroke[];find:ReturnType<typeof indexInkForEraser>}|undefined;
+ function candidatesFor(strokes:InkStroke[]){
+  const previous=eraserIndex?.strokes;
+  if(eraserIndex&&previous?.length===strokes.length&&strokes.every((stroke,index)=>{
+   const old=previous[index];
+   return old.points===stroke.points&&old.tool===stroke.tool&&old.width===stroke.width&&old.brush===stroke.brush;
+  }))return eraserIndex.find;
+  const find=indexInkForEraser(strokes);
+  eraserIndex={strokes,find};
+  return find;
+ }
  function startStroke(e:PointerEvent,paper?:DOMRectReadOnly){
   if(!editor.isEditable||active!==null||isPageSurface()&&!selected||tool==='text'||e.pointerType==='touch'&&!finger||e.button!==0&&e.button!==5)return;
   if(isPageSurface()&&(tool==='pen'||tool==='highlighter')&&e.button!==5){
@@ -302,23 +321,34 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
   const aspect=paper?paper.width*600/(paper.height*1000)
    : Math.hypot(inverse!.c,inverse!.d)/Math.hypot(inverse!.a,inverse!.b);
   const eraseAspect=Math.max(.01,Math.min(8,Math.round(aspect*10000)/10000));
-  const flushErase=()=>{
-   const before=next;
+  let findCandidates:ReturnType<typeof indexInkForEraser>|undefined;
+  const flushErase=(previewMasks=false)=>{
+   if(!pendingErasePoints.length)return;
+   findCandidates??=candidatesFor(original);
    const radius=eraserSize/2;
+   const reach=radius*Math.max(1,eraseAspect);
+   const changed=new Set<number>();
    for(const p of pendingErasePoints){
-    const previous=next;
     const erase=prepareInkEraser(previousErasePoint,p,radius,0,eraseAspect);
-    const remaining=previous.map(erase);
-    if(remaining.some((stroke,index)=>stroke!==previous[index]))next=remaining;
+    for(const index of findCandidates(previousErasePoint,p,reach)){
+     const stroke=erase(next[index]);
+     if(stroke===next[index])continue;
+     if(next===original)next=original.slice();
+     next[index]=stroke;
+     changed.add(index);
+    }
     previousErasePoint=p;
    }
    pendingErasePoints.length=0;
-   return next!==before;
+   if(previewMasks)for(const index of changed){
+    const stroke=next[index],entry=painted.get(stroke.id);
+    if(entry){updateMask(entry,stroke);entry.stroke=stroke;}
+   }
   };
   const paint=()=>{
    frame=0;
    if(mode==='eraser'){
-    if(flushErase())paintStrokes(withBoundInkArrows(next));
+    flushErase(true);
    }else if(moving)paintStrokes(withBoundInkArrows(next));
    else if(mode==='lasso')preview.innerHTML=`<polyline points="${points.map(p=>p.slice(0,2).join(',')).join(' ')}" fill="#2563eb10" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 4"/>`;
    else {

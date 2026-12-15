@@ -288,3 +288,23 @@ test('overlapping strokes share one exact eraser mask through repeated sweeps an
  assert.deepEqual(restored.strokes,shared);
  assert.ok(restored.strokes.every(line=>line.cuts===restored.strokes[0].cuts));
 });
+
+test('spatial eraser checks local strokes and gives the same cuts as a full scan',()=>{
+ const strokes=Array.from({length:600},(_,i)=>{
+  const x=(i%30)*33,y=Math.floor(i/30)*30;
+  const tool=['pen','highlighter','line','arrow','rectangle','ellipse'][i%6];
+  return {...stroke(tool),id:'grid-'+i,points:[[x,y,.12],[x+20,y+14,.9]]};
+ });
+ const index=api.indexInkForEraser(strokes);
+ let full=strokes,local=strokes.slice(),checked=0;
+ for(let i=0;i<90;i++){
+  const from=[80+i*8,180+(i%4),.5],to=[96+i*8,185,.5];
+  const erase=api.prepareInkEraser(from,to,7,0,1.6);
+  full=full.map(erase);
+  const candidates=index(from,to,11.2);
+  checked+=candidates.size;
+  for(const n of candidates)local[n]=erase(local[n]);
+ }
+ assert.deepEqual(local,full);
+ assert.ok(checked<600*90/10);
+});
