@@ -74,6 +74,7 @@ try {
  edit('static/manifest.json', '"braiNOTES"', '"CA Progress Notes"');
  edit('static/manifest.json', '"author": "Braian Plaku"', '"author": "CA Progress"');
  cpSync(resolve('public/brand/symbol.svg'),join(source,'static/favicon.svg'));
+ cpSync(join(source,'LICENSE'),join(source,'static/LICENSE.txt'));
  for (const name of ['brainotes-logo-readme.svg','og-image.png']) rmSync(join(source,'static',name),{force:true});
  for (const name of ['imprint','privacy','terms']) {
   const message = name === 'privacy'
