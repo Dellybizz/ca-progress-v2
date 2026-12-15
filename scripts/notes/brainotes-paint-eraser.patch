@@ -1,0 +1,499 @@
+diff --git a/src/lib/engine/doc.ts b/src/lib/engine/doc.ts
+index 3834b28..d08b397 100644
+--- a/src/lib/engine/doc.ts
++++ b/src/lib/engine/doc.ts
+@@ -99,7 +99,7 @@ const imageLists = new WeakMap<PageData, { items: Item[]; count: number; images:
+ export function imagesOf(page: PageData): ImageItem[] {
+   const cached = imageLists.get(page);
+   if (cached && cached.items === page.items && cached.count === page.items.length) return cached.images;
+-  const images = page.items.filter((item): item is ImageItem => item.type === 'image');
++  const images = page.items.filter((item): item is ImageItem => item.type === 'image' && !item.inkLayer);
+   imageLists.set(page, { items: page.items, count: page.items.length, images });
+   return images;
+ }
+diff --git a/src/lib/engine/render.ts b/src/lib/engine/render.ts
+index db8c8fb..8b787a1 100644
+--- a/src/lib/engine/render.ts
++++ b/src/lib/engine/render.ts
+@@ -47,7 +47,11 @@ export function darkUnder(meta: PageMeta): boolean {
+ }
+ 
+ export function isMarker(item: Item): boolean {
+-  return item.type === 'stroke' && item.pen === 'highlighter';
++  return (item.type === 'stroke' && item.pen === 'highlighter') || (item.type === 'image' && item.inkLayer === 'marker');
++}
++
++export function isPaperImage(item:Item): item is ImageItem & {inkLayer?:undefined} {
++  return item.type==='image'&&!item.inkLayer;
+ }
+ 
+ // a picture waits on a quiet box until it is decoded
+@@ -55,6 +59,7 @@ export function drawImageItem(ctx: Ctx, item: ImageItem, dark: boolean) {
+   const bitmap = bitmapFor(item.assetId);
+   ctx.globalAlpha = 1;
+   if (!bitmap) {
++    if(item.inkLayer)return;
+     ctx.fillStyle = dark ? '#2a2a2e' : '#ececee';
+     ctx.fillRect(item.x, item.y, item.w, item.h);
+     return;
+@@ -116,6 +121,7 @@ export function drawItem(ctx: Ctx, item: Item, dark: boolean, scale: number) {
+     return;
+   }
+   // images sit on the paper layer, see drawImageItem
++  if (item.type==='image'&&item.inkLayer) {drawImageItem(ctx,item,dark);return;}
+   if (item.type !== 'stroke') return;
+   ctx.globalAlpha = PENS[item.pen].alpha;
+   const color = inkColor(item.color, dark);
+@@ -272,9 +278,9 @@ export function pageJob(
+   const height = Math.ceil(part.h * scale);
+   const ox = -part.x * scale;
+   const oy = -part.y * scale;
+-  const images = page.items.filter((item): item is ImageItem => item.type === 'image');
++  const images = page.items.filter(isPaperImage);
+   const marks = page.items.filter(isMarker);
+-  const ink = page.items.filter((item) => !isMarker(item) && item.type !== 'image');
++  const ink = page.items.filter((item) => !isMarker(item) && !isPaperImage(item));
+   const layer = marks.length > 0 ? new OffscreenCanvas(width, height).getContext('2d') : null;
+   let started = false;
+   let i = 0;
+diff --git a/src/lib/engine/tools/eraser.ts b/src/lib/engine/tools/eraser.ts
+index 4712419..1435fd4 100644
+--- a/src/lib/engine/tools/eraser.ts
++++ b/src/lib/engine/tools/eraser.ts
+@@ -1,3 +1,5 @@
++import { PaintEraser } from './paint-eraser';
++import { addToast } from '$lib/stores/app';
+ import { newId, type Placed } from '../doc';
+ import type { Op } from '../history';
+ import { cutStroke, inkNear, strokeNear } from '../hit';
+@@ -6,7 +8,7 @@ import type { CanvasView } from '../view';
+ import type { Sample, Tool } from './tool';
+ 
+ export interface EraserSettings {
+-  mode: 'stroke' | 'area';
++  mode: 'stroke' | 'area' | 'paint';
+   // diameter in css pixels, the same on screen at any zoom
+   size: number;
+   markersOnly: boolean;
+@@ -20,6 +22,8 @@ function pathLength(pts: Float32Array): number {
+ 
+ export class EraserTool implements Tool {
+   private on = false;
++  private raster:PaintEraser|undefined;
++  private writing=false;
+   private shown = false;
+   private x = 0;
+   private y = 0;
+@@ -39,7 +43,9 @@ export class EraserTool implements Tool {
+   ) {}
+ 
+   down(s: Sample) {
++    if(this.writing)return;
+     const set = this.settings();
++    this.raster=set.mode==='paint'?new PaintEraser(this.view,set.markersOnly):undefined;
+     this.mode = set.mode;
+     this.radius = set.size / 2;
+     this.markersOnly = set.markersOnly;
+@@ -84,6 +90,14 @@ export class EraserTool implements Tool {
+   up() {
+     this.frame();
+     this.on = false;
++    if(this.raster){
++      const gesture=this.raster;
++      this.raster=undefined;
++      this.writing=true;
++      void gesture.finish().catch(error=>addToast(error instanceof Error?error.message:'The paint erase could not be saved','error',5000))
++        .finally(()=>{this.writing=false;this.view.requestLive();});
++      return;
++    }
+     const ops: Op[] = [];
+     for (const [pageId, before] of this.before) {
+       const page = this.view.doc.page(pageId);
+@@ -107,6 +121,7 @@ export class EraserTool implements Tool {
+   }
+ 
+   cancel() {
++    if(this.raster){this.raster.clearPreview();this.raster=undefined;this.on=false;this.path=[];this.view.requestLive();return;}
+     this.up();
+   }
+ 
+@@ -141,6 +156,7 @@ export class EraserTool implements Tool {
+     const way = cam.y + ay / cam.zoom;
+     const wbx = cam.x + bx / cam.zoom;
+     const wby = cam.y + by / cam.zoom;
++    if(this.raster){this.raster.add(wax,way,wbx,wby,r);return;}
+     const world = {
+       minX: Math.min(wax, wbx) - r,
+       minY: Math.min(way, wby) - r,
+diff --git a/src/lib/engine/tools/paint-eraser.ts b/src/lib/engine/tools/paint-eraser.ts
+new file mode 100644
+index 0000000..c095865
+--- /dev/null
++++ b/src/lib/engine/tools/paint-eraser.ts
+@@ -0,0 +1,176 @@
++import { emptyBox, growBox, itemBox } from '../bounds';
++import { newId, type PageData } from '../doc';
++import { bitmapReady, rememberBitmap } from '../images';
++import { drawItem, isDark, isMarker, isPaperImage } from '../render';
++import type { ImageItem, Item } from '../types';
++import type { CanvasView } from '../view';
++import type { Op } from '../history';
++import { deleteAsset, putAsset } from '$lib/storage/db';
++
++const TILE = 256;
++const SCALE = 3;
++const MAX_TILES = 256;
++type Point = { x: number; y: number };
++type Sweep = { a: Point; b: Point; radius: number };
++type Layer = NonNullable<ImageItem['inkLayer']>;
++
++function mask(ctx: OffscreenCanvasRenderingContext2D, steps: Sweep[]) {
++  ctx.save();
++  ctx.globalCompositeOperation = 'destination-out';
++  ctx.globalAlpha = 1;
++  ctx.lineCap = 'round';
++  ctx.strokeStyle = '#000';
++  ctx.fillStyle = '#000';
++  for (const {a,b,radius} of steps) {
++    ctx.beginPath();
++    if (a.x===b.x&&a.y===b.y) {
++      ctx.arc(a.x,a.y,radius,0,Math.PI*2);
++      ctx.fill();
++    } else {
++      ctx.lineWidth=radius*2;
++      ctx.moveTo(a.x,a.y);
++      ctx.lineTo(b.x,b.y);
++      ctx.stroke();
++    }
++  }
++  ctx.restore();
++}
++
++function tileRange(x:number,y:number,right:number,bottom:number) {
++  const left=Math.floor(x/TILE),top=Math.floor(y/TILE);
++  const lastX=Math.floor(right/TILE),lastY=Math.floor(bottom/TILE);
++  if ((lastX-left+1)*(lastY-top+1)>MAX_TILES) throw Error('That eraser selection is too large. Erase a smaller area.');
++  const cells:{x:number;y:number;key:string}[]=[];
++  for(let row=top;row<=lastY;row++)for(let col=left;col<=lastX;col++)cells.push({x:col*TILE,y:row*TILE,key:`${col},${row}`});
++  return cells;
++}
++
++/** A paint gesture changes local pixels. PNG tiles use the existing asset and history paths. */
++export class PaintEraser {
++  private pages = new Map<PageData,{steps:Sweep[];candidates:Set<Item>;previewPen:boolean}>();
++  private preview=emptyBox();
++  private doc:CanvasView['doc'];
++  constructor(private view:CanvasView,private markersOnly:boolean) { this.doc=view.doc; }
++
++  add(ax:number,ay:number,bx:number,by:number,radius:number) {
++    const box={minX:Math.min(ax,bx)-radius,minY:Math.min(ay,by)-radius,maxX:Math.max(ax,bx)+radius,maxY:Math.max(ay,by)+radius};
++    for(const index of this.view.pagesIn(box)){
++      const page=this.doc.pageAt(index),x=this.view.pageX(index),y=this.view.pageY(index);
++      let work=this.pages.get(page);
++      if(!work){
++        const mixed=page.items.some(item=>item.type==='text'||item.type==='shape');
++        work={steps:[],candidates:new Set(),previewPen:!this.markersOnly&&!mixed};
++        this.pages.set(page,work);
++      }
++      growBox(this.preview,this.view.previewPaintErase(index,{x:ax,y:ay},{x:bx,y:by},radius,work.previewPen));
++      work.steps.push({a:{x:ax-x,y:ay-y},b:{x:bx-x,y:by-y},radius});
++    }
++  }
++
++  clearPreview(){
++    if(this.view.doc===this.doc&&this.preview.minX<=this.preview.maxX)this.view.restorePaintPreview(this.preview);
++  }
++
++  async finish() {
++    const undo:Op[]=[];
++    const assets:string[]=[];
++    let committed=false;
++    const same=new Map<PageData,Item[]>();
++    const capture=(page:PageData)=>same.set(page,page.items.slice());
++    const current=()=>this.view.doc===this.doc&&[...same].every(([page,items])=>
++      this.doc.page(page.meta.id)===page&&items.length===page.items.length&&items.every((item,i)=>item===page.items[i]));
++    try {
++      for(const page of this.pages.keys())capture(page);
++      for(const [page,{steps,candidates}] of this.pages){
++        // One broad phase per gesture. Per-pixel clearing only touches the affected tiles.
++        const swept=new Map<string,{x:number;y:number}>();
++        for(const {a,b,radius} of steps){
++          for(const tile of tileRange(Math.min(a.x,b.x)-radius,Math.min(a.y,b.y)-radius,
++            Math.max(a.x,b.x)+radius,Math.max(a.y,b.y)+radius))swept.set(tile.key,tile);
++        }
++        if(swept.size>MAX_TILES)throw Error('That eraser selection is too large. Erase a smaller area.');
++        for(const {x,y} of swept.values()){
++          for(const hit of page.tree.search({minX:x,minY:y,maxX:x+TILE,maxY:y+TILE})){
++            if(hit.item.type==='stroke'||(hit.item.type==='image'&&hit.item.inkLayer))candidates.add(hit.item);
++          }
++        }
++        for(const layer of (this.markersOnly?['marker']:['pen','marker']) as Layer[]){
++          const affected=[...candidates].filter(item=>isMarker(item)===(layer==='marker'));
++          if(!affected.length)continue;
++          // Include existing raster ink in any tile made dirty by the selected strokes.
++          const cells=new Map<string,{x:number;y:number;key:string;items:Item[]}>();
++          for(const item of affected){
++            const b=itemBox(item);
++            for(const cell of tileRange(b.minX,b.minY,b.maxX-.00001,b.maxY-.00001)){
++              if(!cells.has(cell.key))cells.set(cell.key,{...cell,items:[]});
++            }
++          }
++          if(cells.size>MAX_TILES)throw Error('That eraser selection is too large. Erase a smaller area.');
++          const included=new Set(affected);
++          for(const cell of cells.values()){
++            for(const {item} of page.tree.search({minX:cell.x,minY:cell.y,maxX:cell.x+TILE,maxY:cell.y+TILE})){
++              if(item.type==='image'&&item.inkLayer===layer&&item.x===cell.x&&item.y===cell.y)included.add(item);
++            }
++          }
++          // Append generated ink before independently editable page content.
++          for(const item of page.items)if(included.has(item)){
++            const b=itemBox(item);
++            for(const cell of tileRange(b.minX,b.minY,b.maxX-.00001,b.maxY-.00001))cells.get(cell.key)?.items.push(item);
++          }
++          const added:ImageItem[]=[];
++          let erased=false;
++          for(const cell of cells.values()){
++            const canvas=new OffscreenCanvas(TILE*SCALE,TILE*SCALE);
++            const ctx=canvas.getContext('2d',{willReadFrequently:true})!;
++            ctx.setTransform(SCALE,0,0,SCALE,-cell.x*SCALE,-cell.y*SCALE);
++            for(const item of cell.items){
++              if(item.type==='image'){
++                const bitmap=await bitmapReady(item.assetId);
++                if(!bitmap)throw Error('A handwriting tile could not be loaded. The page was kept.');
++                ctx.globalAlpha=1;
++                ctx.drawImage(bitmap,item.x,item.y,item.w,item.h);
++              }else drawItem(ctx,item,isDark(page.meta.paper),SCALE);
++            }
++            const touching=steps.filter(({a,b,radius})=>Math.min(a.x,b.x)-radius<cell.x+TILE&&Math.max(a.x,b.x)+radius>cell.x&&
++              Math.min(a.y,b.y)-radius<cell.y+TILE&&Math.max(a.y,b.y)+radius>cell.y);
++            const before=touching.length?ctx.getImageData(0,0,canvas.width,canvas.height).data:null;
++            mask(ctx,touching);
++            const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
++            let opaque=false;
++            for(let i=3;i<pixels.length;i+=4){
++              opaque ||= pixels[i]>0;
++              erased ||= before!==null&&pixels[i]<before[i];
++              if(opaque&&erased)break;
++            }
++            if(!opaque)continue;
++            if(!current())throw Error('The notebook changed during erasing. Try the gesture again.');
++            const blob=await canvas.convertToBlob({type:'image/png'});
++            const id=newId();
++            assets.push(id);
++            await putAsset({id,notebookId:this.doc.notebook.id,kind:'image',name:'Paint ink tile',type:blob.type,blob,w:canvas.width,h:canvas.height});
++            rememberBitmap(id,canvas.transferToImageBitmap());
++            added.push({id:newId(),type:'image',assetId:id,x:cell.x,y:cell.y,w:TILE,h:TILE,inkLayer:layer});
++          }
++          if(!erased){await Promise.all(added.map(tile=>deleteAsset(tile.assetId)));continue;}
++          undo.push({type:'items',pageId:page.meta.id,removed:page.items.flatMap((item,index)=>included.has(item)?[{item,index}]:[]),
++            added:added.map((item,index)=>({item,index:page.items.length-included.size+index}))});
++        }
++      }
++      if(!current())throw Error('The notebook changed during erasing. Try the gesture again.');
++      // Work in the original order; a single history entry undoes the whole gesture.
++      const combined:Op[]=[];
++      for(const id of new Set(undo.flatMap(op=>op.type==='items'?[op.pageId]:[]))){
++        const parts=undo.filter(op=>op.type==='items'&&op.pageId===id);
++        const removed=parts.flatMap(op=>op.type==='items'?op.removed:[]).sort((a,b)=>a.index-b.index);
++        const count=this.doc.page(id)!.items.length-removed.length;
++        const added=parts.flatMap(op=>op.type==='items'?op.added:[]).map(({item},index)=>({item,index:count+index}));
++        combined.push({type:'items',pageId:id,removed,added});
++      }
++      if(combined.length)this.view.history.run({type:'batch',ops:combined});
++      committed=true;
++    } finally {
++      if(!committed)await Promise.allSettled(assets.map(deleteAsset));
++      this.clearPreview();
++    }
++  }
++}
+diff --git a/src/lib/engine/types.ts b/src/lib/engine/types.ts
+index 58cffad..65bf49b 100644
+--- a/src/lib/engine/types.ts
++++ b/src/lib/engine/types.ts
+@@ -93,6 +93,7 @@ export interface ImageItem {
+   w: number;
+   h: number;
+   source?: ImageSource;
++  inkLayer?: "pen" | "marker";
+ }
+ 
+ export type Item = Stroke | Shape | TextItem | ImageItem;
+diff --git a/src/lib/engine/view.ts b/src/lib/engine/view.ts
+index 7aa5a2e..5ac8ef7 100644
+--- a/src/lib/engine/view.ts
++++ b/src/lib/engine/view.ts
+@@ -28,6 +28,7 @@ import {
+   HIGHLIGHTER_ALPHA,
+   isDark,
+   isMarker,
++  isPaperImage,
+   PDF_EDGE,
+   PDF_WAITING
+ } from './render';
+@@ -216,8 +217,12 @@ export class CanvasView {
+     this.hlLayer = new TileLayer((box, scale) => this.paint(box, scale, true));
+     this.inkLayer = new TileLayer((box, scale) => this.paint(box, scale, false));
+     this.offDoc = doc.on(this.onChange);
+-    this.offBitmap = onBitmap(() => {
++    this.offBitmap = onBitmap((assetId) => {
+       this.bgDirty = true;
++      for (const index of this.pagesIn({minX:this.cam.x,minY:this.cam.y,maxX:this.cam.x+this.width/this.cam.zoom,maxY:this.cam.y+this.height/this.cam.zoom})) {
++        const items=this.doc.pageAt(index).items.filter(item=>item.type==='image'&&item.inkLayer&&item.assetId===assetId);
++        if(items.length)this.refresh(index,items);
++      }
+       this.requestFrame();
+     });
+     // a rendered pdf page may turn out to be a dark one
+@@ -557,6 +562,36 @@ export class CanvasView {
+     if (hidden && redraw) this.refresh(this.hiddenPage, [...hidden]);
+   }
+ 
++  previewPaintErase(index:number, a:{x:number;y:number}, b:{x:number;y:number}, radius:number, pen:boolean) {
++    const box={minX:Math.min(a.x,b.x)-radius,minY:Math.min(a.y,b.y)-radius,
++      maxX:Math.max(a.x,b.x)+radius,maxY:Math.max(a.y,b.y)+radius};
++    const rect=this.isBoard?null:this.rects[index];
++    const clear=(ctx:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D)=>{
++      if(rect){ctx.beginPath();ctx.rect(rect.x,rect.y,rect.w,rect.h);ctx.clip();}
++      ctx.globalCompositeOperation='destination-out';
++      ctx.fillStyle='#000';ctx.strokeStyle='#000';
++      ctx.globalAlpha=1;
++      ctx.lineCap='round';
++      ctx.lineWidth=radius*2;
++      ctx.beginPath();
++      if(a.x===b.x&&a.y===b.y){ctx.arc(a.x,a.y,radius,0,Math.PI*2);ctx.fill();}
++      else{ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
++    };
++    this.hlLayer.drawInto(box,clear);
++    if(pen)this.inkLayer.drawInto(box,clear);
++    this.hlDirty=true;
++    this.inkDirty ||= pen;
++    this.requestFrame();
++    return box;
++  }
++
++  restorePaintPreview(box:Box) {
++    this.hlLayer.invalidate(box);
++    this.inkLayer.invalidate(box);
++    this.hlDirty=this.inkDirty=true;
++    this.requestFrame();
++  }
++
+   private refresh(index: number, items: Item[]) {
+     if (index < 0 || index >= this.doc.pageCount) return;
+     const box = emptyBox();
+@@ -564,7 +599,7 @@ export class CanvasView {
+     let ink = false;
+     for (const item of items) {
+       growBox(box, itemBox(item));
+-      if (item.type === 'image') this.bgDirty = true;
++      if (isPaperImage(item)) this.bgDirty = true;
+       else if (isMarker(item)) marks = true;
+       else ink = true;
+     }
+@@ -709,7 +744,7 @@ export class CanvasView {
+     for (const hit of hits) {
+       const item = hit.item;
+       // pictures are on the paper layer
+-      if (item.type === 'image' || isMarker(item) !== marker) continue;
++      if (isPaperImage(item) || isMarker(item) !== marker) continue;
+       if (hidden && hidden.has(item)) continue;
+       items.push(item);
+     }
+@@ -727,7 +762,7 @@ export class CanvasView {
+       let marks = false;
+       let ink = false;
+       const sort = (item: Item) => {
+-        if (item.type === 'image') this.bgDirty = true;
++        if (isPaperImage(item)) this.bgDirty = true;
+         else if (isMarker(item)) marks = true;
+         else ink = true;
+       };
+@@ -737,7 +772,7 @@ export class CanvasView {
+       if (change.append) {
+         const dark = isDark(this.doc.pageAt(index).meta.paper);
+         for (const item of change.added) {
+-          if (item.type === 'image') continue;
++          if (isPaperImage(item)) continue;
+           const layer = isMarker(item) ? this.hlLayer : this.inkLayer;
+           layer.drawInto(moveBox(itemBox(item), ox, oy), (ctx, scale) => {
+             if (rect) {
+diff --git a/src/lib/export/pdf.ts b/src/lib/export/pdf.ts
+index 7c252a9..9818172 100644
+--- a/src/lib/export/pdf.ts
++++ b/src/lib/export/pdf.ts
+@@ -13,7 +13,7 @@ import {
+   type PDFObject,
+   type PDFPage
+ } from '@pdfme/pdf-lib';
+-import { drawItem, HIGHLIGHTER_ALPHA, inkColor, isDark, isMarker, PDF_EDGE, type Frame } from '$lib/engine/render';
++import { drawItem, HIGHLIGHTER_ALPHA, inkColor, isDark, isMarker, isPaperImage, PDF_EDGE, type Frame } from '$lib/engine/render';
+ import { PENS } from '$lib/engine/stroke';
+ import { LINE_HEIGHT, textLayout } from '$lib/engine/text';
+ import type { ImageItem, Item, Notebook, PageMeta, PdfBackground, TextItem } from '$lib/engine/types';
+@@ -195,15 +195,16 @@ class PdfWriter {
+ 
+     // the layers of the canvas: pictures, the highlighter, then the ink
+     for (const item of items) {
+-      if (item.type !== 'image') continue;
++      if (!isPaperImage(item)) continue;
+       parts.push(await this.image(item, res));
+       await this.breathe();
+     }
+     const marks = items.filter(isMarker);
+     if (marks.length > 0) parts.push(await this.highlighter(marks, meta, frame, res));
+     for (const item of items) {
+-      if (item.type === 'image' || isMarker(item)) continue;
+-      if (item.type === 'stroke') {
++      if (isPaperImage(item) || isMarker(item)) continue;
++      if (item.type === 'image') parts.push(await this.image(item,res));
++      else if (item.type === 'stroke') {
+         const path = strokePathOps(item);
+         if (!path) continue;
+         const color = fillColor(inkColor(item.color, dark));
+@@ -492,7 +493,9 @@ class PdfWriter {
+   private async highlighter(marks: Item[], meta: PageMeta, frame: Frame, res: PageResources): Promise<string> {
+     const dark = isDark(meta.paper);
+     const parts: string[] = [];
++    const groupResources=new PageResources();
+     for (const mark of marks) {
++      if (mark.type==='image'){parts.push(await this.image(mark,groupResources));continue;}
+       if (mark.type !== 'stroke') continue;
+       const path = strokePathOps(mark);
+       if (path) parts.push(`${fillColor(inkColor(mark.color, dark))}\n${path}\nf`);
+@@ -504,7 +507,7 @@ class PdfWriter {
+       FormType: 1,
+       BBox: [frame.x, frame.y, frame.x + frame.w, frame.y + frame.h],
+       Group: { Type: 'Group', S: 'Transparency', I: true },
+-      Resources: {}
++      Resources: { XObject: groupResources.xobjects }
+     });
+     const normal = dark || (meta.pdf !== undefined && (await pdfDark(meta.pdf.assetId, meta.pdf.page, meta.pdf.w)));
+     const state = res.state({ ca: HIGHLIGHTER_ALPHA, CA: HIGHLIGHTER_ALPHA, BM: normal ? 'Normal' : 'Multiply' });
+diff --git a/src/lib/stores/app.ts b/src/lib/stores/app.ts
+index 5ebd54d..ef6b03c 100644
+--- a/src/lib/stores/app.ts
++++ b/src/lib/stores/app.ts
+@@ -171,7 +171,7 @@ export function selectTool(id: ToolId) {
+ 
+ export type InkType = Exclude<PenType, 'highlighter'>;
+ export type ShapeKind = 'line' | 'arrow' | 'rectangle' | 'ellipse';
+-export type EraserMode = 'stroke' | 'area';
++export type EraserMode = 'stroke' | 'area' | 'paint';
+ 
+ // pen and highlighter keep their own color and size, switching loses nothing
+ export interface ToolOptions {
+diff --git a/src/lib/ui/options/EraserOptions.svelte b/src/lib/ui/options/EraserOptions.svelte
+index 0694aba..50bf2d2 100644
+--- a/src/lib/ui/options/EraserOptions.svelte
++++ b/src/lib/ui/options/EraserOptions.svelte
+@@ -5,7 +5,8 @@
+ 
+   const modes: { id: EraserMode; label: string; hint: string }[] = [
+     { id: 'stroke', label: 'Stroke', hint: 'Takes away whole strokes' },
+-    { id: 'area', label: 'Area', hint: 'Cuts away only what it passes over' }
++    { id: 'area', label: 'Area', hint: 'Cuts away only what it passes over' },
++    { id: 'paint', label: 'Paint', hint: 'Erase pixels in the circle; touched strokes become raster ink' }
+   ];
+ </script>
+ 

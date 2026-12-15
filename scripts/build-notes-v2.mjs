@@ -18,6 +18,7 @@ try {
  run('git',['init','--quiet']);
  run('git',['fetch','--depth=1',upstream,revision]);
  run('git',['checkout','--quiet','--detach','FETCH_HEAD']);
+ run('git',['apply',resolve('scripts/notes/brainotes-paint-eraser.patch')]);
  edit('svelte.config.js',"base: ''",`base: '${base}', relative: false`);
  writeFileSync(join(source,'src/routes/+layout.ts'),
   readFileSync(join(source,'src/routes/+layout.ts'),'utf8')+"\nexport const trailingSlash = 'always';\n");
@@ -43,6 +44,7 @@ try {
  edit('src/lib/pdf/pdf.ts', '`pdfjs/${dir}/`', '`/notes-2/app/pdfjs/${dir}/`');
  edit('src/app.html','https://notes.swimmingbrain.dev/',`https://caprogress.in${base}/`);
  run('npx',['--yes','pnpm@10.34.1','install','--frozen-lockfile']);
+ run('npx',['--yes','pnpm@10.34.1','check']);
  run('npx',['--yes','pnpm@10.34.1','test']);
  run('npx',['--yes','pnpm@10.34.1','build']);
  rmSync(destination,{recursive:true,force:true});
