@@ -31,6 +31,7 @@ try {
  run('git',['apply',resolve('scripts/notes/brainotes-product.patch')]);
  run('git',['apply',resolve('scripts/notes/brainotes-format-editing.patch')]);
  run('git',['apply',resolve('scripts/notes/brainotes-format-calculations.patch')]);
+ run('git',['apply',resolve('scripts/notes/brainotes-brand-cleanup.patch')]);
  const horizontal = readFileSync(resolve('public/brand/horizontal.svg'), 'utf8');
  const dark = readFileSync(resolve('public/brand/dark-mode.svg'), 'utf8');
  function wordmarkPaths(svg) {
@@ -76,6 +77,9 @@ try {
  edit('static/manifest.json', '"braiNOTES"', '"CA Progress Notes"');
  edit('static/manifest.json', '"author": "Braian Plaku"', '"author": "CA Progress"');
  cpSync(resolve('public/brand/symbol.svg'),join(source,'static/favicon.svg'));
+ const darkSymbol = dark.replace('0 0 1328 224','0 0 512 224')
+  .replace(/(<path[^>]+>)(<path[^>]+>)(<path[^>]+>)/, '$1$2');
+ writeFileSync(join(source,'static/ca-progress-symbol-dark.svg'),darkSymbol);
  cpSync(join(source,'LICENSE'),join(source,'static/LICENSE.txt'));
  for (const name of ['brainotes-logo-readme.svg','og-image.png']) rmSync(join(source,'static',name),{force:true});
  for (const name of ['imprint','privacy','terms']) {

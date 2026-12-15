@@ -1,0 +1,253 @@
+diff --git a/src/app.html b/src/app.html
+index c456a1c..4817e28 100644
+--- a/src/app.html
++++ b/src/app.html
+@@ -5,7 +5,7 @@
+     <link rel="icon" href="%sveltekit.assets%/favicon.svg" />
+     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+     <meta name="color-scheme" content="dark" />
+-    <meta name="author" content="Braian Plaku" />
++    <meta name="author" content="CA Progress" />
+     <meta name="theme-color" content="#111113" />
+     <meta name="keywords" content="handwriting notes, note taking app, whiteboard, pdf annotation, stylus notes, open source notes, onenote alternative, goodnotes alternative, brainotes" />
+     <meta property="og:site_name" content="CA Progress Notes" />
+diff --git a/src/hooks.client.ts b/src/hooks.client.ts
+index 908e267..be4ca1d 100644
+--- a/src/hooks.client.ts
++++ b/src/hooks.client.ts
+@@ -9,7 +9,7 @@ export const handleError: HandleClientError = ({ error, status, message }) => {
+ 
+   const el = document.createElement('div');
+   el.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;padding:20px;background:#1a0000;color:#f87171;font-family:monospace;font-size:13px;white-space:pre-wrap;border-bottom:2px solid #f87171;max-height:50vh;overflow:auto;';
+-  el.textContent = `[brainotes error] ${status}: ${message}\n\n${err?.stack || err}`;
++  el.textContent = `[CA Progress Notes] ${status}: ${message}\n\n${err?.stack || err}`;
+   document.body.prepend(el);
+ 
+   return { message: err?.message || message };
+diff --git a/src/lib/editor/commands.ts b/src/lib/editor/commands.ts
+index e673c56..6de4ae7 100644
+--- a/src/lib/editor/commands.ts
++++ b/src/lib/editor/commands.ts
+@@ -82,11 +82,11 @@ export function buildCommands(visible: Record<ToolId, boolean>): Command[] {
+     c('close-notebook', 'Close notebook', 'Notebook', () => actions.closeNotebook()),
+     c('import', 'Import a PDF or images', 'Notebook', () => actions.importFiles(), 'Ctrl+O'),
+     c('open-reference', 'Open a PDF on the side', 'Notebook', () => actions.openReference()),
+-    c('open-file', 'Open a .brainotes file', 'Notebook', openNotebookFile),
++    c('open-file', 'Open a notebook file', 'Notebook', openNotebookFile),
+     c('export-pdf', 'Export as PDF', 'Notebook', () => actions.exportNotebook('pdf', 'all')),
+     c('export-pdf-page', 'Export this page as PDF', 'Notebook', () => actions.exportNotebook('pdf', 'page')),
+     c('export-png', 'Export this page as PNG', 'Notebook', () => actions.exportNotebook('png', 'page')),
+-    c('export-file', 'Export a .brainotes file', 'Notebook', () => actions.exportNotebook('brainotes')),
++    c('export-file', 'Export CA Progress notebook', 'Notebook', () => actions.exportNotebook('brainotes')),
+     c('link-tex', 'Link TeXbrain project', 'Notebook', askForProject),
+     c('open-tex', 'Open in TeXbrain', 'Notebook', openInTex),
+ 
+diff --git a/src/lib/editor/images.ts b/src/lib/editor/images.ts
+index 35afb0e..50c7c1e 100644
+--- a/src/lib/editor/images.ts
++++ b/src/lib/editor/images.ts
+@@ -197,7 +197,7 @@ function importAll(files: File[], at: Point | null) {
+   if (pdfs.length > 0) choosePdf(pdfs);
+   if (notebooks.length > 0) void importNotebookFiles(notebooks);
+   if (images.length + pdfs.length + notebooks.length < files.length) {
+-    addToast('Only pdfs, pictures and .brainotes files can be imported', 'info');
++    addToast('Import a PDF, image, or CA Progress notebook', 'info');
+   }
+ }
+ 
+@@ -215,6 +215,6 @@ plugActions({
+     }
+     // a pdf may come, pdf.js gets ready while the file is picked
+     warmPdf();
+-    void pickFiles('image/*,application/pdf,.brainotes').then((picked) => importAll(picked, at ?? null));
++    void pickFiles('image/*,application/pdf,.canotes,.brainotes').then((picked) => importAll(picked, at ?? null));
+   }
+ });
+diff --git a/src/lib/editor/library.ts b/src/lib/editor/library.ts
+index 66335c1..5d3a36d 100644
+--- a/src/lib/editor/library.ts
++++ b/src/lib/editor/library.ts
+@@ -267,7 +267,7 @@ export function startLibrary(first: string | null = null): () => void {
+     } catch (err) {
+       // no storage at all (a locked down browser): notes work but do not stay
+       console.error(err);
+-      addToast('This browser does not let brainotes keep your notes', 'warning', 6000);
++      addToast('This browser does not let CA Progress Notes store your notebook', 'warning', 6000);
+       start(newNotebook('paper', 'My notes', get(preferences).paper), true);
+     } finally {
+       starting.set(false);
+diff --git a/src/lib/editor/notebook-file.ts b/src/lib/editor/notebook-file.ts
+index 5d70a2f..9fbfc04 100644
+--- a/src/lib/editor/notebook-file.ts
++++ b/src/lib/editor/notebook-file.ts
+@@ -3,7 +3,7 @@ import { addNotebook, uniqueName } from './library';
+ import { addToast, dismissToast } from '$lib/stores/app';
+ 
+ export function isNotebookFile(file: File): boolean {
+-  return file.name.toLowerCase().endsWith('.brainotes');
++  return /\.(canotes|brainotes)$/i.test(file.name);
+ }
+ 
+ function pause(): Promise<void> {
+@@ -35,5 +35,5 @@ export async function importNotebookFiles(files: File[]) {
+ }
+ 
+ export function openNotebookFile() {
+-  void pickFiles('.brainotes').then((files) => importNotebookFiles(files.filter(isNotebookFile)));
++  void pickFiles('.canotes,.brainotes').then((files) => importNotebookFiles(files.filter(isNotebookFile)));
+ }
+diff --git a/src/lib/export/save.ts b/src/lib/export/save.ts
+index 9950746..35475a4 100644
+--- a/src/lib/export/save.ts
++++ b/src/lib/export/save.ts
+@@ -5,7 +5,7 @@ export type FileKind = 'pdf' | 'png' | 'brainotes';
+ const KINDS: Record<FileKind, { ext: string; description: string; mime: string }> = {
+   pdf: { ext: '.pdf', description: 'PDF', mime: 'application/pdf' },
+   png: { ext: '.png', description: 'PNG picture', mime: 'image/png' },
+-  brainotes: { ext: '.brainotes', description: 'CA Progress Notes notebook', mime: 'application/zip' }
++  brainotes: { ext: '.canotes', description: 'CA Progress Notes notebook', mime: 'application/zip' }
+ };
+ 
+ export function fileName(name: string, kind: FileKind): string {
+@@ -17,7 +17,7 @@ export function fileName(name: string, kind: FileKind): string {
+ export async function saveFile(blob: Promise<Blob>, name: string, kind: FileKind): Promise<boolean> {
+   const { ext, description, mime } = KINDS[kind];
+   try {
+-    await fileSave(blob, { fileName: name, extensions: [ext], description, mimeTypes: [mime], id: 'brainotes-export' });
++    await fileSave(blob, { fileName: name, extensions: [ext], description, mimeTypes: [mime], id: 'ca-progress-notes-export' });
+     return true;
+   } catch (err) {
+     if (err instanceof DOMException && err.name === 'AbortError') return false;
+diff --git a/src/lib/storage/file.test.ts b/src/lib/storage/file.test.ts
+index 6123893..cb0338c 100644
+--- a/src/lib/storage/file.test.ts
++++ b/src/lib/storage/file.test.ts
+@@ -54,7 +54,7 @@ async function blobBytes(blob: Blob): Promise<number[]> {
+   return Array.from(new Uint8Array(await blob.arrayBuffer()));
+ }
+ 
+-describe('the .brainotes file', () => {
++describe('the notebook archive', () => {
+   it('brings back strokes, shapes, text, pictures, pdf pages and reference files', async () => {
+     const file = sample();
+     const blob = await writeNotebookFile(file, () => Promise.resolve());
+@@ -148,7 +148,7 @@ describe('the .brainotes file', () => {
+   it('turns down files that are not notebooks', async () => {
+     await expect(readNotebookFile(new Blob(['%PDF-1.7 not a zip']))).rejects.toBeInstanceOf(FileFormatError);
+     const other = zipSync({ 'manifest.json': strToU8(JSON.stringify({ format: 'something', version: 1 })) });
+-    await expect(readNotebookFile(new Blob([other]))).rejects.toThrow('not a brainotes file');
++    await expect(readNotebookFile(new Blob([other]))).rejects.toThrow('not a notebook archive');
+     const newer = zipSync({ 'manifest.json': strToU8(JSON.stringify({ format: 'brainotes', version: 99, assets: [] })) });
+     await expect(readNotebookFile(new Blob([newer]))).rejects.toMatchObject({ newer: true });
+   });
+diff --git a/src/lib/storage/file.ts b/src/lib/storage/file.ts
+index e6fbb2f..1789f77 100644
+--- a/src/lib/storage/file.ts
++++ b/src/lib/storage/file.ts
+@@ -161,7 +161,7 @@ export async function readNotebookFile(blob: Blob, pause: Pause = noPause): Prom
+     throw new FileFormatError('not a zip file');
+   }
+   const manifest = json(head['manifest.json']) as Manifest | undefined;
+-  if (!manifest || manifest.format !== FORMAT) throw new FileFormatError('not a brainotes file');
++  if (!manifest || manifest.format !== FORMAT) throw new FileFormatError('not a notebook archive');
+   if (typeof manifest.version !== 'number' || manifest.version > VERSION) {
+     throw new FileFormatError('made by a newer version', true);
+   }
+diff --git a/src/lib/ui/DropOverlay.svelte b/src/lib/ui/DropOverlay.svelte
+index 7b5a1e0..baf50ef 100644
+--- a/src/lib/ui/DropOverlay.svelte
++++ b/src/lib/ui/DropOverlay.svelte
+@@ -58,7 +58,7 @@
+     <div class="drop-card">
+       <Icon name={overReference ? 'pdf' : 'import'} size={28} />
+       <span class="drop-title">{overReference ? 'Drop to read it on the side' : 'Drop to import'}</span>
+-      <span class="drop-hint">pdfs, images, .brainotes files</span>
++      <span class="drop-hint">PDFs, images, and notebook files</span>
+     </div>
+   </div>
+ {/if}
+diff --git a/src/lib/ui/Logo.svelte b/src/lib/ui/Logo.svelte
+index 0f012a5..96a7f39 100644
+--- a/src/lib/ui/Logo.svelte
++++ b/src/lib/ui/Logo.svelte
+@@ -3,4 +3,16 @@
+   let { size = 24 }: { size?: number } = $props();
+ </script>
+ 
+-<img width={size} height={size} src={`${base}/favicon.svg`} alt="" />
++<span class="symbol" style:width={`${size}px`}>
++  <img class="dark-page" width={size} height={Math.round(size * 224 / 512)}
++    src={`${base}/ca-progress-symbol-dark.svg`} alt="" aria-hidden="true" />
++  <img class="light-page" width={size} height={Math.round(size * 224 / 512)}
++    src={`${base}/favicon.svg`} alt="" aria-hidden="true" />
++</span>
++
++<style>
++  .symbol { display:inline-flex; align-items:center; flex-shrink:0; }
++  .light-page { display:none; }
++  :global(:root[data-theme="light"]) .dark-page { display:none; }
++  :global(:root[data-theme="light"]) .light-page { display:block; }
++</style>
+diff --git a/src/lib/ui/TopBar.svelte b/src/lib/ui/TopBar.svelte
+index dd2e914..f9fec80 100644
+--- a/src/lib/ui/TopBar.svelte
++++ b/src/lib/ui/TopBar.svelte
+@@ -38,7 +38,7 @@
+       { label: `PNG, this ${page}`, action: () => actions.exportNotebook('png', 'page') },
+       { separator: true, label: '' },
+       { label: 'Cloud backups', action: () => dialog.set({ kind: 'cloud-backups' }) },
+-      { label: 'Notebook archive (.brainotes)', action: () => actions.exportNotebook('brainotes') }
++      { label: 'CA Progress notebook (.canotes)', action: () => actions.exportNotebook('brainotes') }
+     ];
+   });
+ 
+diff --git a/src/lib/ui/Welcome.svelte b/src/lib/ui/Welcome.svelte
+index 01a3196..85da2f9 100644
+--- a/src/lib/ui/Welcome.svelte
++++ b/src/lib/ui/Welcome.svelte
+@@ -17,9 +17,9 @@
+ 
+ <div class="welcome-state">
+   <div class="welcome-content">
+-    <div class="welcome-icon"><Logo size={44} /></div>
++    <div class="welcome-icon"><Logo size={54} /></div>
+     <h1 class="welcome-title">CA Progress Notes</h1>
+-    <p class="welcome-desc">Write by hand, keep the pdf next to your notes. Everything stays in this browser.</p>
++    <p class="welcome-desc">Write by hand with your PDF alongside. Your edits are stored on this device, with optional CA Progress cloud backups.</p>
+ 
+     <div class="welcome-actions">
+       <button class="welcome-btn primary" onclick={() => actions.newNotebook('paper')}>
+@@ -34,9 +34,9 @@
+         <Icon name="pdf" size={14} />
+         Open PDF
+       </button>
+-      <button class="welcome-btn secondary" onclick={openNotebookFile} title="Open a notebook saved as a .brainotes file">
++      <button class="welcome-btn secondary" onclick={openNotebookFile} title="Open a notebook archive">
+         <Icon name="import" size={14} />
+-        Open .brainotes
++        Open notebook file
+       </button>
+     </div>
+ 
+@@ -58,7 +58,7 @@
+       </div>
+     {/if}
+ 
+-    <p class="welcome-hint">or drop a pdf, an image or a .brainotes file anywhere</p>
++    <p class="welcome-hint">or drop a PDF, image or notebook file anywhere</p>
+ 
+     <!-- a new tab, so the app stays as it is -->
+     <nav class="welcome-links" aria-label="Legal">
+diff --git a/src/lib/ui/dialogs/CloudBackups.svelte b/src/lib/ui/dialogs/CloudBackups.svelte
+index 72d73a3..ed0a19d 100644
+--- a/src/lib/ui/dialogs/CloudBackups.svelte
++++ b/src/lib/ui/dialogs/CloudBackups.svelte
+@@ -57,7 +57,7 @@
+     void run(async () => {
+       const query = new URLSearchParams({id:entry.id});
+       const file = await (await checked(await fetch(`${path}?${query}`, {cache:'no-store'}))).blob();
+-      await importNotebookCopy(new File([file], `${entry.name}.brainotes`));
++      await importNotebookCopy(new File([file], `${entry.name}.canotes`));
+       onclose();
+     });
+   }

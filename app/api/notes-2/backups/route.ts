@@ -28,7 +28,7 @@ export async function GET(request: Request) {
       "Content-Type":"application/zip",
       "Cache-Control":"private, no-store",
       "X-Content-Type-Options":"nosniff",
-      "Content-Disposition":'attachment; filename="notebook.brainotes"'
+      "Content-Disposition":'attachment; filename="notebook.canotes"'
     }});
   }
   const {objects} = await bucket.list({prefix,limit:MAX_BACKUPS,include:["customMetadata"]});
