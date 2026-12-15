@@ -233,9 +233,10 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
   if(!enabled||!inkMode||!event.isPrimary||event.button!==0&&event.button!==5)return;
   const target=event.target as Element;
   if(target.closest('.note-ink-canvas,button,input,select,textarea,[role=toolbar]'))return;
-  const track=windowRef.current?.querySelector('.note-register-track');
+  const track=windowRef.current?.querySelector<HTMLElement>('.note-register-track');
   if(!track||!track.contains(target))return;
-  const box=track.getBoundingClientRect(),x=(event.clientX-box.left)/safeScale,y=(event.clientY-box.top)/safeScale;
+  const box=track.getBoundingClientRect(),actualScale=box.width/track.offsetWidth||safeScale;
+  const x=(event.clientX-box.left)/actualScale,y=(event.clientY-box.top)/actualScale;
   const page=registerPageAt(editor.view.dom,x,y);
   const offset=registerPageOffset(editor.view.dom,page);
   if(page>count||x<offset.x||x>=offset.x+g.width||y<offset.y||y>=offset.y+g.height)return;
@@ -251,9 +252,10 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
   if(!enabled||inkMode||!editor.isEditable||textCountRef.current>=count)return;
   const target=event.target as Element;
   if(target.closest('button,input,select,textarea,a,[contenteditable="false"]'))return;
-  const track=windowRef.current?.querySelector('.note-register-track');
+  const track=windowRef.current?.querySelector<HTMLElement>('.note-register-track');
   if(!track||!track.contains(target))return;
-  const box=track.getBoundingClientRect(),x=(event.clientX-box.left)/safeScale,y=(event.clientY-box.top)/safeScale;
+  const box=track.getBoundingClientRect(),actualScale=box.width/track.offsetWidth||safeScale;
+  const x=(event.clientX-box.left)/actualScale,y=(event.clientY-box.top)/actualScale;
   const targetPage=registerPageAt(editor.view.dom,x,y);
   if(targetPage<=textCountRef.current||targetPage>count)return;
   const offset=registerPageOffset(editor.view.dom,targetPage);

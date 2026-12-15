@@ -363,9 +363,9 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
   };
   cancelGesture=abort;svg.addEventListener('pointermove',move);svg.addEventListener('pointerup',finish);svg.addEventListener('pointercancel',abort);svg.addEventListener('lostpointercapture',abort);if(mode==='eraser')sample(e);
  }
- // The cursor is drawn in screen pixels so it remains circular on stretched pages.
- const cursor=document.createElement('span');
- cursor.className='note-ink-tip';
+ // Use the drawing's screen transform so page zoom affects the cursor and ink identically.
+ const cursor=document.createElementNS('http://www.w3.org/2000/svg','ellipse');
+ cursor.classList.add('note-ink-tip');
  cursor.setAttribute('aria-hidden','true');
  const hideTip=()=>{cursor.remove();svg.style.cursor='';};
  function showTip(event:PointerEvent){
@@ -375,18 +375,23 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
   }
   const matrix=svg.getScreenCTM();
   if(!matrix)return;
-  const size=(mode==='eraser'?eraserSize:width)*Math.hypot(matrix.a,matrix.b);
-  cursor.dataset.filled=String(mode==='eraser');
-  cursor.style.width=cursor.style.height=`${size}px`;
-  cursor.style.transform=`translate(${event.clientX-size/2}px,${event.clientY-size/2}px)`;
-  if(!cursor.isConnected)document.body.append(cursor);
+  const center=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse());
+  const radius=(mode==='eraser'?eraserSize:width)/2;
+  const verticalScale=Math.hypot(matrix.c,matrix.d);
+  if(!verticalScale||!Number.isFinite(center.x)||!Number.isFinite(center.y))return;
+  cursor.setAttribute('data-filled',String(mode==='eraser'));
+  cursor.setAttribute('cx',String(center.x));
+  cursor.setAttribute('cy',String(center.y));
+  cursor.setAttribute('rx',String(radius));
+  cursor.setAttribute('ry',String(radius*Math.hypot(matrix.a,matrix.b)/verticalScale));
+  if(!cursor.isConnected)svg.append(cursor);
   svg.style.cursor='none';
  }
  svg.addEventListener('pointermove',showTip);
  svg.addEventListener('pointerenter',showTip);
  svg.addEventListener('pointerleave',hideTip);
  svg.addEventListener('pointercancel',hideTip);
- svg.onpointerdown=event=>startStroke(event);
+ svg.onpointerdown=event=>{showTip(event);startStroke(event);};
  svg.addEventListener('note-ink-start',event=>{
   const {pointer,paper}=(event as CustomEvent<{pointer:PointerEvent;paper:DOMRectReadOnly}>).detail;
   startStroke(pointer,paper);
