@@ -1,0 +1,545 @@
+diff --git a/src/lib/editor/accounting-format.ts b/src/lib/editor/accounting-format.ts
+index 8f00488..f60052c 100644
+--- a/src/lib/editor/accounting-format.ts
++++ b/src/lib/editor/accounting-format.ts
+@@ -1,6 +1,6 @@
+ import { newId } from '$lib/engine/doc';
+ import { layoutText, LINE_HEIGHT, measurer } from '$lib/engine/text';
+-import type { Item } from '$lib/engine/types';
++import type { FormatItem } from '$lib/engine/types';
+ 
+ export interface AccountingTable {
+   columns: string[];
+@@ -15,17 +15,18 @@ export interface AccountingFormat {
+   variants: Record<string, AccountingTable>;
+ }
+ 
+-export function formatItems(table: AccountingTable, title: string, width: number, maxHeight: number) {
+-  const color = '#24313d';
++export function formatItems(table: AccountingTable, title: string, width: number, maxHeight: number, spacing = 0): FormatItem[] | null {
+   const rows = [table.columns, ...table.rows];
+   const total = table.weights.reduce((sum, value) => sum + value, 0);
+   const widths = table.weights.map((value) => width * value / total);
++  const align = (n: number) => spacing ? Math.ceil(n / spacing) * spacing : n;
++  const top = align(34);
+   const heightAt = (size: number) => {
+     const measure = measurer(size);
+-    return rows.map((row) => Math.max(size * 2.5, ...row.map((value, i) =>
+-      layoutText(value, Math.max(1, widths[i] - 10), measure).length * size * LINE_HEIGHT + 9)));
++    return rows.map((row) => align(Math.max(spacing || size * 2.5, ...row.map((value, i) =>
++      layoutText(value, Math.max(1, widths[i] - 10), measure).length * size * LINE_HEIGHT + (spacing ? 5 : 9)))));
+   };
+-  const available = Math.max(1, maxHeight - 34);
++  const available = Math.max(1, maxHeight - top);
+   let size = 12;
+   let heights = heightAt(size);
+   while (size > 8 && heights.reduce((sum, value) => sum + value, 0) > available) {
+@@ -33,16 +34,9 @@ export function formatItems(table: AccountingTable, title: string, width: number
+     heights = heightAt(size);
+   }
+   if (heights.reduce((sum, value) => sum + value, 0) > available) return null;
+-  const items: Item[] = [{ id: newId(), type: 'text', x: 0, y: 0, w: width, text: title, size: 16, color }];
+-  const xStops = [0];
+-  const yStops = [34];
+-  for (const w of widths) xStops.push(xStops.at(-1)! + w);
+-  for (const h of heights) yStops.push(yStops.at(-1)! + h);
+-  for (const x of xStops) items.push({ id: newId(), type: 'shape', kind: 'line', x1: x, x2: x, y1: 34, y2: yStops.at(-1)!, size: 0.65, color });
+-  for (const y of yStops) items.push({ id: newId(), type: 'shape', kind: 'line', x1: 0, x2: width, y1: y, y2: y, size: 0.65, color });
+-  rows.forEach((row, r) => row.forEach((value, c) => {
+-    if (value) items.push({ id: newId(), type: 'text', x: xStops[c] + 5, y: yStops[r] + 4,
+-      w: Math.max(1, widths[c] - 10), text: value, size, color });
+-  }));
+-  return items;
++  const columns = [0];
++  const rules = [top];
++  for (const w of widths) columns.push(columns.at(-1)! + w);
++  for (const h of heights) rules.push(rules.at(-1)! + h);
++  return [{type: 'format', id: newId(), x: 0, y: 0, w: width, h: rules.at(-1)!, scale: 1, title, cells: rows, columns, rules, size}];
+ }
+diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
+index d1328e7..4bc3f7b 100644
+--- a/src/lib/editor/canvas.ts
++++ b/src/lib/editor/canvas.ts
+@@ -19,7 +19,7 @@ import { SelectTool } from '$lib/engine/tools/select';
+ import { ShapeTool } from '$lib/engine/tools/shape';
+ import { TextTool } from '$lib/engine/tools/text';
+ import type { Sample, Tool } from '$lib/engine/tools/tool';
+-import type { Item, Notebook, PageMeta, ShapeKind, TextItem } from '$lib/engine/types';
++import type { FormatItem, Item, Notebook, PageMeta, ShapeKind, TextItem } from '$lib/engine/types';
+ import { CanvasView } from '$lib/engine/view';
+ import * as pdf from '$lib/pdf/pdf';
+ import { keepPdfs, setPdfLoader } from '$lib/pdf/pdf';
+@@ -31,6 +31,7 @@ import {
+   addToast,
+   history as historyState,
+   inputType,
++  dialog,
+   itemCount,
+   notebookId,
+   notebookKind,
+@@ -115,7 +116,24 @@ export function spotAt(at: Point | null, centre = false): { index: number; x: nu
+ }
+ 
+ export function insertAccountingFormat(table: AccountingTable, title: string, freshPage: boolean): boolean {
+-  return insertNativeFormat(freshPage, (width, limit) => formatItems(table, title, width, limit));
++  return insertNativeFormat(freshPage, (width, limit, spacing) => formatItems(table, title, width, limit, spacing), true);
++}
++
++export function updateAccountingFormat(pageId: string, original: FormatItem, value: FormatItem) {
++  const index = doc?.indexOf(pageId) ?? -1;
++  if (!doc || !history || index < 0) return false;
++  const page = doc.pageAt(index);
++  const position = page.items.indexOf(original);
++  if (position < 0) return false;
++  const spacing = doc.kind === 'paper' && page.meta.paper.style === 'lines' ? page.meta.paper.spacing : 0;
++  const available = doc.kind === 'board' ? Infinity : page.meta.h - original.y - Math.max(18, spacing);
++  const weights = value.cells[0].map((_, col) => original.columns[col+1] === undefined ? 1 :
++    (original.columns[col+1]-original.columns[col]) / (original.w / original.scale / original.cells[0].length));
++  const rebuilt = formatItems({columns:value.cells[0], rows:value.cells.slice(1), weights}, value.title, original.w, available, spacing)?.[0];
++  if (!rebuilt) return false;
++  const next = {...rebuilt, id: original.id, x:original.x, y:original.y};
++  history.run({type:'items', pageId, removed:[{item:original,index:position}], added:[{item:next,index:position}]});
++  return true;
+ }
+ 
+ export function insertStudioSheet(sheet: StudioSheet, freshPage: boolean): boolean {
+@@ -131,7 +149,7 @@ export function studioPageSize() {
+   return { width: meta.w - 64, limit: meta.h - 95, dark: meta.paper.color === 'dark' };
+ }
+ 
+-function insertNativeFormat(freshPage: boolean, makeItems: (width: number, limit: number) => Item[] | null): boolean {
++function insertNativeFormat(freshPage: boolean, makeItems: (width: number, limit: number, spacing: number) => Item[] | null, align = false): boolean {
+   if (!doc || !history || !view || !select || doc.pageCount === 0) return false;
+   const index = current();
+   const meta = doc.notebook.pages[index];
+@@ -140,16 +158,18 @@ function insertNativeFormat(freshPage: boolean, makeItems: (width: number, limit
+   const spot = board ? spotAt(null, true) : null;
+   const width = board ? 650 : meta.w - 64;
+   if (width < 220) return false;
+-  const format = makeItems(width, board ? Infinity : meta.h - 95);
++  const spacing = !board && align && meta.paper.style === 'lines' ? meta.paper.spacing : 0;
++  const top = spacing ? Math.ceil(32 / spacing) * spacing : 32;
++  const format = makeItems(width, board ? Infinity : meta.h - Math.max(95, top + 2 * spacing), spacing);
+   if (!format) return false;
+   const x = spot ? spot.x - width / 2 : 32;
+-  const y = spot ? spot.y - 90 : 32;
++  const y = spot ? spot.y - 90 : top;
+   const items = format.map((item) => transformItem(item, moveBy(x, y)));
+   text?.commit();
+   activeTool.set('select');
+   if (newPage) {
+     const page = blankLike(meta);
+-    page.meta.paper = { ...page.meta.paper, style: 'blank', sideMargin: 'off' };
++    if (!spacing) page.meta.paper = { ...page.meta.paper, style: 'blank', sideMargin: 'off' };
+     history.run({ type: 'batch', ops: [
+       { type: 'page-add', index: index + 1, page },
+       { type: 'items', pageId: page.meta.id, removed: [], added: items.map((item, slot) => ({ item, index: slot })) }
+@@ -394,6 +414,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
+   const words = new TextTool(v, textSettings, textAt);
+   const sel = new SelectTool(v, {
+     changed: (count) => selectionCount.set(count),
++    editFormat: (index, item, cell) => dialog.set({kind: 'edit-format', pageId: v.doc.pageAt(index).meta.id, item, cell}),
+     editText: (index, item) => words.edit(index, item),
+     source: (source) => actions.showSource(source)
+   });
+diff --git a/src/lib/engine/format-item.test.ts b/src/lib/engine/format-item.test.ts
+new file mode 100644
+index 0000000..668f8ec
+--- /dev/null
++++ b/src/lib/engine/format-item.test.ts
+@@ -0,0 +1,17 @@
++import { describe, expect, it } from 'vitest';
++import { formatItems } from '$lib/editor/accounting-format';
++import { formatCell, formatParts, snapFormat } from './format-item';
++import { transformItem, moveBy } from './transform';
++import { itemsFromJson, itemsToJson } from '$lib/storage/pack';
++
++describe('accounting formats', () => {
++  it('stores one editable object and snaps its rules to lined paper', () => {
++    const [item] = formatItems({columns:['Account','Amount'], weights:[2,1], rows:[['Cash','']]}, 'Ledger', 360, 700, 24)!;
++    expect(item.rules.every((y) => y % 24 === 0)).toBe(true);
++    expect(formatCell(item, 5, item.rules[1]+3)).toEqual({row:1,col:0});
++    expect(formatParts(item).some((part) => part.type === 'text' && part.text === 'Cash')).toBe(true);
++    expect(itemsFromJson(itemsToJson([item]))).toEqual([item]);
++    const moved = snapFormat(transformItem(item, moveBy(5, 29)), {style:'lines',spacing:24,color:'white'});
++    expect(moved.type === 'format' && moved.y).toBe(24);
++  });
++});
+diff --git a/src/lib/engine/format-item.ts b/src/lib/engine/format-item.ts
+new file mode 100644
+index 0000000..b826b7c
+--- /dev/null
++++ b/src/lib/engine/format-item.ts
+@@ -0,0 +1,51 @@
++import { layoutText, LINE_HEIGHT, measurer } from './text';
++import type { FormatItem, Shape, TextItem } from './types';
++
++const parts = new WeakMap<FormatItem, (Shape | TextItem)[]>();
++
++export function formatParts(item: FormatItem): (Shape | TextItem)[] {
++  const cached = parts.get(item);
++  if (cached) return cached;
++  const { x, y, scale, columns, rules } = item;
++  const color = '#24313d';
++  const X = (n: number) => x + n * scale;
++  const Y = (n: number) => y + n * scale;
++  const out: (Shape | TextItem)[] = [];
++  function text(value: string, left: number, top: number, width: number, height: number, initial: number) {
++    if (!value.trim()) return;
++    let size = initial;
++    while (size > 4 && layoutText(value, width, measurer(size)).length * size * LINE_HEIGHT > height) size--;
++    const lines = layoutText(value, width, measurer(size));
++    const count = Math.max(1, Math.floor(height / (size * LINE_HEIGHT)));
++    const visible = lines.length > count ? [...lines.slice(0, count - 1), '…'].join('\n') : value;
++    out.push({id: String(out.length), type:'text', x:X(left), y:Y(top), w:width*scale, text:visible, size:size*scale, color});
++  }
++  function line(a: number, b: number, c: number, d: number) {
++    out.push({id:String(out.length), type:'shape', kind:'line', x1:X(a), y1:Y(b), x2:X(c), y2:Y(d), size:.65*scale, color});
++  }
++  text(item.title, 0, 2, item.w / scale, rules[0] - 4, 16);
++  for (const stop of columns) line(stop, rules[0], stop, rules.at(-1)!);
++  for (const stop of rules) line(0, stop, columns.at(-1)!, stop);
++  item.cells.forEach((row, r) => row.forEach((value, c) =>
++    text(value, columns[c] + 4, rules[r] + 2, Math.max(1, columns[c+1]-columns[c]-8), rules[r+1]-rules[r]-4, item.size)));
++  parts.set(item, out);
++  return out;
++}
++
++export function formatCell(item: FormatItem, x: number, y: number) {
++  const col = item.columns.findIndex((stop) => item.x + stop * item.scale > x) - 1;
++  const row = item.rules.findIndex((stop) => item.y + stop * item.scale > y) - 1;
++  return row < 0 || col < 0 ? null : { row, col };
++}
++
++export function snapFormat(item: import('./types').Item, paper: import('./types').Paper): import('./types').Item {
++  if (item.type !== 'format' || paper.style !== 'lines' || !(paper.spacing > 0)) return item;
++  const step = paper.spacing;
++  const y = Math.max(step, Math.round(item.y / step) * step);
++  let previous = 0;
++  const rules = item.rules.map((rule) => {
++    previous = Math.max(previous + step, Math.round(rule * item.scale / step) * step);
++    return previous / item.scale;
++  });
++  return { ...item, y, rules, h: rules.at(-1)! * item.scale };
++}
+diff --git a/src/lib/engine/hit.ts b/src/lib/engine/hit.ts
+index e97c6b1..9e9a53c 100644
+--- a/src/lib/engine/hit.ts
++++ b/src/lib/engine/hit.ts
+@@ -180,7 +180,7 @@ export function itemNear(item: Item, x: number, y: number, r: number): boolean {
+   const box = itemBox(item);
+   if (x < box.minX - r || x > box.maxX + r || y < box.minY - r || y > box.maxY + r) return false;
+   // a text or a picture is hit anywhere in its box, ink only on the line
+-  if (item.type === 'text' || item.type === 'image') return true;
++  if (item.type === 'text' || item.type === 'image' || item.type === 'format') return true;
+   return inkNear(item, x, y, x, y, r);
+ }
+ 
+diff --git a/src/lib/engine/render.ts b/src/lib/engine/render.ts
+index bf0a001..745400e 100644
+--- a/src/lib/engine/render.ts
++++ b/src/lib/engine/render.ts
+@@ -2,6 +2,7 @@ import { marginX, PAPER_COLORS, ruleBand } from '$lib/editor/paper';
+ import { brandFor, brandPosition } from '$lib/editor/brand';
+ import { pdfIsDark, shotsOf } from '$lib/pdf/pdf';
+ import { pickShots } from '$lib/pdf/shots';
++import { formatParts } from './format-item';
+ import { bitmapFor } from './images';
+ import { shapePath } from './shapes';
+ import { PENS, strokeLine, strokePath, THIN } from './stroke';
+@@ -99,6 +100,10 @@ export function inkColor(color: string, dark: boolean): string {
+ 
+ // scale (device px per unit) picks a plain line for strokes too thin for an outline
+ export function drawItem(ctx: Ctx, item: Item, dark: boolean, scale: number) {
++  if (item.type === 'format') {
++    for (const part of formatParts(item)) drawItem(ctx, part, dark, scale);
++    return;
++  }
+   if (item.type === 'shape') {
+     ctx.globalAlpha = 1;
+     ctx.strokeStyle = inkColor(item.color, dark);
+diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
+index 125dedf..7ac1ae3 100644
+--- a/src/lib/engine/tools/select.ts
++++ b/src/lib/engine/tools/select.ts
+@@ -1,3 +1,5 @@
++import { formatCell, snapFormat } from '../format-item';
++import type { FormatItem } from '../types';
+ import { emptyBox, growBox, itemBox, padBox } from '../bounds';
+ import { pageAt } from '../camera';
+ import type { DocChange, PageData, Placed } from '../doc';
+@@ -30,6 +32,7 @@ const BADGE_FONT = '600 11px Inter, system-ui, sans-serif';
+ type Mode = 'idle' | 'lasso' | 'move' | 'scale';
+ 
+ export interface SelectHooks {
++  editFormat?: (index: number, item: FormatItem, cell: { row: number; col: number } | null) => void;
+   changed?: (count: number) => void;
+   // a text was double clicked
+   editText?: (index: number, item: TextItem) => void;
+@@ -106,6 +109,7 @@ export class SelectTool implements Tool {
+       items = items.slice().sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
+     }
+     this.items = items;
++    this.cell = null;
+     this.show();
+   }
+ 
+@@ -223,6 +227,8 @@ export class SelectTool implements Tool {
+     this.view.live.style.cursor = cursor;
+   }
+ 
++  private cell: { row: number; col: number } | null = null;
++
+   down(s: Sample) {
+     this.sx = this.cx = s.x;
+     this.sy = this.cy = s.y;
+@@ -318,7 +324,13 @@ export class SelectTool implements Tool {
+       this.hooks.editText(index, hit);
+       return;
+     }
+-    if (hit) this.select(index, [hit]);
++    if (hit?.type === 'format') {
++      const cell = formatCell(hit, px, py);
++      const previous = this.cell;
++      this.select(index, [hit]);
++      this.cell = cell;
++      if (again && previous?.row === cell?.row && previous?.col === cell?.col) this.hooks.editFormat?.(index, hit, cell);
++    } else if (hit) this.select(index, [hit]);
+     else this.clear();
+   }
+ 
+@@ -393,11 +405,14 @@ export class SelectTool implements Tool {
+           c.dx + this.view.pageX(index) - this.view.pageX(target),
+           c.dy + this.view.pageY(index) - this.view.pageY(target)
+         );
+-        this.moveTo(target, this.items.map((item) => transformItem(item, shift)));
++        this.moveTo(target, this.items.map((item) => snapFormat(transformItem(item, shift), this.view.doc.notebook.pages[target].paper)));
+         return;
+       }
+     }
+-    this.replace(page, (item) => transformItem(item, c));
++    this.replace(page, (item) => {
++      const changed = transformItem(item, c);
++      return this.view.isBoard ? changed : snapFormat(changed, page.meta.paper);
++    });
+   }
+ 
+   // every selected item swapped for a changed one in the same place, one undo step
+@@ -552,6 +567,20 @@ export class SelectTool implements Tool {
+     ctx.globalAlpha = 1;
+     ctx.lineWidth = Math.max(1, Math.round(dpr));
+     ctx.strokeStyle = ACCENT;
++    const format = this.items.length === 1 && this.items[0].type === 'format' ? this.items[0] : null;
++    if (format && !this.started) {
++      const shade = (left: number, top: number, right: number, bottom: number, color: string) => {
++        const cell = this.view.toDevice(this.index, { minX: format.x + left * format.scale, minY: format.y + top * format.scale,
++          maxX: format.x + right * format.scale, maxY: format.y + bottom * format.scale });
++        ctx.fillStyle = color;
++        ctx.fillRect(cell.minX, cell.minY, cell.maxX - cell.minX, cell.maxY - cell.minY);
++      };
++      shade(0, format.rules[0], format.columns.at(-1)!, format.rules.at(-1)!, 'rgba(217,151,65,.12)');
++      if (this.cell) {
++        const {row,col} = this.cell;
++        shade(format.columns[col], format.rules[row], format.columns[col+1], format.rules[row+1], 'rgba(217,151,65,.34)');
++      }
++    }
+     ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+     const r = Math.round(HANDLE * dpr);
+     const corners = [x0, y0, x1, y0, x1, y1, x0, y1];
+diff --git a/src/lib/engine/transform.ts b/src/lib/engine/transform.ts
+index 276e136..7c0932e 100644
+--- a/src/lib/engine/transform.ts
++++ b/src/lib/engine/transform.ts
+@@ -67,12 +67,15 @@ export function transformItem(item: Item, c: Change): Item {
+     const size = item.size * k;
+     return { ...item, x: x(item.x), y: y(item.y), size, w: scaledWidth(item, size) };
+   }
++  if (item.type === 'format') {
++    return { ...item, x: x(item.x), y: y(item.y), w: item.w * k, h: item.h * k, scale: item.scale * k };
++  }
+   return { ...item, x: x(item.x), y: y(item.y), w: item.w * k, h: item.h * k };
+ }
+ 
+ // pictures keep their colors
+ export function recolorItem(item: Item, color: string): Item {
+-  if (item.type === 'image' || item.color === color) return item;
++  if (item.type === 'image' || item.type === 'format' || item.color === color) return item;
+   const out = { ...item, color };
+   const from = derived(item);
+   const to = derived(out);
+diff --git a/src/lib/engine/types.ts b/src/lib/engine/types.ts
+index 5a0ab92..31827e4 100644
+--- a/src/lib/engine/types.ts
++++ b/src/lib/engine/types.ts
+@@ -97,7 +97,22 @@ export interface ImageItem {
+   inkLayer?: "pen" | "marker";
+ }
+ 
+-export type Item = Stroke | Shape | TextItem | ImageItem;
++export interface FormatItem {
++  type: 'format';
++  id: string;
++  x: number;
++  y: number;
++  w: number;
++  h: number;
++  scale: number;
++  title: string;
++  cells: string[][];
++  columns: number[];
++  rules: number[];
++  size: number;
++}
++
++export type Item = Stroke | Shape | TextItem | ImageItem | FormatItem;
+ 
+ // same shape as the boxes rbush wants
+ export interface Box {
+diff --git a/src/lib/export/pdf.ts b/src/lib/export/pdf.ts
+index 5189cc7..fcfe560 100644
+--- a/src/lib/export/pdf.ts
++++ b/src/lib/export/pdf.ts
+@@ -14,6 +14,7 @@ import {
+   type PDFPage
+ } from '@pdfme/pdf-lib';
+ import { drawItem, HIGHLIGHTER_ALPHA, inkColor, isDark, isMarker, isPaperImage, PDF_EDGE, type Frame } from '$lib/engine/render';
++import { formatParts } from '$lib/engine/format-item';
+ import { PENS } from '$lib/engine/stroke';
+ import { LINE_HEIGHT, textLayout } from '$lib/engine/text';
+ import type { ImageItem, Item, Notebook, PageMeta, PdfBackground, TextItem } from '$lib/engine/types';
+@@ -190,7 +191,8 @@ class PdfWriter {
+ 
+   async addPage(page: ExportPage, board: boolean) {
+     this.started = performance.now();
+-    const { meta, items } = page;
++    const { meta } = page;
++    const items: Item[] = page.items.flatMap((item): Item[] => item.type === 'format' ? formatParts(item) : [item]);
+     const frame: Frame = board ? boardFrame(meta, items) : { x: 0, y: 0, w: meta.w, h: meta.h };
+     const setup = pageSetup(frame);
+     const res = new PageResources();
+diff --git a/src/lib/storage/pack.ts b/src/lib/storage/pack.ts
+index 352f37f..0217fa9 100644
+--- a/src/lib/storage/pack.ts
++++ b/src/lib/storage/pack.ts
+@@ -67,7 +67,7 @@ export function itemsToJson(items: Item[]): unknown[] {
+   return items.map((item) => (item.type === 'stroke' ? { ...item, pts: Array.from(item.pts, round) } : item));
+ }
+ 
+-const TYPES = new Set(['stroke', 'shape', 'text', 'image']);
++const TYPES = new Set(['stroke', 'shape', 'text', 'image', 'format']);
+ 
+ // what a file says a page holds, anything that is not an item is left out
+ export function itemsFromJson(list: unknown): Item[] {
+@@ -75,6 +75,17 @@ export function itemsFromJson(list: unknown): Item[] {
+   const items: Item[] = [];
+   for (const raw of list) {
+     if (!raw || typeof raw !== 'object' || !TYPES.has(raw.type) || typeof raw.id !== 'string') continue;
++    if (raw.type === 'format') {
++      const finite = (n: unknown) => typeof n === 'number' && Number.isFinite(n);
++      const stops = (v: unknown) => Array.isArray(v) && v.length >= 2 && v.every((n, i) => finite(n) && (!i || n > v[i-1]));
++      if (![raw.x, raw.y, raw.w, raw.h, raw.scale, raw.size].every(finite) ||
++          raw.w <= 0 || raw.h <= 0 || raw.scale <= 0 || raw.size <= 0 ||
++          typeof raw.title !== 'string' || !stops(raw.columns) || !stops(raw.rules) ||
++          !Array.isArray(raw.cells) || raw.cells.length !== raw.rules.length - 1 ||
++          raw.cells.length > 100 || raw.columns.length > 25 ||
++          !raw.cells.every((row: unknown) => Array.isArray(row) && row.length === raw.columns.length - 1 &&
++            row.every((cell: unknown) => typeof cell === 'string'))) continue;
++    }
+     if (raw.type === 'stroke') {
+       if (!Array.isArray(raw.pts) || raw.pts.length < 3) continue;
+       items.push({ ...raw, pts: Float32Array.from(raw.pts.slice(0, raw.pts.length - (raw.pts.length % 3)), Number) });
+diff --git a/src/lib/stores/app.ts b/src/lib/stores/app.ts
+index fdac553..d893eb3 100644
+--- a/src/lib/stores/app.ts
++++ b/src/lib/stores/app.ts
+@@ -36,6 +36,7 @@ export type Dialog =
+   | { kind: 'shortcuts' }
+   | { kind: 'ca-formats' }
+   | { kind: 'format-studio' }
++  | { kind: 'edit-format'; pageId: string; item: import('$lib/engine/types').FormatItem; cell: { row: number; col: number } | null }
+   // no id means the notebook that is open right now
+   | { kind: 'rename'; target: 'notebook'; id?: string; name: string }
+   | { kind: 'confirm'; title: string; message: string; confirm: string; danger?: boolean; onconfirm: () => void }
+diff --git a/src/lib/ui/Dialogs.svelte b/src/lib/ui/Dialogs.svelte
+index bc4c762..ab37679 100644
+--- a/src/lib/ui/Dialogs.svelte
++++ b/src/lib/ui/Dialogs.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import EditFormat from './dialogs/EditFormat.svelte';
+   import FormatStudio from './dialogs/FormatStudio.svelte';
+   import CAFormatsDialog from './dialogs/CAFormatsDialog.svelte';
+   import PreferencesDialog from './dialogs/PreferencesDialog.svelte';
+@@ -18,6 +19,8 @@
+   {#key $dialog}
+     {#if $dialog.kind === 'preferences'}
+       <PreferencesDialog category={$dialog.category} onclose={close} />
++    {:else if $dialog.kind === 'edit-format'}
++      <EditFormat pageId={$dialog.pageId} item={$dialog.item} cell={$dialog.cell} onclose={close} />
+     {:else if $dialog.kind === 'format-studio'}
+       <FormatStudio onclose={close} />
+     {:else if $dialog.kind === 'ca-formats'}
+diff --git a/src/lib/ui/dialogs/EditFormat.svelte b/src/lib/ui/dialogs/EditFormat.svelte
+new file mode 100644
+index 0000000..c85faeb
+--- /dev/null
++++ b/src/lib/ui/dialogs/EditFormat.svelte
+@@ -0,0 +1,58 @@
++<script lang="ts">
++  import { untrack } from 'svelte';
++  import Dialog from '../Dialog.svelte';
++  import { updateAccountingFormat } from '$lib/editor/canvas';
++  import type { FormatItem } from '$lib/engine/types';
++
++  let {pageId, item, cell, onclose}: {pageId: string; item: FormatItem; cell: {row:number;col:number} | null; onclose: () => void} = $props();
++
++  let error = $state('');
++  let title = $state(untrack(() => item.title));
++  let rows = $state(untrack(() => item.cells.map((row) => row.slice())));
++
++  function save() {
++    if (updateAccountingFormat(pageId, item, {...item, title: title.trim(), cells: $state.snapshot(rows)})) onclose();
++    else error = 'This format does not fit in the remaining page space.';
++  }
++</script>
++
++<Dialog title="Edit accounting format" width={760} {onclose}>
++  <label>Title <input maxlength="120" bind:value={title} /></label>
++  <div class="cells">
++    <table aria-label="Format cells">
++      <tbody>
++        {#each rows as row, r}
++          <tr>{#each row as _, c}
++            <td class:active={cell?.row === r && cell?.col === c}>
++              <input aria-label={r ? `Row ${r}, column ${c+1}` : `Heading ${c+1}`}
++                maxlength="160" bind:value={row[c]} />
++            </td>
++          {/each}{#if r > 0}<td><button aria-label={`Remove row ${r}`} onclick={() => rows.splice(r,1)}>×</button></td>{/if}</tr>
++        {/each}
++      </tbody>
++    </table>
++  </div>
++  <div class="commands">
++    <button disabled={rows.length >= 41} onclick={() => rows.push(rows[0].map(() => ''))}>Add row</button>
++    <button disabled={rows[0].length >= 12} onclick={() => rows.forEach((row, i) => row.push(i ? '' : `Column ${row.length+1}`))}>Add column</button>
++    <button disabled={rows[0].length <= 2} onclick={() => rows.forEach((row) => row.pop())}>Remove last column</button>
++  </div>
++  {#if error}<p role="alert">{error}</p>{/if}
++  {#snippet footer()}
++    <button onclick={onclose}>Cancel</button>
++    <button class="save" disabled={!title.trim() || rows[0].some((value) => !value.trim())} onclick={save}>Save format</button>
++  {/snippet}
++</Dialog>
++
++<style>
++  label { display:grid; gap:5px; }
++  .cells { overflow:auto; max-height:55dvh; margin-top:12px; }
++  table { width:100%; border-collapse:collapse; }
++  td { min-width:96px; padding:3px; border:1px solid var(--border); background:var(--accent-dim); }
++  td.active { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
++  input { width:100%; padding:7px; background:var(--bg-elevated); color:var(--text-primary); border:1px solid var(--border); }
++  .commands { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; }
++  button { padding:9px 13px; }
++  .save { background:var(--accent); color:#111; }
++  .save:disabled { opacity:.4; }
++</style>
