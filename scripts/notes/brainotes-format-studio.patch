@@ -1,0 +1,456 @@
+diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
+index e4286ba..d1328e7 100644
+--- a/src/lib/editor/canvas.ts
++++ b/src/lib/editor/canvas.ts
+@@ -1,5 +1,6 @@
+ import { get } from 'svelte/store';
+ import { formatItems, type AccountingTable } from './accounting-format';
++import { studioItems, type StudioSheet } from './format-studio';
+ import { actions, plugActions, type Point } from './actions';
+ import { sideMargin, spacingFor, type SideMargin } from './paper';
+ import type { ToolId } from './tools';
+@@ -18,7 +19,7 @@ import { SelectTool } from '$lib/engine/tools/select';
+ import { ShapeTool } from '$lib/engine/tools/shape';
+ import { TextTool } from '$lib/engine/tools/text';
+ import type { Sample, Tool } from '$lib/engine/tools/tool';
+-import type { Notebook, PageMeta, ShapeKind, TextItem } from '$lib/engine/types';
++import type { Item, Notebook, PageMeta, ShapeKind, TextItem } from '$lib/engine/types';
+ import { CanvasView } from '$lib/engine/view';
+ import * as pdf from '$lib/pdf/pdf';
+ import { keepPdfs, setPdfLoader } from '$lib/pdf/pdf';
+@@ -114,6 +115,23 @@ export function spotAt(at: Point | null, centre = false): { index: number; x: nu
+ }
+ 
+ export function insertAccountingFormat(table: AccountingTable, title: string, freshPage: boolean): boolean {
++  return insertNativeFormat(freshPage, (width, limit) => formatItems(table, title, width, limit));
++}
++
++export function insertStudioSheet(sheet: StudioSheet, freshPage: boolean): boolean {
++  return insertNativeFormat(freshPage, (width, limit) => {
++    const result = studioItems(sheet, width, limit);
++    return result && result.items.map((item) => ({ ...item, id: newId() }));
++  });
++}
++
++export function studioPageSize() {
++  const meta = doc?.notebook.pages[current()];
++  if (!doc || !meta || doc.kind === 'board') return { width: 650, limit: Infinity, dark: meta?.paper.color === 'dark' };
++  return { width: meta.w - 64, limit: meta.h - 95, dark: meta.paper.color === 'dark' };
++}
++
++function insertNativeFormat(freshPage: boolean, makeItems: (width: number, limit: number) => Item[] | null): boolean {
+   if (!doc || !history || !view || !select || doc.pageCount === 0) return false;
+   const index = current();
+   const meta = doc.notebook.pages[index];
+@@ -122,7 +140,7 @@ export function insertAccountingFormat(table: AccountingTable, title: string, fr
+   const spot = board ? spotAt(null, true) : null;
+   const width = board ? 650 : meta.w - 64;
+   if (width < 220) return false;
+-  const format = formatItems(table, title, width, board ? Infinity : meta.h - 95);
++  const format = makeItems(width, board ? Infinity : meta.h - 95);
+   if (!format) return false;
+   const x = spot ? spot.x - width / 2 : 32;
+   const y = spot ? spot.y - 90 : 32;
+diff --git a/src/lib/editor/format-studio.ts b/src/lib/editor/format-studio.ts
+new file mode 100644
+index 0000000..d49fed3
+--- /dev/null
++++ b/src/lib/editor/format-studio.ts
+@@ -0,0 +1,86 @@
++import { layoutText, LINE_HEIGHT, measurer } from '$lib/engine/text';
++import type { Item } from '$lib/engine/types';
++
++export const MAX_ROWS = 24;
++export const MAX_COLUMNS = 8;
++export type Ruling = 'grid' | 'horizontal' | 'ledger';
++
++export interface StudioSheet {
++  title: string;
++  subtitle: string;
++  ruling: Ruling;
++  headers: string[];
++  rows: string[][];
++}
++
++function sheet(title: string, subtitle: string, headers: string[], labels: (string | string[])[], ruling: Ruling = 'horizontal'): StudioSheet {
++  return { title, subtitle, ruling, headers, rows: labels.map((label) => {
++    const values = typeof label === 'string' ? [label] : label;
++    return headers.map((_, i) => values[i] ?? '');
++  }) };
++}
++
++export const STUDIO_PRESETS = [
++  { id: 'journal', name: 'Journal', group: 'Books', sheet: sheet('Journal entries', 'For the period ended', ['Date', 'Particulars and narration', 'L.F.', 'Debit ₹', 'Credit ₹'], Array(8).fill(''), 'grid') },
++  { id: 'ledger', name: 'T-account', group: 'Books', sheet: sheet('Ledger account', 'Account name and period', ['Dr. particulars', 'Amount ₹', 'Cr. particulars', 'Amount ₹'], [['Balance b/d','','Balance b/d'], '', '', '', '', ['Total','','Total']], 'ledger') },
++  { id: 'trial', name: 'Trial balance', group: 'Books', sheet: sheet('Trial balance', 'As at', ['Account', 'L.F.', 'Debit ₹', 'Credit ₹'], ['Capital', 'Cash at bank', 'Trade receivables', 'Trade payables', 'Inventory', 'Revenue', 'Expenses', 'Total'], 'grid') },
++  { id: 'balance', name: 'Balance sheet', group: 'Statements', sheet: sheet('Balance sheet', 'As at', ['Particulars', 'Note', 'Current year ₹', 'Previous year ₹'], ['Equity and liabilities', 'Share capital', 'Reserves and surplus', 'Non-current liabilities', 'Current liabilities', 'Total equity and liabilities', 'Assets', 'Non-current assets', 'Current assets', 'Total assets']) },
++  { id: 'profit', name: 'Profit and loss', group: 'Statements', sheet: sheet('Statement of profit and loss', 'For the year ended', ['Particulars', 'Note', 'Current year ₹', 'Previous year ₹'], ['Revenue from operations', 'Other income', 'Total income', 'Cost of materials', 'Employee benefits', 'Finance costs', 'Depreciation and amortisation', 'Other expenses', 'Profit before tax', 'Tax expense', 'Profit after tax']) },
++  { id: 'cost', name: 'Cost sheet', group: 'Workings', sheet: sheet('Cost sheet', 'Product and period', ['Particulars', 'Total cost ₹', 'Cost per unit ₹'], ['Direct materials', 'Direct labour', 'Direct expenses', 'Prime cost', 'Factory overheads', 'Works cost', 'Administration overheads', 'Cost of production', 'Finished goods adjustment', 'Cost of goods sold', 'Selling and distribution overheads', 'Cost of sales', 'Profit', 'Sales']) },
++  { id: 'bank', name: 'Bank reconciliation', group: 'Workings', sheet: sheet('Bank reconciliation statement', 'As at', ['Particulars', 'Add ₹', 'Less ₹'], ['Balance as per cash book', 'Cheques issued but not presented', 'Cheques deposited but not credited', 'Bank charges', 'Direct receipts or payments', 'Reconciled balance']) },
++  { id: 'tax', name: 'Tax working', group: 'Workings', sheet: sheet('Tax computation working', 'Assessment year and taxpayer', ['Particulars', 'Working', 'Amount ₹'], ['Income before adjustments', 'Additions', 'Deductions', 'Gross total income', 'Eligible deductions', 'Total income', 'Tax calculation', 'Credits and payments', 'Balance payable or refundable']) },
++  { id: 'audit', name: 'Audit working paper', group: 'Workings', sheet: sheet('Audit working paper', 'Entity, period and reference', ['Area', 'Risk or objective', 'Procedure', 'Evidence', 'Conclusion'], Array(6).fill(''), 'grid') },
++  { id: 'blank', name: 'Blank grid', group: 'Custom', sheet: sheet('Untitled format', '', ['Particulars', 'Working', 'Amount ₹'], Array(6).fill(''), 'grid') }
++];
++
++export function studioItems(sheet: StudioSheet, width: number, limit: number) {
++  const ink = '#263642';
++  const rule = '#5c6b74';
++  const accent = '#42764d';
++  const substantive = sheet.headers.map((header, i) => {
++    if (/particulars|narration|procedure|evidence|account/i.test(header)) return 2.5;
++    if (/^(date|ref\.?|l\.f\.|note)$/i.test(header)) return 0.75;
++    return i === 0 ? 1.6 : 1.2;
++  });
++  const weight = substantive.reduce((sum, value) => sum + value, 0);
++  const widths = substantive.map((value) => width * value / weight);
++  const xs = widths.reduce((positions, amount) => [...positions, positions[positions.length - 1] + amount], [0]);
++  const rows = [sheet.headers, ...sheet.rows];
++  const title = sheet.title.trim() || 'Untitled format';
++  const titleHeight = layoutText(title, width, measurer(21)).length * 21 * LINE_HEIGHT;
++  const subtitleHeight = sheet.subtitle ? layoutText(sheet.subtitle, width, measurer(11)).length * 11 * LINE_HEIGHT + 3 : 0;
++  const top = titleHeight + subtitleHeight + 21;
++  let size = 12;
++  const rowHeights = (fontSize: number) => {
++    const measure = measurer(fontSize);
++    return rows.map((row) => Math.max(fontSize * 2.5, ...row.map((value, i) =>
++      layoutText(value, Math.max(1, widths[i] - 12), measure).length * fontSize * LINE_HEIGHT + 10)));
++  };
++  let heights = rowHeights(size);
++  const height = () => top + heights.reduce((sum, value) => sum + value, 0);
++  while (size > 8 && height() > limit) heights = rowHeights(--size);
++  if (height() > limit) return null;
++
++  const items: Item[] = [];
++  function text(value: string, x: number, y: number, w: number, size: number, color = ink) {
++    if (value.trim()) items.push({ id: String(items.length), type: 'text', x, y, w, text: value, size, color });
++  }
++  function line(x1: number, y1: number, x2: number, y2: number, size: number, color = rule) {
++    items.push({ id: String(items.length), type: 'shape', kind: 'line', x1, y1, x2, y2, size, color });
++  }
++  line(0, 1, 31, 1, 2, accent);
++  text(title, 0, 8, width, 21);
++  text(sheet.subtitle, 0, titleHeight + 10, width, 11, accent);
++  line(0, top, width, top, 1.1, accent);
++  let y = top;
++  rows.forEach((row, r) => {
++    row.forEach((value, c) => text(value, xs[c] + 6, y + 5, Math.max(1, widths[c] - 12), size, r === 0 ? accent : ink));
++    y += heights[r];
++    line(0, y, width, y, r === 0 || r === rows.length - 1 ? 0.95 : 0.45);
++  });
++  if (sheet.ruling !== 'horizontal') {
++    const middle = Math.floor(sheet.headers.length / 2);
++    xs.forEach((x, i) => line(x, top, x, y, sheet.ruling === 'ledger' && i === middle ? 1.5 : 0.55));
++  }
++  return { items, height: y };
++}
+diff --git a/src/lib/stores/app.ts b/src/lib/stores/app.ts
+index 84627b1..c618620 100644
+--- a/src/lib/stores/app.ts
++++ b/src/lib/stores/app.ts
+@@ -35,6 +35,7 @@ export type Dialog =
+   | { kind: 'preferences'; category?: PreferencesCategory }
+   | { kind: 'shortcuts' }
+   | { kind: 'ca-formats' }
++  | { kind: 'format-studio' }
+   // no id means the notebook that is open right now
+   | { kind: 'rename'; target: 'notebook'; id?: string; name: string }
+   | { kind: 'confirm'; title: string; message: string; confirm: string; danger?: boolean; onconfirm: () => void }
+diff --git a/src/lib/ui/Dialogs.svelte b/src/lib/ui/Dialogs.svelte
+index 4a7fd1e..bc4c762 100644
+--- a/src/lib/ui/Dialogs.svelte
++++ b/src/lib/ui/Dialogs.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import FormatStudio from './dialogs/FormatStudio.svelte';
+   import CAFormatsDialog from './dialogs/CAFormatsDialog.svelte';
+   import PreferencesDialog from './dialogs/PreferencesDialog.svelte';
+   import ShortcutsDialog from './dialogs/ShortcutsDialog.svelte';
+@@ -17,6 +18,8 @@
+   {#key $dialog}
+     {#if $dialog.kind === 'preferences'}
+       <PreferencesDialog category={$dialog.category} onclose={close} />
++    {:else if $dialog.kind === 'format-studio'}
++      <FormatStudio onclose={close} />
+     {:else if $dialog.kind === 'ca-formats'}
+       <CAFormatsDialog onclose={close} />
+     {:else if $dialog.kind === 'shortcuts'}
+diff --git a/src/lib/ui/TopBar.svelte b/src/lib/ui/TopBar.svelte
+index 68e9a17..a113031 100644
+--- a/src/lib/ui/TopBar.svelte
++++ b/src/lib/ui/TopBar.svelte
+@@ -80,6 +80,10 @@
+         <Icon name="grid" size={14} />
+         CA Formats
+       </button>
++      <button class="action-btn studio" onclick={() => dialog.set({ kind: 'format-studio' })} title="Format Studio" aria-label="Format Studio">
++        <Icon name="page" size={14} />
++        <span>Format Studio</span>
++      </button>
+     {/if}
+     <!-- with nothing open the start screen is the library -->
+     <button
+@@ -195,7 +199,7 @@
+     height: auto;
+   }
+ 
+-  .ca-formats {
++  .studio, .ca-formats {
+     white-space: nowrap;
+     color: var(--accent);
+   }
+diff --git a/src/lib/ui/dialogs/CAFormatsDialog.svelte b/src/lib/ui/dialogs/CAFormatsDialog.svelte
+index d407ac7..9e3b23e 100644
+--- a/src/lib/ui/dialogs/CAFormatsDialog.svelte
++++ b/src/lib/ui/dialogs/CAFormatsDialog.svelte
+@@ -2,7 +2,7 @@
+   import Dialog from '../Dialog.svelte';
+   import { formats } from '$lib/editor/accounting-catalogue';
+   import { insertAccountingFormat } from '$lib/editor/canvas';
+-  import { notebookKind } from '$lib/stores/app';
++  import { dialog, notebookKind } from '$lib/stores/app';
+ 
+   let { onclose }: { onclose: () => void } = $props();
+   const categories = [...new Set(formats.map((format) => format.category))];
+@@ -84,6 +84,7 @@
+     {/if}
+   </div>
+   {#snippet footer()}
++    <button class="studio-link" onclick={() => dialog.set({ kind: 'format-studio' })}>Open Format Studio</button>
+     <button class="insert" disabled={!table} onclick={insert}>Insert format</button>
+   {/snippet}
+ </Dialog>
+@@ -104,6 +105,7 @@
+   caption { padding: 10px; text-align: left; font-weight: 600; }
+   th, td { border: 1px solid var(--border); padding: 5px 7px; text-align: left; min-width: 53px; }
+   th { background: var(--bg-surface); }
++  .studio-link { margin-inline-end: auto; color: var(--accent); padding: 6px; }
+   .insert { background: var(--accent); padding: 7px 12px; color: #151515; font-weight: 600; }
+   .insert:disabled { opacity: .4; }
+   @media (max-width: 620px) {
+diff --git a/src/lib/ui/dialogs/FormatStudio.svelte b/src/lib/ui/dialogs/FormatStudio.svelte
+new file mode 100644
+index 0000000..3fab622
+--- /dev/null
++++ b/src/lib/ui/dialogs/FormatStudio.svelte
+@@ -0,0 +1,221 @@
++<script lang="ts">
++  import { onMount } from 'svelte';
++  import Dialog from '../Dialog.svelte';
++  import Icon from '../Icon.svelte';
++  import { insertStudioSheet, studioPageSize } from '$lib/editor/canvas';
++  import { MAX_COLUMNS, MAX_ROWS, STUDIO_PRESETS, studioItems, type Ruling, type StudioSheet } from '$lib/editor/format-studio';
++  import { drawItem } from '$lib/engine/render';
++  import { notebookKind } from '$lib/stores/app';
++
++  let { onclose }: { onclose: () => void } = $props();
++  let preset = $state(STUDIO_PRESETS[0].id);
++  let sheet = $state<StudioSheet>(structuredClone(STUDIO_PRESETS[0].sheet));
++  let placement = $state('new');
++  let tab = $state<'preview' | 'cells'>('preview');
++  let paper = $state<HTMLCanvasElement>();
++  let error = $state('');
++  let ready = $state(false);
++  const storageKey = 'ca-progress-format-studio-v1';
++  const groups = [...new Set(STUDIO_PRESETS.map((item) => item.group))];
++  const target = studioPageSize();
++  const result = $derived(studioItems(sheet, target.width, target.limit));
++  const rulings: { value: Ruling; label: string }[] = [
++    { value: 'grid', label: 'Full grid' },
++    { value: 'horizontal', label: 'Horizontal rules' },
++    { value: 'ledger', label: 'Centre divider' }
++  ];
++
++  onMount(() => {
++    try {
++      const saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
++      const draft = saved?.sheet;
++      const template = STUDIO_PRESETS.find((item) => item.id === saved?.preset);
++      if (template && draft && typeof draft.title === 'string' && draft.title.length <= 90 &&
++        typeof draft.subtitle === 'string' && draft.subtitle.length <= 100 &&
++        rulings.some((ruling) => ruling.value === draft.ruling) &&
++        Array.isArray(draft.headers) && draft.headers.length >= 2 && draft.headers.length <= MAX_COLUMNS &&
++        draft.headers.every((value: unknown) => typeof value === 'string' && value.length <= 42) &&
++        Array.isArray(draft.rows) && draft.rows.length >= 1 && draft.rows.length <= MAX_ROWS &&
++        draft.rows.every((row: unknown) => Array.isArray(row) && row.length === draft.headers.length &&
++          row.every((value: unknown) => typeof value === 'string' && value.length <= 100))) {
++        preset = template.id;
++        sheet = draft;
++      }
++    } catch {
++      // An unavailable browser store leaves the studio usable for this session.
++    }
++    ready = true;
++  });
++
++  $effect(() => {
++    if (!ready) return;
++    const draft = JSON.stringify({ preset, sheet });
++    try { localStorage.setItem(storageKey, draft); } catch {}
++  });
++
++  function choose(id: string) {
++    const next = STUDIO_PRESETS.find((item) => item.id === id);
++    if (!next) return;
++    sheet = structuredClone(next.sheet);
++    preset = id;
++    error = '';
++  }
++
++  function addColumn() {
++    if (sheet.headers.length >= MAX_COLUMNS) return;
++    sheet.headers.push('Column ' + (sheet.headers.length + 1));
++    for (const row of sheet.rows) row.push('');
++  }
++
++  function removeColumn(index: number) {
++    if (sheet.headers.length <= 2) return;
++    sheet.headers.splice(index, 1);
++    for (const row of sheet.rows) row.splice(index, 1);
++  }
++
++  function addRow() {
++    if (sheet.rows.length < MAX_ROWS) sheet.rows.push(sheet.headers.map(() => ''));
++  }
++
++  function insert() {
++    if (insertStudioSheet($state.snapshot(sheet), placement === 'new')) onclose();
++    else error = 'This sheet is too large for the current page. Remove rows or shorten long labels.';
++  }
++
++  $effect(() => {
++    if (!paper || !result) return;
++    const scale = 2;
++    const pad = 26;
++    paper.width = Math.ceil((target.width + pad * 2) * scale);
++    paper.height = Math.ceil((result.height + pad * 2) * scale);
++    const ctx = paper.getContext('2d');
++    if (!ctx) return;
++    ctx.fillStyle = target.dark ? '#1e2622' : '#fcfbf8';
++    ctx.fillRect(0, 0, paper.width, paper.height);
++    ctx.setTransform(scale, 0, 0, scale, pad * scale, pad * scale);
++    for (const item of result.items) drawItem(ctx, item, target.dark, scale);
++  });
++</script>
++
++<Dialog title="Format Studio" width={1080} {onclose}>
++  <div class="studio">
++    <aside class="presets" aria-label="Studio templates">
++      {#each groups as group (group)}
++        <div class="preset-group">
++          <h3>{group}</h3>
++          {#each STUDIO_PRESETS.filter((item) => item.group === group) as item (item.id)}
++            <button class="preset" aria-pressed={preset === item.id} onclick={() => choose(item.id)}>{item.name}</button>
++          {/each}
++        </div>
++      {/each}
++    </aside>
++
++    <section class="work" aria-label="Build a format">
++      <div class="settings">
++        <label>Title <input maxlength="90" bind:value={sheet.title} /></label>
++        <label>Subtitle <input maxlength="100" placeholder="Optional" bind:value={sheet.subtitle} /></label>
++        <label>Ruling <select bind:value={sheet.ruling}>
++          {#each rulings as ruling (ruling.value)}<option value={ruling.value}>{ruling.label}</option>{/each}
++        </select></label>
++      </div>
++      <div class="surface-tools">
++        <div class="switcher" role="group" aria-label="Studio view">
++          <button aria-pressed={tab === 'preview'} onclick={() => (tab = 'preview')}>Preview</button>
++          <button aria-pressed={tab === 'cells'} onclick={() => (tab = 'cells')}>Edit cells</button>
++        </div>
++        <span>{sheet.rows.length} rows · {sheet.headers.length} columns</span>
++      </div>
++
++      {#if tab === 'preview'}
++        <div class="preview">
++          {#if result}
++            <div role="img" aria-label={sheet.title + ' preview'}>
++              <canvas bind:this={paper} aria-hidden="true"></canvas>
++            </div>
++          {:else}
++            <p role="status">The format exceeds the space on this page. Edit the cells to shorten it.</p>
++          {/if}
++        </div>
++      {:else}
++        <div class="editor">
++          <table aria-label="Edit worksheet cells">
++            <thead><tr><td></td>
++              {#each sheet.headers as _, c}
++                <th scope="col">
++                  <div class="column-control">
++                    <input aria-label={`Column ${c + 1} heading`} maxlength="42" bind:value={sheet.headers[c]} />
++                    <button class="remove" title="Remove column" aria-label={`Remove column ${c + 1}`}
++                      disabled={sheet.headers.length <= 2} onclick={() => removeColumn(c)}>×</button>
++                  </div>
++                </th>
++              {/each}
++            </tr></thead>
++            <tbody>
++              {#each sheet.rows as row, r}
++                <tr>
++                  <th scope="row">
++                    <button class="remove" title="Remove row" aria-label={`Remove row ${r + 1}`}
++                      disabled={sheet.rows.length <= 1} onclick={() => sheet.rows.splice(r, 1)}>×</button>
++                  </th>
++                  {#each row as _, c}
++                    <td><input aria-label={`Row ${r + 1}, column ${c + 1}`} maxlength="100" bind:value={row[c]} /></td>
++                  {/each}
++                </tr>
++              {/each}
++            </tbody>
++          </table>
++        </div>
++        <div class="add">
++          <button onclick={addRow} disabled={sheet.rows.length >= MAX_ROWS}><Icon name="plus" size={13} /> Add row</button>
++          <button onclick={addColumn} disabled={sheet.headers.length >= MAX_COLUMNS}><Icon name="plus" size={13} /> Add column</button>
++        </div>
++      {/if}
++      {#if error}<p role="alert">{error}</p>{/if}
++    </section>
++  </div>
++  {#snippet footer()}
++    {#if $notebookKind !== 'board'}
++      <label class="destination">Insert on <select bind:value={placement}>
++        <option value="new">New page</option>
++        <option value="current">Current page</option>
++      </select></label>
++    {/if}
++    <button class="insert" disabled={!result} onclick={insert}>Insert format</button>
++  {/snippet}
++</Dialog>
++
++<style>
++  .studio { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 16px; }
++  .presets { display: grid; gap: 12px; align-content: start; border-right: 1px solid var(--border); padding-right: 12px; }
++  .preset-group { display: grid; gap: 2px; }
++  .preset-group h3 { margin: 2px 7px; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); }
++  .preset { padding: 6px 7px; text-align: left; font-size: 12px; color: var(--text-primary); border: 1px solid transparent; }
++  .preset:hover, .switcher button:hover, .add button:hover { background: var(--bg-hover); }
++  .preset[aria-pressed='true'], .switcher button[aria-pressed='true'] { color: var(--accent); background: var(--accent-dim); border-color: var(--accent); }
++  .work { min-width: 0; display: grid; align-content: start; gap: 10px; }
++  .settings { display: grid; grid-template-columns: 1.25fr 1fr minmax(112px,.7fr); gap: 8px; }
++  label { display: grid; gap: 4px; min-width: 0; font-size: 11px; color: var(--text-secondary); }
++  input, select { width: 100%; min-width: 0; padding: 6px; color: var(--text-primary); background: var(--bg-elevated); border: 1px solid var(--border); }
++  .surface-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--text-muted); }
++  .switcher, .add { display: flex; align-items: center; gap: 4px; }
++  .switcher button, .add button, .remove { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border: 1px solid var(--border); color: var(--text-primary); }
++  .remove { padding: 4px 6px; }
++  button:disabled { opacity: .4; }
++  .preview, .editor { min-width: 0; max-height: 48vh; overflow: auto; border: 1px solid var(--border); background: var(--bg-deep); }
++  .preview { padding: 14px; text-align: center; }
++  canvas { display: block; max-width: 100%; height: auto; margin-inline: auto; }
++  table { width: 100%; border-collapse: collapse; }
++  td, th { padding: 3px; border: 1px solid var(--border); }
++  td input, th input { min-width: 90px; }
++  .column-control { display: flex; gap: 3px; }
++  .destination { display: flex; align-items: center; white-space: nowrap; }
++  .insert { background: var(--accent); padding: 7px 12px; color: #151515; font-weight: 600; }
++  @media (max-width: 680px) {
++    .studio { grid-template-columns: 1fr; gap: 9px; }
++    .presets { display: flex; overflow-x: auto; border: 0; padding: 0 0 4px; }
++    .preset-group { flex: 0 0 auto; }
++    .preset { white-space: nowrap; }
++    .settings { grid-template-columns: 1fr 1fr; }
++    .preview, .editor { max-height: 30vh; }
++  }
++</style>
