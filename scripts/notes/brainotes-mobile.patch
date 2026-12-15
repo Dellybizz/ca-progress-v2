@@ -1,0 +1,326 @@
+diff --git a/src/lib/stores/app.ts b/src/lib/stores/app.ts
+index c618620..fdac553 100644
+--- a/src/lib/stores/app.ts
++++ b/src/lib/stores/app.ts
+@@ -86,10 +86,14 @@ export const MIN_RIGHT = 300;
+ const LAYOUT_KEY = 'brainotes-layout';
+ 
+ // a workspace picks which panels are open, only the widths are remembered
++export function narrowEditor() {
++  return browser && window.matchMedia('(max-width: 850px)').matches;
++}
++
+ function defaultLayout(): Record<Workspace, PanelLayout> {
+   return {
+-    notes: { leftOpen: true, rightOpen: false, leftWidth: 220, rightShare: 0.45 },
+-    study: { leftOpen: false, rightOpen: true, leftWidth: 220, rightShare: 0.45 },
++    notes: { leftOpen: !narrowEditor(), rightOpen: false, leftWidth: 220, rightShare: 0.45 },
++    study: { leftOpen: false, rightOpen: !narrowEditor(), leftWidth: 220, rightShare: 0.45 },
+     board: { leftOpen: false, rightOpen: false, leftWidth: 220, rightShare: 0.45 }
+   };
+ }
+@@ -145,22 +149,22 @@ export function setWorkspace(ws: Workspace) {
+   const fresh = defaultLayout()[ws];
+   layout.update((all) => ({
+     ...all,
+-    [ws]: { ...all[ws], leftOpen: fresh.leftOpen, rightOpen: fresh.rightOpen }
++    [ws]: { ...all[ws], leftOpen: fresh.leftOpen, rightOpen: fresh.rightOpen || (narrowEditor() && ws === 'study') }
+   }));
+   workspace.set(ws);
+ }
+ 
+ export function toggleLeftPanel() {
+-  updatePanels((p) => ({ ...p, leftOpen: !p.leftOpen }));
++  updatePanels((p) => ({ ...p, leftOpen: !p.leftOpen, rightOpen: narrowEditor() && !p.leftOpen ? false : p.rightOpen }));
+ }
+ 
+ export function toggleRightPanel() {
+-  updatePanels((p) => ({ ...p, rightOpen: !p.rightOpen }));
++  updatePanels((p) => ({ ...p, rightOpen: !p.rightOpen, leftOpen: narrowEditor() && !p.rightOpen ? false : p.leftOpen }));
+ }
+ 
+ export function showLeftTab(tab: LeftPanelTab) {
+   leftPanelTab.set(tab);
+-  updatePanels((p) => ({ ...p, leftOpen: true }));
++  updatePanels((p) => ({ ...p, leftOpen: true, rightOpen: narrowEditor() ? false : p.rightOpen }));
+ }
+ 
+ export const activeTool = writable<ToolId>('pen');
+diff --git a/src/lib/ui/Dialog.svelte b/src/lib/ui/Dialog.svelte
+index 4365210..ebe5eff 100644
+--- a/src/lib/ui/Dialog.svelte
++++ b/src/lib/ui/Dialog.svelte
+@@ -163,4 +163,14 @@
+     gap: 6px;
+     margin-top: 16px;
+   }
++  @media (max-width: 680px) {
++    .dialog-backdrop { padding: 0; }
++    .dialog { width: 100% !important; height: 100dvh; max-height: 100dvh; border: 0;
++      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
++    .dialog-head { align-items: center; }
++    .dialog-close { width: 44px; height: 44px; font-size: 22px; }
++    .dialog-body { overscroll-behavior: contain; }
++    .dialog-footer { flex-wrap: wrap; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
++    .dialog :global(input), .dialog :global(select), .dialog :global(textarea) { font-size: 16px; }
++  }
+ </style>
+diff --git a/src/lib/ui/OptionsBar.svelte b/src/lib/ui/OptionsBar.svelte
+index 1a0fc81..e75f080 100644
+--- a/src/lib/ui/OptionsBar.svelte
++++ b/src/lib/ui/OptionsBar.svelte
+@@ -144,4 +144,10 @@
+     color: var(--text-muted);
+     white-space: nowrap;
+   }
++  @media (max-width: 850px) {
++    .options-bar { height: auto; flex-direction: column; align-items: stretch; gap: 0; padding: 0 3px; }
++    .left { min-height: 38px; flex: auto; touch-action: pan-x; }
++    .right { min-height: 38px; justify-content: space-between; border-top: 1px solid var(--border); }
++    .right > .sep { margin: 0 2px; }
++  }
+ </style>
+diff --git a/src/lib/ui/ToolRail.svelte b/src/lib/ui/ToolRail.svelte
+index 0757bb9..ef0fa88 100644
+--- a/src/lib/ui/ToolRail.svelte
++++ b/src/lib/ui/ToolRail.svelte
+@@ -109,4 +109,8 @@
+   .tool-btn.on {
+     color: var(--accent);
+   }
++  @media (max-width: 850px) {
++    .tool-rail { width: 40px; }
++    .tool-btn { width: 38px; height: 40px; }
++  }
+ </style>
+diff --git a/src/lib/ui/TopBar.svelte b/src/lib/ui/TopBar.svelte
+index a113031..a37c6e7 100644
+--- a/src/lib/ui/TopBar.svelte
++++ b/src/lib/ui/TopBar.svelte
+@@ -29,6 +29,20 @@
+     failed: 'Could not save, the browser storage may be full'
+   };
+ 
++  const moreItems = $derived<MenuItem[]>([
++    ...WORKSPACES.map((ws) => ({ label: ws.label, checked: $workspace === ws.id, action: () => setWorkspace(ws.id) })),
++    { separator: true, label: '' },
++    { label: 'Library', disabled: !$notebookOpen, action: () => showLeftTab('notebooks') },
++    { label: 'Import', action: () => actions.importFiles() },
++    { label: 'Export', disabled: !$notebookOpen, children: exportItems },
++    ...($notebookOpen && $notebookTex ? [{ label: 'Open in TeXbrain', action: openInTex }] : []),
++    { separator: true, label: '' },
++    { label: 'Command palette', action: () => commandPaletteOpen.set(true) },
++    { label: 'Preferences', action: () => dialog.set({ kind: 'preferences' }) },
++    { label: 'Present', action: togglePresent },
++    { label: 'Brainotes on GitHub', action: () => window.open('https://github.com/swimmingbrain/brainotes', '_blank', 'noopener') }
++  ]);
++
+   // a whiteboard calls its pages boards
+   const exportItems: MenuItem[] = $derived.by(() => {
+     const page = $notebookKind === 'board' ? 'board' : 'page';
+@@ -74,6 +88,26 @@
+     {/each}
+   </div>
+ 
++  <div class="mobile-actions">
++    {#if $notebookOpen}
++      <Menu items={[
++        { label: 'CA Formats', action: () => dialog.set({ kind: 'ca-formats' }) },
++        { label: 'Format Studio', action: () => dialog.set({ kind: 'format-studio' }) }
++      ]}>
++        {#snippet trigger({ toggle })}
++          <button class="mobile-formats" onclick={toggle}><Icon name="grid" size={15} /> Formats</button>
++        {/snippet}
++      </Menu>
++      <button class="mobile-icon" aria-label="Undo" onclick={() => actions.undo()} disabled={!$history.canUndo}><Icon name="undo" size={16} /></button>
++      <button class="mobile-icon" aria-label="Redo" onclick={() => actions.redo()} disabled={!$history.canRedo}><Icon name="redo" size={16} /></button>
++    {/if}
++    <Menu items={moreItems}>
++      {#snippet trigger({ toggle })}
++        <button class="mobile-icon" aria-label="More actions" onclick={toggle}>⋯</button>
++      {/snippet}
++    </Menu>
++  </div>
++
+   <div class="topbar-actions">
+     {#if $notebookOpen}
+       <button class="action-btn ca-formats" onclick={() => dialog.set({ kind: 'ca-formats' })} title="CA Formats">
+@@ -345,13 +379,22 @@
+     }
+   }
+ 
+-  @media (max-width: 600px) {
+-    .logo img {
+-      width: 78px;
+-    }
+-
+-    .workspaces {
+-      display: none;
++  .mobile-actions { display: none; }
++
++  @media (max-width: 850px) {
++    .topbar { height: 46px; gap: 4px; padding-inline: 6px; }
++    .topbar-left { gap: 4px; }
++    .topbar-left .separator { display: none; }
++    .logo img { width: clamp(50px, 16vw, 78px); }
++    .file-info { flex: 1; }
++    .workspaces, .topbar-actions { display: none; }
++    .mobile-actions { display: flex; align-items: center; flex-shrink: 0; }
++    .mobile-icon, .mobile-formats {
++      display: flex; align-items: center; justify-content: center;
++      height: 42px; min-width: 38px; color: var(--text-primary);
+     }
++    .mobile-icon { font-size: 22px; }
++    .mobile-icon:disabled { opacity: .35; }
++    .mobile-formats { gap: 5px; padding-inline: 7px; color: var(--accent); font-size: 12px; }
+   }
+ </style>
+diff --git a/src/lib/ui/dialogs/CAFormatsDialog.svelte b/src/lib/ui/dialogs/CAFormatsDialog.svelte
+index 9e3b23e..bbce455 100644
+--- a/src/lib/ui/dialogs/CAFormatsDialog.svelte
++++ b/src/lib/ui/dialogs/CAFormatsDialog.svelte
+@@ -110,7 +110,8 @@
+   .insert:disabled { opacity: .4; }
+   @media (max-width: 620px) {
+     .catalogue { grid-template-columns: 1fr; gap: 9px; }
+-    .formats { max-height: 120px; }
++    .formats { max-height: 104px; }
++    .insert, .studio-link { min-height: 42px; }
+     .preview { max-height: 24vh; }
+   }
+ </style>
+diff --git a/src/lib/ui/dialogs/FormatStudio.svelte b/src/lib/ui/dialogs/FormatStudio.svelte
+index 3fab622..86a1de1 100644
+--- a/src/lib/ui/dialogs/FormatStudio.svelte
++++ b/src/lib/ui/dialogs/FormatStudio.svelte
+@@ -99,6 +99,17 @@
+ 
+ <Dialog title="Format Studio" width={1080} {onclose}>
+   <div class="studio">
++    <label class="preset-picker">Template
++      <select value={preset} onchange={(event) => choose(event.currentTarget.value)}>
++        {#each groups as group (group)}
++          <optgroup label={group}>
++            {#each STUDIO_PRESETS.filter((item) => item.group === group) as item (item.id)}
++              <option value={item.id}>{item.name}</option>
++            {/each}
++          </optgroup>
++        {/each}
++      </select>
++    </label>
+     <aside class="presets" aria-label="Studio templates">
+       {#each groups as group (group)}
+         <div class="preset-group">
+@@ -185,6 +196,7 @@
+ </Dialog>
+ 
+ <style>
++  .preset-picker { display: none; }
+   .studio { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 16px; }
+   .presets { display: grid; gap: 12px; align-content: start; border-right: 1px solid var(--border); padding-right: 12px; }
+   .preset-group { display: grid; gap: 2px; }
+@@ -212,7 +224,9 @@
+   .insert { background: var(--accent); padding: 7px 12px; color: #151515; font-weight: 600; }
+   @media (max-width: 680px) {
+     .studio { grid-template-columns: 1fr; gap: 9px; }
+-    .presets { display: flex; overflow-x: auto; border: 0; padding: 0 0 4px; }
++    .presets { display: none; }
++    .preset-picker { display: grid; }
++    .insert, .switcher button, .add button { min-height: 42px; }
+     .preset-group { flex: 0 0 auto; }
+     .preset { white-space: nowrap; }
+     .settings { grid-template-columns: 1fr 1fr; }
+diff --git a/src/lib/ui/options/PaperSelect.svelte b/src/lib/ui/options/PaperSelect.svelte
+index c5f0771..7a09690 100644
+--- a/src/lib/ui/options/PaperSelect.svelte
++++ b/src/lib/ui/options/PaperSelect.svelte
+@@ -89,4 +89,9 @@
+     background: var(--accent-dim);
+     color: var(--accent);
+   }
++  @media (max-width: 850px) {
++    .paper { gap: 0; }
++    .icon-btn { width: 25px; height: 36px; }
++    .icon-btn.narrow { width: 25px; }
++  }
+ </style>
+diff --git a/src/lib/ui/options/ZoomControls.svelte b/src/lib/ui/options/ZoomControls.svelte
+index 7b60f82..50dea5b 100644
+--- a/src/lib/ui/options/ZoomControls.svelte
++++ b/src/lib/ui/options/ZoomControls.svelte
+@@ -75,4 +75,10 @@
+   .percent:hover {
+     background: var(--bg-hover);
+   }
++  @media (max-width: 850px) {
++    select { width: 74px; margin-inline-end: 0; }
++    .icon-btn, .percent, select { height: 36px; }
++    .icon-btn { width: 29px; }
++    .percent { min-width: 35px; padding: 0 2px; }
++  }
+ </style>
+diff --git a/src/routes/+page.svelte b/src/routes/+page.svelte
+index 327337d..cb590f7 100644
+--- a/src/routes/+page.svelte
++++ b/src/routes/+page.svelte
+@@ -88,12 +88,16 @@
+     <OptionsBar />
+     <main class="main-area" bind:clientWidth={mainWidth}>
+       <ToolRail />
++      {#if $panels.leftOpen || $panels.rightOpen}
++        <button class="close-drawer" aria-label="Close side panels"
++          onclick={() => updatePanels((p) => ({ ...p, leftOpen: false, rightOpen: false }))}></button>
++      {/if}
+ 
+       {#if $panels.leftOpen}
+-        <div class="side" style="width: {leftWidth}px">
++        <div class="side pages" style="width: {leftWidth}px">
+           <LeftPanel />
+         </div>
+-        <Resizer onresize={resizeLeft} />
++        <div class="splitter"><Resizer onresize={resizeLeft} /></div>
+       {/if}
+ 
+       <div class="canvas">
+@@ -101,8 +105,8 @@
+       </div>
+ 
+       {#if $panels.rightOpen}
+-        <Resizer onresize={resizeRight} />
+-        <div class="side" style="width: {rightWidth}px">
++        <div class="splitter"><Resizer onresize={resizeRight} /></div>
++        <div class="side reference" style="width: {rightWidth}px">
+           <RightPanel />
+         </div>
+       {/if}
+@@ -129,13 +133,12 @@
+     flex-direction: column;
+     background: var(--bg-deep);
+     overflow: hidden;
+-    /* the page never pans or zooms on a phone, the panels still scroll */
+-    touch-action: none;
+     /* the notch and the rounded corners of a phone keep their space */
+     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+   }
+ 
+   .main-area {
++    position: relative;
+     flex: 1;
+     min-height: 0;
+     display: flex;
+@@ -154,4 +157,15 @@
+     min-width: 0;
+     height: 100%;
+   }
++
++  .splitter { display: flex; }
++  .close-drawer { display: none; }
++
++  @media (max-width: 850px) {
++    .splitter { display: none; }
++    .side { position: absolute; inset-block: 0; z-index: 9; max-width: calc(100% - 60px); background: var(--bg-surface); }
++    .pages { left: 40px; }
++    .reference { right: 0; }
++    .close-drawer { display: block; position: absolute; inset: 0 0 0 40px; z-index: 8; background: rgb(0 0 0 / .38); }
++  }
+ </style>
