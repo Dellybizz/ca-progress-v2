@@ -1,0 +1,314 @@
+diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
+index 4bc3f7b..5932243 100644
+--- a/src/lib/editor/canvas.ts
++++ b/src/lib/editor/canvas.ts
+@@ -125,13 +125,20 @@ export function updateAccountingFormat(pageId: string, original: FormatItem, val
+   const page = doc.pageAt(index);
+   const position = page.items.indexOf(original);
+   if (position < 0) return false;
+-  const spacing = doc.kind === 'paper' && page.meta.paper.style === 'lines' ? page.meta.paper.spacing : 0;
+-  const available = doc.kind === 'board' ? Infinity : page.meta.h - original.y - Math.max(18, spacing);
+-  const weights = value.cells[0].map((_, col) => original.columns[col+1] === undefined ? 1 :
+-    (original.columns[col+1]-original.columns[col]) / (original.w / original.scale / original.cells[0].length));
+-  const rebuilt = formatItems({columns:value.cells[0], rows:value.cells.slice(1), weights}, value.title, original.w, available, spacing)?.[0];
+-  if (!rebuilt) return false;
+-  const next = {...rebuilt, id: original.id, x:original.x, y:original.y};
++  const sameShape = original.cells.length === value.cells.length && original.columns.length === value.cells[0].length + 1;
++  let next = value;
++  if (!sameShape) {
++    const spacing = doc.kind === 'paper' && page.meta.paper.style === 'lines' && original.scale === 1 ? page.meta.paper.spacing : 0;
++    const available = doc.kind === 'board' ? Infinity : page.meta.h - original.y - Math.max(18, spacing);
++    const weights = value.cells[0].map((_, col) => value.columns[col+1] === undefined ? 1 :
++      (value.columns[col+1]-value.columns[col]) / (value.w / value.scale / original.cells[0].length));
++    const rebuilt = formatItems({columns:value.cells[0], rows:value.cells.slice(1), weights},
++      value.title, original.w / original.scale, available / original.scale, spacing)?.[0];
++    if (!rebuilt) return false;
++    const scaled = transformItem(rebuilt, {k: original.scale, ax:0, ay:0, dx:original.x, dy:original.y});
++    if (scaled.type !== 'format') return false;
++    next = {...scaled, id:original.id};
++  }
+   history.run({type:'items', pageId, removed:[{item:original,index:position}], added:[{item:next,index:position}]});
+   return true;
+ }
+diff --git a/src/lib/editor/format-library.ts b/src/lib/editor/format-library.ts
+new file mode 100644
+index 0000000..9732279
+--- /dev/null
++++ b/src/lib/editor/format-library.ts
+@@ -0,0 +1,51 @@
++import { writable } from 'svelte/store';
++import { browser } from '$app/environment';
++import type { AccountingTable } from './accounting-format';
++
++const KEY = 'ca-progress-accounting-formats-v1';
++export interface SavedFormat {
++  id: string;
++  name: string;
++  table: AccountingTable;
++}
++
++function load(): SavedFormat[] {
++  if (!browser) return [];
++  try {
++    return parseFormats(localStorage.getItem(KEY) ?? '[]');
++  } catch {
++    return [];
++  }
++}
++
++export function parseFormats(data: string): SavedFormat[] {
++  if (data.length > 4_000_000) throw new Error('This formats file is too large.');
++  const entries: unknown = JSON.parse(data);
++  if (!Array.isArray(entries) || entries.length > 60) throw new Error('Expected up to 60 saved formats.');
++  const seen = new Set<string>();
++  return entries.map((entry) => {
++    const { id, name, table } = entry ?? {};
++    const validText = (value: unknown) => typeof value === 'string' && value.length <= 160;
++    if (typeof id !== 'string' || id.length > 128 || seen.has(id) ||
++      !validText(name) || !name.trim() || !Array.isArray(table?.columns) || table.columns.length < 2 ||
++      table.columns.length > 12 || !table.columns.every((value: unknown) => validText(value) && String(value).trim()) ||
++      !Array.isArray(table.weights) || table.weights.length !== table.columns.length ||
++      !table.weights.every((n: unknown) => typeof n === 'number' && Number.isFinite(n) && n > 0 && n <= 100) ||
++      !Array.isArray(table.rows) || table.rows.length > 40 ||
++      !table.rows.every((row: unknown) => Array.isArray(row) && row.length === table.columns.length && row.every(validText))) {
++      throw new Error('A saved format has invalid rows, columns or metadata.');
++    }
++    seen.add(id);
++    return { id, name, table: {columns:table.columns, weights:table.weights, rows:table.rows} };
++  });
++}
++
++const store = writable(load());
++export const myFormats = {subscribe: store.subscribe};
++
++export function saveFormats(entries: SavedFormat[]) {
++  const json = JSON.stringify(entries);
++  const clean = parseFormats(json);
++  localStorage.setItem(KEY, json);
++  store.set(clean);
++}
+diff --git a/src/lib/engine/format-item.test.ts b/src/lib/engine/format-item.test.ts
+index 668f8ec..9381c1f 100644
+--- a/src/lib/engine/format-item.test.ts
++++ b/src/lib/engine/format-item.test.ts
+@@ -14,4 +14,12 @@ describe('accounting formats', () => {
+     const moved = snapFormat(transformItem(item, moveBy(5, 29)), {style:'lines',spacing:24,color:'white'});
+     expect(moved.type === 'format' && moved.y).toBe(24);
+   });
++
++  it('does not stretch rows when moving a previously reduced ruled format', () => {
++    const [original] = formatItems({columns:['Account','Amount'], weights:[2,1], rows:[['Cash','']]}, 'Ledger', 360, 700, 24)!;
++    const small = transformItem(original, {k:.2,ax:0,ay:0,dx:0,dy:29});
++    const moved = snapFormat(small, {style:'lines',spacing:24,color:'white'});
++    expect(moved).toEqual({...small,y:24});
++    expect(moved.type === 'format' && moved.h).toBeCloseTo(original.h * .2);
++  });
+ });
+diff --git a/src/lib/engine/format-item.ts b/src/lib/engine/format-item.ts
+index b826b7c..d907f02 100644
+--- a/src/lib/engine/format-item.ts
++++ b/src/lib/engine/format-item.ts
+@@ -42,10 +42,5 @@ export function snapFormat(item: import('./types').Item, paper: import('./types'
+   if (item.type !== 'format' || paper.style !== 'lines' || !(paper.spacing > 0)) return item;
+   const step = paper.spacing;
+   const y = Math.max(step, Math.round(item.y / step) * step);
+-  let previous = 0;
+-  const rules = item.rules.map((rule) => {
+-    previous = Math.max(previous + step, Math.round(rule * item.scale / step) * step);
+-    return previous / item.scale;
+-  });
+-  return { ...item, y, rules, h: rules.at(-1)! * item.scale };
++  return y === item.y ? item : { ...item, y };
+ }
+diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
+index 7ac1ae3..0ac44df 100644
+--- a/src/lib/engine/tools/select.ts
++++ b/src/lib/engine/tools/select.ts
+@@ -411,7 +411,7 @@ export class SelectTool implements Tool {
+     }
+     this.replace(page, (item) => {
+       const changed = transformItem(item, c);
+-      return this.view.isBoard ? changed : snapFormat(changed, page.meta.paper);
++      return this.view.isBoard || mode === 'scale' ? changed : snapFormat(changed, page.meta.paper);
+     });
+   }
+ 
+diff --git a/src/lib/ui/dialogs/CAFormatsDialog.svelte b/src/lib/ui/dialogs/CAFormatsDialog.svelte
+index bbce455..9cf184d 100644
+--- a/src/lib/ui/dialogs/CAFormatsDialog.svelte
++++ b/src/lib/ui/dialogs/CAFormatsDialog.svelte
+@@ -1,6 +1,8 @@
+ <script lang="ts">
++  import { myFormats, saveFormats, parseFormats } from '$lib/editor/format-library';
+   import Dialog from '../Dialog.svelte';
+   import { formats } from '$lib/editor/accounting-catalogue';
++  import type { AccountingFormat } from '$lib/editor/accounting-format';
+   import { insertAccountingFormat } from '$lib/editor/canvas';
+   import { dialog, notebookKind } from '$lib/stores/app';
+ 
+@@ -13,7 +15,10 @@
+   let title = $state('');
+   let placement = $state('new');
+   let error = $state('');
+-  const visible = $derived(formats.filter((format) =>
++  const all = $derived<AccountingFormat[]>([...formats, ...$myFormats.map((entry) => ({
++    id: 'saved:' + entry.id, name: entry.name, category: 'My formats', variants: {Saved: entry.table}
++  }))]);
++  const visible = $derived(all.filter((format) =>
+     (!category || format.category === category) &&
+     `${format.name} ${Object.keys(format.variants).join(' ')}`.toLowerCase().includes(query.trim().toLowerCase())
+   ));
+@@ -29,6 +34,32 @@
+     error = '';
+   }
+ 
++  function exportTemplates() {
++    const url = URL.createObjectURL(new Blob([JSON.stringify($myFormats, null, 2)], {type:'application/json'}));
++    const link = document.createElement('a');
++    link.href = url;
++    link.download = 'ca-formats.json';
++    link.click();
++    setTimeout(() => URL.revokeObjectURL(url), 1000);
++  }
++
++  async function importTemplates(event: Event) {
++    const input = event.currentTarget as HTMLInputElement;
++    const file = input.files?.[0];
++    if (!file) return;
++    try {
++      if (file.size > 4_000_000) throw new Error('This formats file is too large.');
++      const entries = parseFormats(await file.text());
++      saveFormats([...$myFormats, ...entries.map((entry) => ({...entry, id:crypto.randomUUID()}))]);
++      category = 'My formats';
++      error = '';
++    } catch (failure) {
++      error = failure instanceof Error ? failure.message : 'Could not import formats.';
++    } finally {
++      input.value = '';
++    }
++  }
++
+   function insert() {
+     if (!table || !active) return;
+     if (insertAccountingFormat(table, title.trim() || active.name, placement === 'new')) onclose();
+@@ -44,6 +75,7 @@
+       <select aria-label="Format category" bind:value={category}
+         onchange={() => { title = ''; chosenVariant = ''; error = ''; }}>
+         <option value="">All categories</option>
++        <option value="My formats">My formats</option>
+         {#each categories as name (name)}<option value={name}>{name}</option>{/each}
+       </select>
+       <div class="formats">
+@@ -53,6 +85,13 @@
+           <p>No matching formats.</p>
+         {/each}
+       </div>
++      {#if category === 'My formats'}
++        <div class="saved-actions">
++          <label>Import formats <input aria-label="Import formats" type="file" accept=".json,application/json" onchange={importTemplates} /></label>
++          <button disabled={!$myFormats.length} onclick={exportTemplates}>Export my formats</button>
++        </div>
++        {#if error && !active}<p role="alert">{error}</p>{/if}
++      {/if}
+     </section>
+     {#if active && table}
+       <section class="detail" aria-label="Format preview">
+@@ -96,6 +135,8 @@
+   .formats button { padding: 7px; text-align: left; color: var(--text-primary); border: 1px solid transparent; }
+   .formats button:hover { background: var(--bg-hover); }
+   .formats button[aria-pressed='true'] { background: var(--accent-dim); border-color: var(--accent); }
++  .saved-actions { display:grid; gap:6px; }
++  .saved-actions button { text-align:left; color:var(--accent); }
+   .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+   label { display: grid; gap: 4px; min-width: 0; color: var(--text-secondary); font-size: 12px; }
+   input, select { width: 100%; padding: 6px; min-width: 0; color: var(--text-primary); background: var(--bg-elevated); border: 1px solid var(--border); }
+diff --git a/src/lib/ui/dialogs/EditFormat.svelte b/src/lib/ui/dialogs/EditFormat.svelte
+index c85faeb..7dbd570 100644
+--- a/src/lib/ui/dialogs/EditFormat.svelte
++++ b/src/lib/ui/dialogs/EditFormat.svelte
+@@ -1,5 +1,6 @@
+ <script lang="ts">
+   import { untrack } from 'svelte';
++  import { myFormats, saveFormats } from '$lib/editor/format-library';
+   import Dialog from '../Dialog.svelte';
+   import { updateAccountingFormat } from '$lib/editor/canvas';
+   import type { FormatItem } from '$lib/engine/types';
+@@ -7,9 +8,40 @@
+   let {pageId, item, cell, onclose}: {pageId: string; item: FormatItem; cell: {row:number;col:number} | null; onclose: () => void} = $props();
+ 
+   let error = $state('');
++  let saved = $state('');
++  let blankFigures = $state(true);
+   let title = $state(untrack(() => item.title));
+   let rows = $state(untrack(() => item.cells.map((row) => row.slice())));
+ 
++  function saveTemplate() {
++    const name = title.trim();
++    if (!name || rows[0].some((value) => !value.trim())) return;
++    const columns = [...rows[0]];
++    const weights = columns.map((_, i) => item.columns[i + 1] === undefined ? 1 :
++      (item.columns[i + 1] - item.columns[i]) / (item.w / item.scale / item.cells[0].length));
++    const body = rows.slice(1).map((row) => row.map((value, i) => {
++      const entryField = /amount|debit|credit|year|period|balance ₹|rate|variance|date|^ref|l\.f\.|^note$|^dr\.?$|^cr\.?$|unit|cost|total ₹|₹/i.test(columns[i]);
++      const labelField = /particulars|account|description|narration|^line item$/i.test(columns[i]);
++      return blankFigures && !labelField && (entryField || /^[-(]?\s*₹?\s*\d[\d,.% )-]*$/.test(value.trim())) ? '' : value;
++    }));
++    const previous = $myFormats.find((format) => format.name === name);
++    try {
++      saveFormats([...$myFormats.filter((format) => format !== previous),
++        {id: previous?.id ?? crypto.randomUUID(), name, table:{columns, weights, rows:body}}]);
++      saved = 'Saved in My formats.';
++      error = '';
++    } catch (failure) {
++      error = failure instanceof Error ? failure.message : 'Could not save the template.';
++    }
++  }
++
++  function moveRow(index: number, delta: number) {
++    const target = index + delta;
++    if (target < 1 || target >= rows.length) return;
++    const [row] = rows.splice(index, 1);
++    rows.splice(target, 0, row);
++  }
++
+   function save() {
+     if (updateAccountingFormat(pageId, item, {...item, title: title.trim(), cells: $state.snapshot(rows)})) onclose();
+     else error = 'This format does not fit in the remaining page space.';
+@@ -27,7 +59,9 @@
+               <input aria-label={r ? `Row ${r}, column ${c+1}` : `Heading ${c+1}`}
+                 maxlength="160" bind:value={row[c]} />
+             </td>
+-          {/each}{#if r > 0}<td><button aria-label={`Remove row ${r}`} onclick={() => rows.splice(r,1)}>×</button></td>{/if}</tr>
++          {/each}{#if r > 0}<td><button aria-label={`Move row ${r} up`} disabled={r === 1} onclick={() => moveRow(r,-1)}>↑</button>
++              <button aria-label={`Move row ${r} down`} disabled={r === rows.length-1} onclick={() => moveRow(r,1)}>↓</button>
++              <button aria-label={`Remove row ${r}`} onclick={() => rows.splice(r,1)}>×</button></td>{/if}</tr>
+         {/each}
+       </tbody>
+     </table>
+@@ -35,8 +69,14 @@
+   <div class="commands">
+     <button disabled={rows.length >= 41} onclick={() => rows.push(rows[0].map(() => ''))}>Add row</button>
+     <button disabled={rows[0].length >= 12} onclick={() => rows.forEach((row, i) => row.push(i ? '' : `Column ${row.length+1}`))}>Add column</button>
+-    <button disabled={rows[0].length <= 2} onclick={() => rows.forEach((row) => row.pop())}>Remove last column</button>
++    <button disabled={rows[0].length <= 2 || rows.slice(1).some(row => row.at(-1)?.trim())} onclick={() => rows.forEach((row) => row.pop())}>Remove last column</button>
+   </div>
++  <details class="reuse">
++    <summary>Reuse this format</summary>
++    <label><input type="checkbox" bind:checked={blankFigures} /> Clear figures and entry fields</label>
++    <button onclick={saveTemplate} disabled={!title.trim() || rows[0].some((value) => !value.trim())}>Save to My formats</button>
++    {#if saved}<p role="status">{saved}</p>{/if}
++  </details>
+   {#if error}<p role="alert">{error}</p>{/if}
+   {#snippet footer()}
+     <button onclick={onclose}>Cancel</button>
+@@ -51,6 +91,10 @@
+   td { min-width:96px; padding:3px; border:1px solid var(--border); background:var(--accent-dim); }
+   td.active { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+   input { width:100%; padding:7px; background:var(--bg-elevated); color:var(--text-primary); border:1px solid var(--border); }
++  .reuse { margin:10px 0; }
++  .reuse label { display:flex; align-items:center; gap:8px; margin-top:6px; }
++  .reuse input[type="checkbox"] { width:auto; }
++  button:disabled { opacity:.4; }
+   .commands { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; }
+   button { padding:9px 13px; }
+   .save { background:var(--accent); color:#111; }
