@@ -8,6 +8,7 @@ import {closeHistory} from '@tiptap/pm/history';
 import {TextSelection} from '@tiptap/pm/state';
 import {notePageSize,type NoteLayout} from '@/lib/notes/structured-document';
 import {PAGE_GAP,paperBackground,paperLinesFor,notebookLineStep,registerGeometry} from '@/lib/notes/page-paper';
+import {noteBenchmarkPhase} from '@/lib/notes/performance-benchmark';
 import {positionedPageCount,registerPageAt,registerPageOffset} from '@/lib/notes/object-placement';
 const subscribeToColumnSupport=()=>()=>{};
 const supportsStackedPages=()=>CSS.supports('column-wrap','wrap')&&CSS.supports('column-height','100px');
@@ -55,7 +56,7 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
  useEffect(()=>{
   if(!enabled)return;let frame=0,disposed=false;
   let measuredDocument:typeof editor.state.doc|undefined,positionedCount=1;
-  const measure=()=>{frame=0;if(disposed)return;const dom=editor.view.dom;let n=1;
+  const measure=()=>{frame=0;if(disposed)return;const began=performance.now(),dom=editor.view.dom;let n=1;
    {
     const box=dom.getBoundingClientRect(),scale=box.width/dom.offsetWidth||1;
     for(const child of Array.from(dom.children)){
@@ -70,7 +71,7 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
    }
    textCountRef.current=n;
    if(!stacked)n=Math.max(n,positionedPageCount(dom,g.innerWidth+g.margin,g.stride));
-   const currentDocument=editor.state.doc;if(currentDocument!==measuredDocument){measuredDocument=currentDocument;positionedCount=1;currentDocument.descendants(node=>{if(node.attrs.caPosition){try{positionedCount=Math.max(positionedCount,Math.min(5000,Number(JSON.parse(node.attrs.caPosition).page)||1));}catch{}}});}n=Math.max(n,positionedCount);countRef.current=n;if(stacked)n=Math.min(5000,Math.max(2,Math.ceil(n/2)*2));setCount(old=>old===n?old:n);const requested=addedPage.current?.page??null;const next=requested!==null&&requested<=n?requested:Math.min(pageRef.current,n);if(pageRef.current!==next){pageRef.current=next;setPage(next);onPage.current(next);}};
+   const currentDocument=editor.state.doc;if(currentDocument!==measuredDocument){measuredDocument=currentDocument;positionedCount=1;currentDocument.descendants(node=>{if(node.attrs.caPosition){try{positionedCount=Math.max(positionedCount,Math.min(5000,Number(JSON.parse(node.attrs.caPosition).page)||1));}catch{}}});}n=Math.max(n,positionedCount);countRef.current=n;if(stacked)n=Math.min(5000,Math.max(2,Math.ceil(n/2)*2));setCount(old=>old===n?old:n);const requested=addedPage.current?.page??null;const next=requested!==null&&requested<=n?requested:Math.min(pageRef.current,n);if(pageRef.current!==next){pageRef.current=next;setPage(next);onPage.current(next);}noteBenchmarkPhase(editor,'register layout',performance.now()-began,{pages:n,blocks:dom.childElementCount});};
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(measure);};
   const onUpdate=({transaction}:{transaction:Transaction})=>{if(!transaction.getMeta('noteInkContentOnly'))schedule();};
   const follow=({transaction}:{transaction:Transaction})=>{if(drawing.current||addedPage.current!==null||transaction.getMeta('noteContextSelection')||transaction.getMeta('notePageInkSelection'))return;requestAnimationFrame(()=>{if(disposed||drawing.current||addedPage.current||editor.view.dom.closest('.note-studio')?.hasAttribute('data-context-open'))return;try{const dom=editor.view.dom,box=dom.getBoundingClientRect(),actualScale=box.width/dom.offsetWidth,at=editor.view.coordsAtPos(editor.state.selection.head),next=Math.max(1,Math.min(countRef.current,registerPageAt(dom,(at.left-box.left)/actualScale+g.margin,(at.top-box.top)/actualScale+g.margin)));if(next!==pageRef.current){pageRef.current=next;setPage(next);onPage.current(next);}}catch{/* Selection can disappear during editor teardown. */}});};

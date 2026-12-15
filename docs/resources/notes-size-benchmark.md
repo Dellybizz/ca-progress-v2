@@ -32,3 +32,9 @@ Eraser samples are processed in display-frame batches and flushed on release. Hi
 ## Long notebooks
 
 The register keeps page positions for navigation and mounts decorations near the viewport. Page handwriting mounts near the viewport or when selected and releases its drawing controls offscreen. A pen gesture checks the geometry of nearby sheets. Changes to an existing page's ink preserve unaffected SVG stroke elements and skip register pagination and object placement when their inputs are unchanged. The document still uses the private notebook storage budget.
+
+## Running performance report
+
+The editor records from session start with the panel closed. Each edit has an index, document tree size, byte and ink deltas, and transaction duration. Gesture records include pointer samples, eraser candidates, preview frames, mask updates, SVG bytes generated, and release work. The timeline also records register layout, next-frame delay, browser long tasks where supported, and save timings and payload bytes. Counts cover the current tab session. The report includes the latest 2,000 events and the number of earlier events omitted.
+
+Open **More → Notes benchmark** and choose **Download report** after reproducing a slowdown. The report excludes note content and stays on the device. Measuring generated HTML is an explicit action because rendering a second copy of the notebook during editing would affect the benchmark.

@@ -1,4 +1,5 @@
 'use client';
+import type {NoteBenchmarkRecorder} from '@/lib/notes/performance-benchmark';
 import type {NoteSaveMeasurement} from './note-benchmark';
 import {gzipIfSmaller, NOTE_GZIP_TYPE} from "@/lib/notes/lossless-codec";
 import {noteBytes} from '@/lib/notes/benchmark';
@@ -13,7 +14,7 @@ import {noteStudyScope} from '@/lib/notes/study-scope';
 
 export type NoteSnapshot={title:string;document:StructuredNote;subjectId:string|null;chapterId:string|null;topicId:string|null;tags:string[];visibility:'private'|'shared';resourceIds:string[];sourceMessageId:string|null};
 export type NoteDraft={format:2;ownerId:string;contextKey:string;updatedAt:string;savedId:string|null;serverRevision:number|undefined;snapshot:NoteSnapshot;version:number;cloudVersion:number;baseline?:Record<string,unknown>|null;queuedReceipt?:string|null;baseDocumentRevision?:string|null};
-type Options={ownerId:string|null|undefined;contextKey:string;draftId:string;noteId?:string;revision?:number;initialDocument?:StructuredNote|null;baseline?:Record<string,unknown>|null;enabled:boolean;snapshot:()=>NoteSnapshot;onDirtyChange?:(value:boolean)=>void;onSaved?:()=>void;onMeasureSave?:(measurement:NoteSaveMeasurement)=>void};
+type Options={ownerId:string|null|undefined;contextKey:string;draftId:string;noteId?:string;revision?:number;initialDocument?:StructuredNote|null;baseline?:Record<string,unknown>|null;enabled:boolean;snapshot:()=>NoteSnapshot;onDirtyChange?:(value:boolean)=>void;onSaved?:()=>void;benchmark?:NoteBenchmarkRecorder;onMeasureSave?:(measurement:NoteSaveMeasurement)=>void};
 export function useNotePersistence(options:Options){
  const scope=noteStudyScope(options.contextKey,options.ownerId);
  const latest=useRef(options);useLayoutEffect(()=>{latest.current=options;});
@@ -35,7 +36,9 @@ export function useNotePersistence(options:Options){
   const checkpoint=++newestCheckpoint.current;
   writing.current=writing.current.catch(()=>undefined).then(async()=>{
    if(checkpoint!==newestCheckpoint.current)return;
-   await putNoteDraftCheckpoint(owner,key,draft);
+   const began=performance.now();
+   try{await putNoteDraftCheckpoint(owner,key,draft);}
+   finally{latest.current.benchmark?.time('device checkpoint',performance.now()-began);}
    localVersion.current=Math.max(localVersion.current,captured);
   });
   return writing.current;
@@ -47,6 +50,9 @@ export function useNotePersistence(options:Options){
   if(!version.current||version.current===cloudVersion.current){if(manual)latest.current.onSaved?.();return true;}
   const work=(async()=>{
    const captured=version.current;
+   const began=performance.now();
+   const benchmark=latest.current.benchmark;
+   benchmark?.record('save started',{manual});
    try{
     const snapshot=latest.current.snapshot();
     const checkpointed=await persist(snapshot).then(()=>localVersion.current>=captured,()=>false);if(!sameIdentity())return false;
@@ -64,18 +70,23 @@ export function useNotePersistence(options:Options){
     const directBody = useDelta || uploadChunks
       ? JSON.stringify(useDelta ? { ...requestBody, document: undefined, documentDelta: delta, expectedNoteBaseline: baseline.current } : requestBody)
       : null;
+    const compressStart=performance.now();
     const compressed = directBody === null ? null : await gzipIfSmaller(new Blob([directBody]));
+    if(directBody!==null)benchmark?.time('save compression',performance.now()-compressStart);
     if (!sameIdentity()) return false;
     if(directBody!==null)latest.current.onMeasureSave?.({
       bytes:compressed?.size ?? noteBytes(directBody),
       ...(compressed ? {uncompressedBytes: noteBytes(directBody)} : {}),
       transport:`${useDelta?'Document delta':'Full snapshot'}${compressed?' (gzip)':''}`,
     });
+    const requestStarted=performance.now();
     const result = directBody!==null
       ? { response: await fetch("/api/notes", { method: "POST", headers: { "Content-Type": compressed ? NOTE_GZIP_TYPE : "application/json" },
           body: compressed ?? directBody }).catch(()=>{throw Error('The upload connection was interrupted. Your draft is saved on this device.');}),
           queued: false, idempotencyKey: "" }
       : await offlineMutationFetch(latest.current.ownerId!, '/api/v1/notes', requestBody, {}, baseline.current);
+    benchmark?.time('save request',performance.now()-requestStarted);
+    benchmark?.record('save response',{status:result.response.status,queued:result.queued});
     if(directBody===null&&'body' in result)latest.current.onMeasureSave?.({bytes:noteBytes(JSON.stringify(result.body)),transport:'Save mutation'});
     const payload=await result.response.json().catch(()=>{throw Error('The server did not return a Notes save receipt. Reopen the note to check whether it saved.');}) as {id?:string;noteRevision?:number;error?:string;code?:string;_offlineBaseline?:Record<string,unknown>};
     if(!sameIdentity())return false;
@@ -94,7 +105,8 @@ export function useNotePersistence(options:Options){
     latest.current.onDirtyChange?.(version.current!==captured);
     if(manual&&version.current===captured)latest.current.onSaved?.();
     return true;
-   }catch(caught){if(mounted.current&&sameIdentity()){setError(caught instanceof Error?caught.message:'The note could not be saved. Your draft is retained.');setStatus('error');}return false;}
+   }catch(caught){benchmark?.record('save failed');if(mounted.current&&sameIdentity()){setError(caught instanceof Error?caught.message:'The note could not be saved. Your draft is retained.');setStatus('error');}return false;}
+   finally{benchmark?.time('save total',performance.now()-began);}
   })();
   saving.current=work;const ok=await work;if(saving.current===work)saving.current=null;
   if(ok&&version.current!==cloudVersion.current&&!conflicted.current){if(timer.current)clearTimeout(timer.current);timer.current=setTimeout(()=>void save(),1000);}

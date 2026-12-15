@@ -1,6 +1,7 @@
 'use client';
 import {Node,type Editor,type NodeViewRendererProps} from '@tiptap/core';
 import {NodeSelection} from '@tiptap/pm/state';
+import {noteBenchmarkPhase,noteGestureBenchmark} from './performance-benchmark';
 import {startPageInkGesture} from './page-ink-gesture';
 import {closeHistory} from '@tiptap/pm/history';
 import {EMPTY_INK,readInkNode,rememberInkNode,serializeInk,renderCommittedInkStroke,renderInkStroke,inkIntersectsLasso,indexInkForEraser,prepareInkEraser,fullyErasedInk,renderInkMask,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData} from './ink-model';
@@ -81,7 +82,7 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
  const hint=document.createElement('div');hint.className='note-ink-hint';hint.textContent='Anchored drawing · Text scrolls · Draw with pen or mouse · Enable finger drawing for touch';dom.append(hint);
  function selectNode(){const pos=getPos();if(typeof pos==='number'&&(!editor.state.selection.eq(NodeSelection.create(editor.state.doc,pos))))editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc,pos)).setMeta('notePageInkSelection',pageInk));}
  function commit(next:InkData,patch:Record<string,unknown>={}){
-  try{next={...next,strokes:withBoundInkArrows(next.strokes)};const payload=serializeInk(next);errorMessage='';const pos=getPos();if(typeof pos!=='number')return false;const tr=closeHistory(editor.state.tr).setNodeMarkup(pos,undefined,{...node.attrs,...patch,data:payload});const revised=tr.doc.nodeAt(pos);if(revised)rememberInkNode(revised,next);if(pageInk)tr.setMeta('noteInkContentOnly',true);editor.view.dispatch(tr);editor.view.dispatch(closeHistory(editor.state.tr));return true;}
+  try{const serializeStart=performance.now();next={...next,strokes:withBoundInkArrows(next.strokes)};const payload=serializeInk(next);noteBenchmarkPhase(editor,'ink serialization',performance.now()-serializeStart,{bytes:payload.length,strokes:next.strokes.length});errorMessage='';const pos=getPos();if(typeof pos!=='number')return false;const tr=closeHistory(editor.state.tr).setNodeMarkup(pos,undefined,{...node.attrs,...patch,data:payload});const revised=tr.doc.nodeAt(pos);if(revised)rememberInkNode(revised,next);if(pageInk)tr.setMeta('noteInkContentOnly',true);const dispatchStart=performance.now();editor.view.dispatch(tr);editor.view.dispatch(closeHistory(editor.state.tr));noteBenchmarkPhase(editor,'ink transaction',performance.now()-dispatchStart);return true;}
   catch(error){errorMessage=error instanceof Error?error.message:'Drawing could not be saved.';render();return false;}
  }
  label.onchange=()=>commit(data,{label:label.value.trim()||'Handwriting'});
@@ -228,21 +229,26 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
  }
  function updateMask(entry:PaintedStroke,stroke:InkStroke){
   const cuts=stroke.cuts?.length?stroke.cuts:undefined;
-  if(entry.cuts===cuts)return;
+  if(entry.cuts===cuts)return 0;
+  let bytes=0;
   releaseMask(entry.cuts);
   entry.cuts=cuts;
-  if(!cuts){entry.element.removeAttribute('mask');return;}
+  if(!cuts){entry.element.removeAttribute('mask');return 0;}
   let mask=masks.get(cuts);
   if(!mask){
    const id='note-live-mask-'+crypto.randomUUID();
-   definitions.insertAdjacentHTML('beforeend',renderInkMask(cuts,id));
+   const markup=renderInkMask(cuts,id);
+   bytes=markup.length;
+   definitions.insertAdjacentHTML('beforeend',markup);
    mask={element:definitions.lastElementChild!,users:0};
    masks.set(cuts,mask);
   }
   mask.users++;
   entry.element.setAttribute('mask',`url(#${mask.element.id})`);
+  return bytes;
  }
  function paintStrokes(strokes:InkStroke[]){
+  const began=performance.now();let svgBytes=0,changed=0;
   const ids=new Set(strokes.map(stroke=>stroke.id));
   for(const [id,entry] of painted){
    if(!ids.has(id)){releaseMask(entry.cuts);entry.element.remove();painted.delete(id);}
@@ -257,17 +263,20 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
     if(entry){releaseMask(entry.cuts);entry.element.replaceWith(placeholder);}
     else graphic.insertBefore(placeholder,previous?previous.nextSibling:graphic.firstChild);
     const before=placeholder.previousElementSibling;
-    placeholder.outerHTML=renderCommittedInkStroke({...stroke,cuts:undefined});
+    const markup=renderCommittedInkStroke({...stroke,cuts:undefined});
+    svgBytes+=markup.length;changed++;
+    placeholder.outerHTML=markup;
     const element=(before?before.nextElementSibling:graphic.firstElementChild)!;
     entry={stroke,element};
     painted.set(stroke.id,entry);
    }
-   updateMask(entry,stroke);
+   svgBytes+=updateMask(entry,stroke);
    entry.stroke=stroke;
    const expected:Element|null=previous?previous.nextElementSibling:graphic.firstElementChild;
    if(entry.element!==expected)graphic.insertBefore(entry.element,expected);
    previous=entry.element;
   }
+  if(changed||svgBytes)noteBenchmarkPhase(editor,'paint committed ink',performance.now()-began,{strokes:strokes.length,masks:masks.size,changed,svgBytes});
  }
  const renderGraphic=()=>paintStrokes(visible||selected?data.strokes:[]);
  const visibility=!root&&pageInk&&typeof IntersectionObserver!=='undefined'?new IntersectionObserver(([entry])=>{
@@ -312,6 +321,7 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
   e.preventDefault();e.stopPropagation();selectNode();svg.focus({preventScroll:true});active=e.pointerId;
   svg.setPointerCapture(e.pointerId);
   const start=point(e),original=data.strokes,selectedBox=inkBounds(original.filter(s=>selection.has(s.id))),moving=mode==='lasso'&&selectedBox&&start[0]>=selectedBox.x-8&&start[0]<=selectedBox.right+8&&start[1]>=selectedBox.y-8&&start[1]<=selectedBox.bottom+8;
+  const trace=noteGestureBenchmark(editor,mode,e.pointerType,original.length);
   const continuations:InkStroke[]=[];
   const preview=document.createElementNS(svg.namespaceURI,'g');overlay.append(preview);
   let paintedContinuations=0;let points:InkPoint[]=[start],next=original,moved=false,frame=0;
@@ -325,13 +335,18 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
   let findCandidates:ReturnType<typeof indexInkForEraser>|undefined;
   const flushErase=(previewMasks=false)=>{
    if(!pendingErasePoints.length)return;
-   findCandidates??=candidatesFor(original);
+   if(!findCandidates){
+    const began=performance.now();findCandidates=candidatesFor(original);
+    trace.phase('index lookup',performance.now()-began);
+   }
+   const hitStart=performance.now();
    const radius=eraserSize/2;
    const reach=radius*Math.max(1,eraseAspect);
    const changed=new Set<number>();
    for(const p of pendingErasePoints){
     const erase=prepareInkEraser(previousErasePoint,p,radius,0,eraseAspect);
-    for(const index of findCandidates(previousErasePoint,p,reach)){
+    const candidates=findCandidates(previousErasePoint,p,reach);trace.candidates(candidates.size);
+    for(const index of candidates){
      const stroke=erase(next[index]);
      if(stroke.cuts?.length)touchedInk.add(index);
      if(stroke===next[index])continue;
@@ -342,12 +357,16 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
     previousErasePoint=p;
    }
    pendingErasePoints.length=0;
+   trace.phase('hit testing',performance.now()-hitStart);
+   const maskStart=performance.now();
    if(previewMasks)for(const index of changed){
     const stroke=next[index],entry=painted.get(stroke.id);
-    if(entry){updateMask(entry,stroke);entry.stroke=stroke;}
+    if(entry){trace.render(updateMask(entry,stroke),1);entry.stroke=stroke;}
    }
+   if(previewMasks)trace.phase('mask drawing',performance.now()-maskStart);
   };
   const paint=()=>{
+   const began=performance.now();
    frame=0;
    if(mode==='eraser'){
     flushErase(true);
@@ -359,8 +378,9 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
     }
     preview.innerHTML=renderInkStroke({...stroke,points});
    }
+   trace.paint(performance.now()-began);
   };
-  function sample(event:PointerEvent){moved ||= Math.hypot(event.clientX-e.clientX,event.clientY-e.clientY)>=2;
+  function sample(event:PointerEvent){trace.sample();moved ||= Math.hypot(event.clientX-e.clientX,event.clientY-e.clientY)>=2;
    if(!moved&&mode!=='eraser')return;
    const p=point(event);
    if(mode==='eraser'){
@@ -379,24 +399,25 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
   }
   const move=(event:PointerEvent)=>{if(event.pointerId!==active)return;event.preventDefault();for(const eventPart of event.getCoalescedEvents?.().length?event.getCoalescedEvents():[event])sample(eventPart);};
   const cleanup=()=>{if(frame)cancelAnimationFrame(frame);svg.removeEventListener('pointermove',move);svg.removeEventListener('pointerup',finish);svg.removeEventListener('pointercancel',abort);svg.removeEventListener('lostpointercapture',abort);const id=active;active=null;cancelGesture=null;if(id!==null&&svg.hasPointerCapture(id))svg.releasePointerCapture(id);};
-  const abort=(event?:PointerEvent)=>{if(event&&event.pointerId!==active)return;cleanup();render();};
-  const finish=(event:PointerEvent)=>{if(event.pointerId!==active)return;sample(event);cleanup();
-   if(mode==='eraser'||moving){
+  const abort=(event?:PointerEvent)=>{if(event&&event.pointerId!==active)return;cleanup();render();trace.end('cancelled',0,original.length);};
+  const finish=(event:PointerEvent)=>{if(event.pointerId!==active)return;const began=performance.now();let outcome='unchanged';sample(event);cleanup();
+   try{if(mode==='eraser'||moving){
     if(mode==='eraser'){
      flushErase();
      const removed=new Set<InkStroke['id']>();
      for(const index of touchedInk)if(fullyErasedInk(next[index]))removed.add(next[index].id);
      if(removed.size)next=next.filter(stroke=>!removed.has(stroke.id));
     }
-    if(next!==original&&commit({version:1,strokes:next}))return;
+    if(next!==original){outcome=commit({version:1,strokes:next})?'committed':'rejected';if(outcome==='committed')return;}
    }
    else if(mode==='lasso'){
     const picked=new Set(event.shiftKey?selection:[]);
     for(const s of original)if(points.length>2?inkIntersectsLasso(s,points):inkHit(s,start))picked.add(s.id);
     selection=expandInkSelection(original,picked);
    }
-   else if(moved||e.pointerType==='pen'&&['pen','highlighter'].includes(mode)){if(commit({version:1,strokes:[...original,...continuations,{...stroke,points}]}))return;}
+   else if(moved||e.pointerType==='pen'&&['pen','highlighter'].includes(mode)){next=[...original,...continuations,{...stroke,points}];outcome=commit({version:1,strokes:next})?'committed':'rejected';if(outcome==='committed')return;}
    render();
+   }finally{trace.end(outcome,performance.now()-began,outcome==='committed'?next.length:original.length);}
   };
   cancelGesture=abort;svg.addEventListener('pointermove',move);svg.addEventListener('pointerup',finish);svg.addEventListener('pointercancel',abort);svg.addEventListener('lostpointercapture',abort);if(mode==='eraser')sample(e);
  }

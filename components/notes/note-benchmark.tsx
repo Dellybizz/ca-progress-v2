@@ -2,82 +2,136 @@
 
 import {useEffect,useState,type MutableRefObject} from 'react';
 import type {Editor} from '@tiptap/core';
-import {measureNote} from '@/lib/notes/benchmark';
+import {measureNote,noteTreeMetrics} from '@/lib/notes/benchmark';
+import {attachNoteBenchmark,NoteBenchmarkRecorder} from '@/lib/notes/performance-benchmark';
 import {NOTE_HTML_MAX_BYTES,STRUCTURED_NOTE_HTML_MAX_BYTES} from '@/lib/notes/content-limits';
 import type {NoteSnapshot} from './use-note-persistence';
 
-type Measurement=ReturnType<typeof measureNote>;
 export type NoteSaveMeasurement={bytes:number;uncompressedBytes?:number;transport:'Full snapshot'|'Document delta'|'Save mutation'|`${'Full snapshot'|'Document delta'} (gzip)`};
-type Sample={label:string;value:Measurement;previous?:Measurement};
-const format=(bytes:number|null)=>bytes===null?'Unavailable':bytes.toLocaleString();
-const change=(now:number|null,before:number|null|undefined)=>{
- if(now===null||before===null||before===undefined)return '—';
- const delta=now-before;
- return delta>0?'+'+format(delta):format(delta);
-};
+type SnapshotRef=MutableRefObject<()=>NoteSnapshot>;
+const format=(bytes:number|null)=>bytes===null?'—':bytes.toLocaleString();
 
-function editLabel(before:Measurement,after:Measurement){
- const labels=[];
- if(after.cuts>before.cuts||after.strokes<before.strokes)labels.push('Ink removed / erased');
- else if(after.strokes>before.strokes)labels.push('Stroke added');
- else if(after.inkJson!==before.inkJson||after.inkHtml!==before.inkHtml)labels.push('Ink changed');
- if(after.pageBreaks!==before.pageBreaks)labels.push('Page break');
- if(after.images!==before.images)labels.push('Image');
- if(after.tables!==before.tables)labels.push('Table');
- if(after.formats!==before.formats)labels.push('Accounting format');
- if(after.diagrams!==before.diagrams)labels.push('Diagram');
- return labels.join(' + ')||'Content or formatting';
+function documentMetrics(snapshot:SnapshotRef,html=false){
+ const {error,...metrics}=measureNote(snapshot.current().document,{html});
+ return {...metrics,measurementFailed:Boolean(error)};
 }
 
-export function NoteBenchmark({editor,snapshot,saveObserverRef,onClose}:{
- editor:Editor;
- snapshot:MutableRefObject<()=>NoteSnapshot>;
- saveObserverRef:MutableRefObject<((measurement:NoteSaveMeasurement)=>void)|null>;
- onClose:()=>void;
-}){
- const [samples,setSamples]=useState<Sample[]>([]);
- const [save,setSave]=useState<NoteSaveMeasurement>();
- const [generation,reset]=useState(0);
+export function useNoteBenchmark(editor:Editor|null,snapshot:SnapshotRef){
+ const [recorder]=useState(()=>new NoteBenchmarkRecorder());
+ useEffect(()=>{
+  if(!editor)return;
+  const detach=attachNoteBenchmark(editor,recorder);
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  let nextPaint=0,firstPending=0,lastPending=0,queuedAt=0;
+  const schedule=()=>{
+   clearTimeout(timer);
+   timer=setTimeout(()=>{
+    if(document.hidden)return;
+    const start=performance.now();
+    try{
+     const {html,inkHtml,...metrics}=documentMetrics(snapshot);
+     recorder.record('document sample',{...metrics,htmlMeasured:html!==null&&inkHtml!==null});
+    }catch{recorder.record('document sample failed');}
+    recorder.time('benchmark document sample',performance.now()-start);
+   },2400);
+  };
+  const size=noteTreeMetrics();
+  let previous=performance.now(),previousDocument=editor.state.doc;
+  const update=({transaction}:{transaction:{time:number;getMeta:(key:string)=>unknown}})=>{
+   const started=performance.now();
+   const metrics=size(editor.state.doc);
+   const before=size(previousDocument);
+   const label=metrics.cuts!==before.cuts||metrics.strokes<before.strokes?'Erasing or ink history':
+    metrics.strokes>before.strokes?'Stroke added':metrics.images!==before.images?'Image':
+    metrics.tables!==before.tables?'Table or accounting format':metrics.pageBreaks!==before.pageBreaks?'Page break':'Content or format';
+   recorder.edit({...metrics,label,deltaBytes:metrics.bytes-before.bytes,deltaInkBytes:metrics.inkBytes-before.inkBytes,
+    deltaStrokes:metrics.strokes-before.strokes,deltaCuts:metrics.cuts-before.cuts,blocks:editor.state.doc.childCount,
+    inkEdit:Boolean(transaction.getMeta('noteInkContentOnly')),transactionMs:Math.max(0,Date.now()-transaction.time),
+    msSincePreviousEdit:Math.round(started-previous)});
+   previous=started;previousDocument=editor.state.doc;
+   recorder.time('benchmark edit sample',performance.now()-started);
+   if(!nextPaint&&!document.hidden){
+    firstPending=recorder.editNumber;queuedAt=started;
+    nextPaint=requestAnimationFrame(now=>{
+     nextPaint=0;
+     const ms=Math.max(0,Math.round(now-queuedAt));
+     recorder.time('edit to next frame',ms);
+     recorder.record('next frame after edit',{firstEdit:firstPending,lastEdit:lastPending,ms});
+    });
+   }
+   lastPending=recorder.editNumber;
+   schedule();
+  };
+  editor.on('update',update);
+  schedule();
+  return()=>{clearTimeout(timer);cancelAnimationFrame(nextPaint);editor.off('update',update);detach();};
+ },[editor,recorder,snapshot]);
+ return recorder;
+}
+
+export function NoteBenchmark({recorder,snapshot,onClose}:{recorder:NoteBenchmarkRecorder;snapshot:SnapshotRef;onClose:()=>void}){
+ const [report,setReport]=useState(()=>recorder.report());
+ const [measured,setMeasured]=useState<ReturnType<typeof documentMetrics>>();
  const [minimized,setMinimized]=useState(false);
  useEffect(()=>{
-  let previous=measureNote(snapshot.current().document);
-  let counter=0;
-  let active=true;
-  const baseline=previous;
-  queueMicrotask(()=>{if(active)setSamples([{label:'Baseline',value:baseline}]);});
-  const record=()=>{
-   const value=measureNote(snapshot.current().document);
-   const sample={label:`${++counter}. ${editLabel(previous,value)}`,value,previous};
-   previous=value;
-   setSamples(old=>[sample,...old].slice(0,30));
+  if(minimized)return;
+  const timer=setInterval(()=>setReport(recorder.report()),1000);
+  return()=>clearInterval(timer);
+ },[recorder,minimized]);
+ const {frames,eventCounts}=report;
+ const edits=report.events.filter(event=>event.kind==='edit').slice(-15).reverse();
+ const documentSample=report.events.filter(event=>event.kind==='document sample').at(-1)?.data;
+ const download=()=>{
+  const metrics=documentMetrics(snapshot);
+  const result={
+   ...recorder.report(), document:metrics,
+   mounted:{inkCanvases:document.querySelectorAll('.note-ink-canvas').length,
+    inkStrokes:document.querySelectorAll('.note-ink-canvas [data-ink-id]').length,
+    inkMasks:document.querySelectorAll('.note-ink-canvas mask').length,
+    decoratedPages:document.querySelectorAll('.note-register-ruling').length},
+   environment:{viewportWidth:innerWidth,viewportHeight:innerHeight,pixelRatio:devicePixelRatio,
+    online:navigator.onLine,longTaskSupport:typeof PerformanceObserver!=='undefined'&&PerformanceObserver.supportedEntryTypes.includes('longtask')},
   };
-  saveObserverRef.current=setSave;
-  editor.on('update',record);
-  return()=>{active=false;editor.off('update',record);saveObserverRef.current=null;};
- },[editor,snapshot,saveObserverRef,generation]);
- const current=samples[0]?.value;
+  const url=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download='notes-benchmark-report.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
  return <aside className="note-benchmark" aria-label="Notes benchmark" data-minimized={minimized}>
   <header><h2>Notes benchmark</h2><div><button type="button" aria-expanded={!minimized} onClick={()=>setMinimized(v=>!v)}>{minimized?"Expand":"Minimize"}</button><button type="button" onClick={onClose}>Close</button></div></header>
   <div hidden={minimized}>
-  <p>Edit normally while this panel is open. Byte counts stay in this tab. Save normally to measure the request or queued mutation. Image file bytes are stored separately.</p>
+  <p>Recording since the editor opened or the last reset. The report stays in this tab until you download it.</p>
   <dl>
-   <div><dt>Structured JSON</dt><dd>{format(current?.structured??null)} B</dd></div>
-   <div><dt>Rendered HTML</dt><dd>{format(current?.html??null)} B</dd></div>
-   <div><dt>Ink in HTML</dt><dd>{format(current?.inkHtml??null)} B</dd></div>
-   <div><dt>Ink in JSON</dt><dd>{format(current?.inkJson??null)} B</dd></div>
+   <div><dt>Edits</dt><dd>{eventCounts.edit??0}</dd></div>
+   <div><dt>Gestures</dt><dd>{eventCounts.gesture??0}</dd></div>
+   <div><dt>Frames ≥ 50 ms</dt><dd>{frames.ms50To99+frames.atLeast100}</dd></div>
+   <div><dt>Longest frame</dt><dd>{frames.maxMs} ms</dd></div>
+   <div><dt>Structured JSON</dt><dd>{format(measured?.structured??Number(documentSample?.structured||0))} B</dd></div>
+   <div><dt>Ink in JSON</dt><dd>{format(measured?.inkJson??Number(documentSample?.inkJson||0))} B</dd></div>
+   <div><dt>Rendered HTML</dt><dd>{format(measured?.html??null)} B</dd></div>
+   <div><dt>Ink in HTML</dt><dd>{format(measured?.inkHtml??null)} B</dd></div>
   </dl>
   <p>D1 preview limit {format(NOTE_HTML_MAX_BYTES)} B · Full HTML limit {format(STRUCTURED_NOTE_HTML_MAX_BYTES)} B</p>
-  {current&&<p>{current.strokes} strokes · {current.points} samples · {current.cuts} eraser cuts · {current.images} images · {current.pageBreaks} page breaks</p>}
-  {current?.error&&<p role="status">{current.error}</p>}
-  <p>{save?`${save.transport}: ${format(save.bytes)} B (latest save)`:'No save measured yet'}</p>
-  {save?.uncompressedBytes!==undefined&&<p>Before compression {format(save.uncompressedBytes)} B · Saved {format(save.uncompressedBytes-save.bytes)} B</p>}
-  <button type="button" onClick={()=>{setSave(undefined);reset(n=>n+1);}}>Reset baseline</button>
+  {report.observations.map(item=><p key={item}>{item}</p>)}
+  <div>
+   <button type="button" onClick={download}>Download report</button>
+   <button type="button" onClick={()=>setMeasured(documentMetrics(snapshot,true))}>Measure HTML</button>
+   <button type="button" onClick={()=>{recorder.reset();setMeasured(undefined);setReport(recorder.report());}}>Reset recording</button>
+  </div>
   <div className="note-benchmark-history"><table>
-   <caption>Recent edits · change in bytes</caption>
-   <thead><tr><th scope="col">Edit</th><th scope="col">JSON</th><th scope="col">HTML</th><th scope="col">Ink HTML</th><th scope="col">Cuts</th></tr></thead>
-   <tbody>{samples.map(({label,value,previous})=><tr key={label}>
-    <th scope="row">{label}</th><td>{change(value.structured,previous?.structured)}</td>
-    <td>{change(value.html,previous?.html)}</td><td>{change(value.inkHtml,previous?.inkHtml)}</td><td>{change(value.cuts,previous?.cuts)}</td>
+   <caption>Load after each edit</caption>
+   <thead><tr><th scope="col">Edit</th><th scope="col">Document bytes</th><th scope="col">Byte change</th><th scope="col">Strokes</th><th scope="col">Cuts</th><th scope="col">Transaction</th></tr></thead>
+   <tbody>{edits.map(({data})=><tr key={String(data.edit)}>
+    <th scope="row">{data.edit}. {data.label}</th><td>{format(Number(data.bytes))}</td>
+    <td>{Number(data.deltaBytes)>0?'+':''}{format(Number(data.deltaBytes))}</td>
+    <td>{data.strokes}</td><td>{data.cuts}</td><td>{data.transactionMs} ms</td>
+   </tr>)}</tbody>
+  </table></div>
+  <div className="note-benchmark-history"><table>
+   <caption>Latest recorded events</caption>
+   <thead><tr><th scope="col">Time</th><th scope="col">Event</th><th scope="col">Measurements</th></tr></thead>
+   <tbody>{report.events.slice(-20).reverse().map(({atMs,kind,data},i)=><tr key={i}>
+    <td>{(atMs/1000).toFixed(2)} s</td><th scope="row">{kind}</th>
+    <td>{Object.entries(data).map(([key,value])=>`${key} ${value}`).join(' · ')}</td>
    </tr>)}</tbody>
   </table></div>
   </div>

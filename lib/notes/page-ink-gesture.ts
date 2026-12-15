@@ -1,3 +1,4 @@
+import {noteGestureBenchmark} from './performance-benchmark';
 import type {Editor} from '@tiptap/core';
 import {closeHistory} from '@tiptap/pm/history';
 import {freePosition} from './manipulation';
@@ -47,6 +48,7 @@ export function startPageInkGesture(editor:Editor,surface:SVGSVGElement,event:Po
  }
  const sample=(e:PointerEvent)=>({x:e.clientX,y:e.clientY,pressure:e.pointerType==='pen'?Math.round(Math.max(.05,e.pressure)*100)/100:.5});
  const first=sample(event);
+ const trace=noteGestureBenchmark(editor,brush.tool,event.pointerType,0);
  const startPaper=papers.find(({rect})=>first.x>=rect.left&&first.x<=rect.right&&first.y>=rect.top&&first.y<=rect.bottom);
  if(startPaper&&paperAtStart)startPaper.rect=DOMRect.fromRect(paperAtStart);
  let previous=first,frame=0,moved=false,done=false;
@@ -57,6 +59,7 @@ export function startPageInkGesture(editor:Editor,surface:SVGSVGElement,event:Po
   point.pressure
  ];
  const paint=()=>{
+  const began=performance.now();
   frame=0;
   for(const paper of dirty){
    if(!paper.overlay){
@@ -74,9 +77,12 @@ export function startPageInkGesture(editor:Editor,surface:SVGSVGElement,event:Po
    for(;paper.painted<active;paper.painted++){
     paper.preview!.insertAdjacentHTML('beforebegin',renderInkStroke(paper.strokes[paper.painted]));
    }
-   paper.preview!.innerHTML=renderInkStroke(paper.strokes[active]);
+   const markup=renderInkStroke(paper.strokes[active]);
+   trace.render(markup.length,0);
+   paper.preview!.innerHTML=markup;
   }
   dirty.clear();
+  trace.paint(performance.now()-began);
  };
  const add=(a:Sample,b:Sample)=>{
   for(const paper of papers){
@@ -92,6 +98,7 @@ export function startPageInkGesture(editor:Editor,surface:SVGSVGElement,event:Po
   if(dirty.size&&!frame)frame=requestAnimationFrame(paint);
  };
  const record=(next:Sample)=>{
+  trace.sample();
   if(!moved&&Math.hypot(next.x-first.x,next.y-first.y)<2)return;
   moved=true;
   add(previous,next);
@@ -110,21 +117,22 @@ export function startPageInkGesture(editor:Editor,surface:SVGSVGElement,event:Po
   finish();
  };
  const cancel=(e?:PointerEvent)=>{
-  if(!e||e.pointerId===event.pointerId)cleanup();
+  if(!done&&(!e||e.pointerId===event.pointerId)){cleanup();trace.end('cancelled',0,0);}
  };
  const move=(e:PointerEvent)=>{
   if(e.pointerId!==event.pointerId)return;
-  if(e.pointerType==='mouse'&&(e.buttons&1)===0){cleanup();return;}
+  if(e.pointerType==='mouse'&&(e.buttons&1)===0){cancel(e);return;}
   e.preventDefault();
   const samples=e.getCoalescedEvents?.();
   for(const part of samples?.length?samples:[e])record(sample(part));
  };
  const up=(e:PointerEvent)=>{
   if(e.pointerId!==event.pointerId)return;
+  const began=performance.now();let outcome='unchanged';
   record(sample(e));
   if(!moved&&event.pointerType==='pen')add(first,first);
   cleanup();
-  if(editor.state.doc!==doc||!editor.isEditable)return;
+  if(editor.state.doc!==doc||!editor.isEditable){trace.end('cancelled',0,0);return;}
   try{
    const existing=new Map<number,{offset:number;node:typeof doc}>();
    doc.forEach((node,offset)=>{
@@ -138,7 +146,8 @@ export function startPageInkGesture(editor:Editor,surface:SVGSVGElement,event:Po
     if(!paper.strokes.length)continue;
     const current=existing.get(paper.page),data=current?readInkNode(current.node):EMPTY_INK;
     const next={version:1 as const,strokes:[...data.strokes,...paper.strokes]};
-    const payload=serializeInk(next);
+    const encodeStart=performance.now();
+    const payload=serializeInk(next);trace.phase('serialization',performance.now()-encodeStart);
     const position=current?tr.mapping.map(current.offset):tr.doc.content.size;
     if(current)tr.setNodeMarkup(position,undefined,{...current.node.attrs,data:payload});
     else {
@@ -150,8 +159,9 @@ export function startPageInkGesture(editor:Editor,surface:SVGSVGElement,event:Po
     const revised=tr.doc.nodeAt(position);
     if(revised)rememberInkNode(revised,next);
    }
-   if(tr.docChanged){if(!addedLayer)tr.setMeta('noteInkContentOnly',true);editor.view.dispatch(tr);editor.view.dispatch(closeHistory(editor.state.tr));}
-  }catch(error){report(error instanceof Error?error.message:'Could not save the stroke.');}
+   if(tr.docChanged){outcome='committed';if(!addedLayer)tr.setMeta('noteInkContentOnly',true);editor.view.dispatch(tr);editor.view.dispatch(closeHistory(editor.state.tr));}
+  }catch(error){outcome='rejected';report(error instanceof Error?error.message:'Could not save the stroke.');}
+  finally{trace.end(outcome,performance.now()-began,papers.reduce((total,paper)=>total+paper.strokes.length,0));}
  };
  try{surface.setPointerCapture(event.pointerId);}catch{return null;}
  surface.addEventListener('pointermove',move);
