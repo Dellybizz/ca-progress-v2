@@ -28,6 +28,7 @@ try {
  run('git',['apply',resolve('scripts/notes/brainotes-structured-formats.patch')]);
  run('git',['apply',resolve('scripts/notes/brainotes-format-usability.patch')]);
  run('git',['apply',resolve('scripts/notes/brainotes-ruled-width.patch')]);
+ run('git',['apply',resolve('scripts/notes/brainotes-product.patch')]);
  const horizontal = readFileSync(resolve('public/brand/horizontal.svg'), 'utf8');
  const dark = readFileSync(resolve('public/brand/dark-mode.svg'), 'utf8');
  function wordmarkPaths(svg) {
@@ -69,6 +70,24 @@ try {
  }
  edit('src/lib/pdf/pdf.ts', '`pdfjs/${dir}/`', '`/notes-2/app/pdfjs/${dir}/`');
  edit('src/app.html','https://notes.swimmingbrain.dev/',`https://caprogress.in${base}/`);
+ edit('src/app.html', 'og-image.png', 'ca-progress-wordmark-light.svg');
+ edit('static/manifest.json', '"braiNOTES"', '"CA Progress Notes"');
+ edit('static/manifest.json', '"author": "Braian Plaku"', '"author": "CA Progress"');
+ cpSync(resolve('public/brand/symbol.svg'),join(source,'static/favicon.svg'));
+ for (const name of ['brainotes-logo-readme.svg','og-image.png']) rmSync(join(source,'static',name),{force:true});
+ for (const name of ['imprint','privacy','terms']) {
+  const message = name === 'privacy'
+    ? 'Notebook editing is stored on this device. Saving a cloud backup sends a private notebook archive to your CA Progress account. Restoring a backup creates a new notebook on this device.'
+    : 'CA Progress offers this notebook editor using open-source components.';
+  writeFileSync(join(source,'src/routes',name,'+page.svelte'),
+   `<svelte:head><title>CA Progress Notes</title></svelte:head>
+   <main style="padding:24px;max-width:720px;margin:auto;">
+    <h1>CA Progress Notes</h1><p>${message}</p>
+    <p><a href="https://caprogress.in/privacy">CA Progress privacy and contact information</a></p>
+    <p><a href="${base}/LICENSE.txt">Upstream MIT license and copyright</a></p>
+    <p><a href="${base}/">Back to Notes</a></p>
+   </main>`);
+ }
  run('npx',['--yes','pnpm@10.34.1','install','--frozen-lockfile']);
  const requireSource = createRequire(join(source,'package.json'));
  const ts = requireSource('typescript');
