@@ -1,0 +1,574 @@
+diff --git a/src/lib/editor/accounting-format.ts b/src/lib/editor/accounting-format.ts
+index f60052c..ccc66a6 100644
+--- a/src/lib/editor/accounting-format.ts
++++ b/src/lib/editor/accounting-format.ts
+@@ -3,6 +3,9 @@ import { layoutText, LINE_HEIGHT, measurer } from '$lib/engine/text';
+ import type { FormatItem } from '$lib/engine/types';
+ 
+ export interface AccountingTable {
++  numbers?: FormatItem['numbers'];
++  totals?: FormatItem['totals'];
++  totalMode?: FormatItem['totalMode'];
+   columns: string[];
+   weights: number[];
+   rows: string[][];
+@@ -38,5 +41,5 @@ export function formatItems(table: AccountingTable, title: string, width: number
+   const rules = [top];
+   for (const w of widths) columns.push(columns.at(-1)! + w);
+   for (const h of heights) rules.push(rules.at(-1)! + h);
+-  return [{type: 'format', id: newId(), x: 0, y: 0, w: width, h: rules.at(-1)!, scale: 1, title, cells: rows, columns, rules, size}];
++  return [{type: 'format', numbers:table.numbers, totals:table.totals, totalMode:table.totalMode, id: newId(), x: 0, y: 0, w: width, h: rules.at(-1)!, scale: 1, title, cells: rows, columns, rules, size}];
+ }
+diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
+index 55473c5..b7c85aa 100644
+--- a/src/lib/editor/canvas.ts
++++ b/src/lib/editor/canvas.ts
+@@ -1,4 +1,5 @@
+ import { get, writable } from 'svelte/store';
++import { calculateTotals } from '$lib/engine/accounting-totals';
+ import { formatItems, type AccountingTable } from './accounting-format';
+ import { studioItems, type StudioSheet } from './format-studio';
+ import { actions, plugActions, type Point } from './actions';
+@@ -115,8 +116,9 @@ export function spotAt(at: Point | null, centre = false): { index: number; x: nu
+   return { index, x: cam.x + x / cam.zoom - view.pageX(index), y: cam.y + y / cam.zoom - view.pageY(index) };
+ }
+ 
+-export function insertAccountingFormat(table: AccountingTable, title: string, freshPage: boolean): boolean {
+-  return insertNativeFormat(freshPage, (width, limit, spacing) => formatItems(table, title, width, limit, spacing), true);
++export function insertAccountingFormat(table: AccountingTable, title: string, freshPage: boolean, formatKey?: string): boolean {
++  return insertNativeFormat(freshPage, (width, limit, spacing) =>
++    formatItems(table, title, width, limit, spacing)?.map((item) => ({...item, formatKey})) ?? null, true);
+ }
+ 
+ interface CellDraft {
+@@ -155,10 +157,21 @@ export function finishFormatCell(value?: string) {
+   inlineFormatCell.set(null);
+   if (value === undefined || value === draft.item.cells[draft.row][draft.col]) return;
+   if (draft.row === 0 && !value.trim()) return;
++  if (draft.item.totalMode !== 'manual' && draft.item.totals?.some((rule) => rule.row === draft.row && rule.col === draft.col)) {
++    addToast('Change or remove this calculation in Edit format.', 'info');
++    return;
++  }
+   const cells = draft.item.cells.map((row, index) => index === draft.row
+     ? row.map((original, col) => col === draft.col ? value : original)
+     : row);
+-  updateAccountingFormat(draft.pageId, draft.item, {...draft.item, cells});
++  try {
++    const updated = draft.item.totalMode === 'live' && draft.item.totals?.length
++      ? calculateTotals(cells, draft.item.totals) : cells;
++    updateAccountingFormat(draft.pageId, draft.item, {...draft.item, cells:updated});
++  } catch (error) {
++    updateAccountingFormat(draft.pageId, draft.item, {...draft.item, cells});
++    addToast(error instanceof Error ? error.message : 'The totals could not be recalculated.', 'warning', 5000);
++  }
+ }
+ 
+ export function openSelectedFormatInspector() {
+@@ -181,12 +194,12 @@ export function updateAccountingFormat(pageId: string, original: FormatItem, val
+     const available = doc.kind === 'board' ? Infinity : page.meta.h - original.y - Math.max(18, spacing);
+     const weights = value.cells[0].map((_, col) => value.columns[col+1] === undefined ? 1 :
+       (value.columns[col+1]-value.columns[col]) / (value.w / value.scale / original.cells[0].length));
+-    const rebuilt = formatItems({columns:value.cells[0], rows:value.cells.slice(1), weights},
++    const rebuilt = formatItems({columns:value.cells[0], rows:value.cells.slice(1), weights, numbers:value.numbers, totals:value.totals, totalMode:value.totalMode},
+       value.title, original.w / original.scale, available / original.scale, spacing)?.[0];
+     if (!rebuilt) return false;
+     const scaled = transformItem(rebuilt, {k: original.scale, ax:0, ay:0, dx:original.x, dy:original.y});
+     if (scaled.type !== 'format') return false;
+-    next = {...scaled, id:original.id, numbers:value.numbers};
++    next = {...scaled, id:original.id, formatKey:value.formatKey};
+   }
+   history.run({type:'items', pageId, removed:[{item:original,index:position}], added:[{item:next,index:position}]});
+   return true;
+diff --git a/src/lib/editor/format-library.ts b/src/lib/editor/format-library.ts
+index 9732279..6b5ba4e 100644
+--- a/src/lib/editor/format-library.ts
++++ b/src/lib/editor/format-library.ts
+@@ -1,11 +1,13 @@
+ import { writable } from 'svelte/store';
+ import { browser } from '$app/environment';
++import { validRules } from '$lib/engine/accounting-totals';
+ import type { AccountingTable } from './accounting-format';
+ 
+ const KEY = 'ca-progress-accounting-formats-v1';
+ export interface SavedFormat {
+   id: string;
+   name: string;
++  defaultFor?: string;
+   table: AccountingTable;
+ }
+ 
+@@ -36,7 +38,16 @@ export function parseFormats(data: string): SavedFormat[] {
+       throw new Error('A saved format has invalid rows, columns or metadata.');
+     }
+     seen.add(id);
+-    return { id, name, table: {columns:table.columns, weights:table.weights, rows:table.rows} };
++    const defaultFor = typeof entry.defaultFor === 'string' && entry.defaultFor.length <= 180 ? entry.defaultFor : undefined;
++    const mode = ['manual','assisted','live'].includes(table.totalMode) ? table.totalMode : undefined;
++    const numbers = table.numbers;
++    const validNumbers = numbers && Array.isArray(numbers.columns) &&
++      numbers.columns.every((i: number) => Number.isInteger(i) && i >= 0 && i < table.columns.length) &&
++      ['indian','western','none'].includes(numbers.grouping) && Number.isInteger(numbers.decimals) &&
++      numbers.decimals >= 0 && numbers.decimals <= 6 && typeof numbers.brackets === 'boolean' && typeof numbers.zeroDash === 'boolean';
++    return { id, name, defaultFor, table: {columns:table.columns, weights:table.weights, rows:table.rows,
++      numbers:validNumbers ? numbers : undefined,
++      totals:validRules(table.totals,table.rows.length+1,table.columns.length) ? table.totals : undefined, totalMode:mode} };
+   });
+ }
+ 
+diff --git a/src/lib/engine/accounting-totals.test.ts b/src/lib/engine/accounting-totals.test.ts
+new file mode 100644
+index 0000000..045ca5d
+--- /dev/null
++++ b/src/lib/engine/accounting-totals.test.ts
+@@ -0,0 +1,26 @@
++import { describe, expect, it } from 'vitest';
++import { calculateTotals, remapTotals, type TotalRule } from './accounting-totals';
++
++describe('accounting totals', () => {
++  it('adds decimal figures exactly and supports a balance check across columns', () => {
++    const rows = [['Account','Debit','Credit'],['A','0.1','0.30'],['B','0.2',''],['Total','',''],['Check','','']];
++    const rules: TotalRule[] = [
++      {row:3,col:1,terms:[{row:1,col:1,sign:1},{row:2,col:1,sign:1}]},
++      {row:4,col:1,terms:[{row:3,col:1,sign:1},{row:1,col:2,sign:-1}]}
++    ];
++    const result = calculateTotals(rows,rules);
++    expect(result[3][1]).toBe('0.3');
++    expect(result[4][1]).toBe('0');
++    expect(rows[3][1]).toBe('');
++    expect(calculateTotals([rows[0],rows[2],rows[1],rows[3],rows[4]],
++      remapTotals(rules,'row',(r) => r === 1 ? 2 : r === 2 ? 1 : r))[4][1]).toBe('0');
++  });
++
++  it('refuses circular, missing, or non-numeric sources without changing values', () => {
++    const rows = [['Label','Amount'],['Source','note'],['Total','15']];
++    expect(() => calculateTotals(rows,[{row:2,col:1,terms:[{row:2,col:1,sign:1}]}])).toThrow(/circular/);
++    expect(() => calculateTotals(rows,[{row:2,col:1,terms:[{row:3,col:1,sign:1}]}])).toThrow(/missing/);
++    expect(() => calculateTotals(rows,[{row:2,col:1,terms:[{row:1,col:1,sign:1}]}])).toThrow(/row 1, column 2/);
++    expect(rows[2][1]).toBe('15');
++  });
++});
+diff --git a/src/lib/engine/accounting-totals.ts b/src/lib/engine/accounting-totals.ts
+new file mode 100644
+index 0000000..9434977
+--- /dev/null
++++ b/src/lib/engine/accounting-totals.ts
+@@ -0,0 +1,77 @@
++export interface CellAddress { row: number; col: number }
++export interface TotalRule extends CellAddress {
++  terms: (CellAddress & { sign: 1 | -1 })[];
++}
++export type TotalMode = 'manual' | 'assisted' | 'live';
++const UNIT = 1_000_000n;
++const key = ({row,col}: CellAddress) => `${row}:${col}`;
++
++function decimal(value: string): bigint {
++  const raw = value.trim();
++  if (!raw) return 0n;
++  const match = /^([+-]?)(\d{1,15})(?:\.(\d{1,6}))?$/.exec(raw);
++  if (!match) throw new Error('Enter source amounts as plain decimals with up to six decimal places.');
++  const amount = BigInt(match[2]) * UNIT + BigInt((match[3] ?? '').padEnd(6, '0'));
++  return match[1] === '-' ? -amount : amount;
++}
++
++function printable(value: bigint): string {
++  const abs = value < 0n ? -value : value;
++  if (abs / UNIT >= 10n ** 15n) throw new Error('The total exceeds the supported amount range.');
++  const fraction = String(abs % UNIT).padStart(6,'0').replace(/0+$/,'');
++  return (value < 0n ? '-' : '') + String(abs / UNIT) + (fraction ? '.' + fraction : '');
++}
++
++export function validRules(input: unknown, rows: number, cols: number): input is TotalRule[] {
++  const isCell = (v: unknown): v is CellAddress => {
++    if (!v || typeof v !== 'object') return false;
++    const {row,col} = v as CellAddress;
++    return Number.isInteger(row) && row > 0 && row < rows && Number.isInteger(col) && col >= 0 && col < cols;
++  };
++  if (!Array.isArray(input) || input.length > 120) return false;
++  const seen = new Set<string>();
++  return input.every((rule) => {
++    if (!isCell(rule) || seen.has(key(rule))) return false;
++    seen.add(key(rule));
++    const terms = (rule as TotalRule).terms;
++    return Array.isArray(terms) && terms.length > 0 && terms.length <= 80 &&
++      terms.every((term) => isCell(term) && ((term as TotalRule['terms'][number]).sign === 1 || (term as TotalRule['terms'][number]).sign === -1));
++  });
++}
++
++export function calculateTotals(cells: string[][], rules: TotalRule[]): string[][] {
++  if (!validRules(rules, cells.length, cells[0]?.length ?? 0)) throw new Error('A total refers to a missing cell.');
++  const indexed = new Map(rules.map((rule) => [key(rule),rule]));
++  const cache = new Map<string,bigint>();
++  const active = new Set<string>();
++  function evaluate(address: CellAddress): bigint {
++    const id = key(address);
++    const cached = cache.get(id);
++    if (cached !== undefined) return cached;
++    const rule = indexed.get(id);
++    if (!rule) {
++      try { return decimal(cells[address.row][address.col]); }
++      catch { throw new Error(`Check the amount in row ${address.row}, column ${address.col + 1}. Use a plain decimal.`); }
++    }
++    if (active.has(id)) throw new Error('The selected sources contain a circular total.');
++    active.add(id);
++    const result = rule.terms.reduce((total,term) => total + BigInt(term.sign) * evaluate(term),0n);
++    active.delete(id);
++    cache.set(id,result);
++    return result;
++  }
++  const result = cells.map((row) => row.slice());
++  for (const rule of rules) result[rule.row][rule.col] = printable(evaluate(rule));
++  return result;
++}
++
++export function remapTotals(rules: TotalRule[], axis: 'row'|'col', remap: (index:number) => number) {
++  return rules.map((rule) => ({
++    ...rule, [axis]:remap(rule[axis]),
++    terms:rule.terms.map((term) => ({...term, [axis]:remap(term[axis])}))
++  }));
++}
++
++export function usesCellAxis(rules: TotalRule[], axis: 'row'|'col', index: number) {
++  return rules.some((rule) => rule[axis] === index || rule.terms.some((term) => term[axis] === index));
++}
+diff --git a/src/lib/engine/format-item.ts b/src/lib/engine/format-item.ts
+index ea641a9..8d3cb8f 100644
+--- a/src/lib/engine/format-item.ts
++++ b/src/lib/engine/format-item.ts
+@@ -47,14 +47,18 @@ export function snapFormat(item: import('./types').Item, paper: import('./types'
+ 
+ export function displayFormatValue(value: string, style: FormatItem['numbers'], column: number) {
+   if (!style?.columns.includes(column)) return value;
+-  const input = value.trim();
+-  if (!/^[+-]?\d+(?:\.\d+)?$/.test(input)) return value;
+-  const number = Number(input);
+-  if (!Number.isFinite(number) || Math.abs(number) > Number.MAX_SAFE_INTEGER) return value;
+-  if (style.zeroDash && number === 0) return '—';
+-  if (!Number.isInteger(style.decimals) || style.decimals < 0 || style.decimals > 6) return value;
+-  const formatted = new Intl.NumberFormat(style.grouping === 'indian' ? 'en-IN' : 'en-US', {
+-    useGrouping: style.grouping !== 'none', minimumFractionDigits:style.decimals, maximumFractionDigits:style.decimals
+-  }).format(style.brackets ? Math.abs(number) : number);
+-  return style.brackets && number < 0 ? `(${formatted})` : formatted;
++  const match = /^([+-]?)(\d{1,15})(?:\.(\d{1,6}))?$/.exec(value.trim());
++  if (!match || !Number.isInteger(style.decimals) || style.decimals < 0 || style.decimals > 6) return value;
++  const precision = 10n ** BigInt(style.decimals);
++  const fraction = (match[3] ?? '').padEnd(style.decimals + 1, '0');
++  const rounded = BigInt(match[2]) * precision + BigInt(fraction.slice(0, style.decimals) || '0') +
++    (Number(fraction[style.decimals]) >= 5 ? 1n : 0n);
++  if (style.zeroDash && rounded === 0n) return '—';
++  const whole = new Intl.NumberFormat(style.grouping === 'indian' ? 'en-IN' : 'en-US', {
++    useGrouping:style.grouping !== 'none'
++  }).format(rounded / precision);
++  const digits = style.decimals ? '.' + String(rounded % precision).padStart(style.decimals,'0') : '';
++  const amount = whole + digits;
++  if (match[1] !== '-' || rounded === 0n) return amount;
++  return style.brackets ? '(' + amount + ')' : '−' + amount;
+ }
+diff --git a/src/lib/engine/types.ts b/src/lib/engine/types.ts
+index d6a63d1..076fbb6 100644
+--- a/src/lib/engine/types.ts
++++ b/src/lib/engine/types.ts
+@@ -99,6 +99,9 @@ export interface ImageItem {
+ 
+ export interface FormatItem {
+   type: 'format';
++  formatKey?: string;
++  totals?: import('./accounting-totals').TotalRule[];
++  totalMode?: import('./accounting-totals').TotalMode;
+   numbers?: {columns:number[]; grouping:'indian'|'western'|'none'; decimals:number; brackets:boolean; zeroDash:boolean};
+   id: string;
+   x: number;
+diff --git a/src/lib/ui/dialogs/CAFormatsDialog.svelte b/src/lib/ui/dialogs/CAFormatsDialog.svelte
+index 9cf184d..f6b71ae 100644
+--- a/src/lib/ui/dialogs/CAFormatsDialog.svelte
++++ b/src/lib/ui/dialogs/CAFormatsDialog.svelte
+@@ -25,11 +25,16 @@
+   const active = $derived(visible.find((format) => format.id === selection) ?? visible[0]);
+   const variants = $derived(active ? Object.keys(active.variants) : []);
+   const variant = $derived(variants.includes(chosenVariant) ? chosenVariant : variants[0]);
+-  const table = $derived(active?.variants[variant]);
++  let factory = $state(false);
++  const variantKey = $derived(active && !active.id.startsWith('saved:') ? JSON.stringify([active.id,variant]) : undefined);
++  const custom = $derived(variantKey ? $myFormats.find((entry) => entry.defaultFor === variantKey) : undefined);
++  const table = $derived((!factory && custom?.table) || active?.variants[variant]);
++  const defaultTitle = $derived((!factory && custom?.name) || active?.name || '');
+ 
+   function choose(id: string) {
+     selection = id;
+     chosenVariant = '';
++    factory = false;
+     title = '';
+     error = '';
+   }
+@@ -62,7 +67,7 @@
+ 
+   function insert() {
+     if (!table || !active) return;
+-    if (insertAccountingFormat(table, title.trim() || active.name, placement === 'new')) onclose();
++    if (insertAccountingFormat(table, title.trim() || defaultTitle, placement === 'new', variantKey)) onclose();
+     else error = 'This format needs a larger sheet. Try an A4 notebook or insert it on a whiteboard.';
+   }
+ </script>
+@@ -96,14 +101,15 @@
+     {#if active && table}
+       <section class="detail" aria-label="Format preview">
+         <div class="fields">
+-          <label>Format variant <select value={variant} onchange={(event) => { chosenVariant = event.currentTarget.value; error = ''; }}>
++          <label>Format variant <select value={variant} onchange={(event) => { chosenVariant = event.currentTarget.value; factory = false; error = ''; }}>
+             {#each variants as name (name)}<option value={name}>{name}</option>{/each}
+           </select></label>
+-          <label>Title <input type="text" maxlength="90" placeholder={active.name} bind:value={title} /></label>
++          <label>Title <input type="text" maxlength="90" placeholder={defaultTitle} bind:value={title} /></label>
+         </div>
++        {#if custom}<label class="factory"><input type="checkbox" bind:checked={factory} /> Use the original layout for this insert</label>{/if}
+         <div class="preview">
+           <table>
+-            <caption>{title.trim() || active.name}</caption>
++            <caption>{title.trim() || defaultTitle}</caption>
+             <thead><tr>{#each table.columns as heading}<th scope="col">{heading}</th>{/each}</tr></thead>
+             <tbody>
+               {#each table.rows as row}
+@@ -137,6 +143,8 @@
+   .formats button[aria-pressed='true'] { background: var(--accent-dim); border-color: var(--accent); }
+   .saved-actions { display:grid; gap:6px; }
+   .saved-actions button { text-align:left; color:var(--accent); }
++  .factory { display:flex; gap:8px; }
++  .factory input { width:auto; }
+   .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+   label { display: grid; gap: 4px; min-width: 0; color: var(--text-secondary); font-size: 12px; }
+   input, select { width: 100%; padding: 6px; min-width: 0; color: var(--text-primary); background: var(--bg-elevated); border: 1px solid var(--border); }
+diff --git a/src/lib/ui/dialogs/EditFormat.svelte b/src/lib/ui/dialogs/EditFormat.svelte
+index 87b034a..cd0335e 100644
+--- a/src/lib/ui/dialogs/EditFormat.svelte
++++ b/src/lib/ui/dialogs/EditFormat.svelte
+@@ -2,6 +2,8 @@
+   import { untrack } from 'svelte';
+   import { notebookKind, paperStyle } from '$lib/stores/app';
+   import { myFormats, saveFormats } from '$lib/editor/format-library';
++  import FormatTotals from './FormatTotals.svelte';
++  import { calculateTotals, remapTotals, usesCellAxis, type TotalMode } from '$lib/engine/accounting-totals';
+   import Dialog from '../Dialog.svelte';
+   import { updateAccountingFormat } from '$lib/editor/canvas';
+   import type { FormatItem } from '$lib/engine/types';
+@@ -13,13 +15,16 @@
+   let blankFigures = $state(true);
+   let title = $state(untrack(() => item.title));
+   let rows = $state(untrack(() => item.cells.map((row) => row.slice())));
++  let totals = $state(untrack(() => structuredClone(item.totals ?? [])));
++  let totalMode = $state<TotalMode>(untrack(() => item.totalMode ?? 'assisted'));
++  let variantDefault = $state(false);
+ 
+   function saveTemplate() {
+     const name = title.trim();
+     if (!name || rows[0].some((value) => !value.trim())) return;
+     const columns = [...rows[0]];
+-    const weights = columns.map((_, i) => item.columns[i + 1] === undefined ? 1 :
+-      (item.columns[i + 1] - item.columns[i]) / (item.w / item.scale / item.cells[0].length));
++    const averageWidth = widths.reduce((sum, value) => sum + value, 0) / widths.length;
++    const weights = columns.map((_, i) => widths[i] === undefined ? 1 : widths[i] / averageWidth);
+     const body = rows.slice(1).map((row) => row.map((value, i) => {
+       const entryField = /amount|debit|credit|year|period|balance ₹|rate|variance|date|^ref|l\.f\.|^note$|^dr\.?$|^cr\.?$|unit|cost|total ₹|₹/i.test(columns[i]);
+       const labelField = /particulars|account|description|narration|^line item$/i.test(columns[i]);
+@@ -27,8 +32,11 @@
+     }));
+     const previous = $myFormats.find((format) => format.name === name);
+     try {
+-      saveFormats([...$myFormats.filter((format) => format !== previous),
+-        {id: previous?.id ?? crypto.randomUUID(), name, table:{columns, weights, rows:body}}]);
++      const defaultFor = variantDefault ? item.formatKey : previous?.defaultFor;
++      const entries = $myFormats.filter((format) => format !== previous).map((format) =>
++        defaultFor && format.defaultFor === defaultFor ? {...format, defaultFor:undefined} : format);
++      saveFormats([...entries, {id:previous?.id ?? crypto.randomUUID(), name, defaultFor,
++        table:{columns, weights, rows:body, numbers:$state.snapshot(numbers), totals:$state.snapshot(totals), totalMode}}]);
+       saved = 'Saved in My formats.';
+       error = '';
+     } catch (failure) {
+@@ -48,6 +56,7 @@
+     for (const row of rows) [row[column], row[other]] = [row[other], row[column]];
+     [widths[column], widths[other]] = [widths[other], widths[column]];
+     numbers.columns = numbers.columns.map((index) => index === column ? other : index === other ? column : index);
++    totals = remapTotals(totals,'col',(index) => index === column ? other : index === other ? column : index);
+     column = other;
+   }
+ 
+@@ -72,6 +81,7 @@
+     if (target < 1 || target >= rows.length) return;
+     const [row] = rows.splice(index, 1);
+     rows.splice(target, 0, row);
++    totals = remapTotals(totals,'row',(r) => r === index ? target : r === target ? index : r);
+   }
+ 
+   let numbers = $state<NonNullable<FormatItem['numbers']>>(untrack(() => item.numbers
+@@ -79,10 +89,17 @@
+     : {columns:[], grouping:'indian', decimals:2, brackets:false, zeroDash:false}));
+ 
+   function save() {
++    let cells = $state.snapshot(rows);
++    try {
++      if (totalMode === 'live' && totals.length) cells = calculateTotals(cells,$state.snapshot(totals));
++    } catch (failure) {
++      error = failure instanceof Error ? failure.message : 'Could not recalculate.';
++      return;
++    }
+     const columns = [0];
+     for (const width of $state.snapshot(widths)) columns.push(columns.at(-1)! + width);
+     const geometry = rules.length === item.rules.length ? $state.snapshot(rules) : item.rules;
+-    if (updateAccountingFormat(pageId, item, {...item, columns, rules:geometry, h:geometry.at(-1)! * item.scale, title: title.trim(), cells: $state.snapshot(rows), numbers:{...$state.snapshot(numbers), columns:numbers.columns.filter((column) => column < rows[0].length)}})) onclose();
++    if (updateAccountingFormat(pageId, item, {...item, columns, rules:geometry, h:geometry.at(-1)! * item.scale, title: title.trim(), cells, totals:$state.snapshot(totals), totalMode, numbers:{...$state.snapshot(numbers), columns:numbers.columns.filter((column) => column < rows[0].length)}})) onclose();
+     else error = 'This format does not fit in the remaining page space.';
+   }
+ </script>
+@@ -100,7 +117,10 @@
+             </td>
+           {/each}{#if r > 0}<td><button aria-label={`Move row ${r} up`} disabled={r === 1} onclick={() => moveRow(r,-1)}>↑</button>
+               <button aria-label={`Move row ${r} down`} disabled={r === rows.length-1} onclick={() => moveRow(r,1)}>↓</button>
+-              <button aria-label={`Remove row ${r}`} onclick={() => rows.splice(r,1)}>×</button></td>{/if}</tr>
++              <button aria-label={`Remove row ${r}`} disabled={usesCellAxis(totals,'row',r)} onclick={() => {
++                rows.splice(r,1);
++                totals = remapTotals(totals,'row',(index) => index > r ? index-1 : index);
++              }}>×</button></td>{/if}</tr>
+         {/each}
+       </tbody>
+     </table>
+@@ -108,7 +128,7 @@
+   <div class="commands">
+     <button disabled={rows.length >= 41} onclick={() => rows.push(rows[0].map(() => ''))}>Add row</button>
+     <button disabled={rows[0].length >= 12} onclick={() => rows.forEach((row, i) => row.push(i ? '' : `Column ${row.length+1}`))}>Add column</button>
+-    <button disabled={rows[0].length <= 2 || rows.slice(1).some(row => row.at(-1)?.trim())} onclick={() => rows.forEach((row) => row.pop())}>Remove last column</button>
++    <button disabled={rows[0].length <= 2 || usesCellAxis(totals,'col',rows[0].length-1) || rows.slice(1).some(row => row.at(-1)?.trim())} onclick={() => rows.forEach((row) => row.pop())}>Remove last column</button>
+   </div>
+   <details class="reuse">
+     <summary>Column layout</summary>
+@@ -137,8 +157,10 @@
+       <label><input type="checkbox" value={col} bind:group={numbers.columns} /> Format numbers in {heading || `column ${col+1}`}</label>
+     {/each}
+   </details>
++  <FormatTotals bind:rows bind:rules={totals} bind:mode={totalMode} />
+   <details class="reuse">
+     <summary>Reuse this format</summary>
++    {#if item.formatKey}<label><input type="checkbox" bind:checked={variantDefault} /> Use for this variant by default</label>{/if}
+     <label><input type="checkbox" bind:checked={blankFigures} /> Clear figures and entry fields</label>
+     <button onclick={saveTemplate} disabled={!title.trim() || rows[0].some((value) => !value.trim())}>Save to My formats</button>
+     {#if saved}<p role="status">{saved}</p>{/if}
+diff --git a/src/lib/ui/dialogs/FormatTotals.svelte b/src/lib/ui/dialogs/FormatTotals.svelte
+new file mode 100644
+index 0000000..68843ae
+--- /dev/null
++++ b/src/lib/ui/dialogs/FormatTotals.svelte
+@@ -0,0 +1,117 @@
++<script lang="ts">
++  import { calculateTotals, type TotalMode, type TotalRule } from '$lib/engine/accounting-totals';
++
++  let {rows = $bindable(), rules = $bindable(), mode = $bindable()}:
++    {rows:string[][]; rules:TotalRule[]; mode:TotalMode} = $props();
++
++  let targetRow = $state(1);
++  let targetCol = $state(0);
++  let sourceRow = $state(1);
++  let sourceCol = $state(0);
++  let sign = $state<1|-1>(1);
++  let sources = $state<TotalRule['terms']>([]);
++  let error = $state('');
++  const stale = $derived.by(() => {
++    if (!rules.length) return false;
++    try {
++      const calculated = calculateTotals(rows, rules);
++      return rules.some(({row,col}) => calculated[row][col] !== rows[row][col]);
++    } catch {
++      return true;
++    }
++  });
++
++  function rowName(index: number) {
++    return `${index}. ${rows[index]?.[0]?.trim() || 'Untitled row'}`;
++  }
++  function columnName(index: number) {
++    return rows[0][index]?.trim() || `Column ${index+1}`;
++  }
++  function edit(rule: TotalRule) {
++    targetRow = rule.row;
++    targetCol = rule.col;
++    sources = rule.terms.map((term) => ({...term}));
++    error = '';
++  }
++  function addSource() {
++    if (sources.some(({row,col}) => row === sourceRow && col === sourceCol)) return;
++    sources.push({row:sourceRow,col:sourceCol,sign});
++  }
++  function saveRule() {
++    const next = [...rules.filter((rule) => rule.row !== targetRow || rule.col !== targetCol),
++      {row:targetRow,col:targetCol,terms:$state.snapshot(sources)}];
++    try {
++      const computed = calculateTotals(rows,next);
++      rules = next;
++      if (mode === 'live') rows = computed;
++      sources = [];
++      error = '';
++    } catch (failure) {
++      error = failure instanceof Error ? failure.message : 'Could not save the calculation.';
++    }
++  }
++  function recalculate() {
++    try { rows = calculateTotals(rows,rules); error = ''; }
++    catch (failure) { error = failure instanceof Error ? failure.message : 'Could not recalculate.'; }
++  }
++</script>
++
++<details class="totals">
++  <summary>Accounting totals</summary>
++  <label>Recalculation
++    <select bind:value={mode}>
++      <option value="assisted">On request</option><option value="live">Whenever a cell changes</option><option value="manual">Keep values manual</option>
++    </select>
++  </label>
++  {#if rules.length}
++    <ul aria-label="Saved calculations">
++      {#each rules as rule}
++        <li><span>{rowName(rule.row)} · {columnName(rule.col)}</span>
++          <button onclick={() => edit(rule)}>Edit sources</button>
++          <button onclick={() => { rules = rules.filter((entry) => entry !== rule); }}>Keep value only</button></li>
++      {/each}
++    </ul>
++    {#if stale && mode !== 'manual'}<p role="status">Totals need recalculation.</p>{/if}
++    <button onclick={recalculate}>Recalculate totals</button>
++  {/if}
++  <div class="fields">
++    <label>Total row <select bind:value={targetRow}>
++      {#each rows.slice(1) as _, index}<option value={index+1}>{rowName(index+1)}</option>{/each}
++    </select></label>
++    <label>Total column <select bind:value={targetCol}>
++      {#each rows[0] as _, index}<option value={index}>{columnName(index)}</option>{/each}
++    </select></label>
++    <label>Source row <select bind:value={sourceRow}>
++      {#each rows.slice(1) as _, index}<option value={index+1}>{rowName(index+1)}</option>{/each}
++    </select></label>
++    <label>Source column <select bind:value={sourceCol}>
++      {#each rows[0] as _, index}<option value={index}>{columnName(index)}</option>{/each}
++    </select></label>
++    <label>Operation <select bind:value={sign}>
++      <option value={1}>Add</option><option value={-1}>Subtract</option>
++    </select></label>
++    <button onclick={addSource} disabled={!rows[sourceRow] || !rows[0][sourceCol] || sources.length >= 80}>Add source</button>
++  </div>
++  {#if sources.length}
++    <ul aria-label="Sources for this calculation">
++      {#each sources as source, index}
++        <li><span>{source.sign === 1 ? '+' : '−'} {rowName(source.row)} · {columnName(source.col)}</span>
++          <button onclick={() => sources.splice(index,1)} aria-label={`Remove source ${index+1}`}>Remove</button></li>
++      {/each}
++    </ul>
++    <button onclick={saveRule}>Save calculation</button>
++  {/if}
++  {#if error}<p role="alert">{error}</p>{/if}
++</details>
++
++<style>
++  .totals { margin:10px 0; }
++  .fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:10px 0; }
++  label { display:grid; gap:4px; margin-top:6px; min-width:0; }
++  select { width:100%; min-width:0; }
++  button, select { color:var(--text-primary); background:var(--bg-elevated); border:1px solid var(--border); padding:7px; }
++  button:disabled { opacity:.45; }
++  li { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:5px 0; }
++  li span { flex:1; min-width:120px; }
++  p { color:var(--text-secondary); }
++</style>
