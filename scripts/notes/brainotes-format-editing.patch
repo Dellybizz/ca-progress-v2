@@ -1,0 +1,268 @@
+diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
+index 9a124d2..55473c5 100644
+--- a/src/lib/editor/canvas.ts
++++ b/src/lib/editor/canvas.ts
+@@ -1,4 +1,4 @@
+-import { get } from 'svelte/store';
++import { get, writable } from 'svelte/store';
+ import { formatItems, type AccountingTable } from './accounting-format';
+ import { studioItems, type StudioSheet } from './format-studio';
+ import { actions, plugActions, type Point } from './actions';
+@@ -119,6 +119,54 @@ export function insertAccountingFormat(table: AccountingTable, title: string, fr
+   return insertNativeFormat(freshPage, (width, limit, spacing) => formatItems(table, title, width, limit, spacing), true);
+ }
+ 
++interface CellDraft {
++  pageId: string;
++  item: FormatItem;
++  row: number;
++  col: number;
++  x: number;
++  y: number;
++  w: number;
++}
++
++export const inlineFormatCell = writable<CellDraft | null>(null);
++export const canEditSelectedFormat = writable(false);
++
++function placeFormatCell(draft = get(inlineFormatCell)) {
++  if (!view || !doc || !draft) return;
++  const index = doc.indexOf(draft.pageId);
++  if (index < 0 || (view.isBoard && view.board !== index)) {
++    inlineFormatCell.set(null);
++    return;
++  }
++  const { item, row, col } = draft;
++  const zoom = view.cam.zoom;
++  inlineFormatCell.set({
++    ...draft,
++    x: (view.pageX(index) + item.x + item.columns[col] * item.scale - view.cam.x) * zoom,
++    y: (view.pageY(index) + item.y + item.rules[row] * item.scale - view.cam.y) * zoom,
++    w: (item.columns[col + 1] - item.columns[col]) * item.scale * zoom
++  });
++}
++
++export function finishFormatCell(value?: string) {
++  const draft = get(inlineFormatCell);
++  if (!draft) return;
++  inlineFormatCell.set(null);
++  if (value === undefined || value === draft.item.cells[draft.row][draft.col]) return;
++  if (draft.row === 0 && !value.trim()) return;
++  const cells = draft.item.cells.map((row, index) => index === draft.row
++    ? row.map((original, col) => col === draft.col ? value : original)
++    : row);
++  updateAccountingFormat(draft.pageId, draft.item, {...draft.item, cells});
++}
++
++export function openSelectedFormatInspector() {
++  const item = select?.items.length === 1 ? select.items[0] : null;
++  if (item?.type !== 'format' || !select || !doc || select.index < 0) return;
++  dialog.set({kind:'edit-format', pageId:doc.pageAt(select.index).meta.id, item, cell:null});
++}
++
+ export function updateAccountingFormat(pageId: string, original: FormatItem, value: FormatItem) {
+   const index = doc?.indexOf(pageId) ?? -1;
+   if (!doc || !history || index < 0) return false;
+@@ -127,6 +175,7 @@ export function updateAccountingFormat(pageId: string, original: FormatItem, val
+   if (position < 0) return false;
+   const sameShape = original.cells.length === value.cells.length && original.columns.length === value.cells[0].length + 1;
+   let next = value;
++  if (sameShape && doc.kind !== 'board' && value.y + value.h > page.meta.h && value.h > original.h) return false;
+   if (!sameShape) {
+     const spacing = doc.kind === 'paper' && page.meta.paper.style === 'lines' && original.scale === 1 ? page.meta.paper.spacing : 0;
+     const available = doc.kind === 'board' ? Infinity : page.meta.h - original.y - Math.max(18, spacing);
+@@ -406,7 +455,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
+     },
+     scroll: onscroll,
+     near: (first, last) => session?.loader.near(first, last),
+-    camera: () => text?.place(),
++    camera: () => { text?.place(); placeFormatCell(); },
+     failed: (err) => addToast(`Drawing the page failed: ${err instanceof Error ? err.message : String(err)}`, 'error', 0)
+   });
+   view = v;
+@@ -420,8 +469,17 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
+   const picker = imageTool(v);
+   const words = new TextTool(v, textSettings, textAt);
+   const sel = new SelectTool(v, {
+-    changed: (count) => selectionCount.set(count),
+-    editFormat: (index, item, cell) => dialog.set({kind: 'edit-format', pageId: v.doc.pageAt(index).meta.id, item, cell}),
++    changed: (count) => {
++      selectionCount.set(count);
++      canEditSelectedFormat.set(count === 1 && select?.items[0]?.type === 'format');
++    },
++    editFormat: (index, item, cell) => {
++      if (!cell) {
++        openSelectedFormatInspector();
++        return;
++      }
++      placeFormatCell({pageId:v.doc.pageAt(index).meta.id, item, ...cell, x:0, y:0, w:0});
++    },
+     editText: (index, item) => words.edit(index, item),
+     source: (source) => actions.showSource(source)
+   });
+@@ -491,6 +549,8 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
+     v.live.removeEventListener('pointermove', track);
+     v.live.removeEventListener('pointerdown', down);
+     v.live.removeEventListener('pointerleave', lose);
++    inlineFormatCell.set(null);
++    canEditSelectedFormat.set(false);
+     words.destroy();
+     sel.clear();
+     input.destroy();
+diff --git a/src/lib/ui/CanvasArea.svelte b/src/lib/ui/CanvasArea.svelte
+index bee50e2..7c0ce47 100644
+--- a/src/lib/ui/CanvasArea.svelte
++++ b/src/lib/ui/CanvasArea.svelte
+@@ -4,7 +4,7 @@
+   import PenDiagnostics from './PenDiagnostics.svelte';
+   import ScrollIndicator from './ScrollIndicator.svelte';
+   import { actions } from '$lib/editor/actions';
+-  import { mountCanvas } from '$lib/editor/canvas';
++  import { finishFormatCell, inlineFormatCell, mountCanvas } from '$lib/editor/canvas';
+   import { penStats } from '$lib/engine/stats';
+   import { installClipboard } from '$lib/editor/clipboard';
+   import { PAPER_STYLES } from '$lib/editor/commands';
+@@ -94,6 +94,25 @@
+   {#if failed}
+     <div class="failed">The writing area could not start: {failed}</div>
+   {/if}
++  {#if $inlineFormatCell}
++    {@const draft = $inlineFormatCell}
++    <input class="inline-format-cell" aria-label={`Edit row ${draft.row + 1}, column ${draft.col + 1}`}
++      maxlength="160" value={draft.item.cells[draft.row][draft.col]}
++      style:left={`clamp(0px, ${draft.x}px, calc(100% - 100px))`}
++      style:top={`clamp(0px, ${draft.y}px, calc(100% - 38px))`}
++      style:width={`clamp(100px, ${draft.w}px, 100%)`}
++      onfocus={(event) => event.currentTarget.select()}
++      onblur={(event) => finishFormatCell(event.currentTarget.value)}
++      onkeydown={(event) => {
++        if (event.isComposing) return;
++        if (event.key === 'Enter' || event.key === 'Escape') {
++          event.preventDefault();
++          event.stopPropagation();
++          finishFormatCell(event.key === 'Enter' ? event.currentTarget.value : undefined);
++        }
++      }}
++      {@attach (element) => { element.focus({preventScroll:true}); }} />
++  {/if}
+   <ScrollIndicator bind:this={indicator} />
+   {#if $notebookKind === 'board' || $workspace === 'board'}
+     <img class="board-brand" alt="" aria-hidden="true"
+@@ -123,6 +142,12 @@
+     inset: 0;
+   }
+ 
++  .inline-format-cell {
++    position:absolute; z-index:5; min-height:34px; font-size:16px;
++    padding:5px; border:2px solid var(--accent); background:var(--bg-elevated); color:var(--text-primary);
++    touch-action:auto; user-select:text; -webkit-user-select:text;
++  }
++
+   .board-brand {
+     position: absolute;
+     right: max(18px, env(safe-area-inset-right));
+diff --git a/src/lib/ui/dialogs/EditFormat.svelte b/src/lib/ui/dialogs/EditFormat.svelte
+index b8e9171..87b034a 100644
+--- a/src/lib/ui/dialogs/EditFormat.svelte
++++ b/src/lib/ui/dialogs/EditFormat.svelte
+@@ -1,5 +1,6 @@
+ <script lang="ts">
+   import { untrack } from 'svelte';
++  import { notebookKind, paperStyle } from '$lib/stores/app';
+   import { myFormats, saveFormats } from '$lib/editor/format-library';
+   import Dialog from '../Dialog.svelte';
+   import { updateAccountingFormat } from '$lib/editor/canvas';
+@@ -35,6 +36,37 @@
+     }
+   }
+ 
++  let widths = $state(untrack(() => item.columns.slice(1).map((stop, i) => stop - item.columns[i])));
++  let rules = $state(untrack(() => item.rules.slice()));
++  let column = $state(0);
++  let rowNumber = $state(1);
++
++  function moveColumn(delta: number) {
++    if (widths.length !== rows[0].length) return;
++    const other = column + delta;
++    if (other < 0 || other >= rows[0].length) return;
++    for (const row of rows) [row[column], row[other]] = [row[other], row[column]];
++    [widths[column], widths[other]] = [widths[other], widths[column]];
++    numbers.columns = numbers.columns.map((index) => index === column ? other : index === other ? column : index);
++    column = other;
++  }
++
++  function resizeColumn(delta: number) {
++    const neighbor = column + 1 < widths.length ? column + 1 : column - 1;
++    const change = Math.max(18 - widths[column], Math.min(widths[neighbor] - 18, delta));
++    if (widths[column] + change < 18 || widths[neighbor] - change < 18) return;
++    widths[column] += change;
++    widths[neighbor] -= change;
++  }
++
++  function resizeRow(delta: number) {
++    // A ruled format is deliberately width-only. Blank paper and boards can change individual heights.
++    if ($notebookKind !== 'board' && $paperStyle === 'lines') return;
++    const r = rowNumber;
++    if (r < 1 || r >= rules.length - 1 || rules[r+1] - rules[r] + delta < 18) return;
++    rules = rules.map((value, index) => index > r ? value + delta : value);
++  }
++
+   function moveRow(index: number, delta: number) {
+     const target = index + delta;
+     if (target < 1 || target >= rows.length) return;
+@@ -47,7 +79,10 @@
+     : {columns:[], grouping:'indian', decimals:2, brackets:false, zeroDash:false}));
+ 
+   function save() {
+-    if (updateAccountingFormat(pageId, item, {...item, title: title.trim(), cells: $state.snapshot(rows), numbers:{...$state.snapshot(numbers), columns:numbers.columns.filter((column) => column < rows[0].length)}})) onclose();
++    const columns = [0];
++    for (const width of $state.snapshot(widths)) columns.push(columns.at(-1)! + width);
++    const geometry = rules.length === item.rules.length ? $state.snapshot(rules) : item.rules;
++    if (updateAccountingFormat(pageId, item, {...item, columns, rules:geometry, h:geometry.at(-1)! * item.scale, title: title.trim(), cells: $state.snapshot(rows), numbers:{...$state.snapshot(numbers), columns:numbers.columns.filter((column) => column < rows[0].length)}})) onclose();
+     else error = 'This format does not fit in the remaining page space.';
+   }
+ </script>
+@@ -75,6 +110,23 @@
+     <button disabled={rows[0].length >= 12} onclick={() => rows.forEach((row, i) => row.push(i ? '' : `Column ${row.length+1}`))}>Add column</button>
+     <button disabled={rows[0].length <= 2 || rows.slice(1).some(row => row.at(-1)?.trim())} onclick={() => rows.forEach((row) => row.pop())}>Remove last column</button>
+   </div>
++  <details class="reuse">
++    <summary>Column layout</summary>
++    <label>Column <select bind:value={column}>{#each rows[0] as heading, index}<option value={index}>{heading || `Column ${index+1}`}</option>{/each}</select></label>
++    <div class="commands">
++      <button disabled={column === 0} onclick={() => moveColumn(-1)}>Move left</button>
++      <button disabled={column >= rows[0].length - 1} onclick={() => moveColumn(1)}>Move right</button>
++      <button disabled={widths.length !== rows[0].length} onclick={() => resizeColumn(-12)}>Narrower</button>
++      <button disabled={widths.length !== rows[0].length} onclick={() => resizeColumn(12)}>Wider</button>
++    </div>
++    {#if $notebookKind === 'board' || $paperStyle !== 'lines'}
++      <label>Body row <select bind:value={rowNumber}>{#each rows.slice(1) as _, index}<option value={index+1}>Row {index+1}</option>{/each}</select></label>
++      <div class="commands">
++        <button disabled={rules.length !== rows.length+1} onclick={() => resizeRow(-8)}>Shorter row</button>
++        <button disabled={rules.length !== rows.length+1} onclick={() => resizeRow(8)}>Taller row</button>
++      </div>
++    {/if}
++  </details>
+   <details class="reuse">
+     <summary>Number display</summary>
+     <label>Grouping <select bind:value={numbers.grouping}><option value="indian">Indian</option><option value="western">Western</option><option value="none">None</option></select></label>
+diff --git a/src/lib/ui/options/SelectOptions.svelte b/src/lib/ui/options/SelectOptions.svelte
+index 24dbea2..4ed6e08 100644
+--- a/src/lib/ui/options/SelectOptions.svelte
++++ b/src/lib/ui/options/SelectOptions.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { canEditSelectedFormat, openSelectedFormatInspector } from '$lib/editor/canvas';
+   import Icon from '../Icon.svelte';
+   import SwatchRow from './SwatchRow.svelte';
+   import { actions } from '$lib/editor/actions';
+@@ -14,6 +15,9 @@
+   }
+ </script>
+ 
++{#if $canEditSelectedFormat}
++  <button class="text-btn" onclick={openSelectedFormatInspector}><Icon name="grid" size={13} /> Edit format</button>
++{/if}
+ <button class="text-btn" disabled={none} onclick={() => actions.deleteSelection()} title="Delete the selection (Delete)">
+   <Icon name="trash" size={13} />
+   Delete
