@@ -65,6 +65,20 @@ index 4365210..ebe5eff 100644
 +    .dialog :global(input), .dialog :global(select), .dialog :global(textarea) { font-size: 16px; }
 +  }
  </style>
+diff --git a/src/lib/ui/Menu.svelte b/src/lib/ui/Menu.svelte
+index bd1bdee..62f3223 100644
+--- a/src/lib/ui/Menu.svelte
++++ b/src/lib/ui/Menu.svelte
+@@ -217,7 +217,8 @@
+           class:danger={item.danger}
+           disabled={item.disabled}
+           role="menuitem"
+-          onmouseenter={() => {
++          onpointerenter={(event) => {
++            if (event.pointerType !== 'mouse') return;
+             activeIndex = i;
+             openSubmenu = item.children?.length ? i : -1;
+           }}
 diff --git a/src/lib/ui/OptionsBar.svelte b/src/lib/ui/OptionsBar.svelte
 index 1a0fc81..e75f080 100644
 --- a/src/lib/ui/OptionsBar.svelte
@@ -94,13 +108,14 @@ index 0757bb9..ef0fa88 100644
 +  }
  </style>
 diff --git a/src/lib/ui/TopBar.svelte b/src/lib/ui/TopBar.svelte
-index a113031..a37c6e7 100644
+index a113031..b66c1bd 100644
 --- a/src/lib/ui/TopBar.svelte
 +++ b/src/lib/ui/TopBar.svelte
-@@ -29,6 +29,20 @@
-     failed: 'Could not save, the browser storage may be full'
-   };
- 
+@@ -40,6 +40,21 @@
+       { label: '.brainotes file', action: () => actions.exportNotebook('brainotes') }
+     ];
+   });
++
 +  const moreItems = $derived<MenuItem[]>([
 +    ...WORKSPACES.map((ws) => ({ label: ws.label, checked: $workspace === ws.id, action: () => setWorkspace(ws.id) })),
 +    { separator: true, label: '' },
@@ -115,10 +130,10 @@ index a113031..a37c6e7 100644
 +    { label: 'Brainotes on GitHub', action: () => window.open('https://github.com/swimmingbrain/brainotes', '_blank', 'noopener') }
 +  ]);
 +
-   // a whiteboard calls its pages boards
-   const exportItems: MenuItem[] = $derived.by(() => {
-     const page = $notebookKind === 'board' ? 'board' : 'page';
-@@ -74,6 +88,26 @@
+ </script>
+ 
+ <div class="topbar">
+@@ -74,6 +89,26 @@
      {/each}
    </div>
  
@@ -145,7 +160,7 @@ index a113031..a37c6e7 100644
    <div class="topbar-actions">
      {#if $notebookOpen}
        <button class="action-btn ca-formats" onclick={() => dialog.set({ kind: 'ca-formats' })} title="CA Formats">
-@@ -345,13 +379,22 @@
+@@ -345,13 +380,22 @@
      }
    }
  
