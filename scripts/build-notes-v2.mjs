@@ -19,6 +19,7 @@ try {
  run('git',['fetch','--depth=1',upstream,revision]);
  run('git',['checkout','--quiet','--detach','FETCH_HEAD']);
  run('git',['apply',resolve('scripts/notes/brainotes-paint-eraser.patch')]);
+ run('git',['apply',resolve('scripts/notes/brainotes-register.patch')]);
  edit('svelte.config.js',"base: ''",`base: '${base}', relative: false`);
  writeFileSync(join(source,'src/routes/+layout.ts'),
   readFileSync(join(source,'src/routes/+layout.ts'),'utf8')+"\nexport const trailingSlash = 'always';\n");

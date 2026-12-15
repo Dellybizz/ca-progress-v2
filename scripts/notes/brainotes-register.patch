@@ -1,0 +1,341 @@
+diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
+index 54b62e4..878a9d2 100644
+--- a/src/lib/editor/canvas.ts
++++ b/src/lib/editor/canvas.ts
+@@ -381,9 +381,13 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
+       penCursor(v);
+     }
+   };
++  const down = (e: PointerEvent) => {
++    track(e);
++    if (e.isPrimary && e.button === 0) v.focusPageAt(e.clientX, e.clientY);
++  };
+   const lose = () => (pointer = null);
+   v.live.addEventListener('pointermove', track);
+-  v.live.addEventListener('pointerdown', track);
++  v.live.addEventListener('pointerdown', down);
+   v.live.addEventListener('pointerleave', lose);
+ 
+   const unsubs = [
+@@ -398,13 +402,14 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
+       input.toolChanged();
+       if (t === 'image') actions.insertImage();
+     }),
+-    toolOptions.subscribe((o) => (options = o))
++    toolOptions.subscribe((o) => (options = o)),
++    preferences.subscribe((p) => v.setPaperView(p.paperView))
+   ];
+ 
+   return () => {
+     for (const unsub of unsubs) unsub();
+     v.live.removeEventListener('pointermove', track);
+-    v.live.removeEventListener('pointerdown', track);
++    v.live.removeEventListener('pointerdown', down);
+     v.live.removeEventListener('pointerleave', lose);
+     words.destroy();
+     sel.clear();
+diff --git a/src/lib/engine/camera.test.ts b/src/lib/engine/camera.test.ts
+index df323e7..0467db8 100644
+--- a/src/lib/engine/camera.test.ts
++++ b/src/lib/engine/camera.test.ts
+@@ -114,3 +114,27 @@ describe('page layout', () => {
+     expect(bottom.y).toBe(content.y + content.h + MARGIN - 800);
+   });
+ });
++
++describe('register layout', () => {
++  const wide = { w: 960, h: 540 };
++  const rects = layoutPages([A4, wide, wide], true);
++
++  it('pairs facing pages around a gutter and starts the next spread below the taller sheet', () => {
++    expect(rects[0].y).toBe(rects[1].y);
++    expect(rects[2].y).toBe(A4.h + PAGE_GAP);
++    expect(pageAt(rects, -25, 100)).toBe(0);
++    expect(pageAt(rects, 25, 100)).toBe(1);
++    expect(pageAt(rects, 0, 100)).toBe(-1);
++    expect(pageAt(rects, 25, 700)).toBe(-1);
++    expect(pageAt(rects, -25, 700)).toBe(0);
++    expect(pageAt(rects, -25, rects[2].y + 10)).toBe(2);
++    expect(pageAt(rects, 25, rects[2].y + 10)).toBe(-1);
++    expect(visiblePages(rects, 700, 800)).toEqual([0, 2]);
++    expect(nearestPage(rects, 700)).toBe(0);
++  });
++
++  it('keeps the spine centred for a single sheet and includes the tallest final sheet', () => {
++    expect(contentRect(layoutPages([A4], true)).w).toBe(2 * A4.w + 12);
++    expect(contentRect(layoutPages([A4, wide], true)).h).toBe(A4.h);
++  });
++});
+diff --git a/src/lib/engine/camera.ts b/src/lib/engine/camera.ts
+index d6c6f98..c74dd20 100644
+--- a/src/lib/engine/camera.ts
++++ b/src/lib/engine/camera.ts
+@@ -10,6 +10,7 @@ export interface Rect {
+   y: number;
+   w: number;
+   h: number;
++  spreadBottom?: number;
+ }
+ 
+ export const MIN_ZOOM = 0.1;
+@@ -32,8 +33,23 @@ export function stepZoom(zoom: number, dir: 1 | -1): number {
+   return MIN_ZOOM;
+ }
+ 
+-// paper pages sit under each other, centred on x = 0
+-export function layoutPages(pages: { w: number; h: number }[]): Rect[] {
++const REGISTER_GUTTER = 12;
++
++export function layoutPages(pages: { w: number; h: number }[], register = false): Rect[] {
++  if (register) {
++    const rects: Rect[] = [];
++    let y = 0;
++    const half = REGISTER_GUTTER / 2;
++    for (let i = 0; i < pages.length; i += 2) {
++      const left = pages[i];
++      const right = pages[i + 1];
++      const spreadBottom = y + Math.max(left.h, right?.h ?? 0);
++      rects.push({ x: -left.w - half, y, w: left.w, h: left.h, spreadBottom });
++      if (right) rects.push({ x: half, y, w: right.w, h: right.h, spreadBottom });
++      y = spreadBottom + PAGE_GAP;
++    }
++    return rects;
++  }
+   const rects: Rect[] = [];
+   let y = 0;
+   for (const page of pages) {
+@@ -47,12 +63,18 @@ export function contentRect(rects: Rect[]): Rect {
+   if (rects.length === 0) return { x: 0, y: 0, w: 0, h: 0 };
+   let minX = Infinity;
+   let maxX = -Infinity;
++  let bottom = -Infinity;
+   for (const r of rects) {
++    bottom = Math.max(bottom, r.y + r.h);
+     minX = Math.min(minX, r.x);
+     maxX = Math.max(maxX, r.x + r.w);
+   }
+-  const last = rects[rects.length - 1];
+-  return { x: minX, y: rects[0].y, w: maxX - minX, h: last.y + last.h - rects[0].y };
++  if (rects[0].spreadBottom !== undefined) {
++    const half = Math.max(-minX, maxX);
++    minX = -half;
++    maxX = half;
++  }
++  return { x: minX, y: rects[0].y, w: maxX - minX, h: bottom - rects[0].y };
+ }
+ 
+ export function toWorldX(cam: Camera, sx: number): number {
+@@ -101,7 +123,8 @@ function firstBelow(rects: Rect[], y: number): number {
+   let hi = rects.length;
+   while (lo < hi) {
+     const mid = (lo + hi) >> 1;
+-    if (rects[mid].y + rects[mid].h < y) lo = mid + 1;
++    const r = rects[mid];
++    if ((r.spreadBottom ?? r.y + r.h) < y) lo = mid + 1;
+     else hi = mid;
+   }
+   return lo;
+@@ -116,10 +139,11 @@ export function visiblePages(rects: Rect[], y0: number, y1: number): [number, nu
+ }
+ 
+ export function pageAt(rects: Rect[], x: number, y: number): number {
+-  const i = firstBelow(rects, y);
+-  if (i >= rects.length) return -1;
+-  const r = rects[i];
+-  return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h ? i : -1;
++  for (let i = firstBelow(rects, y); i < rects.length && rects[i].y <= y; i++) {
++    const r = rects[i];
++    if (x >= r.x && x <= r.x + r.w && y <= r.y + r.h) return i;
++  }
++  return -1;
+ }
+ 
+ // the page closest to y, a point in the gap counts for the page below
+diff --git a/src/lib/engine/view.ts b/src/lib/engine/view.ts
+index 5ac8ef7..ac82911 100644
+--- a/src/lib/engine/view.ts
++++ b/src/lib/engine/view.ts
+@@ -159,6 +159,9 @@ export class CanvasView {
+   private cameras = new Map<string, Camera>();
+   private shownZoom = 0;
+   private shownPage = -1;
++  private paperView: 'auto' | 'register' | 'single' = 'auto';
++  private register = false;
++  private focusedPage = -1;
+   private shownScroll = -1;
+   private shownSize = -1;
+   private shownNear = '';
+@@ -277,6 +280,7 @@ export class CanvasView {
+     this.halt();
+     this.shownNear = '';
+     this.shownPage = -1;
++    this.focusedPage = -1;
+     this.relayout();
+     this.redrawAll();
+     this.home();
+@@ -288,7 +292,43 @@ export class CanvasView {
+ 
+   get currentPage(): number {
+     if (this.isBoard) return this.board;
+-    return nearestPage(this.rects, this.cam.y + this.height / 2 / this.cam.zoom);
++    const middleY = this.cam.y + this.height / 2 / this.cam.zoom;
++    const page = nearestPage(this.rects, middleY);
++    if (!this.register || page < 0) return page;
++    const focus = this.rects[this.focusedPage];
++    if (focus?.y === this.rects[page].y) return this.focusedPage;
++    const middleX = this.cam.x + this.width / 2 / this.cam.zoom;
++    const right = this.rects[page + 1];
++    return middleX > 0 && right?.y === this.rects[page].y ? page + 1 : page;
++  }
++
++  focusPageAt(clientX: number, clientY: number) {
++    if (!this.register) return;
++    const page = this.pageAtScreen(clientX - this.left, clientY - this.top);
++    if (page < 0 || page === this.focusedPage) return;
++    this.focusedPage = page;
++    this.updateBlend();
++    this.hooks.state?.();
++  }
++
++  setPaperView(value: typeof this.paperView) {
++    this.paperView = value;
++    this.updatePaperView();
++  }
++
++  private wantsRegister() {
++    return !this.isBoard && (this.paperView === 'register' || (this.paperView === 'auto' && this.width >= 780));
++  }
++
++  private updatePaperView() {
++    if (this.register === this.wantsRegister()) return;
++    const page = this.currentPage;
++    this.halt();
++    this.relayout();
++    this.scene++;
++    this.redrawAll();
++    this.home();
++    if (page >= 0) this.goToPage(page);
+   }
+ 
+   requestFrame() {
+@@ -485,8 +525,12 @@ export class CanvasView {
+       return;
+     }
+     const r = this.rects[index];
++    this.focusedPage = index;
+     this.scene++;
+-    this.setCamera({ x: this.cam.x, y: r.y - MARGIN / this.cam.zoom, zoom: this.cam.zoom });
++    const x = this.register && !this.fitted ? r.x + (r.w - this.width / this.cam.zoom) / 2 : this.cam.x;
++    this.setCamera({ x, y: r.y - MARGIN / this.cam.zoom, zoom: this.cam.zoom });
++    this.updateBlend();
++    this.hooks.state?.();
+   }
+ 
+   // fraction 0..1 of the whole scroll range, for the scroll indicator
+@@ -629,6 +673,7 @@ export class CanvasView {
+     if (rect.width !== this.width || rect.height !== this.height) {
+       this.width = rect.width;
+       this.height = rect.height;
++      if (this.rects.length) this.updatePaperView();
+       this.sizeDirty = true;
+       this.requestFrame();
+     }
+@@ -677,7 +722,8 @@ export class CanvasView {
+   }
+ 
+   private relayout() {
+-    this.rects = this.isBoard ? [] : layoutPages(this.doc.notebook.pages);
++    this.register = this.wantsRegister();
++    this.rects = this.isBoard ? [] : layoutPages(this.doc.notebook.pages, this.register);
+     this.content = contentRect(this.rects);
+     const found = this.boardId ? this.doc.indexOf(this.boardId) : -1;
+     if (found >= 0) this.board = found;
+diff --git a/src/lib/stores/preferences.ts b/src/lib/stores/preferences.ts
+index e124630..7525848 100644
+--- a/src/lib/stores/preferences.ts
++++ b/src/lib/stores/preferences.ts
+@@ -7,6 +7,7 @@ export type PenType = 'ballpoint' | 'fountain' | 'marker' | 'pencil' | 'highligh
+ export type PaperStyle = 'blank' | 'lines' | 'grid' | 'dots';
+ export type PaperColor = 'white' | 'cream' | 'dark';
+ export type PageSize = 'a4' | 'letter' | 'wide';
++export type PaperView = 'auto' | 'register' | 'single';
+ export type PdfLayout = 'full' | 'below' | 'beside';
+ 
+ export interface PenPreset {
+@@ -21,6 +22,7 @@ export interface Preferences {
+   pdfDrop: 'ask' | 'reference' | 'notebook';
+   // how write on it lays out a pdf page: alone, or with room below or beside it
+   pdfLayout: PdfLayout;
++  paperView: PaperView;
+   tools: Record<ToolId, boolean>;
+   pens: PenPreset[];
+   defaultPen: string;
+@@ -49,6 +51,7 @@ export function defaultPreferences(): Preferences {
+     workspace: 'notes',
+     pdfDrop: 'ask',
+     pdfLayout: 'full',
++    paperView: 'auto',
+     tools: {
+       select: true,
+       pen: true,
+@@ -151,6 +154,7 @@ export function mergePreferences(stored: unknown): Preferences {
+   merged.tools = pick(defaults.tools, stored.tools);
+   merged.paper = pick(defaults.paper, stored.paper);
+ 
++  merged.paperView = oneOf(merged.paperView, ['auto', 'register', 'single'], defaults.paperView);
+   merged.workspace = oneOf(merged.workspace, ['notes', 'study', 'board'], defaults.workspace);
+   merged.pdfDrop = oneOf(merged.pdfDrop, ['ask', 'reference', 'notebook'], defaults.pdfDrop);
+   merged.pdfLayout = oneOf(merged.pdfLayout, ['full', 'below', 'beside'], defaults.pdfLayout);
+diff --git a/src/lib/ui/options/ZoomControls.svelte b/src/lib/ui/options/ZoomControls.svelte
+index d1595c9..4ee01ac 100644
+--- a/src/lib/ui/options/ZoomControls.svelte
++++ b/src/lib/ui/options/ZoomControls.svelte
+@@ -1,14 +1,27 @@
+ <script lang="ts">
+   import Icon from '../Icon.svelte';
+   import { actions } from '$lib/editor/actions';
+-  import { zoomPercent } from '$lib/stores/app';
++  import { workspace, zoomPercent } from '$lib/stores/app';
++  import { preferences, setPreference, type PaperView } from '$lib/stores/preferences';
+ </script>
+ 
+ <div class="zoom">
++  {#if $workspace !== 'board'}
++    <select
++      aria-label="Page layout"
++      title="Page layout"
++      value={$preferences.paperView}
++      onchange={(event) => setPreference('paperView', event.currentTarget.value as PaperView)}
++    >
++      <option value="auto">Auto layout</option>
++      <option value="register">Register</option>
++      <option value="single">Single page</option>
++    </select>
++  {/if}
+   <button class="icon-btn" onclick={() => actions.zoomOut()} title="Zoom out (Ctrl+-)" aria-label="Zoom out">
+     <Icon name="zoomOut" size={14} />
+   </button>
+-  <button class="percent" onclick={() => actions.zoomReset()} title="Fit the page width (Ctrl+0)">
++  <button class="percent" onclick={() => actions.zoomReset()} title="Fit to width (Ctrl+0)">
+     {$zoomPercent}%
+   </button>
+   <button class="icon-btn" onclick={() => actions.zoomIn()} title="Zoom in (Ctrl+=)" aria-label="Zoom in">
+@@ -23,6 +36,18 @@
+     gap: 1px;
+   }
+ 
++  select {
++    height: 24px;
++    max-width: 100px;
++    background: var(--bg-surface);
++    border: 1px solid var(--border);
++    border-radius: 4px;
++    color: var(--text-primary);
++    font: inherit;
++    font-size: 11px;
++    margin-inline-end: 4px;
++  }
++
+   .icon-btn {
+     display: flex;
+     align-items: center;
