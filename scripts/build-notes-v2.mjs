@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -21,6 +22,7 @@ try {
  run('git',['apply',resolve('scripts/notes/brainotes-paint-eraser.patch')]);
  run('git',['apply',resolve('scripts/notes/brainotes-register.patch')]);
  run('git',['apply',resolve('scripts/notes/brainotes-paper-brand.patch')]);
+ run('git',['apply',resolve('scripts/notes/brainotes-ca-formats.patch')]);
  const horizontal = readFileSync(resolve('public/brand/horizontal.svg'), 'utf8');
  const dark = readFileSync(resolve('public/brand/dark-mode.svg'), 'utf8');
  function wordmarkPaths(svg) {
@@ -37,6 +39,7 @@ try {
  writeFileSync(join(source,'src/lib/editor/brand-assets.ts'),
   `export const lightBrand = ${JSON.stringify(wordmarkPaths(horizontal))};\nexport const darkBrand = ${JSON.stringify(wordmarkPaths(dark))};\n`);
  writeFileSync(join(source,'static/ca-progress-wordmark.svg'),dark);
+ writeFileSync(join(source,'static/ca-progress-wordmark-light.svg'),horizontal);
  edit('svelte.config.js',"base: ''",`base: '${base}', relative: false`);
  writeFileSync(join(source,'src/routes/+layout.ts'),
   readFileSync(join(source,'src/routes/+layout.ts'),'utf8')+"\nexport const trailingSlash = 'always';\n");
@@ -62,6 +65,41 @@ try {
  edit('src/lib/pdf/pdf.ts', '`pdfjs/${dir}/`', '`/notes-2/app/pdfjs/${dir}/`');
  edit('src/app.html','https://notes.swimmingbrain.dev/',`https://caprogress.in${base}/`);
  run('npx',['--yes','pnpm@10.34.1','install','--frozen-lockfile']);
+ const requireSource = createRequire(join(source,'package.json'));
+ const ts = requireSource('typescript');
+ const catalogueSource = join(source,'catalogue-source');
+ mkdirSync(catalogueSource);
+ writeFileSync(join(catalogueSource,'package.json'),'{"type":"commonjs"}');
+ for (const name of ['ca-formats','catalogue-layouts','accounting-templates','financial-formats','chart-model','accounting-semantics']) {
+  const content = readFileSync(resolve('lib/notes',name+'.ts'),'utf8');
+  const result = ts.transpileModule(content,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}});
+  writeFileSync(join(catalogueSource,name+'.js'),result.outputText);
+ }
+ const { CA_FORMATS, financialColumns, formatRows } = requireSource(join(catalogueSource,'ca-formats.js'));
+ const catalogue = CA_FORMATS.filter((format) => format.category !== 'Charts & trees').map((format) => ({
+  id:format.id,name:format.name,category:format.category,
+  variants:Object.fromEntries(format.variants.map((variant) => {
+   const periods = variant === 'Comparative' ? ['Current year','Previous year'] : ['Amount'];
+   const cols = financialColumns(format,{variant,periods,currency:''});
+   const label = cols.findIndex((column) => column.id === 'left-label' || column.id === 'particulars');
+   const left = label >= 0 ? label : cols.findIndex((column) => /particulars|account|asset|area|procedure|assertion|ratio/i.test(column.label));
+   const right = cols.findIndex((column) => column.id === 'right-label');
+   const rows = formatRows(format,variant).map((row) => {
+    const cells = cols.map(() => '');
+    const [first,second = ''] = right >= 0 ? row.split('|').map((part) => part.trim()) : [row];
+    cells[Math.max(0,left)] = first;
+    if (right >= 0) cells[right] = second;
+    return cells;
+   });
+   return [variant,{
+    columns:cols.map((column) => column.label),
+    weights:cols.map((column,index) => index === Math.max(0,left) || index === right ? 2.8 : column.kind === 'text' ? 1.1 : 1),
+    rows
+   }];
+  }))
+ }));
+ writeFileSync(join(source,'src/lib/editor/accounting-catalogue.ts'),
+  `import type { AccountingFormat } from './accounting-format';\nexport const formats: AccountingFormat[] = ${JSON.stringify(catalogue)};\n`);
  run('npx',['--yes','pnpm@10.34.1','check']);
  run('npx',['--yes','pnpm@10.34.1','test']);
  run('npx',['--yes','pnpm@10.34.1','build']);

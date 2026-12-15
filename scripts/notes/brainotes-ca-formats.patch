@@ -1,0 +1,349 @@
+diff --git a/src/lib/editor/accounting-format.ts b/src/lib/editor/accounting-format.ts
+new file mode 100644
+index 0000000..8f00488
+--- /dev/null
++++ b/src/lib/editor/accounting-format.ts
+@@ -0,0 +1,48 @@
++import { newId } from '$lib/engine/doc';
++import { layoutText, LINE_HEIGHT, measurer } from '$lib/engine/text';
++import type { Item } from '$lib/engine/types';
++
++export interface AccountingTable {
++  columns: string[];
++  weights: number[];
++  rows: string[][];
++}
++
++export interface AccountingFormat {
++  id: string;
++  name: string;
++  category: string;
++  variants: Record<string, AccountingTable>;
++}
++
++export function formatItems(table: AccountingTable, title: string, width: number, maxHeight: number) {
++  const color = '#24313d';
++  const rows = [table.columns, ...table.rows];
++  const total = table.weights.reduce((sum, value) => sum + value, 0);
++  const widths = table.weights.map((value) => width * value / total);
++  const heightAt = (size: number) => {
++    const measure = measurer(size);
++    return rows.map((row) => Math.max(size * 2.5, ...row.map((value, i) =>
++      layoutText(value, Math.max(1, widths[i] - 10), measure).length * size * LINE_HEIGHT + 9)));
++  };
++  const available = Math.max(1, maxHeight - 34);
++  let size = 12;
++  let heights = heightAt(size);
++  while (size > 8 && heights.reduce((sum, value) => sum + value, 0) > available) {
++    size--;
++    heights = heightAt(size);
++  }
++  if (heights.reduce((sum, value) => sum + value, 0) > available) return null;
++  const items: Item[] = [{ id: newId(), type: 'text', x: 0, y: 0, w: width, text: title, size: 16, color }];
++  const xStops = [0];
++  const yStops = [34];
++  for (const w of widths) xStops.push(xStops.at(-1)! + w);
++  for (const h of heights) yStops.push(yStops.at(-1)! + h);
++  for (const x of xStops) items.push({ id: newId(), type: 'shape', kind: 'line', x1: x, x2: x, y1: 34, y2: yStops.at(-1)!, size: 0.65, color });
++  for (const y of yStops) items.push({ id: newId(), type: 'shape', kind: 'line', x1: 0, x2: width, y1: y, y2: y, size: 0.65, color });
++  rows.forEach((row, r) => row.forEach((value, c) => {
++    if (value) items.push({ id: newId(), type: 'text', x: xStops[c] + 5, y: yStops[r] + 4,
++      w: Math.max(1, widths[c] - 10), text: value, size, color });
++  }));
++  return items;
++}
+diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
+index 268f1b2..e4286ba 100644
+--- a/src/lib/editor/canvas.ts
++++ b/src/lib/editor/canvas.ts
+@@ -1,4 +1,5 @@
+ import { get } from 'svelte/store';
++import { formatItems, type AccountingTable } from './accounting-format';
+ import { actions, plugActions, type Point } from './actions';
+ import { sideMargin, spacingFor, type SideMargin } from './paper';
+ import type { ToolId } from './tools';
+@@ -112,6 +113,37 @@ export function spotAt(at: Point | null, centre = false): { index: number; x: nu
+   return { index, x: cam.x + x / cam.zoom - view.pageX(index), y: cam.y + y / cam.zoom - view.pageY(index) };
+ }
+ 
++export function insertAccountingFormat(table: AccountingTable, title: string, freshPage: boolean): boolean {
++  if (!doc || !history || !view || !select || doc.pageCount === 0) return false;
++  const index = current();
++  const meta = doc.notebook.pages[index];
++  const board = doc.kind === 'board';
++  const newPage = !board && freshPage;
++  const spot = board ? spotAt(null, true) : null;
++  const width = board ? 650 : meta.w - 64;
++  if (width < 220) return false;
++  const format = formatItems(table, title, width, board ? Infinity : meta.h - 95);
++  if (!format) return false;
++  const x = spot ? spot.x - width / 2 : 32;
++  const y = spot ? spot.y - 90 : 32;
++  const items = format.map((item) => transformItem(item, moveBy(x, y)));
++  text?.commit();
++  activeTool.set('select');
++  if (newPage) {
++    const page = blankLike(meta);
++    page.meta.paper = { ...page.meta.paper, style: 'blank', sideMargin: 'off' };
++    history.run({ type: 'batch', ops: [
++      { type: 'page-add', index: index + 1, page },
++      { type: 'items', pageId: page.meta.id, removed: [], added: items.map((item, slot) => ({ item, index: slot })) }
++    ] });
++    view.goToPage(index + 1);
++    select.select(index + 1, items);
++  } else {
++    select.insert(index, items);
++  }
++  return true;
++}
++
+ let tool: ToolId = get(activeTool);
+ let options: ToolOptions = get(toolOptions);
+ let prefs: Preferences = get(preferences);
+diff --git a/src/lib/stores/app.ts b/src/lib/stores/app.ts
+index 4717423..84627b1 100644
+--- a/src/lib/stores/app.ts
++++ b/src/lib/stores/app.ts
+@@ -34,6 +34,7 @@ export type PreferencesCategory = 'general' | 'tools' | 'pens' | 'paper' | 'inpu
+ export type Dialog =
+   | { kind: 'preferences'; category?: PreferencesCategory }
+   | { kind: 'shortcuts' }
++  | { kind: 'ca-formats' }
+   // no id means the notebook that is open right now
+   | { kind: 'rename'; target: 'notebook'; id?: string; name: string }
+   | { kind: 'confirm'; title: string; message: string; confirm: string; danger?: boolean; onconfirm: () => void }
+diff --git a/src/lib/ui/CanvasArea.svelte b/src/lib/ui/CanvasArea.svelte
+index 58fb564..bee50e2 100644
+--- a/src/lib/ui/CanvasArea.svelte
++++ b/src/lib/ui/CanvasArea.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { base } from '$app/paths';
+   import { onMount } from 'svelte';
+   import PenDiagnostics from './PenDiagnostics.svelte';
+   import ScrollIndicator from './ScrollIndicator.svelte';
+@@ -9,7 +10,7 @@
+   import { PAPER_STYLES } from '$lib/editor/commands';
+   import { PAPER_COLORS } from '$lib/editor/paper';
+   import { toolById } from '$lib/editor/tools';
+-  import { activeTool, addToast, contextMenu, history, inputType, paperColor, paperStyle, selectionCount, type MenuItem } from '$lib/stores/app';
++  import { activeTool, addToast, contextMenu, history, inputType, notebookKind, paperColor, paperStyle, selectionCount, workspace, type MenuItem } from '$lib/stores/app';
+   import { preferences, type PaperColor } from '$lib/stores/preferences';
+ 
+   const cursor = $derived(toolById($activeTool).cursor);
+@@ -94,6 +95,10 @@
+     <div class="failed">The writing area could not start: {failed}</div>
+   {/if}
+   <ScrollIndicator bind:this={indicator} />
++  {#if $notebookKind === 'board' || $workspace === 'board'}
++    <img class="board-brand" alt="" aria-hidden="true"
++      src={`${base}/${$paperColor === 'dark' ? 'ca-progress-wordmark.svg' : 'ca-progress-wordmark-light.svg'}`} />
++  {/if}
+   {#if $preferences.penDiagnostics}
+     <PenDiagnostics />
+   {/if}
+@@ -118,6 +123,17 @@
+     inset: 0;
+   }
+ 
++  .board-brand {
++    position: absolute;
++    right: max(18px, env(safe-area-inset-right));
++    bottom: max(16px, env(safe-area-inset-bottom));
++    z-index: 3;
++    width: clamp(94px, 12vw, 145px);
++    height: auto;
++    opacity: 0.34;
++    pointer-events: none;
++  }
++
+   .failed {
+     position: absolute;
+     left: 16px;
+diff --git a/src/lib/ui/Dialogs.svelte b/src/lib/ui/Dialogs.svelte
+index 909e5a5..4a7fd1e 100644
+--- a/src/lib/ui/Dialogs.svelte
++++ b/src/lib/ui/Dialogs.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import CAFormatsDialog from './dialogs/CAFormatsDialog.svelte';
+   import PreferencesDialog from './dialogs/PreferencesDialog.svelte';
+   import ShortcutsDialog from './dialogs/ShortcutsDialog.svelte';
+   import RenameDialog from './dialogs/RenameDialog.svelte';
+@@ -16,6 +17,8 @@
+   {#key $dialog}
+     {#if $dialog.kind === 'preferences'}
+       <PreferencesDialog category={$dialog.category} onclose={close} />
++    {:else if $dialog.kind === 'ca-formats'}
++      <CAFormatsDialog onclose={close} />
+     {:else if $dialog.kind === 'shortcuts'}
+       <ShortcutsDialog onclose={close} />
+     {:else if $dialog.kind === 'rename'}
+diff --git a/src/lib/ui/TopBar.svelte b/src/lib/ui/TopBar.svelte
+index 7721867..68e9a17 100644
+--- a/src/lib/ui/TopBar.svelte
++++ b/src/lib/ui/TopBar.svelte
+@@ -75,6 +75,12 @@
+   </div>
+ 
+   <div class="topbar-actions">
++    {#if $notebookOpen}
++      <button class="action-btn ca-formats" onclick={() => dialog.set({ kind: 'ca-formats' })} title="CA Formats">
++        <Icon name="grid" size={14} />
++        CA Formats
++      </button>
++    {/if}
+     <!-- with nothing open the start screen is the library -->
+     <button
+       class="action-btn"
+@@ -189,6 +195,11 @@
+     height: auto;
+   }
+ 
++  .ca-formats {
++    white-space: nowrap;
++    color: var(--accent);
++  }
++
+   .file-info {
+     display: flex;
+     align-items: center;
+diff --git a/src/lib/ui/dialogs/CAFormatsDialog.svelte b/src/lib/ui/dialogs/CAFormatsDialog.svelte
+new file mode 100644
+index 0000000..d407ac7
+--- /dev/null
++++ b/src/lib/ui/dialogs/CAFormatsDialog.svelte
+@@ -0,0 +1,114 @@
++<script lang="ts">
++  import Dialog from '../Dialog.svelte';
++  import { formats } from '$lib/editor/accounting-catalogue';
++  import { insertAccountingFormat } from '$lib/editor/canvas';
++  import { notebookKind } from '$lib/stores/app';
++
++  let { onclose }: { onclose: () => void } = $props();
++  const categories = [...new Set(formats.map((format) => format.category))];
++  let query = $state('');
++  let category = $state('');
++  let selection = $state(formats[0].id);
++  let chosenVariant = $state('');
++  let title = $state('');
++  let placement = $state('new');
++  let error = $state('');
++  const visible = $derived(formats.filter((format) =>
++    (!category || format.category === category) &&
++    `${format.name} ${Object.keys(format.variants).join(' ')}`.toLowerCase().includes(query.trim().toLowerCase())
++  ));
++  const active = $derived(visible.find((format) => format.id === selection) ?? visible[0]);
++  const variants = $derived(active ? Object.keys(active.variants) : []);
++  const variant = $derived(variants.includes(chosenVariant) ? chosenVariant : variants[0]);
++  const table = $derived(active?.variants[variant]);
++
++  function choose(id: string) {
++    selection = id;
++    chosenVariant = '';
++    title = '';
++    error = '';
++  }
++
++  function insert() {
++    if (!table || !active) return;
++    if (insertAccountingFormat(table, title.trim() || active.name, placement === 'new')) onclose();
++    else error = 'This format needs a larger sheet. Try an A4 notebook or insert it on a whiteboard.';
++  }
++</script>
++
++<Dialog title="CA Formats" width={880} {onclose}>
++  <div class="catalogue">
++    <section class="browse" aria-label="Browse formats">
++      <input type="search" aria-label="Search formats" placeholder="Search formats" bind:value={query}
++        oninput={() => { title = ''; chosenVariant = ''; error = ''; }} />
++      <select aria-label="Format category" bind:value={category}
++        onchange={() => { title = ''; chosenVariant = ''; error = ''; }}>
++        <option value="">All categories</option>
++        {#each categories as name (name)}<option value={name}>{name}</option>{/each}
++      </select>
++      <div class="formats">
++        {#each visible as format (format.id)}
++          <button type="button" aria-pressed={active?.id === format.id} onclick={() => choose(format.id)}>{format.name}</button>
++        {:else}
++          <p>No matching formats.</p>
++        {/each}
++      </div>
++    </section>
++    {#if active && table}
++      <section class="detail" aria-label="Format preview">
++        <div class="fields">
++          <label>Format variant <select value={variant} onchange={(event) => { chosenVariant = event.currentTarget.value; error = ''; }}>
++            {#each variants as name (name)}<option value={name}>{name}</option>{/each}
++          </select></label>
++          <label>Title <input type="text" maxlength="90" placeholder={active.name} bind:value={title} /></label>
++        </div>
++        <div class="preview">
++          <table>
++            <caption>{title.trim() || active.name}</caption>
++            <thead><tr>{#each table.columns as heading}<th scope="col">{heading}</th>{/each}</tr></thead>
++            <tbody>
++              {#each table.rows as row}
++                <tr>{#each row as value}<td>{value || '\u00a0'}</td>{/each}</tr>
++              {/each}
++            </tbody>
++          </table>
++        </div>
++        {#if $notebookKind !== 'board'}
++          <label class="placement">Insert on <select bind:value={placement}>
++            <option value="new">New page</option>
++            <option value="current">Current page</option>
++          </select></label>
++        {/if}
++        {#if error}<p role="alert">{error}</p>{/if}
++      </section>
++    {/if}
++  </div>
++  {#snippet footer()}
++    <button class="insert" disabled={!table} onclick={insert}>Insert format</button>
++  {/snippet}
++</Dialog>
++
++<style>
++  .catalogue { display: grid; grid-template-columns: minmax(145px, 205px) minmax(0, 1fr); gap: 16px; }
++  .browse, .detail { display: grid; gap: 9px; align-content: start; min-width: 0; }
++  .formats { max-height: 45vh; overflow: auto; display: grid; gap: 3px; }
++  .formats button { padding: 7px; text-align: left; color: var(--text-primary); border: 1px solid transparent; }
++  .formats button:hover { background: var(--bg-hover); }
++  .formats button[aria-pressed='true'] { background: var(--accent-dim); border-color: var(--accent); }
++  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
++  label { display: grid; gap: 4px; min-width: 0; color: var(--text-secondary); font-size: 12px; }
++  input, select { width: 100%; padding: 6px; min-width: 0; color: var(--text-primary); background: var(--bg-elevated); border: 1px solid var(--border); }
++  .placement { max-width: 170px; }
++  .preview { max-height: 44vh; overflow: auto; background: var(--bg-elevated); }
++  table { width: 100%; border-collapse: collapse; font-size: 12px; }
++  caption { padding: 10px; text-align: left; font-weight: 600; }
++  th, td { border: 1px solid var(--border); padding: 5px 7px; text-align: left; min-width: 53px; }
++  th { background: var(--bg-surface); }
++  .insert { background: var(--accent); padding: 7px 12px; color: #151515; font-weight: 600; }
++  .insert:disabled { opacity: .4; }
++  @media (max-width: 620px) {
++    .catalogue { grid-template-columns: 1fr; gap: 9px; }
++    .formats { max-height: 120px; }
++    .preview { max-height: 24vh; }
++  }
++</style>
+diff --git a/src/lib/ui/options/ZoomControls.svelte b/src/lib/ui/options/ZoomControls.svelte
+index 4ee01ac..7b60f82 100644
+--- a/src/lib/ui/options/ZoomControls.svelte
++++ b/src/lib/ui/options/ZoomControls.svelte
+@@ -1,12 +1,12 @@
+ <script lang="ts">
+   import Icon from '../Icon.svelte';
+   import { actions } from '$lib/editor/actions';
+-  import { workspace, zoomPercent } from '$lib/stores/app';
++  import { notebookKind, workspace, zoomPercent } from '$lib/stores/app';
+   import { preferences, setPreference, type PaperView } from '$lib/stores/preferences';
+ </script>
+ 
+ <div class="zoom">
+-  {#if $workspace !== 'board'}
++  {#if $notebookKind !== 'board' && $workspace !== 'board'}
+     <select
+       aria-label="Page layout"
+       title="Page layout"
