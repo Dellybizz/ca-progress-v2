@@ -407,6 +407,11 @@ export function prepareInkEraser(from:InkPoint,to:InkPoint,radius:number,fringe=
  const contains=(outer:InkCut,inner:InkCut)=>{
   const gap=outer[4]-inner[4];
   if(gap<0||(outer[5]??1)!==(inner[5]??1))return false;
+  const margin=gap+.000001,vertical=margin*aspect;
+  if(Math.min(inner[0],inner[2])<Math.min(outer[0],outer[2])-margin||
+     Math.max(inner[0],inner[2])>Math.max(outer[0],outer[2])+margin||
+     Math.min(inner[1],inner[3])<Math.min(outer[1],outer[3])-vertical||
+     Math.max(inner[1],inner[3])>Math.max(outer[1],outer[3])+vertical)return false;
   const a:InkPoint=[outer[0],outer[1]/aspect,.5],b:InkPoint=[outer[2],outer[3]/aspect,.5];
   return segmentDistance([inner[0],inner[1]/aspect,.5],a,b)<=gap+.000001&&
    segmentDistance([inner[2],inner[3]/aspect,.5],a,b)<=gap+.000001;
@@ -434,19 +439,23 @@ export function prepareInkEraser(from:InkPoint,to:InkPoint,radius:number,fringe=
 export function maskInkSegment(stroke:InkStroke,from:InkPoint,to:InkPoint,radius:number,fringe=0,aspect=1):InkStroke[]{
  return [prepareInkEraser(from,to,radius,fringe,aspect)(stroke)];
 }
-/** Only retire a stroke when its painted bounds are covered by the cut union. */
-export function fullyErasedInk(stroke:InkStroke){
- if(!stroke.cuts?.length)return false;
+export function paintedInkBounds(stroke:InkStroke){
  const geometry=getHitGeometry(stroke);
  const outline=getHitOutline(stroke,geometry);
  const pad=stroke.width*(stroke.brush?.tip==='chisel'?.83:.5)+(stroke.tool==='arrow'?8:0);
  const raw=geometry.bounds;
- const bounds=outline&&stroke.brush?.tip!=='graphite'?outline:{
+ return outline&&stroke.brush?.tip!=='graphite'?outline:{
   x:Math.min(raw.x-pad,outline?.x??Infinity),
   y:Math.min(raw.y-pad,outline?.y??Infinity),
   right:Math.max(raw.right+pad,outline?.right??-Infinity),
   bottom:Math.max(raw.bottom+pad,outline?.bottom??-Infinity),
  };
+}
+
+/** Only retire a stroke when its painted bounds are covered by the cut union. */
+export function fullyErasedInk(stroke:InkStroke){
+ if(!stroke.cuts?.length)return false;
+ const bounds=paintedInkBounds(stroke);
  const covered=(box:InkBounds,cuts:InkCut[],depth:number):boolean=>{
   const nearby:InkCut[]=[];
   for(const cut of cuts){
@@ -572,8 +581,14 @@ function strokeShape(s:InkStroke,stable=false){
 }
 
 const shapesByPoints=new WeakMap<InkPoint[],{tool:InkStroke['tool'];width:number;color:string;brush:InkBrush|undefined;shape:string}>();
-export function renderInkMask(cuts:InkCut[],id:string){
- return `<mask id="${id}" maskUnits="userSpaceOnUse" x="-64" y="-64" width="1128" height="728"><rect x="-64" y="-64" width="1128" height="728" fill="white"/>${renderInkCuts(cuts)}</mask>`;
+export function renderInkMask(cuts:InkCut[],id:string,bounds?:InkBounds){
+ const {x,y,right,bottom}=bounds??{x:-64,y:-64,right:1064,bottom:664};
+ const relevant=bounds?cuts.filter(([ax,ay,bx,by,radius,aspect=1])=>
+  Math.max(ax,bx)+radius>=x&&Math.min(ax,bx)-radius<=right&&
+  Math.max(ay,by)+radius*aspect>=y&&Math.min(ay,by)-radius*aspect<=bottom
+ ):cuts;
+ const width=right-x,height=bottom-y;
+ return `<mask id="${id}" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${width}" height="${height}"><rect x="${x}" y="${y}" width="${width}" height="${height}" fill="white"/>${renderInkCuts(relevant)}</mask>`;
 }
 
 function renderStroke(s:InkStroke,maskId?:string,masks?:Map<string,string>,stable=Boolean(masks)){

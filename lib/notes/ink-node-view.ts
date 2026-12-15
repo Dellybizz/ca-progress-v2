@@ -4,7 +4,7 @@ import {NodeSelection} from '@tiptap/pm/state';
 import {noteBenchmarkPhase,noteGestureBenchmark} from './performance-benchmark';
 import {startPageInkGesture} from './page-ink-gesture';
 import {closeHistory} from '@tiptap/pm/history';
-import {EMPTY_INK,readInkNode,rememberInkNode,serializeInk,renderCommittedInkStroke,renderInkStroke,inkIntersectsLasso,indexInkForEraser,prepareInkEraser,fullyErasedInk,renderInkMask,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData} from './ink-model';
+import {EMPTY_INK,readInkNode,rememberInkNode,serializeInk,renderCommittedInkStroke,renderInkStroke,inkIntersectsLasso,indexInkForEraser,prepareInkEraser,fullyErasedInk,paintedInkBounds,renderInkMask,expandInkSelection,duplicateInk,alignInk,withBoundInkArrows,isInkShape,inkBounds,INK_BRUSHES,type InkAlignment,inkHit,transformInk,type InkPoint,type InkStroke,type InkData} from './ink-model';
 
 /** A drawing is a document block: strokes retain fixed coordinates as surrounding text reflows. */
 export const Ink=Node.create({name:'ink',group:'block',atom:true,draggable:false,
@@ -218,7 +218,8 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
  const definitions=document.createElementNS(svg.namespaceURI,'defs');
  svg.prepend(definitions);
  type Cuts=NonNullable<InkStroke['cuts']>;
- type LiveMask={element:Element;users:number};
+ type MaskBounds=ReturnType<typeof paintedInkBounds>;
+ type LiveMask={element:Element;users:number;bounds?:MaskBounds};
  type PaintedStroke={stroke:InkStroke;element:Element;cuts?:Cuts};
  const masks=new Map<Cuts,LiveMask>();
  const painted=new Map<string,PaintedStroke>();
@@ -235,13 +236,28 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
   entry.cuts=cuts;
   if(!cuts){entry.element.removeAttribute('mask');return 0;}
   let mask=masks.get(cuts);
+  // Restrict the raster surface and its path to ink sharing this cut list.
+  const ink=paintedInkBounds(stroke),used=mask?.bounds;
+  const bounds={
+   x:Math.min(used?.x??Infinity,Math.floor(ink.x)-2),
+   y:Math.min(used?.y??Infinity,Math.floor(ink.y)-2),
+   right:Math.max(used?.right??-Infinity,Math.ceil(ink.right)+2),
+   bottom:Math.max(used?.bottom??-Infinity,Math.ceil(ink.bottom)+2),
+  };
   if(!mask){
    const id='note-live-mask-'+crypto.randomUUID();
-   const markup=renderInkMask(cuts,id);
+   const markup=renderInkMask(cuts,id,bounds);
    bytes=markup.length;
    definitions.insertAdjacentHTML('beforeend',markup);
-   mask={element:definitions.lastElementChild!,users:0};
+   mask={element:definitions.lastElementChild!,users:0,bounds};
    masks.set(cuts,mask);
+  }else if(!used||used.x!==bounds.x||used.y!==bounds.y||used.right!==bounds.right||used.bottom!==bounds.bottom){
+   const previous=mask.element.previousElementSibling;
+   const markup=renderInkMask(cuts,mask.element.id,bounds);
+   bytes=markup.length;
+   mask.element.outerHTML=markup;
+   mask.element=(previous?previous.nextElementSibling:definitions.firstElementChild)!;
+   mask.bounds=bounds;
   }
   mask.users++;
   entry.element.setAttribute('mask',`url(#${mask.element.id})`);
@@ -332,6 +348,33 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
    : Math.hypot(inverse!.c,inverse!.d)/Math.hypot(inverse!.a,inverse!.b);
   const eraseAspect=Math.max(.01,Math.min(8,Math.round(aspect*10000)/10000));
   const touchedInk=new Set<number>();
+  let previewMask:Element|undefined;
+  function paintErasePreview(from:InkPoint,points:InkPoint[]){
+   if(!previewMask){
+    const id='note-eraser-preview-'+crypto.randomUUID();
+    definitions.insertAdjacentHTML('beforeend',renderInkMask([],id));
+    previewMask=definitions.lastElementChild!;
+    graphic.setAttribute('mask',`url(#${id})`);
+   }
+   const coordinate=([x,y]:InkPoint)=>`${x} ${y/eraseAspect}`;
+   const path=document.createElementNS(svg.namespaceURI,'path');
+   const d=`M${coordinate(from)}${points.map(p=>`L${coordinate(p)}`).join('')}`;
+   path.setAttribute('d',d);
+   path.setAttribute('transform',`scale(1 ${eraseAspect})`);
+   path.setAttribute('stroke','black');
+   path.setAttribute('stroke-width',String(eraserSize));
+   path.setAttribute('stroke-linecap','round');
+   path.setAttribute('stroke-linejoin','round');
+   path.setAttribute('fill','none');
+   previewMask.append(path);
+   trace.render(d.length,1);
+  }
+  function clearErasePreview(){
+   if(!previewMask)return;
+   graphic.removeAttribute('mask');
+   previewMask.remove();
+   previewMask=undefined;
+  }
   let findCandidates:ReturnType<typeof indexInkForEraser>|undefined;
   const flushErase=(previewMasks=false)=>{
    if(!pendingErasePoints.length)return;
@@ -342,7 +385,8 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
    const hitStart=performance.now();
    const radius=eraserSize/2;
    const reach=radius*Math.max(1,eraseAspect);
-   const changed=new Set<number>();
+   const batchStart=previousErasePoint;
+   let changed=false;
    for(const p of pendingErasePoints){
     const erase=prepareInkEraser(previousErasePoint,p,radius,0,eraseAspect);
     const candidates=findCandidates(previousErasePoint,p,reach);trace.candidates(candidates.size);
@@ -352,18 +396,17 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
      if(stroke===next[index])continue;
      if(next===original)next=original.slice();
      next[index]=stroke;
-     changed.add(index);
+     changed=true;
     }
     previousErasePoint=p;
    }
-   pendingErasePoints.length=0;
    trace.phase('hit testing',performance.now()-hitStart);
-   const maskStart=performance.now();
-   if(previewMasks)for(const index of changed){
-    const stroke=next[index],entry=painted.get(stroke.id);
-    if(entry){trace.render(updateMask(entry,stroke),1);entry.stroke=stroke;}
+   if(previewMasks&&changed){
+    const maskStart=performance.now();
+    paintErasePreview(batchStart,pendingErasePoints);
+    trace.phase('mask drawing',performance.now()-maskStart);
    }
-   if(previewMasks)trace.phase('mask drawing',performance.now()-maskStart);
+   pendingErasePoints.length=0;
   };
   const paint=()=>{
    const began=performance.now();
@@ -398,7 +441,7 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
    if(!frame)frame=requestAnimationFrame(paint);
   }
   const move=(event:PointerEvent)=>{if(event.pointerId!==active)return;event.preventDefault();for(const eventPart of event.getCoalescedEvents?.().length?event.getCoalescedEvents():[event])sample(eventPart);};
-  const cleanup=()=>{if(frame)cancelAnimationFrame(frame);svg.removeEventListener('pointermove',move);svg.removeEventListener('pointerup',finish);svg.removeEventListener('pointercancel',abort);svg.removeEventListener('lostpointercapture',abort);const id=active;active=null;cancelGesture=null;if(id!==null&&svg.hasPointerCapture(id))svg.releasePointerCapture(id);};
+  const cleanup=()=>{clearErasePreview();if(frame)cancelAnimationFrame(frame);svg.removeEventListener('pointermove',move);svg.removeEventListener('pointerup',finish);svg.removeEventListener('pointercancel',abort);svg.removeEventListener('lostpointercapture',abort);const id=active;active=null;cancelGesture=null;if(id!==null&&svg.hasPointerCapture(id))svg.releasePointerCapture(id);};
   const abort=(event?:PointerEvent)=>{if(event&&event.pointerId!==active)return;cleanup();render();trace.end('cancelled',0,original.length);};
   const finish=(event:PointerEvent)=>{if(event.pointerId!==active)return;const began=performance.now();let outcome='unchanged';sample(event);cleanup();
    try{if(mode==='eraser'||moving){

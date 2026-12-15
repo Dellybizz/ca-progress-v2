@@ -319,3 +319,14 @@ test('fully covered ink leaves the render model while partially visible ink stay
  assert.equal(api.fullyErasedInk(gap),false);
  assert.equal(api.fullyErasedInk(line),false);
 });
+
+test('live masks skip historical cuts outside the painted area and keep intersecting cuts',()=>{
+ const cuts=[[20,20,25,20,3],[900,500,950,500,4],[30,0,30,10,6,2]];
+ const bounds={x:10,y:20,right:40,bottom:30};
+ const mask=api.renderInkMask(cuts,'fixture',bounds);
+ assert.match(mask,/width="30" height="10"/);
+ assert.match(mask,/M20 20L25 20/);
+ assert.match(mask,/transform="scale\(1 2\)"/);
+ assert.doesNotMatch(mask,/900 500/);
+ assert.match(api.renderInkMask(cuts,'exported'),/900 500/);
+});
