@@ -80,6 +80,17 @@ export function NoteBenchmark({recorder,snapshot,onClose}:{recorder:NoteBenchmar
  },[recorder,minimized]);
  const {frames,eventCounts}=report;
  const edits=report.events.filter(event=>event.kind==='edit').slice(-15).reverse();
+ const editRender=new Map<number,{svgBytes:number;nextFrameMs?:number;layoutMs:number}>();
+ for(const event of report.events){
+  if(!['gesture','paint committed ink','register layout','next frame after edit'].includes(event.kind))continue;
+  const edit=Number(event.data.edit??event.data.lastEdit);
+  if(!edit)continue;
+  const summary=editRender.get(edit)??{svgBytes:0,layoutMs:0};
+  if(event.kind==='next frame after edit')summary.nextFrameMs=Number(event.data.ms);
+  else if(event.kind==='register layout')summary.layoutMs+=Number(event.data.ms);
+  else summary.svgBytes+=Number(event.data.svgBytes??0);
+  editRender.set(edit,summary);
+ }
  const documentSample=report.events.filter(event=>event.kind==='document sample').at(-1)?.data;
  const download=()=>{
   const metrics=documentMetrics(snapshot);
@@ -119,12 +130,14 @@ export function NoteBenchmark({recorder,snapshot,onClose}:{recorder:NoteBenchmar
   </div>
   <div className="note-benchmark-history"><table>
    <caption>Load after each edit</caption>
-   <thead><tr><th scope="col">Edit</th><th scope="col">Document bytes</th><th scope="col">Byte change</th><th scope="col">Strokes</th><th scope="col">Cuts</th><th scope="col">Transaction</th></tr></thead>
-   <tbody>{edits.map(({data})=><tr key={String(data.edit)}>
+   <thead><tr><th scope="col">Edit</th><th scope="col">Document bytes</th><th scope="col">Byte change</th><th scope="col">Strokes</th><th scope="col">Cuts</th><th scope="col">SVG written</th><th scope="col">Transaction</th><th scope="col">Register layout</th><th scope="col">Next frame</th></tr></thead>
+   <tbody>{edits.map(({data})=>{const load=editRender.get(Number(data.edit));return <tr key={String(data.edit)}>
     <th scope="row">{data.edit}. {data.label}</th><td>{format(Number(data.bytes))}</td>
     <td>{Number(data.deltaBytes)>0?'+':''}{format(Number(data.deltaBytes))}</td>
-    <td>{data.strokes}</td><td>{data.cuts}</td><td>{data.transactionMs} ms</td>
-   </tr>)}</tbody>
+    <td>{data.strokes}</td><td>{data.cuts}</td><td>{format(load?.svgBytes??null)}</td><td>{data.transactionMs} ms</td>
+    <td>{load?.layoutMs?`${load.layoutMs.toFixed(2)} ms`:'—'}</td>
+    <td>{load?.nextFrameMs===undefined?'—':`${load.nextFrameMs} ms`}</td>
+   </tr>;})}</tbody>
   </table></div>
   <div className="note-benchmark-history"><table>
    <caption>Latest recorded events</caption>
