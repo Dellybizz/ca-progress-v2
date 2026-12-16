@@ -1611,25 +1611,6 @@ new file mode 100644
 +  .link {display:block; margin-top:6px; font-size:.85em}
 +  .save {background:var(--accent); color:#171717}
 +</style>
-diff --git a/src/lib/engine/types.ts b/src/lib/engine/types.ts
---- a/src/lib/engine/types.ts
-+++ b/src/lib/engine/types.ts
-@@ -66,6 +66,7 @@
- }
- 
- export interface TextItem {
-+  weight?: 600 | 700;
-   id: string;
-   type: 'text';
-   x: number;
-@@ -95,6 +96,7 @@
-   h: number;
-   source?: ImageSource;
-   inkLayer?: "pen" | "marker";
-+  diagram?: import('./diagram').Diagram;
- }
- 
- export interface FormatItem {
 diff --git a/src/lib/stores/app.ts b/src/lib/stores/app.ts
 --- a/src/lib/stores/app.ts
 +++ b/src/lib/stores/app.ts
@@ -1659,52 +1640,62 @@ diff --git a/src/lib/ui/Dialogs.svelte b/src/lib/ui/Dialogs.svelte
      {:else if $dialog.kind === 'ca-formats'}
        <CAFormatsDialog onclose={close} />
      {:else if $dialog.kind === 'shortcuts'}
-diff --git a/src/lib/ui/TopBar.svelte b/src/lib/ui/TopBar.svelte
---- a/src/lib/ui/TopBar.svelte
-+++ b/src/lib/ui/TopBar.svelte
-@@ -94,6 +94,7 @@
-   <div class="mobile-actions">
-     {#if $notebookOpen}
-       <Menu items={[
-+        { label: 'Diagram', action: () => dialog.set({ kind: 'diagram' }) },
-         { label: 'CA Formats', action: () => dialog.set({ kind: 'ca-formats' }) },
-         { label: 'Format Studio', action: () => dialog.set({ kind: 'format-studio' }) }
-       ]}>
-@@ -113,6 +114,9 @@
+diff --git a/src/lib/engine/types.ts b/src/lib/engine/types.ts
+--- a/src/lib/engine/types.ts
++++ b/src/lib/engine/types.ts
+@@ -57,6 +57,7 @@
+   id: string;
+   type: 'shape';
+   kind: ShapeKind;
++  connection?: {from:string;to:string};
+   x1: number;
+   y1: number;
+   x2: number;
+@@ -66,6 +67,7 @@
+ }
  
-   <div class="topbar-actions">
-     {#if $notebookOpen}
-+      <button class="action-btn diagram" onclick={() => dialog.set({ kind: 'diagram' })} aria-label="Insert diagram" title="Insert diagram">
-+        <Icon name="shape" size={14} /><span>Diagram</span>
-+      </button>
-       <button class="action-btn ca-formats" onclick={() => dialog.set({ kind: 'ca-formats' })} title="CA Formats">
-         <Icon name="grid" size={14} />
-         CA Formats
-@@ -240,7 +244,7 @@
-     height: auto;
-   }
+ export interface TextItem {
++  weight?: 600 | 700;
+   id: string;
+   type: 'text';
+   x: number;
+@@ -95,6 +97,7 @@
+   h: number;
+   source?: ImageSource;
+   inkLayer?: "pen" | "marker";
++  diagram?: import('./diagram').Diagram;
+ }
  
--  .studio, .ca-formats {
-+  .studio, .ca-formats, .diagram {
-     white-space: nowrap;
-     color: var(--accent);
-   }
+ export interface FormatItem {
 diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
 --- a/src/lib/engine/tools/select.ts
 +++ b/src/lib/engine/tools/select.ts
-@@ -1,4 +1,5 @@
+@@ -1,14 +1,16 @@
 -import { formatCell, snapFormat } from '../format-item';
 +import { canDeleteGridAxis, type GridCell } from '../format-grid';
 +import { formatCell, resizeFormatAxis, snapFormat } from '../format-item';
  import type { FormatItem } from '../types';
  import { emptyBox, growBox, itemBox, padBox } from '../bounds';
  import { pageAt } from '../camera';
-@@ -29,10 +30,16 @@
+-import type { DocChange, PageData, Placed } from '../doc';
++import { newId, type DocChange, type PageData, type Placed } from '../doc';
++import { connectable, routeConnection, attachedConnections } from '../shape-connections';
+ import type { Op } from '../history';
+ import { itemAt, lassoHits } from '../hit';
+ import { penIsDown } from '../input';
+ import { drawImageItem, drawItem, HIGHLIGHTER_ALPHA, isDark, isMarker } from '../render';
+ import { moveBy, recolorItem, transformItem, type Change } from '../transform';
+-import type { Box, ImageItem, ImageSource, Item, TextItem } from '../types';
++import type { Box, ImageItem, ImageSource, Item, Shape, TextItem } from '../types';
+ import type { CanvasView } from '../view';
+ import type { Sample, Tool } from './tool';
+ 
+@@ -29,10 +31,16 @@
  const BADGE_GAP = 12;
  const BADGE_FONT = '600 11px Inter, system-ui, sans-serif';
  
 -type Mode = 'idle' | 'lasso' | 'move' | 'scale' | 'cells';
-+type Mode = 'idle' | 'lasso' | 'move' | 'scale' | 'cells' | 'format-axis' | 'format-resize';
++type Mode = 'idle' | 'lasso' | 'move' | 'scale' | 'cells' | 'format-axis' | 'format-resize' | 'connect-shape';
  
 +type FormatControl = {axis:'row'|'col'; index:number};
 +
@@ -1717,10 +1708,11 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
    changed?: (count: number) => void;
    // a text was double clicked
    editText?: (index: number, item: TextItem) => void;
-@@ -84,6 +91,10 @@
+@@ -84,6 +92,11 @@
    private prepTimer: ReturnType<typeof setTimeout> | null = null;
    private lastClick = { time: 0, item: null as Item | null };
    private adding = false;
++  private connectionStart: {index:number; id:string} | null = null;
 +  private resizeEdge: FormatControl | null = null;
 +  private resizePreview: FormatItem | null = null;
 +  private axisDrag: FormatControl | null = null;
@@ -1728,19 +1720,59 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
  
    constructor(
      private view: CanvasView,
-@@ -124,7 +135,7 @@
+@@ -124,7 +137,7 @@
  
    // a selection changed mid drag (escape, a tool key, an undo) lands back where it was
    private stopDrag() {
 -    if (this.mode === 'move' || this.mode === 'scale') this.cancel();
-+    if (this.armedAxis || this.mode === 'move' || this.mode === 'scale' || this.mode === 'format-axis' || this.mode === 'format-resize') this.cancel();
++    if (this.connectionStart || this.armedAxis || this.mode === 'move' || this.mode === 'scale' || this.mode === 'format-axis' || this.mode === 'format-resize') this.cancel();
    }
  
    private show() {
-@@ -229,18 +240,117 @@
+@@ -229,18 +242,158 @@
      return b !== null && x >= b.minX && x <= b.maxX && y >= b.minY && y <= b.maxY;
    }
  
++  shapeConnectionSource(x: number, y: number) {
++    const index = this.view.pageAtScreen(x,y);
++    if (index < 0) return null;
++    const [px,py] = this.toPage(index,x,y);
++    const hit = itemAt(this.view.doc.pageAt(index).items,px,py,PICK/this.view.cam.zoom);
++    return connectable(hit) ? {index,item:hit} : null;
++  }
++
++  beginShapeConnection(index: number, item: Shape) {
++    this.select(index,[item]);
++    this.connectionStart = {index,id:item.id};
++    this.view.live.style.cursor = 'crosshair';
++  }
++
++  private finishShapeConnection(x: number, y: number) {
++    const selected = this.connectionStart;
++    this.connectionStart = null;
++    if (!selected || this.view.pageAtScreen(x,y) !== selected.index) return;
++    const page = this.view.doc.pageAt(selected.index);
++    const from = page.items.find(item => item.id === selected.id);
++    if (!connectable(from)) return;
++    const [px,py] = this.toPage(selected.index,x,y);
++    const hit = itemAt(page.items,px,py,PICK/this.view.cam.zoom);
++    if (hit === from || hit && !connectable(hit)) return;
++    let to: Shape | null = connectable(hit) ? hit : null;
++    if (!to) {
++      const width = Math.abs(from.x2-from.x1), height = Math.abs(from.y2-from.y1);
++      const left = this.view.isBoard ? px-width/2 : Math.max(0,Math.min(px-width/2,page.meta.w-width));
++      const top = this.view.isBoard ? py-height/2 : Math.max(0,Math.min(py-height/2,page.meta.h-height));
++      to = {...from,id:newId(),x1:left,x2:left+width,y1:top,y2:top+height};
++    }
++    const target = to;
++    if (page.items.some(item => item.type === 'shape' && item.connection?.from === from.id && item.connection.to === target.id)) return;
++    const arrow = routeConnection({type:'shape',kind:'arrow',id:newId(),connection:{from:from.id,to:target.id},
++      x1:0,y1:0,x2:0,y2:0,size:Math.max(1,from.size),color:from.color},from,target);
++    const added = (hit ? [arrow] : [arrow,target]).map((item,i) => ({item,index:page.items.length+i}));
++    this.view.history.run({type:'items',pageId:page.meta.id,removed:[],added});
++    this.select(selected.index,[target]);
++  }
++
 +  private formatResizeAt(x: number, y: number): FormatControl | null {
 +    const item = this.items.length === 1 ? this.items[0] : null;
 +    if (item?.type !== 'format' || !this.shown() || this.onRangeHandle(x,y)) return null;
@@ -1835,7 +1867,9 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
 +
    hover(s: Sample | null) {
      let cursor = '';
-     if (s && this.onBadge(s.x, s.y)) cursor = 'pointer';
+-    if (s && this.onBadge(s.x, s.y)) cursor = 'pointer';
++    if (s && this.connectionStart) cursor = 'crosshair';
++    else if (s && this.onBadge(s.x, s.y)) cursor = 'pointer';
      else if (s) {
        const corner = this.handleAt(s.x, s.y);
 -      if (corner >= 0) cursor = corner % 2 === 0 ? 'nwse-resize' : 'nesw-resize';
@@ -1857,7 +1891,17 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
    private cellEnd: { row: number; col: number } | null = null;
  
    formatRange(x: number, y: number) {
-@@ -273,13 +383,30 @@
+@@ -267,19 +420,40 @@
+     this.sy = this.cy = s.y;
+     this.started = false;
+     this.adding = s.shift === true;
++    if (this.connectionStart) {
++      this.mode = 'connect-shape';
++      return;
++    }
+     const clip = this.clip();
+     if (clip?.source && this.onBadge(s.x, s.y)) {
+       this.mode = 'idle';
        this.hooks.source?.(clip.source);
        return;
      }
@@ -1890,10 +1934,11 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
        this.mode = 'move';
      } else {
        this.mode = 'lasso';
-@@ -293,20 +420,44 @@
+@@ -293,20 +467,45 @@
      if (this.mode === 'idle') return;
      this.cx = s.x;
      this.cy = s.y;
++    if (this.mode === 'connect-shape') return;
 +    if (this.mode === 'format-resize') {
 +      const item = this.items[0];
 +      const edge = this.resizeEdge;
@@ -1938,13 +1983,15 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
        }
      } else if (this.mode === 'lasso') {
        const n = this.lasso.length;
-@@ -324,9 +475,42 @@
+@@ -324,9 +523,44 @@
    up() {
      const mode = this.mode;
      this.mode = 'idle';
 -    if (mode === 'cells') {
 -      if (!this.started) this.click(this.sx,this.sy);
-+    if (mode === 'format-resize') {
++    if (mode === 'connect-shape') {
++      this.finishShapeConnection(this.cx,this.cy);
++    } else if (mode === 'format-resize') {
 +      const item = this.items[0];
 +      const changed = this.resizePreview;
 +      this.resizeEdge = null;
@@ -1983,7 +2030,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
      } else if (mode === 'lasso') {
        const far = Math.hypot(this.cx - this.sx, this.cy - this.sy) >= CLICK || this.lasso.length > 8;
        if (far) this.finishLasso();
-@@ -341,8 +525,13 @@
+@@ -341,8 +575,14 @@
    }
  
    cancel() {
@@ -1994,11 +2041,12 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
 +    this.armedAxis = null;
 +    this.resizeEdge = null;
 +    this.resizePreview = null;
++    this.connectionStart = null;
 +    this.fillTarget = null;
      this.started = false;
      this.lasso = [];
      this.sprite = null;
-@@ -377,6 +566,10 @@
+@@ -377,6 +617,10 @@
      const now = performance.now();
      const again = hit !== null && hit === this.lastClick.item && now - this.lastClick.time < DOUBLE;
      this.lastClick = { time: now, item: hit };
@@ -2009,7 +2057,43 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
      if (again && hit?.type === 'text' && this.hooks.editText) {
        this.clear();
        this.hooks.editText(index, hit);
-@@ -600,6 +793,18 @@
+@@ -484,7 +728,16 @@
+     const removed = placesOf(page, this.items);
+     const added = removed.map((p) => ({ item: fn(p.item), index: p.index }));
+     if (added.every((p, i) => p.item === removed[i].item)) return;
+-    this.view.history.run({ type: 'items', pageId: page.meta.id, removed, added });
++    const updated = new Map(added.filter(({item}) => connectable(item)).map(({item}) => [item.id,item]));
++    const links = attachedConnections(page.items,removed.map(({item}) => item))
++      .filter(({item}) => !removed.some(entry => entry.item === item));
++    const following = links.map(({item,index}) => {
++      const ref = item.connection!;
++      const from = updated.get(ref.from) ?? page.items.find(entry => entry.id === ref.from);
++      const to = updated.get(ref.to) ?? page.items.find(entry => entry.id === ref.to);
++      return {index,item:connectable(from) && connectable(to) ? routeConnection(item,from,to) : item};
++    });
++    this.view.history.run({ type:'items', pageId:page.meta.id, removed:[...removed,...links].sort((a,b) => a.index-b.index), added:[...added,...following].sort((a,b) => a.index-b.index) });
+     this.select(this.view.doc.indexOf(page.meta.id), added.map((p) => p.item));
+   }
+ 
+@@ -492,7 +745,7 @@
+     const from = this.view.doc.pageAt(this.index);
+     const to = this.view.doc.pageAt(target);
+     const ops: Op[] = [
+-      { type: 'items', pageId: from.meta.id, removed: placesOf(from, this.items), added: [] },
++      { type: 'items', pageId: from.meta.id, removed: [...placesOf(from,this.items),...attachedConnections(from.items,this.items).filter(({item}) => !this.items.includes(item))].sort((a,b) => a.index-b.index), added: [] },
+       {
+         type: 'items',
+         pageId: to.meta.id,
+@@ -510,7 +763,7 @@
+     const index = this.index;
+     if (index < 0 || this.items.length === 0) return;
+     const page = this.view.doc.pageAt(index);
+-    this.view.history.run({ type: 'items', pageId: page.meta.id, removed: placesOf(page, this.items), added: [] });
++    this.view.history.run({ type: 'items', pageId: page.meta.id, removed: [...placesOf(page,this.items),...attachedConnections(page.items,this.items).filter(({item}) => !this.items.includes(item))], added: [] });
+     this.clear();
+   }
+ 
+@@ -600,6 +853,18 @@
      if (this.items.length === 0 || !this.shown()) return null;
      let box = this.box()!;
      const covered = emptyBox();
@@ -2028,7 +2112,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
      if (this.started && (this.mode === 'move' || this.mode === 'scale')) {
        const c = this.change(this.mode);
        const verticalScale = c.widthOnly ? 1 : c.k;
-@@ -641,9 +846,23 @@
+@@ -641,9 +906,23 @@
          ctx.fillRect(cell.minX, cell.minY, cell.maxX - cell.minX, cell.maxY - cell.minY);
        };
        shade(0, format.rules[0], format.columns.at(-1)!, format.rules.at(-1)!, 'rgba(217,151,65,.12)');
@@ -2053,7 +2137,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
            const last = this.cellEnd;
            shade(format.columns[Math.min(col,last.col)], format.rules[Math.min(row,last.row)],
              format.columns[Math.max(col,last.col)+1], format.rules[Math.max(row,last.row)+1], 'rgba(217,151,65,.21)');
-@@ -662,6 +881,12 @@
+@@ -662,6 +941,12 @@
        ctx.fillRect(handles[i] - r, handles[i + 1] - r, r * 2, r * 2);
        ctx.strokeRect(handles[i] - r, handles[i + 1] - r, r * 2, r * 2);
      }
@@ -2092,7 +2176,25 @@ diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
  import { CanvasView } from '$lib/engine/view';
  import * as pdf from '$lib/pdf/pdf';
  import { keepPdfs, setPdfLoader } from '$lib/pdf/pdf';
-@@ -188,18 +189,26 @@
+@@ -176,6 +177,17 @@
+   }
+ }
+ 
++export function shapeConnectionCommand(clientX: number, clientY: number): MenuItem | null {
++  if (!view || !select) return null;
++  const source = select.shapeConnectionSource(clientX-view.left,clientY-view.top);
++  if (!source) return null;
++  return {label:'Connect shape',action:() => {
++    activeTool.set('select');
++    select?.beginShapeConnection(source.index,source.item);
++    addToast('Click another shape to connect it, or click empty space to add a child.', 'info');
++  }};
++}
++
+ export function formatContextItems(clientX: number, clientY: number): MenuItem[] | null {
+   const range = view && select?.formatRange(clientX-view.left,clientY-view.top);
+   if (!range || !doc || !history) return null;
+@@ -188,18 +200,26 @@
    const lastCol = Math.max(range.first.col,range.end.col);
    const ruled = doc.kind !== 'board' && page.meta.paper.style === 'lines';
    const step = ruled ? page.meta.paper.spacing : 0;
@@ -2122,7 +2224,7 @@ diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
    return [
      {label:'Copy cells', action: () => {
        const text = original.cells.slice(firstRow,lastRow+1).map((row) => row.slice(firstCol,lastCol+1).join('\t')).join('\n');
-@@ -213,7 +222,16 @@
+@@ -213,7 +233,16 @@
      {label:'Insert row above', disabled:firstRow === 0, action: () => insert('row',firstRow)},
      {label:'Insert row below', action: () => insert('row',lastRow+1)},
      {label:'Insert column left', action: () => insert('col',firstCol)},
@@ -2140,7 +2242,7 @@ diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
    ];
  }
  
-@@ -223,16 +241,36 @@
+@@ -223,16 +252,36 @@
    dialog.set({kind:'edit-format', pageId:doc.pageAt(select.index).meta.id, item, cell:null});
  }
  
@@ -2179,7 +2281,7 @@ diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
      const spacing = doc.kind === 'paper' && page.meta.paper.style === 'lines' && original.scale === 1 ? page.meta.paper.spacing : 0;
      const available = doc.kind === 'board' ? Infinity : page.meta.h - original.y - Math.max(18, spacing);
      const weights = value.cells[0].map((_, col) => value.columns[col+1] === undefined ? 1 :
-@@ -261,6 +299,42 @@
+@@ -261,6 +310,42 @@
    return { width: meta.w - 64, limit: meta.h - 95, dark: meta.paper.color === 'dark' };
  }
  
@@ -2222,7 +2324,7 @@ diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
  function insertNativeFormat(freshPage: boolean, makeItems: (width: number, limit: number, spacing: number) => Item[] | null, align = false): boolean {
    if (!doc || !history || !view || !select || doc.pageCount === 0) return false;
    const index = current();
-@@ -268,20 +342,18 @@
+@@ -268,20 +353,18 @@
    const board = doc.kind === 'board';
    const newPage = !board && freshPage;
    const spot = board ? spotAt(null, true) : null;
@@ -2247,7 +2349,7 @@ diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
      history.run({ type: 'batch', ops: [
        { type: 'page-add', index: index + 1, page },
        { type: 'items', pageId: page.meta.id, removed: [], added: items.map((item, slot) => ({ item, index: slot })) }
-@@ -525,10 +597,42 @@
+@@ -525,10 +608,42 @@
    const picker = imageTool(v);
    const words = new TextTool(v, textSettings, textAt);
    const sel = new SelectTool(v, {
@@ -2290,7 +2392,7 @@ diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
      editFormat: (index, item, cell) => {
        if (!cell) {
          openSelectedFormatInspector();
-@@ -561,6 +665,7 @@
+@@ -561,6 +676,7 @@
      },
      {
        kind: (kind) => inputType.set(kind),
@@ -2310,11 +2412,11 @@ diff --git a/src/lib/ui/CanvasArea.svelte b/src/lib/ui/CanvasArea.svelte
    import ScrollIndicator from './ScrollIndicator.svelte';
    import { actions } from '$lib/editor/actions';
 -  import { finishFormatCell, formatContextItems, inlineFormatCell, mountCanvas } from '$lib/editor/canvas';
-+  import { finishFormatCell, formatContextItems, inlineFormatCell, mountCanvas, openSelectedDiagram, selectedDiagram } from '$lib/editor/canvas';
++  import { finishFormatCell, formatContextItems, inlineFormatCell, mountCanvas, openSelectedDiagram, selectedDiagram, shapeConnectionCommand } from '$lib/editor/canvas';
    import { penStats } from '$lib/engine/stats';
    import { installClipboard } from '$lib/editor/clipboard';
    import { PAPER_STYLES } from '$lib/editor/commands';
-@@ -38,16 +39,19 @@
+@@ -38,17 +39,21 @@
      };
    });
  
@@ -2337,19 +2439,23 @@ diff --git a/src/lib/ui/CanvasArea.svelte b/src/lib/ui/CanvasArea.svelte
 -        return;
 -      }
 -    }
+-    if ($inputType !== 'mouse') return;
 +    if (openFormatMenu(e.clientX,e.clientY)) return;
-     if ($inputType !== 'mouse') return;
++    const connect = shapeConnectionCommand(e.clientX,e.clientY);
++    if ($inputType !== 'mouse' && !connect) return;
      const at = { x: e.clientX, y: e.clientY };
      const selected: MenuItem[] =
-@@ -64,6 +68,7 @@
+       $selectionCount > 0
+@@ -64,6 +69,8 @@
        x: e.clientX,
        y: e.clientY,
        items: [
 +        ...(selectedDiagram() ? [{label:'Edit diagram',action:openSelectedDiagram}] : []),
++        ...(connect ? [connect] : []),
          ...selected,
          { label: 'Paste', shortcut: 'Ctrl+V', action: () => actions.paste(at) },
          { label: 'Select all', shortcut: 'Ctrl+A', action: () => actions.selectAll() },
-@@ -97,13 +102,13 @@
+@@ -97,13 +104,13 @@
  
  <div class="canvas-area" style="cursor: {cursor}" role="presentation" {oncontextmenu}>
    <!-- the engine puts its canvases in here -->
@@ -2365,7 +2471,7 @@ diff --git a/src/lib/ui/CanvasArea.svelte b/src/lib/ui/CanvasArea.svelte
        maxlength="160" value={draft.item.cells[draft.row][draft.col]}
        style:left={`clamp(0px, ${draft.x}px, calc(100% - 100px))`}
        style:top={`clamp(0px, ${draft.y}px, calc(100% - 38px))`}
-@@ -151,10 +156,13 @@
+@@ -151,10 +158,13 @@
  
    .inline-format-cell {
      position:absolute; z-index:5; min-height:34px; font-size:16px;
@@ -2380,3 +2486,43 @@ diff --git a/src/lib/ui/CanvasArea.svelte b/src/lib/ui/CanvasArea.svelte
    .board-brand {
      position: absolute;
      right: max(18px, env(safe-area-inset-right));
+diff --git a/src/lib/ui/TopBar.svelte b/src/lib/ui/TopBar.svelte
+--- a/src/lib/ui/TopBar.svelte
++++ b/src/lib/ui/TopBar.svelte
+diff --git a/src/lib/engine/shape-connections.ts b/src/lib/engine/shape-connections.ts
+new file mode 100644
+--- /dev/null
++++ b/src/lib/engine/shape-connections.ts
+@@ -0,0 +1,32 @@
++import type { Item, Shape } from './types';
++
++export function connectable(item: Item | null | undefined): item is Shape {
++  return item?.type === 'shape' && (item.kind === 'rect' || item.kind === 'ellipse')
++    && Math.abs(item.x2-item.x1) > 0 && Math.abs(item.y2-item.y1) > 0;
++}
++
++function centre(shape: Shape) {
++  return {x:(shape.x1+shape.x2)/2,y:(shape.y1+shape.y2)/2};
++}
++
++function boundary(shape: Shape, dx: number, dy: number) {
++  const point = centre(shape);
++  const x = 2*Math.abs(dx)/Math.abs(shape.x2-shape.x1);
++  const y = 2*Math.abs(dy)/Math.abs(shape.y2-shape.y1);
++  const length = shape.kind === 'ellipse' ? Math.hypot(x,y) : Math.max(x,y);
++  return length ? {x:point.x+dx/length,y:point.y+dy/length} : point;
++}
++
++export function routeConnection(arrow: Shape, from: Shape, to: Shape): Shape {
++  const a = centre(from), b = centre(to);
++  const first = boundary(from,b.x-a.x,b.y-a.y);
++  const last = boundary(to,a.x-b.x,a.y-b.y);
++  return {...arrow,x1:first.x,y1:first.y,x2:last.x,y2:last.y};
++}
++
++export function attachedConnections(items: Item[], shapes: Item[]) {
++  const ids = new Set(shapes.filter(connectable).map(item => item.id));
++  return ids.size ? items.flatMap((item,index) =>
++    item.type === 'shape' && item.connection && (ids.has(item.connection.from) || ids.has(item.connection.to))
++      ? [{item,index}] : []) : [];
++}
