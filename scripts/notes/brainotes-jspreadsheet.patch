@@ -85,7 +85,42 @@ index 49b484a..f2a554b 100644
  import { calculateTotals } from '$lib/engine/accounting-totals';
  import { formatItems, type AccountingTable } from './accounting-format';
  import { studioItems, type StudioSheet } from './format-studio';
-@@ -188,23 +188,31 @@ export function formatContextItems(clientX: number, clientY: number): MenuItem[]
+@@ -134,6 +134,34 @@ interface CellDraft {
+ }
+ 
+ export const inlineFormatCell = writable<CellDraft | null>(null);
++export const activeFormatWorksheet = writable<{pageId:string; item:FormatItem} | null>(null);
++
++export function applyFormatWorksheet(cells: string[][]) {
++  const current = get(activeFormatWorksheet);
++  if (!current) return false;
++  const original = current.item;
++  if (cells.length !== original.cells.length || cells.some((row) => row.length !== original.cells[0].length) ||
++      cells[0].some((heading) => !heading.trim())) {
++    addToast('Every column needs a heading.', 'warning');
++    return false;
++  }
++  try {
++    for (const rule of original.totals ?? []) {
++      if (original.totalMode !== 'manual') cells[rule.row][rule.col] = original.cells[rule.row][rule.col];
++    }
++    const values = original.totalMode === 'live' && original.totals?.length ? calculateTotals(cells,original.totals) : cells;
++    if (!updateAccountingFormat(current.pageId, original, {...original, cells:values})) {
++      addToast('The table changed while its worksheet was open. Reopen it to continue.', 'warning');
++      return false;
++    }
++    activeFormatWorksheet.set(null);
++    return true;
++  } catch (error) {
++    addToast(error instanceof Error ? error.message : 'Could not save the worksheet.', 'warning');
++    return false;
++  }
++}
++
+ export const canEditSelectedFormat = writable(false);
+ 
+ function placeFormatCell(draft = get(inlineFormatCell)) {
+@@ -188,23 +216,33 @@ export function formatContextItems(clientX: number, clientY: number): MenuItem[]
    const lastCol = Math.max(range.first.col,range.end.col);
    const ruled = doc.kind !== 'board' && page.meta.paper.style === 'lines';
    const step = ruled ? page.meta.paper.spacing : 0;
@@ -107,38 +142,40 @@ index 49b484a..f2a554b 100644
 +    applyStructure(insertGridAxis(original,axis,at,step), axis === 'row'
 +      ? 'There is no space for another row here.' : 'This column is too narrow to insert another column.');
 +  }
-+  function armMove(axis: 'row' | 'col', from: number) {
-+    if (doc !== activeDoc || !select || !page.items.includes(original)) return;
-+    select.armFormatMove(range!.index,original,axis,from);
-+    addToast(axis === 'row' ? 'Drag the selected row to its new position.' : 'Drag the selected column to its new position.', 'info');
++  function move(axis: 'row' | 'col', from: number, to: number) {
++    applyStructure(moveGridAxis(original,axis,from,to), 'This selection cannot move in that direction.');
 +  }
    return [
      {label:'Copy cells', action: () => {
        const text = original.cells.slice(firstRow,lastRow+1).map((row) => row.slice(firstCol,lastCol+1).join('\t')).join('\n');
        void navigator.clipboard.writeText(text).catch(() => addToast('Could not copy cells.', 'warning'));
      }},
++    {label:'Open table grid', action: () => {
++      select?.select(range.index,[original]);
++      activeFormatWorksheet.set({pageId:page.meta.id,item:original});
++    }},
      {label:'Edit cell', action: () => {
        select?.select(range.index,[original]);
        placeFormatCell({pageId:page.meta.id,item:original,row:firstRow,col:firstCol,x:0,y:0,w:0});
-@@ -213,7 +221,16 @@ export function formatContextItems(clientX: number, clientY: number): MenuItem[]
+@@ -213,7 +251,16 @@ export function formatContextItems(clientX: number, clientY: number): MenuItem[]
      {label:'Insert row above', disabled:firstRow === 0, action: () => insert('row',firstRow)},
      {label:'Insert row below', action: () => insert('row',lastRow+1)},
      {label:'Insert column left', action: () => insert('col',firstCol)},
 -    {label:'Insert column right', action: () => insert('col',lastCol+1)}
 +    {label:'Insert column right', action: () => insert('col',lastCol+1)},
 +    {separator:true,label:''},
-+    {label:'Delete selected row', disabled:firstRow !== lastRow || !canDeleteGridAxis(original,'row',firstRow),
++    {label:'Delete row', disabled:firstRow !== lastRow || !canDeleteGridAxis(original,'row',firstRow),
 +      action: () => applyStructure(deleteGridAxis(original,'row',firstRow),'This row is used by a total.')},
-+    {label:'Delete selected column', disabled:firstCol !== lastCol || !canDeleteGridAxis(original,'col',firstCol),
++    {label:'Delete column', disabled:firstCol !== lastCol || !canDeleteGridAxis(original,'col',firstCol),
 +      action: () => applyStructure(deleteGridAxis(original,'col',firstCol),'This column is used by a total.')},
-+    {label:'Move row', disabled:firstRow !== lastRow || firstRow === 0 || original.cells.length < 3,
-+      action: () => armMove('row',firstRow)},
-+    {label:'Move column', disabled:firstCol !== lastCol || original.cells[0].length < 2,
-+      action: () => armMove('col',firstCol)}
++    {label:'Move row up', disabled:firstRow !== lastRow || firstRow < 2, action: () => move('row',firstRow,firstRow-1)},
++    {label:'Move row down', disabled:firstRow !== lastRow || firstRow === 0 || lastRow >= original.cells.length - 1, action: () => move('row',firstRow,firstRow+1)},
++    {label:'Move column left', disabled:firstCol !== lastCol || firstCol === 0, action: () => move('col',firstCol,firstCol-1)},
++    {label:'Move column right', disabled:firstCol !== lastCol || lastCol >= original.cells[0].length - 1, action: () => move('col',firstCol,firstCol+1)}
    ];
  }
  
-@@ -223,7 +240,7 @@ export function openSelectedFormatInspector() {
+@@ -223,7 +270,7 @@ export function openSelectedFormatInspector() {
    dialog.set({kind:'edit-format', pageId:doc.pageAt(select.index).meta.id, item, cell:null});
  }
  
@@ -147,7 +184,7 @@ index 49b484a..f2a554b 100644
    const index = doc?.indexOf(pageId) ?? -1;
    if (!doc || !history || index < 0) return false;
    const page = doc.pageAt(index);
-@@ -232,7 +249,7 @@ export function updateAccountingFormat(pageId: string, original: FormatItem, val
+@@ -232,7 +279,7 @@ export function updateAccountingFormat(pageId: string, original: FormatItem, val
    const sameShape = original.cells.length === value.cells.length && original.columns.length === value.cells[0].length + 1;
    let next = value;
    if (sameShape && doc.kind !== 'board' && value.y + value.h > page.meta.h && value.h > original.h) return false;
@@ -156,7 +193,7 @@ index 49b484a..f2a554b 100644
      const spacing = doc.kind === 'paper' && page.meta.paper.style === 'lines' && original.scale === 1 ? page.meta.paper.spacing : 0;
      const available = doc.kind === 'board' ? Infinity : page.meta.h - original.y - Math.max(18, spacing);
      const weights = value.cells[0].map((_, col) => value.columns[col+1] === undefined ? 1 :
-@@ -525,6 +542,28 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
+@@ -525,6 +572,28 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
    const picker = imageTool(v);
    const words = new TextTool(v, textSettings, textAt);
    const sel = new SelectTool(v, {
@@ -185,7 +222,7 @@ index 49b484a..f2a554b 100644
      changed: (count) => {
        selectionCount.set(count);
        canEditSelectedFormat.set(count === 1 && select?.items[0]?.type === 'format');
-@@ -561,6 +600,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
+@@ -561,6 +630,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
      },
      {
        kind: (kind) => inputType.set(kind),
@@ -193,6 +230,14 @@ index 49b484a..f2a554b 100644
        fingerDraws: () => prefs.fingerDraws,
        inkTrail: () => prefs.inkTrail
      }
+@@ -606,6 +676,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
+     v.live.removeEventListener('pointerdown', down);
+     v.live.removeEventListener('pointerleave', lose);
+     inlineFormatCell.set(null);
++    activeFormatWorksheet.set(null);
+     canEditSelectedFormat.set(false);
+     words.destroy();
+     sel.clear();
 diff --git a/src/lib/editor/clipboard.ts b/src/lib/editor/clipboard.ts
 index f4a9bb6..fac6196 100644
 --- a/src/lib/editor/clipboard.ts
@@ -389,25 +434,24 @@ index 535d490..fe13cfb 100644
    changed?: (count: number) => void;
    // a text was double clicked
    editText?: (index: number, item: TextItem) => void;
-@@ -84,6 +90,8 @@ export class SelectTool implements Tool {
+@@ -84,6 +90,7 @@ export class SelectTool implements Tool {
    private prepTimer: ReturnType<typeof setTimeout> | null = null;
    private lastClick = { time: 0, item: null as Item | null };
    private adding = false;
 +  private axisDrag: FormatControl | null = null;
-+  private armedAxis: {axis:'row'|'col'; index:number; item:FormatItem} | null = null;
  
    constructor(
      private view: CanvasView,
-@@ -124,7 +132,7 @@ export class SelectTool implements Tool {
+@@ -124,7 +131,7 @@ export class SelectTool implements Tool {
  
    // a selection changed mid drag (escape, a tool key, an undo) lands back where it was
    private stopDrag() {
 -    if (this.mode === 'move' || this.mode === 'scale') this.cancel();
-+    if (this.armedAxis || this.mode === 'move' || this.mode === 'scale' || this.mode === 'format-axis') this.cancel();
++    if (this.mode === 'move' || this.mode === 'scale' || this.mode === 'format-axis') this.cancel();
    }
  
    private show() {
-@@ -229,18 +237,119 @@ export class SelectTool implements Tool {
+@@ -229,18 +236,98 @@ export class SelectTool implements Tool {
      return b !== null && x >= b.minX && x <= b.maxX && y >= b.minY && y <= b.maxY;
    }
  
@@ -460,25 +504,6 @@ index 535d490..fe13cfb 100644
 +    return Boolean(this.formatControlAt(x,y) || this.onRangeHandle(x,y) || this.formatRange(x,y));
 +  }
 +
-+  armFormatMove(page: number, item: FormatItem, axis: 'row'|'col', index: number) {
-+    this.select(page,[item]);
-+    this.armedAxis = {axis,index,item};
-+    this.view.requestLive();
-+  }
-+
-+  private pendingAxisAt(x: number, y: number): FormatControl | null {
-+    const armed = this.armedAxis;
-+    if (!armed || this.items[0] !== armed.item) return null;
-+    const control = this.formatControlAt(x,y);
-+    const [px,py] = this.toPage(this.index,x,y);
-+    const cell = formatCell(armed.item,px,py);
-+    if (control?.axis === armed.axis && control.index === armed.index ||
-+        cell && (armed.axis === 'row' ? cell.row : cell.col) === armed.index) {
-+      return {axis:armed.axis,index:armed.index,x,y,remove:false,enabled:true};
-+    }
-+    return null;
-+  }
-+
 +  private axisTarget(control: FormatControl) {
 +    const point = this.formatControlAt(this.cx,this.cy);
 +    if (point?.axis === control.axis) return point.index;
@@ -486,8 +511,7 @@ index 535d490..fe13cfb 100644
 +    if (item?.type !== 'format') return control.index;
 +    const [x,y] = this.toPage(this.index,this.cx,this.cy);
 +    const cell = formatCell(item,x,y);
-+    if (!cell || (control.axis === 'row' && cell.row === 0)) return control.index;
-+    return control.axis === 'row' ? cell.row : cell.col;
++    return cell ? (control.axis === 'row' ? Math.max(1,cell.row) : cell.col) : control.index;
 +  }
 +
 +  private formatTitleAt(x: number, y: number) {
@@ -513,8 +537,7 @@ index 535d490..fe13cfb 100644
        const corner = this.handleAt(s.x, s.y);
 -      if (corner >= 0) cursor = corner % 2 === 0 ? 'nwse-resize' : 'nesw-resize';
 -      else if (this.insideBox(s.x, s.y)) cursor = 'move';
-+      if (this.pendingAxisAt(s.x,s.y)) cursor = 'grab';
-+      else if (control) cursor = control.enabled ? (control.remove ? 'pointer' : 'grab') : 'not-allowed';
++      if (control) cursor = control.enabled ? (control.remove ? 'pointer' : 'grab') : 'not-allowed';
 +      else if (this.onRangeHandle(s.x, s.y)) cursor = 'crosshair';
 +      else if (corner >= 0) cursor = corner % 2 === 0 ? 'nwse-resize' : 'nesw-resize';
 +      else if (this.formatRange(s.x,s.y)) cursor = 'crosshair';
@@ -529,12 +552,11 @@ index 535d490..fe13cfb 100644
    private cellEnd: { row: number; col: number } | null = null;
  
    formatRange(x: number, y: number) {
-@@ -273,13 +382,25 @@ export class SelectTool implements Tool {
+@@ -273,13 +360,24 @@ export class SelectTool implements Tool {
        this.hooks.source?.(clip.source);
        return;
      }
-+    this.axisDrag = this.pendingAxisAt(s.x,s.y) ?? this.formatControlAt(s.x,s.y) ?? null;
-+    this.armedAxis = null;
++    this.axisDrag = this.formatControlAt(s.x,s.y) ?? null;
 +    if (this.axisDrag) {
 +      this.mode = 'format-axis';
 +      return;
@@ -557,7 +579,7 @@ index 535d490..fe13cfb 100644
        this.mode = 'move';
      } else {
        this.mode = 'lasso';
-@@ -293,20 +414,27 @@ export class SelectTool implements Tool {
+@@ -293,20 +391,27 @@ export class SelectTool implements Tool {
      if (this.mode === 'idle') return;
      this.cx = s.x;
      this.cy = s.y;
@@ -588,7 +610,7 @@ index 535d490..fe13cfb 100644
        }
      } else if (this.mode === 'lasso') {
        const n = this.lasso.length;
-@@ -324,8 +452,34 @@ export class SelectTool implements Tool {
+@@ -324,8 +429,34 @@ export class SelectTool implements Tool {
    up() {
      const mode = this.mode;
      this.mode = 'idle';
@@ -625,27 +647,17 @@ index 535d490..fe13cfb 100644
        this.started = false;
      } else if (mode === 'lasso') {
        const far = Math.hypot(this.cx - this.sx, this.cy - this.sy) >= CLICK || this.lasso.length > 8;
-@@ -343,6 +497,9 @@ export class SelectTool implements Tool {
+@@ -343,6 +474,8 @@ export class SelectTool implements Tool {
    cancel() {
      if (this.started && (this.mode === 'move' || this.mode === 'scale')) this.view.unhide(true);
      this.mode = 'idle';
 +    this.axisDrag = null;
-+    this.armedAxis = null;
 +    this.fillTarget = null;
      this.started = false;
      this.lasso = [];
      this.sprite = null;
-@@ -643,7 +800,21 @@ export class SelectTool implements Tool {
+@@ -643,7 +776,12 @@ export class SelectTool implements Tool {
        shade(0, format.rules[0], format.columns.at(-1)!, format.rules.at(-1)!, 'rgba(217,151,65,.12)');
-+      const drag = this.axisDrag;
-+      const dark = this.view.doc.pageAt(this.index).meta.paper.color === 'dark';
-+      const axis = drag && !drag.remove ? drag : this.armedAxis;
-+      if (axis) {
-+        const index = drag ? this.axisTarget(drag) : axis.index;
-+        const color = dark ? 'rgba(165,224,192,.30)' : 'rgba(52,132,90,.25)';
-+        if (axis.axis === 'row') shade(0,format.rules[index],format.columns.at(-1)!,format.rules[index+1],color);
-+        else shade(format.columns[index],format.rules[0],format.columns[index+1],format.rules.at(-1)!,color);
-+      }
        if (this.cell) {
          const {row,col} = this.cell;
 -        if (this.cellEnd) {
@@ -658,7 +670,7 @@ index 535d490..fe13cfb 100644
            const last = this.cellEnd;
            shade(format.columns[Math.min(col,last.col)], format.rules[Math.min(row,last.row)],
              format.columns[Math.max(col,last.col)+1], format.rules[Math.max(row,last.row)+1], 'rgba(217,151,65,.21)');
-@@ -662,6 +833,29 @@ export class SelectTool implements Tool {
+@@ -662,6 +800,29 @@ export class SelectTool implements Tool {
        ctx.fillRect(handles[i] - r, handles[i + 1] - r, r * 2, r * 2);
        ctx.strokeRect(handles[i] - r, handles[i + 1] - r, r * 2, r * 2);
      }
@@ -692,19 +704,29 @@ diff --git a/src/lib/ui/CanvasArea.svelte b/src/lib/ui/CanvasArea.svelte
 index ae71dab..79fe147 100644
 --- a/src/lib/ui/CanvasArea.svelte
 +++ b/src/lib/ui/CanvasArea.svelte
-@@ -1,10 +1,11 @@
+@@ -1,10 +1,12 @@
  <script lang="ts">
 +  import { longPress } from './long-press';
    import { base } from '$app/paths';
++  import WorksheetCells from './dialogs/WorksheetCells.svelte';
    import { onMount } from 'svelte';
    import PenDiagnostics from './PenDiagnostics.svelte';
    import ScrollIndicator from './ScrollIndicator.svelte';
    import { actions } from '$lib/editor/actions';
-   import { finishFormatCell, formatContextItems, inlineFormatCell, mountCanvas } from '$lib/editor/canvas';
+-  import { finishFormatCell, formatContextItems, inlineFormatCell, mountCanvas } from '$lib/editor/canvas';
++  import { activeFormatWorksheet, applyFormatWorksheet, finishFormatCell, formatContextItems, inlineFormatCell, mountCanvas } from '$lib/editor/canvas';
    import { penStats } from '$lib/engine/stats';
    import { installClipboard } from '$lib/editor/clipboard';
    import { PAPER_STYLES } from '$lib/editor/commands';
-@@ -38,16 +39,19 @@
+@@ -19,6 +21,7 @@
+   let indicator: ScrollIndicator;
+   // why the writing area could not start, shown instead of a black area
+   let failed = $state('');
++  let worksheetDraft = $state<string[][]>();
+ 
+   onMount(() => {
+     let unmount = () => {};
+@@ -38,16 +41,19 @@
      };
    });
  
@@ -731,7 +753,7 @@ index ae71dab..79fe147 100644
      if ($inputType !== 'mouse') return;
      const at = { x: e.clientX, y: e.clientY };
      const selected: MenuItem[] =
-@@ -97,13 +101,13 @@
+@@ -97,13 +103,13 @@
  
  <div class="canvas-area" style="cursor: {cursor}" role="presentation" {oncontextmenu}>
    <!-- the engine puts its canvases in here -->
@@ -747,7 +769,26 @@ index ae71dab..79fe147 100644
        maxlength="160" value={draft.item.cells[draft.row][draft.col]}
        style:left={`clamp(0px, ${draft.x}px, calc(100% - 100px))`}
        style:top={`clamp(0px, ${draft.y}px, calc(100% - 38px))`}
-@@ -151,10 +155,13 @@
+@@ -120,6 +126,18 @@
+       }}
+       {@attach (element) => { element.focus({preventScroll:true}); }} />
+   {/if}
++  {#if $activeFormatWorksheet}
++    {@const format = $activeFormatWorksheet.item}
++    <section class="format-worksheet" aria-label="Table grid">
++      <header><strong>{format.title}</strong><button onclick={() => { worksheetDraft = undefined; activeFormatWorksheet.set(null); }} aria-label="Close table grid">×</button></header>
++      {#key format.id}
++        <WorksheetCells data={format.cells} onchange={(cells) => worksheetDraft = cells} label="Edit table grid" />
++      {/key}
++      <footer><button disabled={!worksheetDraft} onclick={() => {
++        if (worksheetDraft && applyFormatWorksheet($state.snapshot(worksheetDraft))) worksheetDraft = undefined;
++      }}>Apply cells</button></footer>
++    </section>
++  {/if}
+   <ScrollIndicator bind:this={indicator} />
+   {#if $notebookKind === 'board' || $workspace === 'board'}
+     <img class="board-brand" alt="" aria-hidden="true"
+@@ -151,10 +169,24 @@
  
    .inline-format-cell {
      position:absolute; z-index:5; min-height:34px; font-size:16px;
@@ -758,6 +799,17 @@ index ae71dab..79fe147 100644
  
 +  .inline-format-cell.dark-paper { background:#232523; color:#f2f4f2; border-color:#92c5a7; }
 +  .inline-format-cell::selection { background:#cce6d6; color:#172d21; }
++
++  .format-worksheet {
++    position:absolute; z-index:6; inset-inline:12px; bottom:12px; max-width:820px;
++    max-height:85%; overflow:auto; margin-inline:auto; background:var(--bg-surface);
++    color:var(--text-primary); border:1px solid var(--border); padding:8px;
++    box-shadow:0 4px 18px #0004; touch-action:auto;
++  }
++  .format-worksheet header,.format-worksheet footer { display:flex; justify-content:space-between; align-items:center; padding:6px; }
++  .format-worksheet footer { justify-content:flex-end; }
++  .format-worksheet button { color:var(--text-primary); background:var(--bg-hover); padding:7px 10px; }
++  .format-worksheet button:disabled { opacity:.4; }
 +
    .board-brand {
      position: absolute;
@@ -774,7 +826,13 @@ index e482654..2aeb2ed 100644
    import Dialog from '../Dialog.svelte';
    import { formats } from '$lib/editor/accounting-catalogue';
    import type { AccountingFormat, AccountingTable } from '$lib/editor/accounting-format';
-@@ -50,15 +51,40 @@
+@@ -10,3 +11,4 @@
+ 
+-  let { onclose }: { onclose: () => void } = $props();
++  let { onclose }: { onclose: () => void } = $props();
++  const preferenceEditor = $derived($dialog?.kind === 'ca-formats' && $dialog.preferenceEditor === true);
+   const categories = [...new Set(formats.map((format) => format.category))];
+@@ -50,15 +52,40 @@
      editing = true;
    }
  
@@ -821,7 +879,7 @@ index e482654..2aeb2ed 100644
    }
  
    function removeRow(row: number) {
-@@ -146,8 +172,8 @@
+@@ -146,8 +173,8 @@
    }
  </script>
  
@@ -832,7 +890,7 @@ index e482654..2aeb2ed 100644
      <section class="browse" aria-label="Browse formats">
        <input type="search" aria-label="Search formats" placeholder="Search formats" bind:value={query}
          oninput={() => { title = ''; chosenVariant = ''; factory = false; resetDraft(); }} />
-@@ -190,12 +216,22 @@
+@@ -190,12 +217,22 @@
            <button aria-pressed={!editing} onclick={() => editing = false}>Preview</button>
            <button aria-pressed={editing} onclick={editCells}>Edit cells</button>
          </div>
@@ -841,7 +899,7 @@ index e482654..2aeb2ed 100644
 +          <div hidden={!editing}>
            <FormatCellGrid bind:headers={draft.columns} bind:rows={draft.rows}
 -            {addRow} {addColumn} {removeRow} {removeColumn}
-+            {addRow} {addColumn} {moveColumn} {moveRow} {removeRow} {removeColumn}
++            {preferenceEditor} {addRow} {addColumn} {moveColumn} {moveRow} {removeRow} {removeColumn}
 +            captureLayout={() => {
 +              const value = $state.snapshot(draft);
 +              return value && {weights:value.weights, totals:value.totals, numbers:value.numbers};
@@ -858,7 +916,7 @@ index e482654..2aeb2ed 100644
          <div class="preview">
            <table>
              <caption>{title.trim() || defaultTitle}</caption>
-@@ -239,6 +275,7 @@
+@@ -239,6 +276,7 @@
    .factory { display:flex; gap:8px; }
    .factory input { width:auto; }
    .switcher { display:flex; gap:4px; }
@@ -866,7 +924,7 @@ index e482654..2aeb2ed 100644
    .switcher button,.save-preferred { padding:6px 9px; border:1px solid var(--border); }
    .switcher button[aria-pressed="true"] { color:var(--accent); border-color:var(--accent); background:var(--accent-dim); }
    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-@@ -256,6 +293,8 @@
+@@ -256,6 +294,8 @@
    @media (max-width: 620px) {
      .catalogue { grid-template-columns: 1fr; gap: 9px; }
      .formats { max-height: 104px; }
@@ -954,7 +1012,7 @@ diff --git a/src/lib/ui/dialogs/FormatCellGrid.svelte b/src/lib/ui/dialogs/Forma
 index 115d8ca..c26c43b 100644
 --- a/src/lib/ui/dialogs/FormatCellGrid.svelte
 +++ b/src/lib/ui/dialogs/FormatCellGrid.svelte
-@@ -1,61 +1,190 @@
+@@ -1,61 +1,333 @@
  <script lang="ts">
 -  import Icon from '../Icon.svelte';
 +  import { contextMenu, type MenuItem } from '$lib/stores/app';
@@ -964,7 +1022,7 @@ index 115d8ca..c26c43b 100644
 -    headingLength = 120, cellLength = 160, addRow, addColumn, removeRow, removeColumn,
 -    canRemoveRow = () => true, canRemoveColumn = () => true
 +    headingLength = 120, cellLength = 160, addRow, addColumn, removeRow, removeColumn, moveRow, moveColumn,
-+    canRemoveRow = () => true, canRemoveColumn = () => true, captureLayout, restoreLayout
++    canRemoveRow = () => true, canRemoveColumn = () => true, captureLayout, restoreLayout, preferenceEditor = false
    }: {
      headers:string[]; rows:string[][]; maxColumns?:number; maxRows?:number;
      headingLength?:number; cellLength?:number;
@@ -972,7 +1030,7 @@ index 115d8ca..c26c43b 100644
 +    addRow:(index:number)=>void; addColumn:(index:number)=>void;
 +    moveRow:(from:number,to:number)=>void; moveColumn:(from:number,to:number)=>void; removeRow:(index:number)=>void; removeColumn:(index:number)=>void;
      canRemoveRow?:(index:number)=>boolean; canRemoveColumn?:(index:number)=>boolean;
-+    captureLayout?:()=>unknown; restoreLayout?:(value:unknown)=>void;
++    captureLayout?:()=>unknown; restoreLayout?:(value:unknown)=>void; preferenceEditor?:boolean;
    } = $props();
 +  type Snapshot = { headers: string[]; rows: string[][]; layout: unknown };
 +  type Axis = 'row' | 'col';
@@ -980,6 +1038,23 @@ index 115d8ca..c26c43b 100644
 +  let past = $state.raw<Snapshot[]>([]);
 +  let future = $state.raw<Snapshot[]>([]);
 +  let keys: HTMLDivElement;
++  let armMove: ((axis: Axis, index: number) => void) | undefined;
++
++  function canRemove(axis: Axis, index: number) {
++    return axis === 'row'
++      ? index >= 0 && rows.length > 1 && canRemoveRow(index)
++      : headers.length > 2 && canRemoveColumn(index);
++  }
++
++  function moveAxis(axis: Axis, from: number, to: number) {
++    const length = axis === 'row' ? rows.length : headers.length;
++    if (to < 0 || to >= length || from === to) return;
++    const move = axis === 'row' ? moveRow : moveColumn;
++    structure(() => {
++      const direction = Math.sign(to - from);
++      for (let index = from; index !== to; index += direction) move(index, index + direction);
++    });
++  }
 +
 +  function snapshot(): Snapshot {
 +    return {headers:[...headers], rows:rows.map((row) => [...row]), layout:captureLayout?.()};
@@ -1052,10 +1127,127 @@ index 115d8ca..c26c43b 100644
 +      {label:'Insert column left', disabled:headers.length >= maxColumns, action:() => structure(() => addColumn(column))},
 +      {label:'Insert column right', disabled:headers.length >= maxColumns, action:() => structure(() => addColumn(column + 1))}
 +    );
++    if (preferenceEditor) {
++      if (axis !== 'col') items.push(
++        {label:'Delete selected row', disabled:!canRemove('row',gridRow-1), action:() => structure(() => removeRow(row))},
++        {label:'Move row', disabled:gridRow === 0 || rows.length < 2, action:() => armMove?.('row',row)}
++      );
++      if (axis !== 'row') items.push(
++        {label:'Delete selected column', disabled:!canRemove('col',column), action:() => structure(() => removeColumn(column))},
++        {label:'Move column', disabled:headers.length < 2, action:() => armMove?.('col',column)}
++      );
++    }
 +    contextMenu.set({x,y,items});
 +  }
 +
 +  function controls(host: HTMLElement) {
++    type Selection = {axis: Axis; index: number};
++    let armed: Selection | undefined;
++    let drag: {source: Selection; pointer: number; start: number; target: number; ghost: HTMLElement} | undefined;
++    let highlighted: HTMLTableCellElement[] = [];
++    let targets: HTMLTableCellElement[] = [];
++    const listeners = new AbortController();
++    const options = {capture:true, signal:listeners.signal};
++    const selectedCells = ({axis,index}: Selection) => axis === 'row'
++      ? [...host.querySelectorAll<HTMLTableCellElement>(`tbody td[data-y="${index+1}"]`)]
++      : [...host.querySelectorAll<HTMLTableCellElement>(`tbody td[data-x="${index}"]`)];
++
++    function markSource(source?: Selection) {
++      for (const cell of highlighted) cell.classList.remove('ca-axis-source');
++      highlighted = source ? selectedCells(source) : [];
++      for (const cell of highlighted) cell.classList.add('ca-axis-source');
++    }
++
++    function clear() {
++      const pointer = drag?.pointer;
++      drag?.ghost.remove();
++      drag = undefined;
++      armed = undefined;
++      markSource();
++      for (const cell of targets) cell.classList.remove('ca-axis-target');
++      targets = [];
++      if (pointer !== undefined && host.hasPointerCapture(pointer)) host.releasePointerCapture(pointer);
++    }
++
++    if (preferenceEditor) armMove = (axis,index) => {
++      clear();
++      armed = {axis,index};
++      markSource(armed);
++    };
++
++    function start(event: PointerEvent, source: Selection) {
++      if (event.button !== 0 || drag) return;
++      event.preventDefault();
++      event.stopPropagation();
++      armed = undefined;
++      markSource(source);
++      const first = highlighted[0]?.getBoundingClientRect();
++      if (!first) { clear(); return; }
++      const ghost = document.createElement('div');
++      ghost.className = 'ca-axis-preview';
++      ghost.dataset.axis = source.axis;
++      ghost.hidden = true;
++      ghost.style.left = first.left + 'px';
++      ghost.style.top = first.top + 'px';
++      for (const cell of highlighted) {
++        const part = document.createElement('span');
++        const bounds = cell.getBoundingClientRect();
++        part.textContent = cell.textContent;
++        part.style.width = bounds.width + 'px';
++        part.style.height = bounds.height + 'px';
++        ghost.append(part);
++      }
++      host.append(ghost);
++      drag = {source, pointer:event.pointerId, start:source.axis === 'row' ? event.clientY : event.clientX, target:-1, ghost};
++      host.setPointerCapture(event.pointerId);
++    }
++
++    if (preferenceEditor) {
++      host.addEventListener('pointerdown', (event) => {
++        if (!armed || event.button !== 0) return;
++        const cell = event.target instanceof Element ? event.target.closest<HTMLTableCellElement>('td[data-x][data-y]') : null;
++        if (cell && Number(armed.axis === 'row' ? cell.dataset.y : cell.dataset.x) === armed.index + (armed.axis === 'row' ? 1 : 0)) {
++          start(event,armed);
++        } else clear();
++      }, options);
++      host.addEventListener('pointermove', (event) => {
++        if (!drag || drag.pointer !== event.pointerId) return;
++        const {axis,index} = drag.source;
++        const delta = (axis === 'row' ? event.clientY : event.clientX) - drag.start;
++        if (drag.ghost.hidden && Math.abs(delta) < 3) return;
++        drag.ghost.hidden = false;
++        drag.ghost.style.transform = axis === 'row' ? `translateY(${delta}px)` : `translateX(${delta}px)`;
++        const cell = document.elementFromPoint(event.clientX,event.clientY)?.closest<HTMLTableCellElement>('td');
++        let target = -1;
++        if (cell && host.contains(cell)) {
++          const row = cell.parentElement as HTMLTableRowElement;
++          if (axis === 'row' && row.parentElement?.tagName === 'TBODY') target = row.sectionRowIndex - 1;
++          if (axis === 'col') target = cell.cellIndex - 1;
++        }
++        if (target === drag.target) return;
++        for (const item of targets) item.classList.remove('ca-axis-target');
++        drag.target = target;
++        targets = target >= 0 && target !== index ? selectedCells({axis,index:target}) : [];
++        for (const item of targets) item.classList.add('ca-axis-target');
++      }, options);
++      host.addEventListener('pointerup', (event) => {
++        if (!drag || drag.pointer !== event.pointerId) return;
++        const {source,target} = drag;
++        clear();
++        moveAxis(source.axis,source.index,target);
++      }, options);
++      for (const type of ['pointercancel','lostpointercapture'] as const) {
++        host.addEventListener(type, clear, options);
++      }
++      document.addEventListener('keydown', (event) => {
++        if (event.key !== 'Escape' || (!armed && !drag)) return;
++        event.stopImmediatePropagation();
++        clear();
++      }, options);
++      document.addEventListener('pointerdown', (event) => {
++        if (armed && event.target instanceof Node && !host.contains(event.target)) clear();
++      }, options);
++    }
 +    function add(axis: Axis, cell: HTMLTableCellElement, index: number, length: number) {
 +      const group = document.createElement('span');
 +      group.className = 'ca-axis-controls';
@@ -1092,6 +1284,7 @@ index 115d8ca..c26c43b 100644
 +        moveTo(index + (arrow ? 1 : -1));
 +      });
 +      grip.addEventListener('pointerdown', (event) => {
++        if (preferenceEditor) { start(event,{axis,index}); return; }
 +        if (event.button !== 0) return;
 +        event.stopPropagation();
 +        grip.setPointerCapture(event.pointerId);
@@ -1111,6 +1304,7 @@ index 115d8ca..c26c43b 100644
 +      });
 +      grip.addEventListener('pointercancel', () => highlight(null));
 +      grip.addEventListener('pointerup', (event) => {
++        if (preferenceEditor) return;
 +        const hit = target(event);
 +        highlight(null);
 +        if (!hit) return;
@@ -1121,12 +1315,19 @@ index 115d8ca..c26c43b 100644
 +        for (const type of ['mousedown','touchstart','click']) button.addEventListener(type,(event) => event.stopPropagation());
 +      }
 +      group.append(grip,remove);
++      if (preferenceEditor) {
++        cell.classList.add('ca-axis-gutter');
++        for (const child of cell.childNodes) {
++          if (child.nodeType === Node.TEXT_NODE) child.textContent = '';
++        }
++      }
 +      cell.append(group);
 +    }
 +    const rowHeaders = [...host.querySelectorAll<HTMLTableCellElement>('tbody tr > td:first-child')].slice(1);
 +    const columnHeaders = [...host.querySelectorAll<HTMLTableCellElement>('thead td')].slice(1);
 +    rowHeaders.forEach((cell,index) => add('row',cell,index,rows.length));
 +    columnHeaders.forEach((cell,index) => add('col',cell,index,headers.length));
++    return () => { clear(); listeners.abort(); armMove = undefined; };
 +  }
  </script>
  
@@ -1169,7 +1370,7 @@ index 115d8ca..c26c43b 100644
 +  </div>
 +  {#key revision}
 +    <WorksheetCells data={[headers,...rows]} onchange={applyCells} label="Edit worksheet cells"
-+      onmenu={menu} onheaders={controls} />
++      onmenu={menu} onheaders={controls} {preferenceEditor} />
 +  {/key}
  </div>
  
@@ -1246,15 +1447,15 @@ new file mode 100644
 index 0000000..f2efb2d
 --- /dev/null
 +++ b/src/lib/ui/dialogs/WorksheetCells.svelte
-@@ -0,0 +1,128 @@
+@@ -0,0 +1,154 @@
 +<script lang="ts">
 +  import { longPress } from '../long-press';
 +  import { onMount } from 'svelte';
 +
-+  let { data, onchange, onselect, onmenu, onheaders, label = 'Editable worksheet', firstRowIsHeader = true }:
++  let { data, onchange, onselect, onmenu, onheaders, label = 'Editable worksheet', firstRowIsHeader = true, preferenceEditor = false }:
 +    { data:string[][]; onchange:(rows:string[][])=>void; label?:string; onselect?:(column:number,row:number)=>void;
 +      onmenu?:(x:number,y:number,column:number,row:number,axis?:'row'|'col')=>void;
-+      onheaders?:(host:HTMLElement)=>void; firstRowIsHeader?:boolean } = $props();
++      onheaders?:(host:HTMLElement)=>void|(()=>void); firstRowIsHeader?:boolean; preferenceEditor?:boolean } = $props();
 +
 +  let host: HTMLDivElement;
 +  let error = $state('');
@@ -1319,8 +1520,11 @@ index 0000000..f2efb2d
 +          tableOverflow:true, tableWidth:'100%', tableHeight:Math.min(340, (initial.length + 1) * 32 + 10) + 'px'
 +        }]
 +      });
-+      destroy = () => spreadsheet.destroy(element as Parameters<typeof spreadsheet.destroy>[0]);
-+      onheaders?.(element);
++      const cleanup = onheaders?.(element);
++      destroy = () => {
++        if (typeof cleanup === 'function') cleanup();
++        spreadsheet.destroy(element as Parameters<typeof spreadsheet.destroy>[0]);
++      };
 +      loading = false;
 +    }).catch((failure: unknown) => {
 +      if (disposed) return;
@@ -1331,7 +1535,7 @@ index 0000000..f2efb2d
 +  });
 +</script>
 +
-+<div class="worksheet" class:header-row={firstRowIsHeader} role="group" aria-label={label}>
++<div class="worksheet" class:preference={preferenceEditor} class:header-row={firstRowIsHeader} role="group" aria-label={label}>
 +  {#if loading}<p role="status">Opening worksheet…</p>{/if}
 +  {#if error}<p role="alert">{error}</p>{/if}
 +  <div role="presentation" bind:this={host} use:longPress={openMenu} oncontextmenu={context}></div>
@@ -1345,23 +1549,13 @@ index 0000000..f2efb2d
 +  .worksheet :global(.jss_worksheet td) { color:var(--text-primary); background-color:var(--bg-elevated); border-color:var(--border); height:30px; }
 +  .worksheet :global(.jss_worksheet thead td), .worksheet :global(.jss_worksheet tbody tr > td:first-child) { background-color:var(--bg-surface); }
 +  .header-row :global(.jss_worksheet tbody tr:first-child td[data-x]) { font-weight:600; }
-+  .worksheet :global(.jss_worksheet thead td.selected),
-+  .worksheet :global(.jss_worksheet tbody tr.selected > td:first-child),
-+  .worksheet :global(.jss_worksheet td.highlight),
-+  .worksheet :global(.jss_worksheet td.highlight-selected) {
-+    background-color:color-mix(in srgb, var(--bg-elevated) 84%, var(--accent)) !important;
-+    color:var(--text-primary);
-+  }
++  .worksheet :global(.jss_worksheet thead > tr > td.selected),
++  .worksheet :global(.jss_worksheet tbody > tr.selected > td:first-child),
++  .worksheet :global(.jss_worksheet td.highlight) { background-color:var(--accent-dim); color:var(--text-primary); }
 +  .worksheet :global(.jss_worksheet td.highlight-selected) { box-shadow:inset 0 0 0 2px var(--accent); }
 +  .worksheet :global(.jss_worksheet td.editor),
 +  .worksheet :global(.jss_worksheet td.editor input),
-+  .worksheet :global(.jss_worksheet td.editor textarea),
-+  .worksheet :global(.jss_worksheet td.editor [contenteditable]) {
-+    background:var(--bg-elevated) !important;
-+    color:var(--text-primary);
-+    caret-color:var(--text-primary);
-+    font:inherit;
-+  }
++  .worksheet :global(.jss_worksheet td.editor textarea) { background:var(--bg-elevated); color:var(--text-primary); font:inherit; }
 +  .worksheet :global(.jss_worksheet col:first-child) { width:78px !important; }
 +  .worksheet :global(td[data-x][data-y]) { cursor:crosshair; }
 +  .worksheet :global(.jss_corner) { background:var(--accent); border-color:var(--bg-elevated); }
@@ -1373,6 +1567,39 @@ index 0000000..f2efb2d
 +  .worksheet :global(.ca-axis-grip) { cursor:grab; touch-action:none; }
 +  .worksheet :global(.ca-axis-target) { outline:2px solid var(--accent); outline-offset:-2px; }
 +  @media (max-width:680px) { .worksheet :global(.jss_content) { max-height:34dvh; } }
++  .preference :global(.jss_worksheet thead td.selected),
++  .preference :global(.jss_worksheet tbody tr.selected > td:first-child),
++  .preference :global(.jss_worksheet td.highlight),
++  .preference :global(.jss_worksheet td.highlight-selected) {
++    background-color:color-mix(in srgb,var(--bg-elevated) 84%,var(--accent)) !important;
++  }
++  .preference :global(.jss_worksheet td.editor),
++  .preference :global(.jss_worksheet td.editor input),
++  .preference :global(.jss_worksheet td.editor textarea),
++  .preference :global(.jss_worksheet td.editor [contenteditable]) {
++    background:var(--bg-elevated) !important;
++    color:var(--text-primary);
++    caret-color:var(--text-primary);
++  }
++  .preference :global(.ca-axis-gutter) { border-color:transparent; background:var(--bg-deep); }
++  .preference :global(.ca-axis-gutter .ca-axis-controls) { margin-inline-start:0; }
++  .preference :global(.jss_worksheet col:first-child) { width:48px !important; }
++  .preference :global(.ca-axis-source) {
++    background-color:color-mix(in srgb,var(--bg-elevated) 72%,var(--accent)) !important;
++    touch-action:none;
++  }
++  .preference :global(.ca-axis-preview) {
++    position:fixed; z-index:1000; pointer-events:none; display:flex; opacity:.9;
++    outline:2px solid var(--accent); box-shadow:0 4px 12px #0005;
++    background:var(--bg-elevated); color:var(--text-primary); font-size:13px;
++  }
++  .preference :global(.ca-axis-preview[hidden]) { display:none; }
++  .preference :global(.ca-axis-preview[data-axis="col"]) { flex-direction:column; }
++  .preference :global(.ca-axis-preview span) {
++    box-sizing:border-box; padding:5px; overflow:hidden; white-space:nowrap;
++    background:color-mix(in srgb,var(--bg-elevated) 80%,var(--accent));
++    border:1px solid var(--border);
++  }
 +  .worksheet p { padding:8px; }
 +</style>
 diff --git a/src/lib/ui/dialogs/worksheet-structure.ts b/src/lib/ui/dialogs/worksheet-structure.ts
@@ -1451,3 +1678,25 @@ index 2605cb1..0b88360 100644
    plugins: [pdfData(), tailwindcss(), sveltekit()],
    worker: {
      format: 'es'
+diff --git a/src/lib/stores/app.ts b/src/lib/stores/app.ts
+--- a/src/lib/stores/app.ts
++++ b/src/lib/stores/app.ts
+@@ -36,3 +36,3 @@
+   | { kind: 'shortcuts' }
+-  | { kind: 'ca-formats' }
++  | { kind: 'ca-formats'; preferenceEditor?: boolean }
+   | { kind: 'format-studio' }
+diff --git a/src/lib/ui/dialogs/PreferencesDialog.svelte b/src/lib/ui/dialogs/PreferencesDialog.svelte
+--- a/src/lib/ui/dialogs/PreferencesDialog.svelte
++++ b/src/lib/ui/dialogs/PreferencesDialog.svelte
+@@ -8,3 +8,3 @@
+   import InputPrefs from './prefs/InputPrefs.svelte';
+-  import type { PreferencesCategory } from '$lib/stores/app';
++  import { dialog, type PreferencesCategory } from '$lib/stores/app';
+ 
+@@ -34,3 +34,4 @@
+       {#if category === 'general'}
+-        <GeneralPrefs />
++        <GeneralPrefs />
++        <button class="dialog-btn" onclick={() => dialog.set({kind:'ca-formats',preferenceEditor:true})}>Edit CA Formats preferences</button>
+       {:else if category === 'tools'}
