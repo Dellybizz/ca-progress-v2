@@ -33,6 +33,7 @@ try {
  run('git',['apply',resolve('scripts/notes/brainotes-format-calculations.patch')]);
  run('git',['apply',resolve('scripts/notes/brainotes-brand-cleanup.patch')]);
  run('git',['apply',resolve('scripts/notes/brainotes-format-workflow.patch')]);
+ run('git',['apply',resolve('scripts/notes/brainotes-jspreadsheet.patch')]);
  const horizontal = readFileSync(resolve('public/brand/horizontal.svg'), 'utf8');
  const dark = readFileSync(resolve('public/brand/dark-mode.svg'), 'utf8');
  function wordmarkPaths(svg) {
@@ -137,10 +138,15 @@ try {
     <h1>CA Progress Notes</h1><p>${message}</p>
     <p><a href="https://caprogress.in/privacy">CA Progress privacy and contact information</a></p>
     <p><a href="${base}/LICENSE.txt">Upstream MIT license and copyright</a></p>
+    <p><a href="${base}/SPREADSHEET-LICENSES.txt">Spreadsheet licenses and copyrights</a></p>
     <p><a href="${base}/">Back to Notes</a></p>
    </main>`);
  }
  run('npx',['--yes','pnpm@10.34.1','install','--frozen-lockfile']);
+ const gridNotices = ['jspreadsheet-ce','jsuites'].map((name) =>
+  name + '\n' + readFileSync(join(source,'node_modules',name,'LICENSE'),'utf8').trim()
+ );
+ writeFileSync(join(source,'static','SPREADSHEET-LICENSES.txt'),gridNotices.join('\n\n')+'\n');
  const requireSource = createRequire(join(source,'package.json'));
  const ts = requireSource('typescript');
  const catalogueSource = join(source,'catalogue-source');

@@ -1,0 +1,432 @@
+diff --git a/package.json b/package.json
+index 93aae94..3a0cd9c 100644
+--- a/package.json
++++ b/package.json
+@@ -34,6 +34,8 @@
+     "browser-fs-access": "^0.38.0",
+     "fflate": "^0.8.3",
+     "idb": "^8.0.3",
++    "jspreadsheet-ce": "5.0.4",
++    "jsuites": "5.12.0",
+     "pdfjs-dist": "^6.4.299",
+     "perfect-freehand": "^1.2.3",
+     "rbush": "^4.0.1",
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index e0864a5..5272454 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -20,6 +20,12 @@ importers:
+       idb:
+         specifier: ^8.0.3
+         version: 8.0.3
++      jspreadsheet-ce:
++        specifier: 5.0.4
++        version: 5.0.4
++      jsuites:
++        specifier: 5.12.0
++        version: 5.12.0
+       pdfjs-dist:
+         specifier: ^6.4.299
+         version: 6.4.299
+@@ -247,6 +253,9 @@ packages:
+   '@jridgewell/trace-mapping@0.3.31':
+     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+ 
++  '@jspreadsheet/formula@2.0.2':
++    resolution: {integrity: sha512-PDQYf9REQA53I7tVYkvkeyQxrd5jcjUeHgItYnRpjN2QiIQwawSqBDtGGEVQTSboTG+JwgGCuhvOpj7FxeKwew==}
++
+   '@napi-rs/canvas-android-arm64@1.0.10':
+     resolution: {integrity: sha512-0sDMvme+7fj6bHERUaBs5SvEyWaORc91VUkaB4RrtG7p6dBrBNGy1of8cyEKDxygd1FlHtW+Thunj8lSixzY7A==}
+     engines: {node: '>= 10'}
+@@ -810,6 +819,12 @@ packages:
+     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
+     hasBin: true
+ 
++  jspreadsheet-ce@5.0.4:
++    resolution: {integrity: sha512-ra1JI1n+tEGgRMzTzNkPZjG0HZz8W6bFGAiTiHl+eYarXdRmS5qDc/ua3l2ev7oZ6Og9kjfrXYHVLUWiVc308w==}
++
++  jsuites@5.12.0:
++    resolution: {integrity: sha512-t/tqa+b+8OsRDA3Sw/Ye+V2swsab6TQU1Hz9Seav4UTG3csb+kK0Lh9cD/p4dl+C3oKK8ExkNiOaLdMuf1oLBg==}
++
+   kleur@4.1.5:
+     resolution: {integrity: sha512-o+NO+8WrRiQEE4/7nwRJhN1HWpVmJm511pBHUxPLtp0BUISzlBplORYSmTclCnJvQq2tKu/sgl3xVpkc7ZWuQQ==}
+     engines: {node: '>=6'}
+@@ -1229,6 +1244,8 @@ snapshots:
+       '@jridgewell/resolve-uri': 3.1.2
+       '@jridgewell/sourcemap-codec': 1.6.0
+ 
++  '@jspreadsheet/formula@2.0.2': {}
++
+   '@napi-rs/canvas-android-arm64@1.0.10':
+     optional: true
+ 
+@@ -1671,6 +1688,13 @@ snapshots:
+ 
+   jiti@2.7.0: {}
+ 
++  jspreadsheet-ce@5.0.4:
++    dependencies:
++      '@jspreadsheet/formula': 2.0.2
++      jsuites: 5.12.0
++
++  jsuites@5.12.0: {}
++
+   kleur@4.1.5: {}
+ 
+   lightningcss-android-arm64@1.32.0:
+diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
+index 49b484a..0c1c34b 100644
+--- a/src/lib/editor/canvas.ts
++++ b/src/lib/editor/canvas.ts
+@@ -134,6 +134,34 @@ interface CellDraft {
+ }
+ 
+ export const inlineFormatCell = writable<CellDraft | null>(null);
++export const activeFormatWorksheet = writable<{pageId:string; item:FormatItem} | null>(null);
++
++export function applyFormatWorksheet(cells: string[][]) {
++  const current = get(activeFormatWorksheet);
++  if (!current) return false;
++  const original = current.item;
++  if (cells.length !== original.cells.length || cells.some((row) => row.length !== original.cells[0].length) ||
++      cells[0].some((heading) => !heading.trim())) {
++    addToast('Every column needs a heading.', 'warning');
++    return false;
++  }
++  try {
++    for (const rule of original.totals ?? []) {
++      if (original.totalMode !== 'manual') cells[rule.row][rule.col] = original.cells[rule.row][rule.col];
++    }
++    const values = original.totalMode === 'live' && original.totals?.length ? calculateTotals(cells,original.totals) : cells;
++    if (!updateAccountingFormat(current.pageId, original, {...original, cells:values})) {
++      addToast('The table changed while its worksheet was open. Reopen it to continue.', 'warning');
++      return false;
++    }
++    activeFormatWorksheet.set(null);
++    return true;
++  } catch (error) {
++    addToast(error instanceof Error ? error.message : 'Could not save the worksheet.', 'warning');
++    return false;
++  }
++}
++
+ export const canEditSelectedFormat = writable(false);
+ 
+ function placeFormatCell(draft = get(inlineFormatCell)) {
+@@ -205,6 +233,10 @@ export function formatContextItems(clientX: number, clientY: number): MenuItem[]
+       const text = original.cells.slice(firstRow,lastRow+1).map((row) => row.slice(firstCol,lastCol+1).join('\t')).join('\n');
+       void navigator.clipboard.writeText(text).catch(() => addToast('Could not copy cells.', 'warning'));
+     }},
++    {label:'Open table grid', action: () => {
++      select?.select(range.index,[original]);
++      activeFormatWorksheet.set({pageId:page.meta.id,item:original});
++    }},
+     {label:'Edit cell', action: () => {
+       select?.select(range.index,[original]);
+       placeFormatCell({pageId:page.meta.id,item:original,row:firstRow,col:firstCol,x:0,y:0,w:0});
+@@ -606,6 +638,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
+     v.live.removeEventListener('pointerdown', down);
+     v.live.removeEventListener('pointerleave', lose);
+     inlineFormatCell.set(null);
++    activeFormatWorksheet.set(null);
+     canEditSelectedFormat.set(false);
+     words.destroy();
+     sel.clear();
+diff --git a/src/lib/editor/clipboard.ts b/src/lib/editor/clipboard.ts
+index f4a9bb6..fac6196 100644
+--- a/src/lib/editor/clipboard.ts
++++ b/src/lib/editor/clipboard.ts
+@@ -23,7 +23,7 @@ let clip: Clip | null = null;
+ 
+ function editable(target: EventTarget | null): boolean {
+   if (!(target instanceof HTMLElement)) return false;
+-  return target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
++  return target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable || Boolean(target.closest('.worksheet'));
+ }
+ 
+ function copySelection(): boolean {
+diff --git a/src/lib/editor/disabled-grid-formulas.ts b/src/lib/editor/disabled-grid-formulas.ts
+new file mode 100644
+index 0000000..0553feb
+--- /dev/null
++++ b/src/lib/editor/disabled-grid-formulas.ts
+@@ -0,0 +1,4 @@
++// CA Formats calculates accounting totals with its own decimal engine.
++export default function disabledGridFormulas(): never {
++  throw new Error('Worksheet formula execution is disabled in CA Progress Notes.');
++}
+diff --git a/src/lib/editor/shortcuts.ts b/src/lib/editor/shortcuts.ts
+index a414ecd..244a186 100644
+--- a/src/lib/editor/shortcuts.ts
++++ b/src/lib/editor/shortcuts.ts
+@@ -23,7 +23,7 @@ import {
+ function editable(target: EventTarget | null): boolean {
+   if (!(target instanceof HTMLElement)) return false;
+   const tag = target.tagName;
+-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
++  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable || Boolean(target.closest('.worksheet'));
+ }
+ 
+ // a dialog or the palette owns the keyboard while it is up
+diff --git a/src/lib/ui/CanvasArea.svelte b/src/lib/ui/CanvasArea.svelte
+index ae71dab..3ccd2f8 100644
+--- a/src/lib/ui/CanvasArea.svelte
++++ b/src/lib/ui/CanvasArea.svelte
+@@ -1,10 +1,11 @@
+ <script lang="ts">
+   import { base } from '$app/paths';
++  import WorksheetCells from './dialogs/WorksheetCells.svelte';
+   import { onMount } from 'svelte';
+   import PenDiagnostics from './PenDiagnostics.svelte';
+   import ScrollIndicator from './ScrollIndicator.svelte';
+   import { actions } from '$lib/editor/actions';
+-  import { finishFormatCell, formatContextItems, inlineFormatCell, mountCanvas } from '$lib/editor/canvas';
++  import { activeFormatWorksheet, applyFormatWorksheet, finishFormatCell, formatContextItems, inlineFormatCell, mountCanvas } from '$lib/editor/canvas';
+   import { penStats } from '$lib/engine/stats';
+   import { installClipboard } from '$lib/editor/clipboard';
+   import { PAPER_STYLES } from '$lib/editor/commands';
+@@ -19,6 +20,7 @@
+   let indicator: ScrollIndicator;
+   // why the writing area could not start, shown instead of a black area
+   let failed = $state('');
++  let worksheetDraft = $state<string[][]>();
+ 
+   onMount(() => {
+     let unmount = () => {};
+@@ -39,6 +41,7 @@
+   });
+ 
+   function oncontextmenu(e: MouseEvent) {
++    if (e.target instanceof Element && e.target.closest('.worksheet')) return;
+     e.preventDefault();
+     // a long pen press is a right click on windows, no menu in the middle of writing
+     if ($activeTool === 'select') {
+@@ -120,6 +123,18 @@
+       }}
+       {@attach (element) => { element.focus({preventScroll:true}); }} />
+   {/if}
++  {#if $activeFormatWorksheet}
++    {@const format = $activeFormatWorksheet.item}
++    <section class="format-worksheet" aria-label="Table grid">
++      <header><strong>{format.title}</strong><button onclick={() => { worksheetDraft = undefined; activeFormatWorksheet.set(null); }} aria-label="Close table grid">×</button></header>
++      {#key format.id}
++        <WorksheetCells data={format.cells} onchange={(cells) => worksheetDraft = cells} label="Edit table grid" />
++      {/key}
++      <footer><button disabled={!worksheetDraft} onclick={() => {
++        if (worksheetDraft && applyFormatWorksheet($state.snapshot(worksheetDraft))) worksheetDraft = undefined;
++      }}>Apply cells</button></footer>
++    </section>
++  {/if}
+   <ScrollIndicator bind:this={indicator} />
+   {#if $notebookKind === 'board' || $workspace === 'board'}
+     <img class="board-brand" alt="" aria-hidden="true"
+@@ -155,6 +170,17 @@
+     touch-action:auto; user-select:text; -webkit-user-select:text;
+   }
+ 
++  .format-worksheet {
++    position:absolute; z-index:6; inset-inline:12px; bottom:12px; max-width:820px;
++    max-height:85%; overflow:auto; margin-inline:auto; background:var(--bg-surface);
++    color:var(--text-primary); border:1px solid var(--border); padding:8px;
++    box-shadow:0 4px 18px #0004; touch-action:auto;
++  }
++  .format-worksheet header,.format-worksheet footer { display:flex; justify-content:space-between; align-items:center; padding:6px; }
++  .format-worksheet footer { justify-content:flex-end; }
++  .format-worksheet button { color:var(--text-primary); background:var(--bg-hover); padding:7px 10px; }
++  .format-worksheet button:disabled { opacity:.4; }
++
+   .board-brand {
+     position: absolute;
+     right: max(18px, env(safe-area-inset-right));
+diff --git a/src/lib/ui/dialogs/FormatCellGrid.svelte b/src/lib/ui/dialogs/FormatCellGrid.svelte
+index 115d8ca..3ed1093 100644
+--- a/src/lib/ui/dialogs/FormatCellGrid.svelte
++++ b/src/lib/ui/dialogs/FormatCellGrid.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import WorksheetCells from './WorksheetCells.svelte';
+   import Icon from '../Icon.svelte';
+   let {
+     headers = $bindable(), rows = $bindable(), maxColumns = 12, maxRows = 40,
+@@ -10,52 +11,44 @@
+     addRow:()=>void; addColumn:()=>void; removeRow:(index:number)=>void; removeColumn:(index:number)=>void;
+     canRemoveRow?:(index:number)=>boolean; canRemoveColumn?:(index:number)=>boolean;
+   } = $props();
++  let revision = $state(0);
++  let chosenColumn = $state(0);
++  let chosenRow = $state(0);
++
++  function applyCells(values: string[][]) {
++    headers = values[0].map((value) => value.slice(0,headingLength));
++    rows = values.slice(1).map((row) => row.map((value) => value.slice(0,cellLength)));
++  }
++
++  function structure(change: () => void) {
++    change();
++    revision += 1;
++    chosenRow = Math.min(chosenRow, rows.length - 1);
++    chosenColumn = Math.min(chosenColumn, headers.length - 1);
++  }
+ </script>
+ 
+-<div class="editor">
+-  <table aria-label="Edit worksheet cells">
+-    <thead><tr><td></td>
+-      {#each headers as _, column}
+-        <th scope="col">
+-          <div class="column-control">
+-            <input aria-label={`Column ${column + 1} heading`} maxlength={headingLength} bind:value={headers[column]} />
+-            <button class="remove" title="Remove column" aria-label={`Remove column ${column + 1}`}
+-              disabled={headers.length <= 2 || !canRemoveColumn(column)} onclick={() => removeColumn(column)}>×</button>
+-          </div>
+-        </th>
+-      {/each}
+-    </tr></thead>
+-    <tbody>
+-      {#each rows as row, index}
+-        <tr>
+-          <th scope="row">
+-            <button class="remove" title="Remove row" aria-label={`Remove row ${index + 1}`}
+-              disabled={rows.length <= 1 || !canRemoveRow(index)} onclick={() => removeRow(index)}>×</button>
+-          </th>
+-          {#each row as _, column}
+-            <td><input aria-label={`Row ${index + 1}, column ${column + 1}`} maxlength={cellLength} bind:value={row[column]} /></td>
+-          {/each}
+-        </tr>
+-      {/each}
+-    </tbody>
+-  </table>
+-</div>
++{#key revision}
++  <WorksheetCells data={[headers,...rows]} onchange={applyCells} label="Edit worksheet cells" />
++{/key}
+ <div class="add">
+-  <button onclick={addRow} disabled={rows.length >= maxRows}><Icon name="plus" size={13} /> Add row</button>
+-  <button onclick={addColumn} disabled={headers.length >= maxColumns}><Icon name="plus" size={13} /> Add column</button>
++  <button onclick={() => structure(addRow)} disabled={rows.length >= maxRows}><Icon name="plus" size={13} /> Add row</button>
++  <button onclick={() => structure(addColumn)} disabled={headers.length >= maxColumns}><Icon name="plus" size={13} /> Add column</button>
++  <details>
++    <summary>Remove row or column</summary>
++    <label>Row <select bind:value={chosenRow}>{#each rows as _, i}<option value={i}>Row {i+1}</option>{/each}</select></label>
++    <button disabled={rows.length <= 1 || !canRemoveRow(chosenRow)} onclick={() => structure(() => removeRow(chosenRow))}>Remove row</button>
++    <label>Column <select bind:value={chosenColumn}>{#each headers as name, i}<option value={i}>{name || `Column ${i+1}`}</option>{/each}</select></label>
++    <button disabled={headers.length <= 2 || !canRemoveColumn(chosenColumn)} onclick={() => structure(() => removeColumn(chosenColumn))}>Remove column</button>
++  </details>
+ </div>
+ 
+ <style>
+-  .editor { min-width:0; max-height:48vh; overflow:auto; border:1px solid var(--border); background:var(--bg-deep); }
+-  table { width:100%; border-collapse:collapse; }
+-  td, th { padding:3px; border:1px solid var(--border); }
+-  input { width:100%; min-width:90px; padding:6px; color:var(--text-primary); background:var(--bg-elevated); border:1px solid var(--border); }
+-  .column-control,.add { display:flex; gap:4px; }
+-  .add button,.remove { display:inline-flex; align-items:center; gap:5px; padding:5px 8px; border:1px solid var(--border); color:var(--text-primary); }
++  .add { display:flex; flex-wrap:wrap; gap:6px; align-items:start; }
++  .add button { display:inline-flex; align-items:center; gap:5px; padding:5px 8px; border:1px solid var(--border); color:var(--text-primary); }
++  .add select { color:var(--text-primary); background:var(--bg-elevated); }
++  .add label { display:grid; gap:4px; margin-top:6px; }
+   button:hover { background:var(--bg-hover); }
+   button:disabled { opacity:.4; }
+-  @media (max-width:680px) {
+-    .editor { max-height:30vh; }
+-    .add button { min-height:42px; }
+-  }
++  @media (max-width:680px) { .add button { min-height:42px; } }
+ </style>
+diff --git a/src/lib/ui/dialogs/WorksheetCells.svelte b/src/lib/ui/dialogs/WorksheetCells.svelte
+new file mode 100644
+index 0000000..c48176b
+--- /dev/null
++++ b/src/lib/ui/dialogs/WorksheetCells.svelte
+@@ -0,0 +1,71 @@
++<script lang="ts">
++  import { onMount } from 'svelte';
++
++  let { data, onchange, label = 'Editable worksheet', firstRowIsHeader = true }:
++    { data:string[][]; onchange:(rows:string[][])=>void; label?:string; firstRowIsHeader?:boolean } = $props();
++
++  let host: HTMLDivElement;
++  let error = $state('');
++  let loading = $state(true);
++
++  onMount(() => {
++    let disposed = false;
++    let destroy: (() => void) | undefined;
++    const element = host;
++    const initial = data.map((row) => row.slice());
++    const columnCount = initial[0]?.length ?? 0;
++    void Promise.all([
++      import('jspreadsheet-ce'),
++      import('jspreadsheet-ce/dist/jspreadsheet.css'),
++      import('jsuites/dist/jsuites.css')
++    ]).then(([module]) => {
++      if (disposed) return;
++      const spreadsheet = module.default;
++      const publish = (worksheet: jspreadsheet.WorksheetInstance) => {
++        const values = worksheet.options.data;
++        if (!Array.isArray(values) || values.length !== initial.length) return;
++        onchange(values.map((row) => {
++          const cells = Array.isArray(row) ? row : [];
++          return Array.from({length:columnCount}, (_, column) => String(cells[column] ?? '').slice(0,160));
++        }));
++      };
++      spreadsheet(element, {
++        about:false, allowExport:false, toolbar:false, tabs:false, parseHTML:false, parseFormulas:false, autoCasting:false,
++        onafterchanges:publish, onundo:publish, onredo:publish,
++        onbeforechange:(_instance,_cell,_x,_y,value) => String(value ?? '').slice(0,160),
++        worksheets:[{
++          data: initial.map((row) => row.slice()),
++          columns:Array.from({length:columnCount}, () => ({type:'text',width:135})),
++          allowComments:false, allowInsertColumn:false, allowInsertRow:false,
++          allowDeleteColumn:false, allowDeleteRow:false,
++          allowManualInsertColumn:false, allowManualInsertRow:false, allowRenameColumn:false,
++          columnSorting:false, columnDrag:false, rowDrag:false, columnResize:false, rowResize:false,
++          tableOverflow:true, tableWidth:'100%', tableHeight:Math.min(340, (initial.length + 1) * 34 + 3) + 'px'
++        }]
++      });
++      destroy = () => spreadsheet.destroy(element as Parameters<typeof spreadsheet.destroy>[0]);
++      loading = false;
++    }).catch((failure: unknown) => {
++      if (disposed) return;
++      error = failure instanceof Error ? failure.message : 'The worksheet could not open.';
++      loading = false;
++    });
++    return () => { disposed = true; destroy?.(); };
++  });
++</script>
++
++<div class="worksheet" class:header-row={firstRowIsHeader} role="group" aria-label={label}>
++  {#if loading}<p role="status">Opening worksheet…</p>{/if}
++  {#if error}<p role="alert">{error}</p>{/if}
++  <div bind:this={host}></div>
++</div>
++
++<style>
++  .worksheet { min-width:0; overflow:auto; color:var(--text-primary); background:var(--bg-elevated); }
++  .worksheet :global(td) { color:var(--text-primary); background-color:var(--bg-elevated); border-color:var(--border); }
++  .worksheet :global(thead td), .worksheet :global(td.jss_row) { background-color:var(--bg-surface); }
++  .header-row :global(tbody tr:first-child td[data-x]) { background-color:var(--bg-surface); font-weight:600; }
++  .worksheet :global(td.highlight), .worksheet :global(td.selected) { background-color:var(--accent-dim); }
++  .worksheet :global(input), .worksheet :global(textarea) { background:var(--bg-elevated); color:var(--text-primary); }
++  .worksheet p { padding:8px; }
++</style>
+diff --git a/vite.config.ts b/vite.config.ts
+index 2605cb1..0b88360 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -3,6 +3,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
+ import tailwindcss from '@tailwindcss/vite';
+ import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+ import { defineConfig, type Plugin } from 'vite';
++import { fileURLToPath, URL } from 'node:url';
+ 
+ const PDF_DATA = ['cmaps', 'standard_fonts', 'wasm', 'iccs'];
+ 
+@@ -28,6 +29,7 @@ function pdfData(): Plugin {
+ }
+ 
+ export default defineConfig({
++  resolve: { alias: { '@jspreadsheet/formula': fileURLToPath(new URL('./src/lib/editor/disabled-grid-formulas.ts', import.meta.url)) } },
+   plugins: [pdfData(), tailwindcss(), sveltekit()],
+   worker: {
+     format: 'es'
