@@ -81,64 +81,11 @@ index 49b484a..f2a554b 100644
 @@ -1,5 +1,5 @@
  import { get, writable } from 'svelte/store';
 -import { insertGridAxis } from '$lib/engine/format-grid';
-+import { fillGridRange, insertGridAxis } from '$lib/engine/format-grid';
++import { canDeleteGridAxis, deleteGridAxis, fillGridRange, insertGridAxis, moveGridAxis } from '$lib/engine/format-grid';
  import { calculateTotals } from '$lib/engine/accounting-totals';
  import { formatItems, type AccountingTable } from './accounting-format';
  import { studioItems, type StudioSheet } from './format-studio';
-@@ -134,6 +134,52 @@ interface CellDraft {
- }
- 
- export const inlineFormatCell = writable<CellDraft | null>(null);
-+export const activeFormatWorksheet = writable<{pageId:string; item:FormatItem} | null>(null);
-+
-+export function applyFormatWorksheet(cells?: string[][], dimensions?: { widths: number[]; heights: number[] }) {
-+  const current = get(activeFormatWorksheet);
-+  if (!current) return false;
-+  const original = current.item;
-+  cells ??= original.cells.map((row) => row.slice());
-+  if (cells.length !== original.cells.length || cells.some((row) => row.length !== original.cells[0].length) ||
-+      cells[0].some((heading) => !heading.trim())) {
-+    addToast('Every column needs a heading.', 'warning');
-+    return false;
-+  }
-+  try {
-+    for (const rule of original.totals ?? []) {
-+      if (original.totalMode !== 'manual') cells[rule.row][rule.col] = original.cells[rule.row][rule.col];
-+    }
-+    const values = original.totalMode === 'live' && original.totals?.length ? calculateTotals(cells,original.totals) : cells;
-+    let next = {...original, cells:values};
-+    if (dimensions) {
-+      const boundaries = (sizes: number[], start: number, minimum: number) =>
-+        sizes.reduce((stops,size) => [...stops,stops.at(-1)! + Math.max(minimum,size)], [start]);
-+      const columns = boundaries(dimensions.widths,0,24);
-+      const rules = boundaries(dimensions.heights,original.rules[0],18);
-+      const w = columns.at(-1)! * original.scale;
-+      const h = rules.at(-1)! * original.scale;
-+      const pageIndex = doc?.indexOf(current.pageId) ?? -1;
-+      const page = pageIndex >= 0 ? doc?.pageAt(pageIndex) : undefined;
-+      if (page && doc?.kind !== 'board' && (w > original.w && original.x + w > page.meta.w ||
-+          h > original.h && original.y + h > page.meta.h)) {
-+        addToast('The resized table would extend beyond the page.', 'warning');
-+        return false;
-+      }
-+      next = {...next, columns,rules,w,h};
-+    }
-+    if (!updateAccountingFormat(current.pageId, original, next)) {
-+      addToast('The table changed while its worksheet was open. Reopen it to continue.', 'warning');
-+      return false;
-+    }
-+    activeFormatWorksheet.set(null);
-+    return true;
-+  } catch (error) {
-+    addToast(error instanceof Error ? error.message : 'Could not save the worksheet.', 'warning');
-+    return false;
-+  }
-+}
-+
- export const canEditSelectedFormat = writable(false);
- 
- function placeFormatCell(draft = get(inlineFormatCell)) {
-@@ -188,23 +234,30 @@ export function formatContextItems(clientX: number, clientY: number): MenuItem[]
+@@ -188,23 +188,31 @@ export function formatContextItems(clientX: number, clientY: number): MenuItem[]
    const lastCol = Math.max(range.first.col,range.end.col);
    const ruled = doc.kind !== 'board' && page.meta.paper.style === 'lines';
    const step = ruled ? page.meta.paper.spacing : 0;
@@ -160,19 +107,38 @@ index 49b484a..f2a554b 100644
 +    applyStructure(insertGridAxis(original,axis,at,step), axis === 'row'
 +      ? 'There is no space for another row here.' : 'This column is too narrow to insert another column.');
 +  }
++  function armMove(axis: 'row' | 'col', from: number) {
++    if (doc !== activeDoc || !select || !page.items.includes(original)) return;
++    select.armFormatMove(range!.index,original,axis,from);
++    addToast(axis === 'row' ? 'Drag the selected row to its new position.' : 'Drag the selected column to its new position.', 'info');
++  }
    return [
      {label:'Copy cells', action: () => {
        const text = original.cells.slice(firstRow,lastRow+1).map((row) => row.slice(firstCol,lastCol+1).join('\t')).join('\n');
        void navigator.clipboard.writeText(text).catch(() => addToast('Could not copy cells.', 'warning'));
      }},
-+    {label:'Open table grid', action: () => {
-+      select?.select(range.index,[original]);
-+      activeFormatWorksheet.set({pageId:page.meta.id,item:original});
-+    }},
      {label:'Edit cell', action: () => {
        select?.select(range.index,[original]);
        placeFormatCell({pageId:page.meta.id,item:original,row:firstRow,col:firstCol,x:0,y:0,w:0});
-@@ -223,7 +276,7 @@ export function openSelectedFormatInspector() {
+@@ -213,7 +221,16 @@ export function formatContextItems(clientX: number, clientY: number): MenuItem[]
+     {label:'Insert row above', disabled:firstRow === 0, action: () => insert('row',firstRow)},
+     {label:'Insert row below', action: () => insert('row',lastRow+1)},
+     {label:'Insert column left', action: () => insert('col',firstCol)},
+-    {label:'Insert column right', action: () => insert('col',lastCol+1)}
++    {label:'Insert column right', action: () => insert('col',lastCol+1)},
++    {separator:true,label:''},
++    {label:'Delete row', disabled:firstRow !== lastRow || !canDeleteGridAxis(original,'row',firstRow),
++      action: () => applyStructure(deleteGridAxis(original,'row',firstRow),'This row is used by a total.')},
++    {label:'Delete column', disabled:firstCol !== lastCol || !canDeleteGridAxis(original,'col',firstCol),
++      action: () => applyStructure(deleteGridAxis(original,'col',firstCol),'This column is used by a total.')},
++    {label:'Move row', disabled:firstRow !== lastRow || firstRow === 0 || original.cells.length < 3,
++      action: () => armMove('row',firstRow)},
++    {label:'Move column', disabled:firstCol !== lastCol || original.cells[0].length < 2,
++      action: () => armMove('col',firstCol)}
+   ];
+ }
+ 
+@@ -223,7 +240,7 @@ export function openSelectedFormatInspector() {
    dialog.set({kind:'edit-format', pageId:doc.pageAt(select.index).meta.id, item, cell:null});
  }
  
@@ -181,7 +147,7 @@ index 49b484a..f2a554b 100644
    const index = doc?.indexOf(pageId) ?? -1;
    if (!doc || !history || index < 0) return false;
    const page = doc.pageAt(index);
-@@ -232,7 +285,7 @@ export function updateAccountingFormat(pageId: string, original: FormatItem, val
+@@ -232,7 +249,7 @@ export function updateAccountingFormat(pageId: string, original: FormatItem, val
    const sameShape = original.cells.length === value.cells.length && original.columns.length === value.cells[0].length + 1;
    let next = value;
    if (sameShape && doc.kind !== 'board' && value.y + value.h > page.meta.h && value.h > original.h) return false;
@@ -190,7 +156,7 @@ index 49b484a..f2a554b 100644
      const spacing = doc.kind === 'paper' && page.meta.paper.style === 'lines' && original.scale === 1 ? page.meta.paper.spacing : 0;
      const available = doc.kind === 'board' ? Infinity : page.meta.h - original.y - Math.max(18, spacing);
      const weights = value.cells[0].map((_, col) => value.columns[col+1] === undefined ? 1 :
-@@ -525,6 +578,15 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
+@@ -525,6 +542,28 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
    const picker = imageTool(v);
    const words = new TextTool(v, textSettings, textAt);
    const sel = new SelectTool(v, {
@@ -203,10 +169,23 @@ index 49b484a..f2a554b 100644
 +        return null;
 +      }
 +    },
++    changeAxis: (index, item, axis, from, to) => {
++      const page = v.doc.pageAt(index);
++      let changed: FormatItem | null = item;
++      if (to === undefined) changed = deleteGridAxis(item,axis,from);
++      else {
++        const direction = Math.sign(to-from);
++        for (let position = from; position !== to && changed; position += direction) {
++          changed = moveGridAxis(changed,axis,position,position+direction);
++        }
++      }
++      if (!changed || !updateAccountingFormat(page.meta.id,item,changed,true)) return;
++      sel.select(index,[changed]);
++    },
      changed: (count) => {
        selectionCount.set(count);
        canEditSelectedFormat.set(count === 1 && select?.items[0]?.type === 'format');
-@@ -561,6 +623,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
+@@ -561,6 +600,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
      },
      {
        kind: (kind) => inputType.set(kind),
@@ -214,14 +193,6 @@ index 49b484a..f2a554b 100644
        fingerDraws: () => prefs.fingerDraws,
        inkTrail: () => prefs.inkTrail
      }
-@@ -606,6 +669,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
-     v.live.removeEventListener('pointerdown', down);
-     v.live.removeEventListener('pointerleave', lose);
-     inlineFormatCell.set(null);
-+    activeFormatWorksheet.set(null);
-     canEditSelectedFormat.set(false);
-     words.destroy();
-     sel.clear();
 diff --git a/src/lib/editor/clipboard.ts b/src/lib/editor/clipboard.ts
 index f4a9bb6..fac6196 100644
 --- a/src/lib/editor/clipboard.ts
@@ -397,23 +368,45 @@ index 535d490..fe13cfb 100644
 --- a/src/lib/engine/tools/select.ts
 +++ b/src/lib/engine/tools/select.ts
 @@ -1,3 +1,4 @@
-+import type { GridCell } from '../format-grid';
++import { canDeleteGridAxis, type GridCell } from '../format-grid';
  import { formatCell, snapFormat } from '../format-item';
  import type { FormatItem } from '../types';
  import { emptyBox, growBox, itemBox, padBox } from '../bounds';
-@@ -29,10 +30,11 @@ const BADGE_H = 20;
+@@ -29,10 +30,14 @@ const BADGE_H = 20;
  const BADGE_GAP = 12;
  const BADGE_FONT = '600 11px Inter, system-ui, sans-serif';
  
- type Mode = 'idle' | 'lasso' | 'move' | 'scale' | 'cells';
+-type Mode = 'idle' | 'lasso' | 'move' | 'scale' | 'cells';
++type Mode = 'idle' | 'lasso' | 'move' | 'scale' | 'cells' | 'format-axis';
++
++type FormatControl = {axis:'row'|'col'; index:number};
  
  export interface SelectHooks {
    editFormat?: (index: number, item: FormatItem, cell: { row: number; col: number } | null) => void;
 +  fillFormat?: (index:number,item:FormatItem,first:GridCell,last:GridCell,target:GridCell) => FormatItem | null;
++  changeAxis?: (page: number, item: FormatItem, axis: 'row'|'col', from: number, to?: number) => void;
    changed?: (count: number) => void;
    // a text was double clicked
    editText?: (index: number, item: TextItem) => void;
-@@ -229,18 +231,56 @@ export class SelectTool implements Tool {
+@@ -84,6 +89,8 @@ export class SelectTool implements Tool {
+   private prepTimer: ReturnType<typeof setTimeout> | null = null;
+   private lastClick = { time: 0, item: null as Item | null };
+   private adding = false;
++  private axisDrag: FormatControl | null = null;
++  private armedAxis: {axis:'row'|'col'; index:number; item:FormatItem} | null = null;
+ 
+   constructor(
+     private view: CanvasView,
+@@ -124,7 +131,7 @@ export class SelectTool implements Tool {
+ 
+   // a selection changed mid drag (escape, a tool key, an undo) lands back where it was
+   private stopDrag() {
+-    if (this.mode === 'move' || this.mode === 'scale') this.cancel();
++    if (this.armedAxis || this.mode === 'move' || this.mode === 'scale' || this.mode === 'format-axis') this.cancel();
+   }
+ 
+   private show() {
+@@ -229,18 +236,83 @@ export class SelectTool implements Tool {
      return b !== null && x >= b.minX && x <= b.maxX && y >= b.minY && y <= b.maxY;
    }
  
@@ -434,6 +427,32 @@ index 535d490..fe13cfb 100644
 +
 +  touchFormat(x: number, y: number) {
 +    return Boolean(this.onRangeHandle(x,y) || this.formatRange(x,y));
++  }
++
++  armFormatMove(page: number, item: FormatItem, axis: 'row'|'col', index: number) {
++    this.select(page,[item]);
++    this.armedAxis = {axis,index,item};
++    this.view.requestLive();
++  }
++
++  private pendingAxisAt(x: number, y: number): FormatControl | null {
++    const armed = this.armedAxis;
++    if (!armed || this.items[0] !== armed.item) return null;
++    const [px,py] = this.toPage(this.index,x,y);
++    const cell = formatCell(armed.item,px,py);
++    if (cell && (armed.axis === 'row' ? cell.row : cell.col) === armed.index) {
++      return {axis:armed.axis,index:armed.index};
++    }
++    return null;
++  }
++
++  private axisTarget(control: FormatControl) {
++    const item = this.items[0];
++    if (item?.type !== 'format') return control.index;
++    const [x,y] = this.toPage(this.index,this.cx,this.cy);
++    const cell = formatCell(item,x,y);
++    if (!cell || (control.axis === 'row' && cell.row === 0)) return control.index;
++    return control.axis === 'row' ? cell.row : cell.col;
 +  }
 +
 +  private formatTitleAt(x: number, y: number) {
@@ -458,7 +477,8 @@ index 535d490..fe13cfb 100644
        const corner = this.handleAt(s.x, s.y);
 -      if (corner >= 0) cursor = corner % 2 === 0 ? 'nwse-resize' : 'nesw-resize';
 -      else if (this.insideBox(s.x, s.y)) cursor = 'move';
-+      if (this.onRangeHandle(s.x, s.y)) cursor = 'crosshair';
++      if (this.pendingAxisAt(s.x,s.y)) cursor = 'grab';
++      else if (this.onRangeHandle(s.x, s.y)) cursor = 'crosshair';
 +      else if (corner >= 0) cursor = corner % 2 === 0 ? 'nwse-resize' : 'nesw-resize';
 +      else if (this.formatRange(s.x,s.y)) cursor = 'crosshair';
 +      else if (this.formatTitleAt(s.x,s.y) || this.movingSelectionAt(s.x,s.y)) cursor = 'move';
@@ -472,10 +492,16 @@ index 535d490..fe13cfb 100644
    private cellEnd: { row: number; col: number } | null = null;
  
    formatRange(x: number, y: number) {
-@@ -273,13 +313,19 @@ export class SelectTool implements Tool {
+@@ -273,13 +345,25 @@ export class SelectTool implements Tool {
        this.hooks.source?.(clip.source);
        return;
      }
++    this.axisDrag = this.pendingAxisAt(s.x,s.y);
++    this.armedAxis = null;
++    if (this.axisDrag) {
++      this.mode = 'format-axis';
++      return;
++    }
 +    const title = !this.adding ? this.formatTitleAt(s.x,s.y) : null;
      const corner = this.adding ? -1 : this.handleAt(s.x, s.y);
 -    if (corner >= 0) {
@@ -494,10 +520,14 @@ index 535d490..fe13cfb 100644
        this.mode = 'move';
      } else {
        this.mode = 'lasso';
-@@ -293,20 +339,23 @@ export class SelectTool implements Tool {
+@@ -293,20 +377,27 @@ export class SelectTool implements Tool {
      if (this.mode === 'idle') return;
      this.cx = s.x;
      this.cy = s.y;
++    if (this.mode === 'format-axis') {
++      this.view.requestLive();
++      return;
++    }
      if (this.mode === 'cells') {
 -      const start = this.formatRange(this.sx,this.sy);
 +      const handleItem = this.extendingCells ? this.items[0] : null;
@@ -521,13 +551,25 @@ index 535d490..fe13cfb 100644
        }
      } else if (this.mode === 'lasso') {
        const n = this.lasso.length;
-@@ -324,8 +373,21 @@ export class SelectTool implements Tool {
+@@ -324,8 +415,33 @@ export class SelectTool implements Tool {
    up() {
      const mode = this.mode;
      this.mode = 'idle';
 -    if (mode === 'cells') {
 -      if (!this.started) this.click(this.sx,this.sy);
-+    if (mode === 'cells') {
++    if (mode === 'format-axis') {
++      const control = this.axisDrag;
++      this.axisDrag = null;
++      const item = this.items[0];
++      if (control && item?.type === 'format') {
++        const target = this.axisTarget(control);
++        if (target === control.index || Math.hypot(this.cx-this.sx,this.cy-this.sy) < CLICK) {
++          this.view.requestLive();
++          return;
++        }
++        this.hooks.changeAxis?.(this.index,item,control.axis,control.index,target);
++      }
++    } else if (mode === 'cells') {
 +      const item = this.items[0];
 +      if (this.extendingCells && this.fillTarget && this.cell && item?.type === 'format') {
 +        const first = this.cell;
@@ -545,16 +587,27 @@ index 535d490..fe13cfb 100644
        this.started = false;
      } else if (mode === 'lasso') {
        const far = Math.hypot(this.cx - this.sx, this.cy - this.sy) >= CLICK || this.lasso.length > 8;
-@@ -343,6 +405,7 @@ export class SelectTool implements Tool {
+@@ -343,6 +459,9 @@ export class SelectTool implements Tool {
    cancel() {
      if (this.started && (this.mode === 'move' || this.mode === 'scale')) this.view.unhide(true);
      this.mode = 'idle';
++    this.axisDrag = null;
++    this.armedAxis = null;
 +    this.fillTarget = null;
      this.started = false;
      this.lasso = [];
      this.sprite = null;
-@@ -643,7 +706,12 @@ export class SelectTool implements Tool {
+@@ -643,7 +762,21 @@ export class SelectTool implements Tool {
        shade(0, format.rules[0], format.columns.at(-1)!, format.rules.at(-1)!, 'rgba(217,151,65,.12)');
++      const drag = this.axisDrag;
++      const dark = this.view.doc.pageAt(this.index).meta.paper.color === 'dark';
++      const axis = drag ?? this.armedAxis;
++      if (axis) {
++        const index = drag ? this.axisTarget(drag) : axis.index;
++        const color = dark ? 'rgba(165,224,192,.30)' : 'rgba(52,132,90,.25)';
++        if (axis.axis === 'row') shade(0,format.rules[index],format.columns.at(-1)!,format.rules[index+1],color);
++        else shade(format.columns[index],format.rules[0],format.columns[index+1],format.rules.at(-1)!,color);
++      }
        if (this.cell) {
          const {row,col} = this.cell;
 -        if (this.cellEnd) {
@@ -567,7 +620,7 @@ index 535d490..fe13cfb 100644
            const last = this.cellEnd;
            shade(format.columns[Math.min(col,last.col)], format.rules[Math.min(row,last.row)],
              format.columns[Math.max(col,last.col)+1], format.rules[Math.max(row,last.row)+1], 'rgba(217,151,65,.21)');
-@@ -662,6 +730,12 @@ export class SelectTool implements Tool {
+@@ -662,6 +795,12 @@ export class SelectTool implements Tool {
        ctx.fillRect(handles[i] - r, handles[i + 1] - r, r * 2, r * 2);
        ctx.strokeRect(handles[i] - r, handles[i + 1] - r, r * 2, r * 2);
      }
@@ -584,35 +637,19 @@ diff --git a/src/lib/ui/CanvasArea.svelte b/src/lib/ui/CanvasArea.svelte
 index ae71dab..79fe147 100644
 --- a/src/lib/ui/CanvasArea.svelte
 +++ b/src/lib/ui/CanvasArea.svelte
-@@ -1,10 +1,12 @@
+@@ -1,10 +1,11 @@
  <script lang="ts">
 +  import { longPress } from './long-press';
    import { base } from '$app/paths';
-+  import WorksheetCells from './dialogs/WorksheetCells.svelte';
    import { onMount } from 'svelte';
    import PenDiagnostics from './PenDiagnostics.svelte';
    import ScrollIndicator from './ScrollIndicator.svelte';
    import { actions } from '$lib/editor/actions';
--  import { finishFormatCell, formatContextItems, inlineFormatCell, mountCanvas } from '$lib/editor/canvas';
-+  import { activeFormatWorksheet, applyFormatWorksheet, finishFormatCell, formatContextItems, inlineFormatCell, mountCanvas } from '$lib/editor/canvas';
+   import { finishFormatCell, formatContextItems, inlineFormatCell, mountCanvas } from '$lib/editor/canvas';
    import { penStats } from '$lib/engine/stats';
    import { installClipboard } from '$lib/editor/clipboard';
    import { PAPER_STYLES } from '$lib/editor/commands';
-@@ -19,6 +21,13 @@
-   let indicator: ScrollIndicator;
-   // why the writing area could not start, shown instead of a black area
-   let failed = $state('');
-+  let worksheetDraft = $state<string[][]>();
-+  let worksheetSize = $state<{widths:number[]; heights:number[]}>();
-+
-+  function resetWorksheetDraft() {
-+    worksheetDraft = undefined;
-+    worksheetSize = undefined;
-+  }
- 
-   onMount(() => {
-     let unmount = () => {};
-@@ -38,16 +47,19 @@
+@@ -38,16 +39,19 @@
      };
    });
  
@@ -639,7 +676,7 @@ index ae71dab..79fe147 100644
      if ($inputType !== 'mouse') return;
      const at = { x: e.clientX, y: e.clientY };
      const selected: MenuItem[] =
-@@ -97,13 +109,13 @@
+@@ -97,13 +101,13 @@
  
  <div class="canvas-area" style="cursor: {cursor}" role="presentation" {oncontextmenu}>
    <!-- the engine puts its canvases in here -->
@@ -655,31 +692,7 @@ index ae71dab..79fe147 100644
        maxlength="160" value={draft.item.cells[draft.row][draft.col]}
        style:left={`clamp(0px, ${draft.x}px, calc(100% - 100px))`}
        style:top={`clamp(0px, ${draft.y}px, calc(100% - 38px))`}
-@@ -120,6 +132,23 @@
-       }}
-       {@attach (element) => { element.focus({preventScroll:true}); }} />
-   {/if}
-+  {#if $activeFormatWorksheet}
-+    {@const format = $activeFormatWorksheet.item}
-+    <section class="format-worksheet" aria-label="Table grid">
-+      <header><strong>{format.title}</strong><button onclick={() => { resetWorksheetDraft(); activeFormatWorksheet.set(null); }} aria-label="Close table grid">×</button></header>
-+      {#key format.id}
-+        <WorksheetCells data={format.cells} onchange={(cells) => worksheetDraft = cells} label="Edit table grid"
-+          dimensions={{
-+            widths:format.columns.slice(1).map((edge,i) => edge-format.columns[i]),
-+            heights:format.rules.slice(1).map((edge,i) => edge-format.rules[i])
-+          }}
-+          onresize={(size) => worksheetSize = size} />
-+      {/key}
-+      <footer><button disabled={!worksheetDraft && !worksheetSize} onclick={() => {
-+        if (applyFormatWorksheet($state.snapshot(worksheetDraft),$state.snapshot(worksheetSize))) resetWorksheetDraft();
-+      }}>Apply changes</button></footer>
-+    </section>
-+  {/if}
-   <ScrollIndicator bind:this={indicator} />
-   {#if $notebookKind === 'board' || $workspace === 'board'}
-     <img class="board-brand" alt="" aria-hidden="true"
-@@ -151,10 +180,24 @@
+@@ -151,10 +155,13 @@
  
    .inline-format-cell {
      position:absolute; z-index:5; min-height:34px; font-size:16px;
@@ -690,17 +703,6 @@ index ae71dab..79fe147 100644
  
 +  .inline-format-cell.dark-paper { background:#232523; color:#f2f4f2; border-color:#92c5a7; }
 +  .inline-format-cell::selection { background:#cce6d6; color:#172d21; }
-+
-+  .format-worksheet {
-+    position:absolute; z-index:6; inset-inline:12px; bottom:12px; max-width:820px;
-+    max-height:85%; overflow:auto; margin-inline:auto; background:var(--bg-surface);
-+    color:var(--text-primary); border:1px solid var(--border); padding:8px;
-+    box-shadow:0 4px 18px #0004; touch-action:auto;
-+  }
-+  .format-worksheet header,.format-worksheet footer { display:flex; justify-content:space-between; align-items:center; padding:6px; }
-+  .format-worksheet footer { justify-content:flex-end; }
-+  .format-worksheet button { color:var(--text-primary); background:var(--bg-hover); padding:7px 10px; }
-+  .format-worksheet button:disabled { opacity:.4; }
 +
    .board-brand {
      position: absolute;
