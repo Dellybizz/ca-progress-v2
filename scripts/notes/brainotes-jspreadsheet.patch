@@ -75,13 +75,13 @@ index e0864a5..5272454 100644
  
    lightningcss-android-arm64@1.32.0:
 diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
-index 49b484a..044a1af 100644
+index 49b484a..4aec273 100644
 --- a/src/lib/editor/canvas.ts
 +++ b/src/lib/editor/canvas.ts
 @@ -1,5 +1,5 @@
  import { get, writable } from 'svelte/store';
 -import { insertGridAxis } from '$lib/engine/format-grid';
-+import { insertGridAxis, moveGridAxis } from '$lib/engine/format-grid';
++import { canDeleteGridAxis, deleteGridAxis, insertGridAxis, moveGridAxis } from '$lib/engine/format-grid';
  import { calculateTotals } from '$lib/engine/accounting-totals';
  import { formatItems, type AccountingTable } from './accounting-format';
  import { studioItems, type StudioSheet } from './format-studio';
@@ -157,13 +157,17 @@ index 49b484a..044a1af 100644
      {label:'Edit cell', action: () => {
        select?.select(range.index,[original]);
        placeFormatCell({pageId:page.meta.id,item:original,row:firstRow,col:firstCol,x:0,y:0,w:0});
-@@ -213,7 +251,12 @@ export function formatContextItems(clientX: number, clientY: number): MenuItem[]
+@@ -213,7 +251,16 @@ export function formatContextItems(clientX: number, clientY: number): MenuItem[]
      {label:'Insert row above', disabled:firstRow === 0, action: () => insert('row',firstRow)},
      {label:'Insert row below', action: () => insert('row',lastRow+1)},
      {label:'Insert column left', action: () => insert('col',firstCol)},
 -    {label:'Insert column right', action: () => insert('col',lastCol+1)}
 +    {label:'Insert column right', action: () => insert('col',lastCol+1)},
 +    {separator:true,label:''},
++    {label:'Delete row', disabled:firstRow !== lastRow || !canDeleteGridAxis(original,'row',firstRow),
++      action: () => applyStructure(deleteGridAxis(original,'row',firstRow),'This row is used by a total.')},
++    {label:'Delete column', disabled:firstCol !== lastCol || !canDeleteGridAxis(original,'col',firstCol),
++      action: () => applyStructure(deleteGridAxis(original,'col',firstCol),'This column is used by a total.')},
 +    {label:'Move row up', disabled:firstRow !== lastRow || firstRow < 2, action: () => move('row',firstRow,firstRow-1)},
 +    {label:'Move row down', disabled:firstRow !== lastRow || firstRow === 0 || lastRow >= original.cells.length - 1, action: () => move('row',firstRow,firstRow+1)},
 +    {label:'Move column left', disabled:firstCol !== lastCol || firstCol === 0, action: () => move('col',firstCol,firstCol-1)},
@@ -171,7 +175,53 @@ index 49b484a..044a1af 100644
    ];
  }
  
-@@ -606,6 +649,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
+@@ -223,7 +270,7 @@ export function openSelectedFormatInspector() {
+   dialog.set({kind:'edit-format', pageId:doc.pageAt(select.index).meta.id, item, cell:null});
+ }
+ 
+-export function updateAccountingFormat(pageId: string, original: FormatItem, value: FormatItem) {
++export function updateAccountingFormat(pageId: string, original: FormatItem, value: FormatItem, preserveGeometry = false) {
+   const index = doc?.indexOf(pageId) ?? -1;
+   if (!doc || !history || index < 0) return false;
+   const page = doc.pageAt(index);
+@@ -232,7 +279,7 @@ export function updateAccountingFormat(pageId: string, original: FormatItem, val
+   const sameShape = original.cells.length === value.cells.length && original.columns.length === value.cells[0].length + 1;
+   let next = value;
+   if (sameShape && doc.kind !== 'board' && value.y + value.h > page.meta.h && value.h > original.h) return false;
+-  if (!sameShape) {
++  if (!sameShape && !preserveGeometry) {
+     const spacing = doc.kind === 'paper' && page.meta.paper.style === 'lines' && original.scale === 1 ? page.meta.paper.spacing : 0;
+     const available = doc.kind === 'board' ? Infinity : page.meta.h - original.y - Math.max(18, spacing);
+     const weights = value.cells[0].map((_, col) => value.columns[col+1] === undefined ? 1 :
+@@ -525,6 +572,19 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
+   const picker = imageTool(v);
+   const words = new TextTool(v, textSettings, textAt);
+   const sel = new SelectTool(v, {
++    changeAxis: (index, item, axis, from, to) => {
++      const page = v.doc.pageAt(index);
++      let changed: FormatItem | null = item;
++      if (to === undefined) changed = deleteGridAxis(item,axis,from);
++      else {
++        const direction = Math.sign(to-from);
++        for (let position = from; position !== to && changed; position += direction) {
++          changed = moveGridAxis(changed,axis,position,position+direction);
++        }
++      }
++      if (!changed || !updateAccountingFormat(page.meta.id,item,changed,true)) return;
++      sel.select(index,[changed]);
++    },
+     changed: (count) => {
+       selectionCount.set(count);
+       canEditSelectedFormat.set(count === 1 && select?.items[0]?.type === 'format');
+@@ -561,6 +621,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
+     },
+     {
+       kind: (kind) => inputType.set(kind),
++      fingerSelects: (x,y) => tool === 'select' && sel.touchFormat(x,y),
+       fingerDraws: () => prefs.fingerDraws,
+       inkTrail: () => prefs.inkTrail
+     }
+@@ -606,6 +667,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
      v.live.removeEventListener('pointerdown', down);
      v.live.removeEventListener('pointerleave', lose);
      inlineFormatCell.set(null);
@@ -215,11 +265,42 @@ index a414ecd..244a186 100644
  }
  
  // a dialog or the palette owns the keyboard while it is up
+diff --git a/src/lib/engine/format-grid.test.ts b/src/lib/engine/format-grid.test.ts
+index 973b325..aa597ca 100644
+--- a/src/lib/engine/format-grid.test.ts
++++ b/src/lib/engine/format-grid.test.ts
+@@ -1,5 +1,5 @@
+ import { expect, it } from 'vitest';
+-import { insertGridAxis } from './format-grid';
++import { deleteGridAxis, insertGridAxis } from './format-grid';
+ import type { FormatItem } from './types';
+ 
+ const format: FormatItem = {
+@@ -25,3 +25,13 @@ it('inserts a column without changing the outer width or reassigning the amount
+   expect(inserted.numbers?.columns).toEqual([2]);
+   expect(inserted.totals?.[0].terms[0].col).toBe(2);
+ });
++
++it('deletes only unreferenced axes and keeps the totals aligned with the surviving cells', () => {
++  expect(deleteGridAxis(format,'row',0)).toBeNull();
++  expect(deleteGridAxis(format,'row',1)).toBeNull();
++  const withBlankRow = insertGridAxis(format,'row',1,24)!;
++  expect(deleteGridAxis(withBlankRow,'row',1)).toEqual(format);
++  const withBlankColumn = insertGridAxis(format,'col',1,24)!;
++  expect(deleteGridAxis(withBlankColumn,'col',2)).toBeNull();
++  expect(deleteGridAxis(withBlankColumn,'col',1)).toEqual(format);
++});
 diff --git a/src/lib/engine/format-grid.ts b/src/lib/engine/format-grid.ts
-index ab13398..d458626 100644
+index ab13398..dcf275e 100644
 --- a/src/lib/engine/format-grid.ts
 +++ b/src/lib/engine/format-grid.ts
-@@ -27,3 +27,19 @@ export function insertGridAxis(item: FormatItem, axis: 'row' | 'col', at: number
+@@ -1,4 +1,4 @@
+-import { remapTotals } from './accounting-totals';
++import { remapTotals, usesCellAxis } from './accounting-totals';
+ import type { FormatItem } from './types';
+ 
+ export function insertGridAxis(item: FormatItem, axis: 'row' | 'col', at: number, step: number): FormatItem | null {
+@@ -27,3 +27,39 @@ export function insertGridAxis(item: FormatItem, axis: 'row' | 'col', at: number
      numbers: item.numbers && {...item.numbers, columns:item.numbers.columns.map((i) => i >= at ? i + 1 : i)}
    };
  }
@@ -239,12 +320,306 @@ index ab13398..d458626 100644
 +    numbers:item.numbers && {...item.numbers, columns:item.numbers.columns.map(swap)}
 +  };
 +}
++
++export function canDeleteGridAxis(item: FormatItem, axis: 'row' | 'col', at: number) {
++  const limit = axis === 'row' ? item.cells.length : item.cells[0].length;
++  return limit > 2 && at >= (axis === 'row' ? 1 : 0) && at < limit &&
++    !usesCellAxis(item.totals ?? [], axis, at);
++}
++
++export function deleteGridAxis(item: FormatItem, axis: 'row' | 'col', at: number): FormatItem | null {
++  if (!canDeleteGridAxis(item,axis,at)) return null;
++  const remap = (index: number) => index > at ? index - 1 : index;
++  const totals = item.totals && remapTotals(item.totals,axis,remap);
++  if (axis === 'row') {
++    const height = item.rules[at+1] - item.rules[at];
++    const rules = [...item.rules.slice(0,at+1), ...item.rules.slice(at+2).map((value) => value-height)];
++    return {...item, h:rules.at(-1)! * item.scale, rules, cells:item.cells.filter((_,row) => row !== at), totals};
++  }
++  const columns = item.columns.filter((_,column) => column !== Math.min(at + 1, item.columns.length - 2));
++  return {...item, columns, totals, cells:item.cells.map((row) => row.filter((_,column) => column !== at)),
++    numbers:item.numbers && {...item.numbers, columns:item.numbers.columns.filter((column) => column !== at).map(remap)}};
++}
+diff --git a/src/lib/engine/input.ts b/src/lib/engine/input.ts
+index fcd4ff2..69591cc 100644
+--- a/src/lib/engine/input.ts
++++ b/src/lib/engine/input.ts
+@@ -30,6 +30,7 @@ export interface InputTools {
+ 
+ export interface InputHooks {
+   kind?: (kind: PointerKind) => void;
++  fingerSelects?: (x: number, y: number) => boolean;
+   fingerDraws: () => boolean;
+   // the system draws the newest bit of a pen line, see ink.ts
+   inkTrail?: () => boolean;
+@@ -137,7 +138,8 @@ export class Input {
+       this.touches.set(e.pointerId, { x: e.clientX - this.view.left, y: e.clientY - this.view.top });
+       // a palm resting while the pen writes
+       if (this.active && this.active.kind !== 'touch') return;
+-      if (!this.hooks.fingerDraws() || this.touches.size > 1) {
++      const selecting = this.hooks.fingerSelects?.(e.clientX-this.view.left,e.clientY-this.view.top);
++      if ((!this.hooks.fingerDraws() && !selecting) || this.touches.size > 1) {
+         // a second finger turns a finger stroke into a pinch
+         if (this.active) {
+           this.active.tool.cancel();
+diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
+index 535d490..9a7aa3a 100644
+--- a/src/lib/engine/tools/select.ts
++++ b/src/lib/engine/tools/select.ts
+@@ -1,3 +1,4 @@
++import { canDeleteGridAxis } from '../format-grid';
+ import { formatCell, snapFormat } from '../format-item';
+ import type { FormatItem } from '../types';
+ import { emptyBox, growBox, itemBox, padBox } from '../bounds';
+@@ -29,10 +30,14 @@ const BADGE_H = 20;
+ const BADGE_GAP = 12;
+ const BADGE_FONT = '600 11px Inter, system-ui, sans-serif';
+ 
+-type Mode = 'idle' | 'lasso' | 'move' | 'scale' | 'cells';
++type Mode = 'idle' | 'lasso' | 'move' | 'scale' | 'cells' | 'format-axis';
++
++type FormatControl = {axis:'row'|'col'; index:number; x:number; y:number; remove:boolean; enabled:boolean};
++const CONTROL_SIZE = 14;
+ 
+ export interface SelectHooks {
+   editFormat?: (index: number, item: FormatItem, cell: { row: number; col: number } | null) => void;
++  changeAxis?: (page: number, item: FormatItem, axis: 'row'|'col', from: number, to?: number) => void;
+   changed?: (count: number) => void;
+   // a text was double clicked
+   editText?: (index: number, item: TextItem) => void;
+@@ -84,6 +89,7 @@ export class SelectTool implements Tool {
+   private prepTimer: ReturnType<typeof setTimeout> | null = null;
+   private lastClick = { time: 0, item: null as Item | null };
+   private adding = false;
++  private axisDrag: FormatControl | null = null;
+ 
+   constructor(
+     private view: CanvasView,
+@@ -124,7 +130,7 @@ export class SelectTool implements Tool {
+ 
+   // a selection changed mid drag (escape, a tool key, an undo) lands back where it was
+   private stopDrag() {
+-    if (this.mode === 'move' || this.mode === 'scale') this.cancel();
++    if (this.mode === 'move' || this.mode === 'scale' || this.mode === 'format-axis') this.cancel();
+   }
+ 
+   private show() {
+@@ -229,18 +235,97 @@ export class SelectTool implements Tool {
+     return b !== null && x >= b.minX && x <= b.maxX && y >= b.minY && y <= b.maxY;
+   }
+ 
++  private rangeHandle() {
++    const item = this.items.length === 1 ? this.items[0] : null;
++    if (item?.type !== 'format' || !this.cell) return null;
++    const end = this.cellEnd ?? this.cell;
++    const x = item.x + item.columns[Math.max(this.cell.col, end.col) + 1] * item.scale;
++    const y = item.y + item.rules[Math.max(this.cell.row, end.row) + 1] * item.scale;
++    const point = this.view.toDevice(this.index,{minX:x,minY:y,maxX:x,maxY:y});
++    return {x:point.minX / this.view.dpr,y:point.minY / this.view.dpr};
++  }
++
++  private onRangeHandle(x: number, y: number) {
++    const handle = this.rangeHandle();
++    return handle && Math.abs(x - handle.x) <= 8 && Math.abs(y - handle.y) <= 8;
++  }
++
++  private formatControls() {
++    const item = this.items.length === 1 ? this.items[0] : null;
++    if (item?.type !== 'format' || !this.shown()) return [];
++    const dpr = this.view.dpr;
++    const box = this.view.toDevice(this.index,{minX:item.x,minY:item.y,maxX:item.x+item.w,maxY:item.y+item.h});
++    const zoom = this.view.cam.zoom * item.scale;
++    const controls: FormatControl[] = [];
++    const pair = (axis: 'row'|'col', index: number, x: number, y: number, dx: number, dy: number) => {
++      controls.push({axis,index,x,y,remove:false,enabled:true},
++        {axis,index,x:x+dx,y:y+dy,remove:true,enabled:canDeleteGridAxis(item,axis,index)});
++    };
++    const left = Math.max(CONTROL_SIZE,box.minX/dpr - CONTROL_SIZE * 2 - 4);
++    const top = Math.max(CONTROL_SIZE/2,box.minY/dpr - CONTROL_SIZE - 2);
++    item.cells.forEach((_, row) => {
++      if (row < 1 || (item.rules[row+1]-item.rules[row])*zoom < CONTROL_SIZE) return;
++      pair('row',row,left,box.minY/dpr + (item.rules[row]+item.rules[row+1])*zoom/2,CONTROL_SIZE,0);
++    });
++    item.cells[0].forEach((_, column) => {
++      if ((item.columns[column+1]-item.columns[column])*zoom < CONTROL_SIZE*2) return;
++      pair('col',column,box.minX/dpr+(item.columns[column]+item.columns[column+1])*zoom/2-CONTROL_SIZE/2,
++        top,CONTROL_SIZE,0);
++    });
++    return controls;
++  }
++
++  private formatControlAt(x: number, y: number) {
++    return this.formatControls().find((control) =>
++      Math.abs(control.x-x) <= CONTROL_SIZE/2 && Math.abs(control.y-y) <= CONTROL_SIZE/2);
++  }
++
++  touchFormat(x: number, y: number) {
++    return Boolean(this.formatControlAt(x,y) || this.onRangeHandle(x,y) || this.formatRange(x,y));
++  }
++
++  private axisTarget(control: FormatControl) {
++    const point = this.formatControlAt(this.cx,this.cy);
++    if (point?.axis === control.axis) return point.index;
++    const item = this.items[0];
++    if (item?.type !== 'format') return control.index;
++    const [x,y] = this.toPage(this.index,this.cx,this.cy);
++    const cell = formatCell(item,x,y);
++    return cell ? (control.axis === 'row' ? Math.max(1,cell.row) : cell.col) : control.index;
++  }
++
++  private formatTitleAt(x: number, y: number) {
++    const index = this.view.pageAtScreen(x,y);
++    if (index < 0) return null;
++    const [px,py] = this.toPage(index,x,y);
++    const selected = this.index === index && this.items.length === 1 ? this.items[0] : null;
++    const item = selected?.type === 'format' && px >= selected.x && px <= selected.x + selected.w &&
++      py >= selected.y && py < selected.y + selected.rules[0]*selected.scale
++        ? selected : itemAt(this.view.doc.pageAt(index).items,px,py,0);
++    return item?.type === 'format' && py < item.y + item.rules[0]*item.scale ? {index,item} : null;
++  }
++
++  private movingSelectionAt(x: number, y: number) {
++    return !(this.items.length === 1 && this.items[0].type === 'format') && this.insideBox(x,y);
++  }
++
+   hover(s: Sample | null) {
+     let cursor = '';
+     if (s && this.onBadge(s.x, s.y)) cursor = 'pointer';
+     else if (s) {
++      const control = this.formatControlAt(s.x,s.y);
+       const corner = this.handleAt(s.x, s.y);
+-      if (corner >= 0) cursor = corner % 2 === 0 ? 'nwse-resize' : 'nesw-resize';
+-      else if (this.insideBox(s.x, s.y)) cursor = 'move';
++      if (control) cursor = control.enabled ? (control.remove ? 'pointer' : 'grab') : 'not-allowed';
++      else if (this.onRangeHandle(s.x, s.y)) cursor = 'crosshair';
++      else if (corner >= 0) cursor = corner % 2 === 0 ? 'nwse-resize' : 'nesw-resize';
++      else if (this.formatRange(s.x,s.y)) cursor = 'crosshair';
++      else if (this.formatTitleAt(s.x,s.y) || this.movingSelectionAt(s.x,s.y)) cursor = 'move';
+     }
+     this.view.live.style.cursor = cursor;
+   }
+ 
+   private cell: { row: number; col: number } | null = null;
++  private extendingCells = false;
+   private cellEnd: { row: number; col: number } | null = null;
+ 
+   formatRange(x: number, y: number) {
+@@ -273,13 +358,23 @@ export class SelectTool implements Tool {
+       this.hooks.source?.(clip.source);
+       return;
+     }
++    this.axisDrag = this.formatControlAt(s.x,s.y) ?? null;
++    if (this.axisDrag) {
++      this.mode = 'format-axis';
++      return;
++    }
++    const title = !this.adding ? this.formatTitleAt(s.x,s.y) : null;
+     const corner = this.adding ? -1 : this.handleAt(s.x, s.y);
+-    if (corner >= 0) {
++    this.extendingCells = Boolean(this.onRangeHandle(s.x,s.y));
++    if (this.extendingCells) {
++      this.mode = 'cells';
++    } else if (corner >= 0) {
+       this.mode = 'scale';
+       this.corner = corner;
+     } else if (this.formatRange(s.x,s.y)) {
+       this.mode = 'cells';
+-    } else if (this.insideBox(s.x, s.y)) {
++    } else if (title || this.movingSelectionAt(s.x,s.y)) {
++      if (title && (this.items.length !== 1 || this.items[0] !== title.item)) this.select(title.index,[title.item]);
+       this.mode = 'move';
+     } else {
+       this.mode = 'lasso';
+@@ -293,13 +388,18 @@ export class SelectTool implements Tool {
+     if (this.mode === 'idle') return;
+     this.cx = s.x;
+     this.cy = s.y;
++    if (this.mode === 'format-axis') {
++      this.view.requestLive();
++      return;
++    }
+     if (this.mode === 'cells') {
+-      const start = this.formatRange(this.sx,this.sy);
++      const handleItem = this.extendingCells ? this.items[0] : null;
++      const start = handleItem?.type === 'format' ? {index:this.index,item:handleItem} : this.formatRange(this.sx,this.sy);
+       if (start && (this.started || Math.hypot(s.x-this.sx,s.y-this.sy) >= CLICK)) {
+         const [x0,y0] = this.toPage(start.index,this.sx,this.sy);
+         const [x,y] = this.toPage(start.index,s.x,s.y);
+         const {item} = start;
+-        if (!this.started) {
++        if (!this.started && !this.extendingCells) {
+           this.select(start.index,[item]);
+           this.cell = formatCell(item,x0,y0);
+         }
+@@ -324,8 +424,21 @@ export class SelectTool implements Tool {
+   up() {
+     const mode = this.mode;
+     this.mode = 'idle';
+-    if (mode === 'cells') {
+-      if (!this.started) this.click(this.sx,this.sy);
++    if (mode === 'format-axis') {
++      const control = this.axisDrag;
++      this.axisDrag = null;
++      const item = this.items[0];
++      if (control?.enabled && item?.type === 'format') {
++        const target = this.axisTarget(control);
++        if (control.remove ? this.formatControlAt(this.cx,this.cy) === undefined
++          || Math.hypot(this.cx-this.sx,this.cy-this.sy) > CLICK : target === control.index) {
++          this.view.requestLive();
++          return;
++        }
++        this.hooks.changeAxis?.(this.index,item,control.axis,control.index,control.remove ? undefined : target);
++      }
++    } else if (mode === 'cells') {
++      if (!this.started && !this.extendingCells) this.click(this.sx,this.sy);
+       this.started = false;
+     } else if (mode === 'lasso') {
+       const far = Math.hypot(this.cx - this.sx, this.cy - this.sy) >= CLICK || this.lasso.length > 8;
+@@ -343,6 +456,7 @@ export class SelectTool implements Tool {
+   cancel() {
+     if (this.started && (this.mode === 'move' || this.mode === 'scale')) this.view.unhide(true);
+     this.mode = 'idle';
++    this.axisDrag = null;
+     this.started = false;
+     this.lasso = [];
+     this.sprite = null;
+@@ -662,6 +776,29 @@ export class SelectTool implements Tool {
+       ctx.fillRect(handles[i] - r, handles[i + 1] - r, r * 2, r * 2);
+       ctx.strokeRect(handles[i] - r, handles[i + 1] - r, r * 2, r * 2);
+     }
++    const cellHandle = !this.started || this.mode === 'cells' ? this.rangeHandle() : null;
++    if (cellHandle) {
++      const size = 6 * dpr;
++      ctx.fillStyle = ACCENT;
++      ctx.fillRect(cellHandle.x * dpr - size / 2, cellHandle.y * dpr - size / 2, size, size);
++    }
++    if (format && !this.started) {
++      const drag = this.axisDrag;
++      const target = drag && !drag.remove ? this.axisTarget(drag) : -1;
++      const dark = this.view.doc.pageAt(this.index).meta.paper.color === 'dark';
++      ctx.save();
++      ctx.textAlign = 'center';
++      ctx.textBaseline = 'middle';
++      ctx.font = `${11*dpr}px system-ui`;
++      for (const control of this.formatControls()) {
++        const size = CONTROL_SIZE*dpr;
++        ctx.fillStyle = control.axis === drag?.axis && control.index === target ? ACCENT : dark ? '#333833' : '#fffdf8';
++        ctx.fillRect(control.x*dpr-size/2, control.y*dpr-size/2,size-1,size-1);
++        ctx.fillStyle = control.enabled ? dark ? '#fffdf8' : '#354739' : dark ? '#858985' : '#898989';
++        ctx.fillText(control.remove ? '×' : '⋮⋮',control.x*dpr,control.y*dpr);
++      }
++      ctx.restore();
++    }
+     const pad = r + dpr * 2;
+     growBox(covered, { minX: x0 - pad, minY: y0 - pad, maxX: x1 + pad, maxY: y1 + pad });
+     const badge = this.badge();
 diff --git a/src/lib/ui/CanvasArea.svelte b/src/lib/ui/CanvasArea.svelte
-index ae71dab..a1aab2f 100644
+index ae71dab..79fe147 100644
 --- a/src/lib/ui/CanvasArea.svelte
 +++ b/src/lib/ui/CanvasArea.svelte
-@@ -1,10 +1,11 @@
+@@ -1,10 +1,12 @@
  <script lang="ts">
++  import { longPress } from './long-press';
    import { base } from '$app/paths';
 +  import WorksheetCells from './dialogs/WorksheetCells.svelte';
    import { onMount } from 'svelte';
@@ -256,7 +631,7 @@ index ae71dab..a1aab2f 100644
    import { penStats } from '$lib/engine/stats';
    import { installClipboard } from '$lib/editor/clipboard';
    import { PAPER_STYLES } from '$lib/editor/commands';
-@@ -19,6 +20,7 @@
+@@ -19,6 +21,7 @@
    let indicator: ScrollIndicator;
    // why the writing area could not start, shown instead of a black area
    let failed = $state('');
@@ -264,15 +639,41 @@ index ae71dab..a1aab2f 100644
  
    onMount(() => {
      let unmount = () => {};
-@@ -39,6 +41,7 @@
+@@ -38,16 +41,19 @@
+     };
    });
  
++  function openFormatMenu(x: number, y: number) {
++    if ($activeTool !== 'select') return false;
++    const items = formatContextItems(x,y);
++    if (!items) return false;
++    contextMenu.set({x,y,items});
++    return true;
++  }
++
    function oncontextmenu(e: MouseEvent) {
 +    if (e.target instanceof Element && e.target.closest('.worksheet')) return;
      e.preventDefault();
      // a long pen press is a right click on windows, no menu in the middle of writing
-     if ($activeTool === 'select') {
-@@ -103,7 +106,7 @@
+-    if ($activeTool === 'select') {
+-      const items = formatContextItems(e.clientX,e.clientY);
+-      if (items) {
+-        contextMenu.set({x:e.clientX,y:e.clientY,items});
+-        return;
+-      }
+-    }
++    if (openFormatMenu(e.clientX,e.clientY)) return;
+     if ($inputType !== 'mouse') return;
+     const at = { x: e.clientX, y: e.clientY };
+     const selected: MenuItem[] =
+@@ -97,13 +103,13 @@
+ 
+ <div class="canvas-area" style="cursor: {cursor}" role="presentation" {oncontextmenu}>
+   <!-- the engine puts its canvases in here -->
+-  <div class="layers" bind:this={layers}></div>
++  <div class="layers" bind:this={layers} use:longPress={openFormatMenu}></div>
+   {#if failed}
+     <div class="failed">The writing area could not start: {failed}</div>
    {/if}
    {#if $inlineFormatCell}
      {@const draft = $inlineFormatCell}
@@ -281,7 +682,7 @@ index ae71dab..a1aab2f 100644
        maxlength="160" value={draft.item.cells[draft.row][draft.col]}
        style:left={`clamp(0px, ${draft.x}px, calc(100% - 100px))`}
        style:top={`clamp(0px, ${draft.y}px, calc(100% - 38px))`}
-@@ -120,6 +123,18 @@
+@@ -120,6 +126,18 @@
        }}
        {@attach (element) => { element.focus({preventScroll:true}); }} />
    {/if}
@@ -300,7 +701,7 @@ index ae71dab..a1aab2f 100644
    <ScrollIndicator bind:this={indicator} />
    {#if $notebookKind === 'board' || $workspace === 'board'}
      <img class="board-brand" alt="" aria-hidden="true"
-@@ -151,10 +166,24 @@
+@@ -151,10 +169,24 @@
  
    .inline-format-cell {
      position:absolute; z-index:5; min-height:34px; font-size:16px;
@@ -327,7 +728,7 @@ index ae71dab..a1aab2f 100644
      position: absolute;
      right: max(18px, env(safe-area-inset-right));
 diff --git a/src/lib/ui/dialogs/CAFormatsDialog.svelte b/src/lib/ui/dialogs/CAFormatsDialog.svelte
-index e482654..d7afc20 100644
+index e482654..2aeb2ed 100644
 --- a/src/lib/ui/dialogs/CAFormatsDialog.svelte
 +++ b/src/lib/ui/dialogs/CAFormatsDialog.svelte
 @@ -2,6 +2,7 @@
@@ -348,14 +749,10 @@ index e482654..d7afc20 100644
 +    if (!draft) return;
 +    draft.rows.splice(at, 0, draft.columns.map(() => ''));
 +    if (draft.totals) draft.totals = remapTotals(draft.totals, 'row', (index) => index > at ? index + 1 : index);
-   }
- 
--  function addColumn() {
++  }
++
 +  function addColumn(at: number) {
-     if (!draft) return;
--    draft.columns.push(`Column ${draft.columns.length + 1}`);
--    draft.weights.push(1);
--    for (const row of draft.rows) row.push('');
++    if (!draft) return;
 +    const heading = Array.from({length: draft.columns.length + 1}, (_, i) => `Column ${i + 1}`)
 +      .find((label) => !draft?.columns.includes(label))!;
 +    draft.columns.splice(at, 0, heading);
@@ -369,10 +766,14 @@ index e482654..d7afc20 100644
 +    if (!draft) return;
 +    move(draft.rows, from, to);
 +    if (draft.totals) draft.totals = remapTotals(draft.totals, 'row', (index) => swap(index, from + 1, to + 1));
-+  }
-+
+   }
+ 
+-  function addColumn() {
 +  function moveColumn(from: number, to: number) {
-+    if (!draft) return;
+     if (!draft) return;
+-    draft.columns.push(`Column ${draft.columns.length + 1}`);
+-    draft.weights.push(1);
+-    for (const row of draft.rows) row.push('');
 +    move(draft.columns, from, to);
 +    move(draft.weights, from, to);
 +    for (const row of draft.rows) move(row, from, to);
@@ -396,16 +797,41 @@ index e482654..d7afc20 100644
      <section class="browse" aria-label="Browse formats">
        <input type="search" aria-label="Search formats" placeholder="Search formats" bind:value={query}
          oninput={() => { title = ''; chosenVariant = ''; factory = false; resetDraft(); }} />
-@@ -192,7 +218,7 @@
+@@ -190,12 +216,22 @@
+           <button aria-pressed={!editing} onclick={() => editing = false}>Preview</button>
+           <button aria-pressed={editing} onclick={editCells}>Edit cells</button>
          </div>
-         {#if editing && draft}
+-        {#if editing && draft}
++        {#if draft}
++          <div hidden={!editing}>
            <FormatCellGrid bind:headers={draft.columns} bind:rows={draft.rows}
 -            {addRow} {addColumn} {removeRow} {removeColumn}
 +            {addRow} {addColumn} {moveColumn} {moveRow} {removeRow} {removeColumn}
++            captureLayout={() => {
++              const value = $state.snapshot(draft);
++              return value && {weights:value.weights, totals:value.totals, numbers:value.numbers};
++            }}
++            restoreLayout={(value) => {
++              if (draft && value) Object.assign(draft, structuredClone(value));
++            }}
              canRemoveRow={(row) => !usesCellAxis(draft?.totals ?? [], 'row', row + 1)}
              canRemoveColumn={(column) => !usesCellAxis(draft?.totals ?? [], 'col', column)} />
-         {:else}
-@@ -256,6 +282,8 @@
+-        {:else}
++          </div>
++        {/if}
++        {#if !editing}
+         <div class="preview">
+           <table>
+             <caption>{title.trim() || defaultTitle}</caption>
+@@ -239,6 +275,7 @@
+   .factory { display:flex; gap:8px; }
+   .factory input { width:auto; }
+   .switcher { display:flex; gap:4px; }
++  .detail > div { min-width:0; }
+   .switcher button,.save-preferred { padding:6px 9px; border:1px solid var(--border); }
+   .switcher button[aria-pressed="true"] { color:var(--accent); border-color:var(--accent); background:var(--accent-dim); }
+   .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@@ -256,6 +293,8 @@
    @media (max-width: 620px) {
      .catalogue { grid-template-columns: 1fr; gap: 9px; }
      .formats { max-height: 104px; }
@@ -490,18 +916,20 @@ index 9d9c103..8f66f0e 100644
    <details class="reuse">
      <summary>Column layout</summary>
 diff --git a/src/lib/ui/dialogs/FormatCellGrid.svelte b/src/lib/ui/dialogs/FormatCellGrid.svelte
-index 115d8ca..2ccc382 100644
+index 115d8ca..c26c43b 100644
 --- a/src/lib/ui/dialogs/FormatCellGrid.svelte
 +++ b/src/lib/ui/dialogs/FormatCellGrid.svelte
-@@ -1,61 +1,70 @@
+@@ -1,61 +1,190 @@
  <script lang="ts">
 -  import Icon from '../Icon.svelte';
++  import { contextMenu, type MenuItem } from '$lib/stores/app';
 +  import WorksheetCells from './WorksheetCells.svelte';
    let {
      headers = $bindable(), rows = $bindable(), maxColumns = 12, maxRows = 40,
 -    headingLength = 120, cellLength = 160, addRow, addColumn, removeRow, removeColumn,
+-    canRemoveRow = () => true, canRemoveColumn = () => true
 +    headingLength = 120, cellLength = 160, addRow, addColumn, removeRow, removeColumn, moveRow, moveColumn,
-     canRemoveRow = () => true, canRemoveColumn = () => true
++    canRemoveRow = () => true, canRemoveColumn = () => true, captureLayout, restoreLayout
    }: {
      headers:string[]; rows:string[][]; maxColumns?:number; maxRows?:number;
      headingLength?:number; cellLength?:number;
@@ -509,21 +937,161 @@ index 115d8ca..2ccc382 100644
 +    addRow:(index:number)=>void; addColumn:(index:number)=>void;
 +    moveRow:(from:number,to:number)=>void; moveColumn:(from:number,to:number)=>void; removeRow:(index:number)=>void; removeColumn:(index:number)=>void;
      canRemoveRow?:(index:number)=>boolean; canRemoveColumn?:(index:number)=>boolean;
++    captureLayout?:()=>unknown; restoreLayout?:(value:unknown)=>void;
    } = $props();
++  type Snapshot = { headers: string[]; rows: string[][]; layout: unknown };
++  type Axis = 'row' | 'col';
 +  let revision = $state(0);
-+  let chosenColumn = $state(0);
-+  let chosenRow = $state(0);
++  let past = $state.raw<Snapshot[]>([]);
++  let future = $state.raw<Snapshot[]>([]);
++  let keys: HTMLDivElement;
++
++  function snapshot(): Snapshot {
++    return {headers:[...headers], rows:rows.map((row) => [...row]), layout:captureLayout?.()};
++  }
++
++  function remember() {
++    past = [...past.slice(-79), snapshot()];
++    future = [];
++  }
 +
 +  function applyCells(values: string[][]) {
-+    headers = values[0].map((value) => value.slice(0,headingLength));
-+    rows = values.slice(1).map((row) => row.map((value) => value.slice(0,cellLength)));
++    const nextHeaders = values[0].map((value) => value.slice(0,headingLength));
++    const nextRows = values.slice(1).map((row) => row.map((value) => value.slice(0,cellLength)));
++    if (JSON.stringify([headers,rows]) === JSON.stringify([nextHeaders,nextRows])) return;
++    remember();
++    headers = nextHeaders;
++    rows = nextRows;
 +  }
 +
 +  function structure(change: () => void) {
++    remember();
 +    change();
-+    revision += 1;
-+    chosenRow = Math.min(chosenRow, rows.length - 1);
-+    chosenColumn = Math.min(chosenColumn, headers.length - 1);
++    revision++;
++  }
++
++  function restore(value: Snapshot) {
++    headers = [...value.headers];
++    rows = value.rows.map((row) => [...row]);
++    restoreLayout?.(value.layout);
++    revision++;
++    keys?.focus({preventScroll:true});
++  }
++
++  function undo() {
++    const value = past.at(-1);
++    if (!value) return;
++    future = [...future,snapshot()];
++    past = past.slice(0,-1);
++    restore(value);
++  }
++
++  function redo() {
++    const value = future.at(-1);
++    if (!value) return;
++    past = [...past,snapshot()];
++    future = future.slice(0,-1);
++    restore(value);
++  }
++
++  function keyboard(event: KeyboardEvent) {
++    if (!keys?.contains(document.activeElement) || !keys.getClientRects().length || !(event.ctrlKey || event.metaKey)) return;
++    const key = event.key.toLowerCase();
++    if (key !== 'z' && key !== 'y') return;
++    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement ||
++        (event.target instanceof HTMLElement && event.target.isContentEditable)) return;
++    event.preventDefault();
++    event.stopImmediatePropagation();
++    if (key === 'y' || event.shiftKey) redo();
++    else undo();
++  }
++
++  function menu(x: number, y: number, column: number, gridRow: number, axis?: Axis) {
++    const row = Math.max(0,gridRow - 1);
++    const items: MenuItem[] = [];
++    if (axis !== 'col') items.push(
++      {label:'Insert row above', disabled:rows.length >= maxRows || gridRow === 0, action:() => structure(() => addRow(row))},
++      {label:'Insert row below', disabled:rows.length >= maxRows, action:() => structure(() => addRow(gridRow === 0 ? 0 : row + 1))}
++    );
++    if (axis !== 'row') items.push(
++      {label:'Insert column left', disabled:headers.length >= maxColumns, action:() => structure(() => addColumn(column))},
++      {label:'Insert column right', disabled:headers.length >= maxColumns, action:() => structure(() => addColumn(column + 1))}
++    );
++    contextMenu.set({x,y,items});
++  }
++
++  function controls(host: HTMLElement) {
++    function add(axis: Axis, cell: HTMLTableCellElement, index: number, length: number) {
++      const group = document.createElement('span');
++      group.className = 'ca-axis-controls';
++      const name = `${axis === 'row' ? 'row' : 'column'} ${index + 1}`;
++      const grip = document.createElement('button');
++      grip.type = 'button';
++      grip.textContent = '⋮⋮';
++      grip.className = 'ca-axis-grip';
++      grip.setAttribute('aria-label', `Move ${name}`);
++      grip.title = `Drag to move ${name}. Use arrow keys when focused.`;
++      const remove = document.createElement('button');
++      remove.type = 'button';
++      remove.textContent = '×';
++      remove.title = `Delete ${name}`;
++      remove.setAttribute('aria-label', remove.title);
++      remove.disabled = axis === 'row' ? length <= 1 || !canRemoveRow(index) : length <= 2 || !canRemoveColumn(index);
++      const move = axis === 'row' ? moveRow : moveColumn;
++      const targetSelector = axis === 'row' ? 'tbody tr > td:first-child' : 'thead td';
++      function moveTo(target: number) {
++        if (target < 0 || target >= length || target === index) return;
++        structure(() => {
++          const direction = Math.sign(target - index);
++          for (let position = index; position !== target; position += direction) {
++            move(position, position + direction);
++          }
++        });
++      }
++      grip.addEventListener('keydown', (event) => {
++        const arrows = axis === 'row' ? ['ArrowUp','ArrowDown'] : ['ArrowLeft','ArrowRight'];
++        const arrow = arrows.indexOf(event.key);
++        if (arrow < 0) return;
++        event.preventDefault();
++        event.stopPropagation();
++        moveTo(index + (arrow ? 1 : -1));
++      });
++      grip.addEventListener('pointerdown', (event) => {
++        if (event.button !== 0) return;
++        event.stopPropagation();
++        grip.setPointerCapture(event.pointerId);
++      });
++      let highlighted: HTMLTableCellElement | null = null;
++      function target(event: PointerEvent) {
++        const hit = document.elementFromPoint(event.clientX,event.clientY)?.closest<HTMLTableCellElement>(targetSelector) ?? null;
++        return hit && host.contains(hit) ? hit : null;
++      }
++      function highlight(next: HTMLTableCellElement | null) {
++        highlighted?.classList.remove('ca-axis-target');
++        highlighted = next;
++        highlighted?.classList.add('ca-axis-target');
++      }
++      grip.addEventListener('pointermove', (event) => {
++        if (grip.hasPointerCapture(event.pointerId)) highlight(target(event));
++      });
++      grip.addEventListener('pointercancel', () => highlight(null));
++      grip.addEventListener('pointerup', (event) => {
++        const hit = target(event);
++        highlight(null);
++        if (!hit) return;
++        moveTo(axis === 'row' ? hit.parentElement instanceof HTMLTableRowElement ? hit.parentElement.sectionRowIndex - 1 : -1 : hit.cellIndex - 1);
++      });
++      remove.addEventListener('click', () => structure(() => (axis === 'row' ? removeRow : removeColumn)(index)));
++      for (const button of [grip,remove]) {
++        for (const type of ['mousedown','touchstart','click']) button.addEventListener(type,(event) => event.stopPropagation());
++      }
++      group.append(grip,remove);
++      cell.append(group);
++    }
++    const rowHeaders = [...host.querySelectorAll<HTMLTableCellElement>('tbody tr > td:first-child')].slice(1);
++    const columnHeaders = [...host.querySelectorAll<HTMLTableCellElement>('thead td')].slice(1);
++    rowHeaders.forEach((cell,index) => add('row',cell,index,rows.length));
++    columnHeaders.forEach((cell,index) => add('col',cell,index,headers.length));
 +  }
  </script>
  
@@ -558,34 +1126,17 @@ index 115d8ca..2ccc382 100644
 -<div class="add">
 -  <button onclick={addRow} disabled={rows.length >= maxRows}><Icon name="plus" size={13} /> Add row</button>
 -  <button onclick={addColumn} disabled={headers.length >= maxColumns}><Icon name="plus" size={13} /> Add column</button>
-+<div class="structure">
-+  <label>Row
-+    <select bind:value={chosenRow}>{#each rows as _, i}<option value={i}>{i + 1}</option>{/each}</select>
-+  </label>
-+  <details>
-+    <summary>Row actions</summary>
-+    <button disabled={rows.length >= maxRows} onclick={() => structure(() => addRow(chosenRow))}>Insert above</button>
-+    <button disabled={rows.length >= maxRows} onclick={() => structure(() => addRow(chosenRow + 1))}>Insert below</button>
-+    <button disabled={chosenRow === 0} onclick={() => structure(() => { moveRow(chosenRow, chosenRow - 1); chosenRow--; })}>Move up</button>
-+    <button disabled={chosenRow >= rows.length - 1} onclick={() => structure(() => { moveRow(chosenRow, chosenRow + 1); chosenRow++; })}>Move down</button>
-+    <button disabled={rows.length <= 1 || !canRemoveRow(chosenRow)} onclick={() => structure(() => removeRow(chosenRow))}>Remove row</button>
-+  </details>
-+  <label>Column
-+    <select bind:value={chosenColumn}>{#each headers as name, i}<option value={i}>{name || `Column ${i+1}`}</option>{/each}</select>
-+  </label>
-+  <details>
-+    <summary>Column actions</summary>
-+    <button disabled={headers.length >= maxColumns} onclick={() => structure(() => addColumn(chosenColumn))}>Insert left</button>
-+    <button disabled={headers.length >= maxColumns} onclick={() => structure(() => addColumn(chosenColumn + 1))}>Insert right</button>
-+    <button disabled={chosenColumn === 0} onclick={() => structure(() => { moveColumn(chosenColumn, chosenColumn - 1); chosenColumn--; })}>Move left</button>
-+    <button disabled={chosenColumn >= headers.length - 1} onclick={() => structure(() => { moveColumn(chosenColumn, chosenColumn + 1); chosenColumn++; })}>Move right</button>
-+    <button disabled={headers.length <= 2 || !canRemoveColumn(chosenColumn)} onclick={() => structure(() => removeColumn(chosenColumn))}>Remove column</button>
-+  </details>
++<svelte:window onkeydowncapture={keyboard} />
++<div class="editor" bind:this={keys} tabindex="-1">
++  <div class="history" role="group" aria-label="Preferred layout history">
++    <button disabled={!past.length} onclick={undo}>Undo</button>
++    <button disabled={!future.length} onclick={redo}>Redo</button>
++  </div>
++  {#key revision}
++    <WorksheetCells data={[headers,...rows]} onchange={applyCells} label="Edit worksheet cells"
++      onmenu={menu} onheaders={controls} />
++  {/key}
  </div>
-+{#key revision}
-+  <WorksheetCells data={[headers,...rows]} onchange={applyCells} label="Edit worksheet cells"
-+    onselect={(column,row) => { chosenColumn = column; if (row > 0) chosenRow = row - 1; }} />
-+{/key}
  
  <style>
 -  .editor { min-width:0; max-height:48vh; overflow:auto; border:1px solid var(--border); background:var(--bg-deep); }
@@ -595,19 +1146,16 @@ index 115d8ca..2ccc382 100644
 -  .column-control,.add { display:flex; gap:4px; }
 -  .add button,.remove { display:inline-flex; align-items:center; gap:5px; padding:5px 8px; border:1px solid var(--border); color:var(--text-primary); }
 -  button:hover { background:var(--bg-hover); }
-+  .structure { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:start; }
-+  .structure label { display:flex; align-items:center; gap:5px; font-size:12px; }
-+  .structure select { max-width:min(160px, 35vw); min-height:32px; color:var(--text-primary); background:var(--bg-elevated); }
-+  .structure summary { cursor:pointer; }
-+  .structure :is(button,summary) { padding:6px 8px; border:1px solid var(--border); color:var(--text-primary); }
-+  .structure button { display:block; width:100%; text-align:left; }
-+  .structure :is(button,summary):hover { background:var(--bg-hover); }
-   button:disabled { opacity:.4; }
+-  button:disabled { opacity:.4; }
 -  @media (max-width:680px) {
 -    .editor { max-height:30vh; }
 -    .add button { min-height:42px; }
 -  }
-+  @media (max-width:680px) { .structure :is(button,select) { min-height:40px; } }
++  .editor { min-width:0; }
++  .history { display:flex; gap:5px; margin-bottom:6px; }
++  .history button { padding:5px 9px; border:1px solid var(--border); color:var(--text-primary); }
++  .history button:disabled { opacity:.4; }
++  .history button:not(:disabled):hover { background:var(--bg-hover); }
  </style>
 diff --git a/src/lib/ui/dialogs/FormatStudio.svelte b/src/lib/ui/dialogs/FormatStudio.svelte
 index 18bc246..910a08a 100644
@@ -660,19 +1208,40 @@ index 18bc246..910a08a 100644
      </section>
 diff --git a/src/lib/ui/dialogs/WorksheetCells.svelte b/src/lib/ui/dialogs/WorksheetCells.svelte
 new file mode 100644
-index 0000000..b87ca3c
+index 0000000..c557a62
 --- /dev/null
 +++ b/src/lib/ui/dialogs/WorksheetCells.svelte
-@@ -0,0 +1,83 @@
+@@ -0,0 +1,117 @@
 +<script lang="ts">
++  import { longPress } from '../long-press';
 +  import { onMount } from 'svelte';
 +
-+  let { data, onchange, onselect, label = 'Editable worksheet', firstRowIsHeader = true }:
-+    { data:string[][]; onchange:(rows:string[][])=>void; label?:string; onselect?:(column:number,row:number)=>void; firstRowIsHeader?:boolean } = $props();
++  let { data, onchange, onselect, onmenu, onheaders, label = 'Editable worksheet', firstRowIsHeader = true }:
++    { data:string[][]; onchange:(rows:string[][])=>void; label?:string; onselect?:(column:number,row:number)=>void;
++      onmenu?:(x:number,y:number,column:number,row:number,axis?:'row'|'col')=>void;
++      onheaders?:(host:HTMLElement)=>void; firstRowIsHeader?:boolean } = $props();
 +
 +  let host: HTMLDivElement;
 +  let error = $state('');
 +  let loading = $state(true);
++
++  function openMenu(x: number, y: number) {
++    if (!onmenu) return false;
++    const cell = document.elementFromPoint(x,y)?.closest<HTMLTableCellElement>('td');
++    if (!cell || !host.contains(cell)) return false;
++    const yIndex = cell.closest('tr')?.sectionRowIndex ?? -1;
++    const isColumn = Boolean(cell.closest('thead'));
++    if (isColumn && cell.cellIndex === 0) return false;
++    onmenu(x,y,Math.max(0,cell.cellIndex - 1),isColumn ? 0 : yIndex,
++      isColumn ? 'col' : cell.cellIndex === 0 ? 'row' : undefined);
++    return true;
++  }
++
++  function context(event: MouseEvent) {
++    if (!openMenu(event.clientX,event.clientY)) return;
++    event.preventDefault();
++    event.stopPropagation();
++  }
 +
 +  onMount(() => {
 +    let disposed = false;
@@ -688,6 +1257,7 @@ index 0000000..b87ca3c
 +      if (disposed) return;
 +      const spreadsheet = module.default;
 +      const publish = (worksheet: jspreadsheet.WorksheetInstance) => {
++        if (disposed) return;
 +        const values = worksheet.options.data;
 +        if (!Array.isArray(values) || values.length !== initial.length) return;
 +        onchange(values.map((row) => {
@@ -697,6 +1267,7 @@ index 0000000..b87ca3c
 +      };
 +      spreadsheet(element, {
 +        about:false, allowExport:false, toolbar:false, tabs:false, parseHTML:false, parseFormulas:false, autoCasting:false,
++        contextMenu:onmenu ? (() => []) : undefined,
 +        onselection:(_worksheet, column, row) => { if (column >= 0 && row >= 0) onselect?.(column, row); },
 +        onafterchanges:publish, onundo:publish, onredo:publish,
 +        onbeforechange:(_instance,_cell,_x,_y,value) => String(value ?? '').slice(0,160),
@@ -714,6 +1285,7 @@ index 0000000..b87ca3c
 +        }]
 +      });
 +      destroy = () => spreadsheet.destroy(element as Parameters<typeof spreadsheet.destroy>[0]);
++      onheaders?.(element);
 +      loading = false;
 +    }).catch((failure: unknown) => {
 +      if (disposed) return;
@@ -727,7 +1299,7 @@ index 0000000..b87ca3c
 +<div class="worksheet" class:header-row={firstRowIsHeader} role="group" aria-label={label}>
 +  {#if loading}<p role="status">Opening worksheet…</p>{/if}
 +  {#if error}<p role="alert">{error}</p>{/if}
-+  <div bind:this={host}></div>
++  <div role="presentation" bind:this={host} use:longPress={openMenu} oncontextmenu={context}></div>
 +</div>
 +
 +<style>
@@ -745,6 +1317,16 @@ index 0000000..b87ca3c
 +  .worksheet :global(.jss_worksheet td.editor),
 +  .worksheet :global(.jss_worksheet td.editor input),
 +  .worksheet :global(.jss_worksheet td.editor textarea) { background:var(--bg-elevated); color:var(--text-primary); font:inherit; }
++  .worksheet :global(.jss_worksheet col:first-child) { width:78px !important; }
++  .worksheet :global(td[data-x][data-y]) { cursor:crosshair; }
++  .worksheet :global(.jss_corner) { background:var(--accent); border-color:var(--bg-elevated); }
++  .worksheet :global(td.editor) { cursor:text; }
++  .worksheet :global(.ca-axis-controls) { display:inline-flex; align-items:center; gap:2px; margin-inline-start:5px; vertical-align:middle; }
++  .worksheet :global(.ca-axis-controls button) { min-width:20px; min-height:22px; color:var(--text-primary); background:transparent; border:1px solid transparent; }
++  .worksheet :global(.ca-axis-controls button:hover), .worksheet :global(.ca-axis-controls button:focus-visible) { border-color:var(--accent); }
++  .worksheet :global(.ca-axis-controls button:disabled) { opacity:.35; }
++  .worksheet :global(.ca-axis-grip) { cursor:grab; touch-action:none; }
++  .worksheet :global(.ca-axis-target) { outline:2px solid var(--accent); outline-offset:-2px; }
 +  .worksheet p { padding:8px; }
 +</style>
 diff --git a/src/lib/ui/dialogs/worksheet-structure.ts b/src/lib/ui/dialogs/worksheet-structure.ts
@@ -756,6 +1338,52 @@ index 0000000..e750834
 +export function move<T>(values: T[], from: number, to: number) {
 +  const [value] = values.splice(from, 1);
 +  values.splice(to, 0, value);
++}
+diff --git a/src/lib/ui/long-press.ts b/src/lib/ui/long-press.ts
+new file mode 100644
+index 0000000..542304e
+--- /dev/null
++++ b/src/lib/ui/long-press.ts
+@@ -0,0 +1,40 @@
++export function longPress(node: HTMLElement, open: (x: number, y: number) => boolean) {
++  let timer: ReturnType<typeof setTimeout> | undefined;
++  let start: PointerEvent | undefined;
++  let opened = false;
++  function clear() {
++    clearTimeout(timer);
++    start = undefined;
++  }
++  function down(event: PointerEvent) {
++    clear();
++    opened = false;
++    if (event.pointerType !== 'touch' || !event.isPrimary) return;
++    start = event;
++    timer = setTimeout(() => {
++      opened = open(event.clientX, event.clientY);
++    }, 500);
++  }
++  function move(event: PointerEvent) {
++    if (start && Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) > 9) clear();
++  }
++  function click(event: MouseEvent) {
++    if (!opened) return;
++    opened = false;
++    event.preventDefault();
++    event.stopImmediatePropagation();
++  }
++  node.addEventListener('pointerdown', down, true);
++  node.addEventListener('pointermove', move, true);
++  node.addEventListener('pointerup', clear, true);
++  node.addEventListener('pointercancel', clear, true);
++  node.addEventListener('click', click, true);
++  return {destroy() {
++    clear();
++    node.removeEventListener('pointerdown', down, true);
++    node.removeEventListener('pointermove', move, true);
++    node.removeEventListener('pointerup', clear, true);
++    node.removeEventListener('pointercancel', clear, true);
++    node.removeEventListener('click', click, true);
++  }};
 +}
 diff --git a/vite.config.ts b/vite.config.ts
 index 2605cb1..0b88360 100644
