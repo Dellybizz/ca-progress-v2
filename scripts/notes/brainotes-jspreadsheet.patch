@@ -74,125 +74,6 @@ index e0864a5..5272454 100644
    kleur@4.1.5: {}
  
    lightningcss-android-arm64@1.32.0:
-diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
-index 49b484a..f2a554b 100644
---- a/src/lib/editor/canvas.ts
-+++ b/src/lib/editor/canvas.ts
-@@ -1,5 +1,5 @@
- import { get, writable } from 'svelte/store';
--import { insertGridAxis } from '$lib/engine/format-grid';
-+import { canDeleteGridAxis, deleteGridAxis, fillGridRange, insertGridAxis, moveGridAxis } from '$lib/engine/format-grid';
- import { calculateTotals } from '$lib/engine/accounting-totals';
- import { formatItems, type AccountingTable } from './accounting-format';
- import { studioItems, type StudioSheet } from './format-studio';
-@@ -188,23 +188,31 @@ export function formatContextItems(clientX: number, clientY: number): MenuItem[]
-   const lastCol = Math.max(range.first.col,range.end.col);
-   const ruled = doc.kind !== 'board' && page.meta.paper.style === 'lines';
-   const step = ruled ? page.meta.paper.spacing : 0;
--  function insert(axis: 'row' | 'col', at: number) {
-+  function applyStructure(changed: FormatItem | null, warning: string) {
-     if (doc !== activeDoc || !history || !select) return;
-     const index = page.items.indexOf(original);
-     if (index < 0) return;
--    const changed = insertGridAxis(original,axis,at,step);
-     if (!changed || (activeDoc.kind !== 'board' && changed.y + changed.h > page.meta.h)) {
--      addToast(axis === 'row' ? 'There is no space for another row here.' : 'This column is too narrow to insert another column.', 'warning');
-+      addToast(warning, 'warning');
-       return;
-     }
-     history.run({type:'items', pageId:page.meta.id, removed:[{item:original,index}], added:[{item:changed,index}]});
-     select.select(range!.index,[changed]);
-   }
-+  function insert(axis: 'row' | 'col', at: number) {
-+    applyStructure(insertGridAxis(original,axis,at,step), axis === 'row'
-+      ? 'There is no space for another row here.' : 'This column is too narrow to insert another column.');
-+  }
-+  function armMove(axis: 'row' | 'col', from: number) {
-+    if (doc !== activeDoc || !select || !page.items.includes(original)) return;
-+    select.armFormatMove(range!.index,original,axis,from);
-+    addToast(axis === 'row' ? 'Drag the selected row to its new position.' : 'Drag the selected column to its new position.', 'info');
-+  }
-   return [
-     {label:'Copy cells', action: () => {
-       const text = original.cells.slice(firstRow,lastRow+1).map((row) => row.slice(firstCol,lastCol+1).join('\t')).join('\n');
-       void navigator.clipboard.writeText(text).catch(() => addToast('Could not copy cells.', 'warning'));
-     }},
-     {label:'Edit cell', action: () => {
-       select?.select(range.index,[original]);
-       placeFormatCell({pageId:page.meta.id,item:original,row:firstRow,col:firstCol,x:0,y:0,w:0});
-@@ -213,7 +221,16 @@ export function formatContextItems(clientX: number, clientY: number): MenuItem[]
-     {label:'Insert row above', disabled:firstRow === 0, action: () => insert('row',firstRow)},
-     {label:'Insert row below', action: () => insert('row',lastRow+1)},
-     {label:'Insert column left', action: () => insert('col',firstCol)},
--    {label:'Insert column right', action: () => insert('col',lastCol+1)}
-+    {label:'Insert column right', action: () => insert('col',lastCol+1)},
-+    {separator:true,label:''},
-+    {label:'Delete row', disabled:firstRow !== lastRow || !canDeleteGridAxis(original,'row',firstRow),
-+      action: () => applyStructure(deleteGridAxis(original,'row',firstRow),'This row is used by a total.')},
-+    {label:'Delete column', disabled:firstCol !== lastCol || !canDeleteGridAxis(original,'col',firstCol),
-+      action: () => applyStructure(deleteGridAxis(original,'col',firstCol),'This column is used by a total.')},
-+    {label:'Move row', disabled:firstRow !== lastRow || firstRow === 0 || original.cells.length < 3,
-+      action: () => armMove('row',firstRow)},
-+    {label:'Move column', disabled:firstCol !== lastCol || original.cells[0].length < 2,
-+      action: () => armMove('col',firstCol)}
-   ];
- }
- 
-@@ -223,7 +240,7 @@ export function openSelectedFormatInspector() {
-   dialog.set({kind:'edit-format', pageId:doc.pageAt(select.index).meta.id, item, cell:null});
- }
- 
--export function updateAccountingFormat(pageId: string, original: FormatItem, value: FormatItem) {
-+export function updateAccountingFormat(pageId: string, original: FormatItem, value: FormatItem, preserveGeometry = false) {
-   const index = doc?.indexOf(pageId) ?? -1;
-   if (!doc || !history || index < 0) return false;
-   const page = doc.pageAt(index);
-@@ -232,7 +249,7 @@ export function updateAccountingFormat(pageId: string, original: FormatItem, val
-   const sameShape = original.cells.length === value.cells.length && original.columns.length === value.cells[0].length + 1;
-   let next = value;
-   if (sameShape && doc.kind !== 'board' && value.y + value.h > page.meta.h && value.h > original.h) return false;
--  if (!sameShape) {
-+  if (!sameShape && !preserveGeometry) {
-     const spacing = doc.kind === 'paper' && page.meta.paper.style === 'lines' && original.scale === 1 ? page.meta.paper.spacing : 0;
-     const available = doc.kind === 'board' ? Infinity : page.meta.h - original.y - Math.max(18, spacing);
-     const weights = value.cells[0].map((_, col) => value.columns[col+1] === undefined ? 1 :
-@@ -525,6 +542,28 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
-   const picker = imageTool(v);
-   const words = new TextTool(v, textSettings, textAt);
-   const sel = new SelectTool(v, {
-+    fillFormat: (index,item,first,last,target) => {
-+      try {
-+        const changed = fillGridRange(item,first,last,target);
-+        return changed && updateAccountingFormat(v.doc.pageAt(index).meta.id,item,changed) ? changed : null;
-+      } catch (error) {
-+        addToast(error instanceof Error ? error.message : 'Could not fill cells.', 'warning');
-+        return null;
-+      }
-+    },
-+    changeAxis: (index, item, axis, from, to) => {
-+      const page = v.doc.pageAt(index);
-+      let changed: FormatItem | null = item;
-+      if (to === undefined) changed = deleteGridAxis(item,axis,from);
-+      else {
-+        const direction = Math.sign(to-from);
-+        for (let position = from; position !== to && changed; position += direction) {
-+          changed = moveGridAxis(changed,axis,position,position+direction);
-+        }
-+      }
-+      if (!changed || !updateAccountingFormat(page.meta.id,item,changed,true)) return;
-+      sel.select(index,[changed]);
-+    },
-     changed: (count) => {
-       selectionCount.set(count);
-       canEditSelectedFormat.set(count === 1 && select?.items[0]?.type === 'format');
-@@ -561,6 +600,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
-     },
-     {
-       kind: (kind) => inputType.set(kind),
-+      fingerSelects: (x,y) => tool === 'select' && sel.touchFormat(x,y),
-       fingerDraws: () => prefs.fingerDraws,
-       inkTrail: () => prefs.inkTrail
-     }
 diff --git a/src/lib/editor/clipboard.ts b/src/lib/editor/clipboard.ts
 index f4a9bb6..fac6196 100644
 --- a/src/lib/editor/clipboard.ts
@@ -363,276 +244,6 @@ index fcd4ff2..69591cc 100644
          // a second finger turns a finger stroke into a pinch
          if (this.active) {
            this.active.tool.cancel();
-diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
-index 535d490..fe13cfb 100644
---- a/src/lib/engine/tools/select.ts
-+++ b/src/lib/engine/tools/select.ts
-@@ -1,3 +1,4 @@
-+import { canDeleteGridAxis, type GridCell } from '../format-grid';
- import { formatCell, snapFormat } from '../format-item';
- import type { FormatItem } from '../types';
- import { emptyBox, growBox, itemBox, padBox } from '../bounds';
-@@ -29,10 +30,14 @@ const BADGE_H = 20;
- const BADGE_GAP = 12;
- const BADGE_FONT = '600 11px Inter, system-ui, sans-serif';
- 
--type Mode = 'idle' | 'lasso' | 'move' | 'scale' | 'cells';
-+type Mode = 'idle' | 'lasso' | 'move' | 'scale' | 'cells' | 'format-axis';
-+
-+type FormatControl = {axis:'row'|'col'; index:number};
- 
- export interface SelectHooks {
-   editFormat?: (index: number, item: FormatItem, cell: { row: number; col: number } | null) => void;
-+  fillFormat?: (index:number,item:FormatItem,first:GridCell,last:GridCell,target:GridCell) => FormatItem | null;
-+  changeAxis?: (page: number, item: FormatItem, axis: 'row'|'col', from: number, to?: number) => void;
-   changed?: (count: number) => void;
-   // a text was double clicked
-   editText?: (index: number, item: TextItem) => void;
-@@ -84,6 +89,8 @@ export class SelectTool implements Tool {
-   private prepTimer: ReturnType<typeof setTimeout> | null = null;
-   private lastClick = { time: 0, item: null as Item | null };
-   private adding = false;
-+  private axisDrag: FormatControl | null = null;
-+  private armedAxis: {axis:'row'|'col'; index:number; item:FormatItem} | null = null;
- 
-   constructor(
-     private view: CanvasView,
-@@ -124,7 +131,7 @@ export class SelectTool implements Tool {
- 
-   // a selection changed mid drag (escape, a tool key, an undo) lands back where it was
-   private stopDrag() {
--    if (this.mode === 'move' || this.mode === 'scale') this.cancel();
-+    if (this.armedAxis || this.mode === 'move' || this.mode === 'scale' || this.mode === 'format-axis') this.cancel();
-   }
- 
-   private show() {
-@@ -229,18 +236,83 @@ export class SelectTool implements Tool {
-     return b !== null && x >= b.minX && x <= b.maxX && y >= b.minY && y <= b.maxY;
-   }
- 
-+  private rangeHandle() {
-+    const item = this.items.length === 1 ? this.items[0] : null;
-+    if (item?.type !== 'format' || !this.cell) return null;
-+    const end = this.cellEnd ?? this.cell;
-+    const x = item.x + item.columns[Math.max(this.cell.col, end.col) + 1] * item.scale;
-+    const y = item.y + item.rules[Math.max(this.cell.row, end.row) + 1] * item.scale;
-+    const point = this.view.toDevice(this.index,{minX:x,minY:y,maxX:x,maxY:y});
-+    return {x:point.minX / this.view.dpr,y:point.minY / this.view.dpr};
-+  }
-+
-+  private onRangeHandle(x: number, y: number) {
-+    const handle = this.rangeHandle();
-+    return handle && Math.abs(x - handle.x) <= 8 && Math.abs(y - handle.y) <= 8;
-+  }
-+
-+  touchFormat(x: number, y: number) {
-+    return Boolean(this.onRangeHandle(x,y) || this.formatRange(x,y));
-+  }
-+
-+  armFormatMove(page: number, item: FormatItem, axis: 'row'|'col', index: number) {
-+    this.select(page,[item]);
-+    this.armedAxis = {axis,index,item};
-+    this.view.requestLive();
-+  }
-+
-+  private pendingAxisAt(x: number, y: number): FormatControl | null {
-+    const armed = this.armedAxis;
-+    if (!armed || this.items[0] !== armed.item) return null;
-+    const [px,py] = this.toPage(this.index,x,y);
-+    const cell = formatCell(armed.item,px,py);
-+    if (cell && (armed.axis === 'row' ? cell.row : cell.col) === armed.index) {
-+      return {axis:armed.axis,index:armed.index};
-+    }
-+    return null;
-+  }
-+
-+  private axisTarget(control: FormatControl) {
-+    const item = this.items[0];
-+    if (item?.type !== 'format') return control.index;
-+    const [x,y] = this.toPage(this.index,this.cx,this.cy);
-+    const cell = formatCell(item,x,y);
-+    if (!cell || (control.axis === 'row' && cell.row === 0)) return control.index;
-+    return control.axis === 'row' ? cell.row : cell.col;
-+  }
-+
-+  private formatTitleAt(x: number, y: number) {
-+    const index = this.view.pageAtScreen(x,y);
-+    if (index < 0) return null;
-+    const [px,py] = this.toPage(index,x,y);
-+    const selected = this.index === index && this.items.length === 1 ? this.items[0] : null;
-+    const item = selected?.type === 'format' && px >= selected.x && px <= selected.x + selected.w &&
-+      py >= selected.y && py < selected.y + selected.rules[0]*selected.scale
-+        ? selected : itemAt(this.view.doc.pageAt(index).items,px,py,0);
-+    return item?.type === 'format' && py < item.y + item.rules[0]*item.scale ? {index,item} : null;
-+  }
-+
-+  private movingSelectionAt(x: number, y: number) {
-+    return !(this.items.length === 1 && this.items[0].type === 'format') && this.insideBox(x,y);
-+  }
-+
-   hover(s: Sample | null) {
-     let cursor = '';
-     if (s && this.onBadge(s.x, s.y)) cursor = 'pointer';
-     else if (s) {
-       const corner = this.handleAt(s.x, s.y);
--      if (corner >= 0) cursor = corner % 2 === 0 ? 'nwse-resize' : 'nesw-resize';
--      else if (this.insideBox(s.x, s.y)) cursor = 'move';
-+      if (this.pendingAxisAt(s.x,s.y)) cursor = 'grab';
-+      else if (this.onRangeHandle(s.x, s.y)) cursor = 'crosshair';
-+      else if (corner >= 0) cursor = corner % 2 === 0 ? 'nwse-resize' : 'nesw-resize';
-+      else if (this.formatRange(s.x,s.y)) cursor = 'crosshair';
-+      else if (this.formatTitleAt(s.x,s.y) || this.movingSelectionAt(s.x,s.y)) cursor = 'move';
-     }
-     this.view.live.style.cursor = cursor;
-   }
- 
-   private cell: { row: number; col: number } | null = null;
-+  private fillTarget: GridCell | null = null;
-+  private extendingCells = false;
-   private cellEnd: { row: number; col: number } | null = null;
- 
-   formatRange(x: number, y: number) {
-@@ -273,13 +345,25 @@ export class SelectTool implements Tool {
-       this.hooks.source?.(clip.source);
-       return;
-     }
-+    this.axisDrag = this.pendingAxisAt(s.x,s.y);
-+    this.armedAxis = null;
-+    if (this.axisDrag) {
-+      this.mode = 'format-axis';
-+      return;
-+    }
-+    const title = !this.adding ? this.formatTitleAt(s.x,s.y) : null;
-     const corner = this.adding ? -1 : this.handleAt(s.x, s.y);
--    if (corner >= 0) {
-+    this.fillTarget = null;
-+    this.extendingCells = Boolean(this.onRangeHandle(s.x,s.y));
-+    if (this.extendingCells) {
-+      this.mode = 'cells';
-+    } else if (corner >= 0) {
-       this.mode = 'scale';
-       this.corner = corner;
-     } else if (this.formatRange(s.x,s.y)) {
-       this.mode = 'cells';
--    } else if (this.insideBox(s.x, s.y)) {
-+    } else if (title || this.movingSelectionAt(s.x,s.y)) {
-+      if (title && (this.items.length !== 1 || this.items[0] !== title.item)) this.select(title.index,[title.item]);
-       this.mode = 'move';
-     } else {
-       this.mode = 'lasso';
-@@ -293,20 +377,27 @@ export class SelectTool implements Tool {
-     if (this.mode === 'idle') return;
-     this.cx = s.x;
-     this.cy = s.y;
-+    if (this.mode === 'format-axis') {
-+      this.view.requestLive();
-+      return;
-+    }
-     if (this.mode === 'cells') {
--      const start = this.formatRange(this.sx,this.sy);
-+      const handleItem = this.extendingCells ? this.items[0] : null;
-+      const start = handleItem?.type === 'format' ? {index:this.index,item:handleItem} : this.formatRange(this.sx,this.sy);
-       if (start && (this.started || Math.hypot(s.x-this.sx,s.y-this.sy) >= CLICK)) {
-         const [x0,y0] = this.toPage(start.index,this.sx,this.sy);
-         const [x,y] = this.toPage(start.index,s.x,s.y);
-         const {item} = start;
--        if (!this.started) {
-+        if (!this.started && !this.extendingCells) {
-           this.select(start.index,[item]);
-           this.cell = formatCell(item,x0,y0);
-         }
-         this.started = true;
--        this.cellEnd = formatCell(item,
-+        const end = formatCell(item,
-           Math.max(item.x,Math.min(item.x+item.w-.001,x)),
-           Math.max(item.y+item.rules[0]*item.scale,Math.min(item.y+item.h-.001,y)));
-+        if (this.extendingCells) this.fillTarget = end;
-+        else this.cellEnd = end;
-       }
-     } else if (this.mode === 'lasso') {
-       const n = this.lasso.length;
-@@ -324,8 +415,33 @@ export class SelectTool implements Tool {
-   up() {
-     const mode = this.mode;
-     this.mode = 'idle';
--    if (mode === 'cells') {
--      if (!this.started) this.click(this.sx,this.sy);
-+    if (mode === 'format-axis') {
-+      const control = this.axisDrag;
-+      this.axisDrag = null;
-+      const item = this.items[0];
-+      if (control && item?.type === 'format') {
-+        const target = this.axisTarget(control);
-+        if (target === control.index || Math.hypot(this.cx-this.sx,this.cy-this.sy) < CLICK) {
-+          this.view.requestLive();
-+          return;
-+        }
-+        this.hooks.changeAxis?.(this.index,item,control.axis,control.index,target);
-+      }
-+    } else if (mode === 'cells') {
-+      const item = this.items[0];
-+      if (this.extendingCells && this.fillTarget && this.cell && item?.type === 'format') {
-+        const first = this.cell;
-+        const last = this.cellEnd ?? first;
-+        const target = this.fillTarget;
-+        const index = this.index;
-+        const changed = this.hooks.fillFormat?.(index,item,first,last,target);
-+        if (changed) {
-+          this.select(index,[changed]);
-+          this.cell = {row:Math.min(first.row,last.row,target.row),col:Math.min(first.col,last.col,target.col)};
-+          this.cellEnd = {row:Math.max(first.row,last.row,target.row),col:Math.max(first.col,last.col,target.col)};
-+        }
-+      } else if (!this.started && !this.extendingCells) this.click(this.sx,this.sy);
-+      this.fillTarget = null;
-       this.started = false;
-     } else if (mode === 'lasso') {
-       const far = Math.hypot(this.cx - this.sx, this.cy - this.sy) >= CLICK || this.lasso.length > 8;
-@@ -343,6 +459,9 @@ export class SelectTool implements Tool {
-   cancel() {
-     if (this.started && (this.mode === 'move' || this.mode === 'scale')) this.view.unhide(true);
-     this.mode = 'idle';
-+    this.axisDrag = null;
-+    this.armedAxis = null;
-+    this.fillTarget = null;
-     this.started = false;
-     this.lasso = [];
-     this.sprite = null;
-@@ -643,7 +762,21 @@ export class SelectTool implements Tool {
-       shade(0, format.rules[0], format.columns.at(-1)!, format.rules.at(-1)!, 'rgba(217,151,65,.12)');
-+      const drag = this.axisDrag;
-+      const dark = this.view.doc.pageAt(this.index).meta.paper.color === 'dark';
-+      const axis = drag ?? this.armedAxis;
-+      if (axis) {
-+        const index = drag ? this.axisTarget(drag) : axis.index;
-+        const color = dark ? 'rgba(165,224,192,.30)' : 'rgba(52,132,90,.25)';
-+        if (axis.axis === 'row') shade(0,format.rules[index],format.columns.at(-1)!,format.rules[index+1],color);
-+        else shade(format.columns[index],format.rules[0],format.columns[index+1],format.rules.at(-1)!,color);
-+      }
-       if (this.cell) {
-         const {row,col} = this.cell;
--        if (this.cellEnd) {
-+        if (this.fillTarget) {
-+          const end = this.cellEnd ?? this.cell;
-+          const target = this.fillTarget;
-+          shade(format.columns[Math.min(col,end.col,target.col)],format.rules[Math.min(row,end.row,target.row)],
-+            format.columns[Math.max(col,end.col,target.col)+1],format.rules[Math.max(row,end.row,target.row)+1], 'rgba(217,151,65,.25)');
-+        } else if (this.cellEnd) {
-           const last = this.cellEnd;
-           shade(format.columns[Math.min(col,last.col)], format.rules[Math.min(row,last.row)],
-             format.columns[Math.max(col,last.col)+1], format.rules[Math.max(row,last.row)+1], 'rgba(217,151,65,.21)');
-@@ -662,6 +795,12 @@ export class SelectTool implements Tool {
-       ctx.fillRect(handles[i] - r, handles[i + 1] - r, r * 2, r * 2);
-       ctx.strokeRect(handles[i] - r, handles[i + 1] - r, r * 2, r * 2);
-     }
-+    const cellHandle = !this.started || this.mode === 'cells' ? this.rangeHandle() : null;
-+    if (cellHandle) {
-+      const size = 6 * dpr;
-+      ctx.fillStyle = ACCENT;
-+      ctx.fillRect(cellHandle.x * dpr - size / 2, cellHandle.y * dpr - size / 2, size, size);
-+    }
-     const pad = r + dpr * 2;
-     growBox(covered, { minX: x0 - pad, minY: y0 - pad, maxX: x1 + pad, maxY: y1 + pad });
-     const badge = this.badge();
 diff --git a/src/lib/ui/CanvasArea.svelte b/src/lib/ui/CanvasArea.svelte
 index ae71dab..79fe147 100644
 --- a/src/lib/ui/CanvasArea.svelte
@@ -707,119 +318,6 @@ index ae71dab..79fe147 100644
    .board-brand {
      position: absolute;
      right: max(18px, env(safe-area-inset-right));
-diff --git a/src/lib/ui/dialogs/CAFormatsDialog.svelte b/src/lib/ui/dialogs/CAFormatsDialog.svelte
-index e482654..2aeb2ed 100644
---- a/src/lib/ui/dialogs/CAFormatsDialog.svelte
-+++ b/src/lib/ui/dialogs/CAFormatsDialog.svelte
-@@ -2,6 +2,7 @@
-   import { myFormats, saveFormats, parseFormats } from '$lib/editor/format-library';
-   import FormatCellGrid from './FormatCellGrid.svelte';
-   import { remapTotals, usesCellAxis } from '$lib/engine/accounting-totals';
-+  import { move } from './worksheet-structure';
-   import Dialog from '../Dialog.svelte';
-   import { formats } from '$lib/editor/accounting-catalogue';
-   import type { AccountingFormat, AccountingTable } from '$lib/editor/accounting-format';
-@@ -50,15 +51,40 @@
-     editing = true;
-   }
- 
--  function addRow() {
--    if (draft) draft.rows.push(draft.columns.map(() => ''));
-+  function addRow(at: number) {
-+    if (!draft) return;
-+    draft.rows.splice(at, 0, draft.columns.map(() => ''));
-+    if (draft.totals) draft.totals = remapTotals(draft.totals, 'row', (index) => index > at ? index + 1 : index);
-+  }
-+
-+  function addColumn(at: number) {
-+    if (!draft) return;
-+    const heading = Array.from({length: draft.columns.length + 1}, (_, i) => `Column ${i + 1}`)
-+      .find((label) => !draft?.columns.includes(label))!;
-+    draft.columns.splice(at, 0, heading);
-+    draft.weights.splice(at, 0, 1);
-+    for (const row of draft.rows) row.splice(at, 0, '');
-+    if (draft.totals) draft.totals = remapTotals(draft.totals, 'col', (index) => index >= at ? index + 1 : index);
-+    if (draft.numbers) draft.numbers.columns = draft.numbers.columns.map((index) => index >= at ? index + 1 : index);
-+  }
-+
-+  function moveRow(from: number, to: number) {
-+    if (!draft) return;
-+    move(draft.rows, from, to);
-+    if (draft.totals) draft.totals = remapTotals(draft.totals, 'row', (index) => swap(index, from + 1, to + 1));
-   }
- 
--  function addColumn() {
-+  function moveColumn(from: number, to: number) {
-     if (!draft) return;
--    draft.columns.push(`Column ${draft.columns.length + 1}`);
--    draft.weights.push(1);
--    for (const row of draft.rows) row.push('');
-+    move(draft.columns, from, to);
-+    move(draft.weights, from, to);
-+    for (const row of draft.rows) move(row, from, to);
-+    if (draft.totals) draft.totals = remapTotals(draft.totals, 'col', (index) => swap(index, from, to));
-+    if (draft.numbers) draft.numbers.columns = draft.numbers.columns.map((index) => swap(index, from, to));
-+  }
-+
-+  function swap(index: number, from: number, to: number) {
-+    return index === from ? to : index === to ? from : index;
-   }
- 
-   function removeRow(row: number) {
-@@ -146,8 +172,8 @@
-   }
- </script>
- 
--<Dialog title="CA Formats" width={880} {onclose}>
--  <div class="catalogue">
-+<Dialog title="CA Formats" width={1020} {onclose}>
-+  <div class="catalogue" class:editing>
-     <section class="browse" aria-label="Browse formats">
-       <input type="search" aria-label="Search formats" placeholder="Search formats" bind:value={query}
-         oninput={() => { title = ''; chosenVariant = ''; factory = false; resetDraft(); }} />
-@@ -190,12 +216,22 @@
-           <button aria-pressed={!editing} onclick={() => editing = false}>Preview</button>
-           <button aria-pressed={editing} onclick={editCells}>Edit cells</button>
-         </div>
--        {#if editing && draft}
-+        {#if draft}
-+          <div hidden={!editing}>
-           <FormatCellGrid bind:headers={draft.columns} bind:rows={draft.rows}
--            {addRow} {addColumn} {removeRow} {removeColumn}
-+            preferenceEditor {addRow} {addColumn} {moveColumn} {moveRow} {removeRow} {removeColumn}
-+            captureLayout={() => {
-+              const value = $state.snapshot(draft);
-+              return value && {weights:value.weights, totals:value.totals, numbers:value.numbers};
-+            }}
-+            restoreLayout={(value) => {
-+              if (draft && value) Object.assign(draft, structuredClone(value));
-+            }}
-             canRemoveRow={(row) => !usesCellAxis(draft?.totals ?? [], 'row', row + 1)}
-             canRemoveColumn={(column) => !usesCellAxis(draft?.totals ?? [], 'col', column)} />
--        {:else}
-+          </div>
-+        {/if}
-+        {#if !editing}
-         <div class="preview">
-           <table>
-             <caption>{title.trim() || defaultTitle}</caption>
-@@ -239,6 +275,7 @@
-   .factory { display:flex; gap:8px; }
-   .factory input { width:auto; }
-   .switcher { display:flex; gap:4px; }
-+  .detail > div { min-width:0; }
-   .switcher button,.save-preferred { padding:6px 9px; border:1px solid var(--border); }
-   .switcher button[aria-pressed="true"] { color:var(--accent); border-color:var(--accent); background:var(--accent-dim); }
-   .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-@@ -256,6 +293,8 @@
-   @media (max-width: 620px) {
-     .catalogue { grid-template-columns: 1fr; gap: 9px; }
-     .formats { max-height: 104px; }
-+    .catalogue.editing .formats { display:flex; overflow:auto; }
-+    .catalogue.editing .formats button { flex:none; white-space:nowrap; }
-     .insert, .studio-link { min-height: 42px; }
-     .preview { max-height: 24vh; }
-   }
 diff --git a/src/lib/ui/dialogs/EditFormat.svelte b/src/lib/ui/dialogs/EditFormat.svelte
 index 9d9c103..8f66f0e 100644
 --- a/src/lib/ui/dialogs/EditFormat.svelte
@@ -1583,3 +1081,826 @@ diff --git a/src/lib/ui/dialogs/PreferencesDialog.svelte b/src/lib/ui/dialogs/Pr
 +        <GeneralPrefs />
 +        <button class="dialog-btn" onclick={() => dialog.set({kind:'ca-formats'})}>Edit CA Formats preferences</button>
        {:else if category === 'tools'}
+diff --git a/src/lib/engine/types.ts b/src/lib/engine/types.ts
+--- a/src/lib/engine/types.ts
++++ b/src/lib/engine/types.ts
+@@ -66,6 +66,7 @@
+ }
+ 
+ export interface TextItem {
++  weight?: 600 | 700;
+   id: string;
+   type: 'text';
+   x: number;
+diff --git a/src/lib/engine/text.ts b/src/lib/engine/text.ts
+--- a/src/lib/engine/text.ts
++++ b/src/lib/engine/text.ts
+@@ -55,8 +55,8 @@
+   return Math.min(width, max);
+ }
+ 
+-export function fontOf(size: number): string {
+-  return `400 ${size}px ${TEXT_FONT}`;
++export function fontOf(size: number, weight = 400): string {
++  return `${weight} ${size}px ${TEXT_FONT}`;
+ }
+ 
+ let ctx: CanvasRenderingContext2D | null = null;
+@@ -73,10 +73,10 @@
+ }
+ 
+ // without a canvas (the unit tests) a letter is about half an em wide
+-export function measurer(size: number): Measure {
++export function measurer(size: number, weight = 400): Measure {
+   const c = context();
+   if (!c) return (text) => text.length * size * 0.55;
+-  const font = fontOf(size);
++  const font = fontOf(size, weight);
+   return (text) => {
+     if (c.font !== font) c.font = font;
+     return c.measureText(text).width;
+@@ -105,7 +105,7 @@
+ export function textLayout(item: TextItem): TextLayout {
+   const d = derived(item);
+   if (d.text && d.text.epoch === epoch) return d.text;
+-  const measure = measurer(item.size);
++  const measure = measurer(item.size, item.weight);
+   const lines = layoutText(item.text, item.w + SLACK, measure);
+   const width = textWidth(lines, item.w + SLACK, measure);
+   const layout = { epoch, lines, width, baseline: firstBaseline(item.size) };
+diff --git a/src/lib/engine/render.ts b/src/lib/engine/render.ts
+--- a/src/lib/engine/render.ts
++++ b/src/lib/engine/render.ts
+@@ -118,7 +118,7 @@
+     const step = item.size * LINE_HEIGHT;
+     ctx.globalAlpha = 1;
+     ctx.fillStyle = inkColor(item.color, dark);
+-    ctx.font = fontOf(item.size);
++    ctx.font = fontOf(item.size, item.weight);
+     ctx.textBaseline = 'alphabetic';
+     ctx.textAlign = 'left';
+     for (let i = 0; i < layout.lines.length; i++) {
+diff --git a/src/lib/engine/format-item.ts b/src/lib/engine/format-item.ts
+--- a/src/lib/engine/format-item.ts
++++ b/src/lib/engine/format-item.ts
+@@ -1,6 +1,26 @@
+ import { layoutText, LINE_HEIGHT, measurer } from './text';
+ import type { FormatItem, Shape, TextItem } from './types';
+ 
++export function formatRowStyle(row: string[], index: number, size: number, calculated = false) {
++  if (index === 0) return {size:size + 1, weight:700 as const};
++  const filled = row.filter((value) => value.trim());
++  const label = filled[0]?.trim() ?? '';
++  if (calculated || /^(?:grand |sub)?total\b/i.test(label)) return {size,weight:600 as const};
++  if (filled.length === 1 && (/^(?:equity and liabilities|assets|income|expenses|liabilities|revenue|expenditure)\s*:?$/i.test(label) ||
++      /^[A-Z][A-Z\s&-]{3,}$/.test(label))) return {size:size + 1,weight:700 as const};
++  return {size,weight:undefined};
++}
++
++export function resizeFormatAxis(item: FormatItem, axis: 'row'|'col', index: number, delta: number): FormatItem {
++  const stops = axis === 'row' ? item.rules : item.columns;
++  const size = stops[index+1] - stops[index];
++  const change = Math.max(delta,(axis === 'row' ? 18 : 36) - size);
++  if (Math.abs(change) < .25) return item;
++  const resized = stops.map((stop,i) => i > index ? stop + change : stop);
++  return axis === 'row' ? {...item,rules:resized,h:resized.at(-1)! * item.scale}
++    : {...item,columns:resized,w:resized.at(-1)! * item.scale};
++}
++
+ const parts = new WeakMap<FormatItem, (Shape | TextItem)[]>();
+ 
+ export function formatParts(item: FormatItem): (Shape | TextItem)[] {
+@@ -11,23 +31,27 @@
+   const X = (n: number) => x + n * scale;
+   const Y = (n: number) => y + n * scale;
+   const out: (Shape | TextItem)[] = [];
+-  function text(value: string, left: number, top: number, width: number, height: number, initial: number) {
++  function text(value: string, left: number, top: number, width: number, height: number, initial: number, weight?: 600 | 700) {
+     if (!value.trim()) return;
+     let size = initial;
+-    while (size > 4 && layoutText(value, width, measurer(size)).length * size * LINE_HEIGHT > height) size--;
+-    const lines = layoutText(value, width, measurer(size));
++    while (size > 4 && layoutText(value, width, measurer(size, weight)).length * size * LINE_HEIGHT > height) size--;
++    const lines = layoutText(value, width, measurer(size, weight));
+     const count = Math.max(1, Math.floor(height / (size * LINE_HEIGHT)));
+     const visible = lines.length > count ? [...lines.slice(0, count - 1), '…'].join('\n') : value;
+-    out.push({id: String(out.length), type:'text', x:X(left), y:Y(top), w:width*scale, text:visible, size:size*scale, color});
++    out.push({id: String(out.length), type:'text', x:X(left), y:Y(top), w:width*scale, text:visible, size:size*scale, color, weight});
+   }
+   function line(a: number, b: number, c: number, d: number) {
+     out.push({id:String(out.length), type:'shape', kind:'line', x1:X(a), y1:Y(b), x2:X(c), y2:Y(d), size:.65*scale, color});
+   }
+-  text(item.title, 0, 2, item.w / scale, rules[0] - 4, 16);
++  text(item.title, 0, 2, item.w / scale, rules[0] - 4, 20, 700);
+   for (const stop of columns) line(stop, rules[0], stop, rules.at(-1)!);
+   for (const stop of rules) line(0, stop, columns.at(-1)!, stop);
+-  item.cells.forEach((row, r) => row.forEach((value, c) =>
+-    text(r ? displayFormatValue(value, item.numbers, c) : value, columns[c] + 4, rules[r] + 2, Math.max(1, columns[c+1]-columns[c]-8), rules[r+1]-rules[r]-4, item.size)));
++  item.cells.forEach((row, r) => {
++    const style = formatRowStyle(row,r,item.size,item.totals?.some((rule) => rule.row === r));
++    row.forEach((value, c) =>
++      text(r ? displayFormatValue(value, item.numbers, c) : value, columns[c] + 4, rules[r] + 2,
++        Math.max(1, columns[c+1]-columns[c]-8), rules[r+1]-rules[r]-4, style.size, style.weight));
++  });
+   parts.set(item, out);
+   return out;
+ }
+diff --git a/src/lib/editor/accounting-format.ts b/src/lib/editor/accounting-format.ts
+--- a/src/lib/editor/accounting-format.ts
++++ b/src/lib/editor/accounting-format.ts
+@@ -1,3 +1,4 @@
++import { formatRowStyle } from '$lib/engine/format-item';
+ import { newId } from '$lib/engine/doc';
+ import { layoutText, LINE_HEIGHT, measurer } from '$lib/engine/text';
+ import type { FormatItem } from '$lib/engine/types';
+@@ -25,9 +26,12 @@
+   const align = (n: number) => spacing ? Math.ceil(n / spacing) * spacing : n;
+   const top = align(34);
+   const heightAt = (size: number) => {
+-    const measure = measurer(size);
+-    return rows.map((row) => align(Math.max(spacing || size * 2.5, ...row.map((value, i) =>
+-      layoutText(value, Math.max(1, widths[i] - 10), measure).length * size * LINE_HEIGHT + (spacing ? 5 : 9)))));
++    return rows.map((row, index) => {
++      const style = formatRowStyle(row,index,size,table.totals?.some((rule) => rule.row === index));
++      const measure = measurer(style.size,style.weight);
++      return align(Math.max(spacing || size * 2.5, ...row.map((value, i) =>
++        layoutText(value, Math.max(1, widths[i] - 10), measure).length * style.size * LINE_HEIGHT + (spacing ? 5 : 9))));
++    });
+   };
+   const available = Math.max(1, maxHeight - top);
+   let size = 12;
+diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
+--- a/src/lib/editor/canvas.ts
++++ b/src/lib/editor/canvas.ts
+@@ -1,9 +1,10 @@
+ import { get, writable } from 'svelte/store';
+-import { insertGridAxis } from '$lib/engine/format-grid';
++import { canDeleteGridAxis, deleteGridAxis, fillGridRange, insertGridAxis, moveGridAxis } from '$lib/engine/format-grid';
+ import { calculateTotals } from '$lib/engine/accounting-totals';
+ import { formatItems, type AccountingTable } from './accounting-format';
+ import { studioItems, type StudioSheet } from './format-studio';
+ import { actions, plugActions, type Point } from './actions';
++import { drawItem, drawSheet, isDark } from '$lib/engine/render';
+ import { sideMargin, spacingFor, type SideMargin } from './paper';
+ import type { ToolId } from './tools';
+ import { copyItem, copyPage, Doc, newId, newPageData, newPageMeta, type DocChange, type PageData } from '$lib/engine/doc';
+@@ -188,18 +189,26 @@
+   const lastCol = Math.max(range.first.col,range.end.col);
+   const ruled = doc.kind !== 'board' && page.meta.paper.style === 'lines';
+   const step = ruled ? page.meta.paper.spacing : 0;
+-  function insert(axis: 'row' | 'col', at: number) {
++  function applyStructure(changed: FormatItem | null, warning: string) {
+     if (doc !== activeDoc || !history || !select) return;
+     const index = page.items.indexOf(original);
+     if (index < 0) return;
+-    const changed = insertGridAxis(original,axis,at,step);
+     if (!changed || (activeDoc.kind !== 'board' && changed.y + changed.h > page.meta.h)) {
+-      addToast(axis === 'row' ? 'There is no space for another row here.' : 'This column is too narrow to insert another column.', 'warning');
++      addToast(warning, 'warning');
+       return;
+     }
+     history.run({type:'items', pageId:page.meta.id, removed:[{item:original,index}], added:[{item:changed,index}]});
+     select.select(range!.index,[changed]);
+   }
++  function insert(axis: 'row' | 'col', at: number) {
++    applyStructure(insertGridAxis(original,axis,at,step), axis === 'row'
++      ? 'There is no space for another row here.' : 'This column is too narrow to insert another column.');
++  }
++  function armMove(axis: 'row' | 'col', from: number) {
++    if (doc !== activeDoc || !select || !page.items.includes(original)) return;
++    select.armFormatMove(range!.index,original,axis,from);
++    addToast(axis === 'row' ? 'Drag the selected row to its new position.' : 'Drag the selected column to its new position.', 'info');
++  }
+   return [
+     {label:'Copy cells', action: () => {
+       const text = original.cells.slice(firstRow,lastRow+1).map((row) => row.slice(firstCol,lastCol+1).join('\t')).join('\n');
+@@ -213,7 +222,16 @@
+     {label:'Insert row above', disabled:firstRow === 0, action: () => insert('row',firstRow)},
+     {label:'Insert row below', action: () => insert('row',lastRow+1)},
+     {label:'Insert column left', action: () => insert('col',firstCol)},
+-    {label:'Insert column right', action: () => insert('col',lastCol+1)}
++    {label:'Insert column right', action: () => insert('col',lastCol+1)},
++    {separator:true,label:''},
++    {label:'Delete row', disabled:firstRow !== lastRow || !canDeleteGridAxis(original,'row',firstRow),
++      action: () => applyStructure(deleteGridAxis(original,'row',firstRow),'This row is used by a total.')},
++    {label:'Delete column', disabled:firstCol !== lastCol || !canDeleteGridAxis(original,'col',firstCol),
++      action: () => applyStructure(deleteGridAxis(original,'col',firstCol),'This column is used by a total.')},
++    {label:'Move row', disabled:firstRow !== lastRow || firstRow === 0 || original.cells.length < 3,
++      action: () => armMove('row',firstRow)},
++    {label:'Move column', disabled:firstCol !== lastCol || original.cells[0].length < 2,
++      action: () => armMove('col',firstCol)}
+   ];
+ }
+ 
+@@ -223,7 +241,7 @@
+   dialog.set({kind:'edit-format', pageId:doc.pageAt(select.index).meta.id, item, cell:null});
+ }
+ 
+-export function updateAccountingFormat(pageId: string, original: FormatItem, value: FormatItem) {
++export function updateAccountingFormat(pageId: string, original: FormatItem, value: FormatItem, preserveGeometry = false) {
+   const index = doc?.indexOf(pageId) ?? -1;
+   if (!doc || !history || index < 0) return false;
+   const page = doc.pageAt(index);
+@@ -232,7 +250,7 @@
+   const sameShape = original.cells.length === value.cells.length && original.columns.length === value.cells[0].length + 1;
+   let next = value;
+   if (sameShape && doc.kind !== 'board' && value.y + value.h > page.meta.h && value.h > original.h) return false;
+-  if (!sameShape) {
++  if (!sameShape && !preserveGeometry) {
+     const spacing = doc.kind === 'paper' && page.meta.paper.style === 'lines' && original.scale === 1 ? page.meta.paper.spacing : 0;
+     const available = doc.kind === 'board' ? Infinity : page.meta.h - original.y - Math.max(18, spacing);
+     const weights = value.cells[0].map((_, col) => value.columns[col+1] === undefined ? 1 :
+@@ -261,6 +279,34 @@
+   return { width: meta.w - 64, limit: meta.h - 95, dark: meta.paper.color === 'dark' };
+ }
+ 
++function formatPlacement(meta: PageMeta, board: boolean, align: boolean) {
++  const width = board ? 650 : meta.w - 64;
++  const spacing = !board && align && meta.paper.style === 'lines' ? meta.paper.spacing : 0;
++  const top = spacing ? Math.ceil(32 / spacing) * spacing : 32;
++  return {width,spacing,top,limit:board ? Infinity : meta.h - Math.max(95, top + 2 * spacing)};
++}
++
++export function drawAccountingPreview(canvas: HTMLCanvasElement, table: AccountingTable, title: string) {
++  if (!doc?.pageCount) return false;
++  const meta = doc.notebook.pages[current()];
++  const board = doc.kind === 'board';
++  const {width,spacing,top,limit} = formatPlacement(meta,board,true);
++  const items = formatItems(table,title,width,limit,spacing);
++  const pageWidth = board ? width + 64 : meta.w;
++  const pageHeight = board ? Math.max(400,(items?.[0]?.h ?? 0) + 64) : meta.h;
++  const scale = 1000 / pageWidth;
++  canvas.width = 1000;
++  canvas.height = Math.ceil(pageHeight * scale);
++  const ctx = canvas.getContext('2d');
++  if (!ctx) return false;
++  drawSheet(ctx,meta.paper,0,0,canvas.width,canvas.height,scale,canvas.width,canvas.height);
++  ctx.scale(scale,scale);
++  for (const item of items ?? []) {
++    drawItem(ctx,{...item,x:32,y:top},isDark(meta.paper),scale);
++  }
++  return Boolean(items);
++}
++
+ function insertNativeFormat(freshPage: boolean, makeItems: (width: number, limit: number, spacing: number) => Item[] | null, align = false): boolean {
+   if (!doc || !history || !view || !select || doc.pageCount === 0) return false;
+   const index = current();
+@@ -268,11 +314,9 @@
+   const board = doc.kind === 'board';
+   const newPage = !board && freshPage;
+   const spot = board ? spotAt(null, true) : null;
+-  const width = board ? 650 : meta.w - 64;
++  const {width,top,limit,spacing} = formatPlacement(meta,board,align);
+   if (width < 220) return false;
+-  const spacing = !board && align && meta.paper.style === 'lines' ? meta.paper.spacing : 0;
+-  const top = spacing ? Math.ceil(32 / spacing) * spacing : 32;
+-  const format = makeItems(width, board ? Infinity : meta.h - Math.max(95, top + 2 * spacing), spacing);
++  const format = makeItems(width,limit,spacing);
+   if (!format) return false;
+   const x = spot ? spot.x - width / 2 : 32;
+   const y = spot ? spot.y - 90 : top;
+@@ -281,7 +325,7 @@
+   activeTool.set('select');
+   if (newPage) {
+     const page = blankLike(meta);
+-    if (!spacing) page.meta.paper = { ...page.meta.paper, style: 'blank', sideMargin: 'off' };
++    if (!align && !spacing) page.meta.paper = { ...page.meta.paper, style: 'blank', sideMargin: 'off' };
+     history.run({ type: 'batch', ops: [
+       { type: 'page-add', index: index + 1, page },
+       { type: 'items', pageId: page.meta.id, removed: [], added: items.map((item, slot) => ({ item, index: slot })) }
+@@ -525,6 +569,37 @@
+   const picker = imageTool(v);
+   const words = new TextTool(v, textSettings, textAt);
+   const sel = new SelectTool(v, {
++    fillFormat: (index,item,first,last,target) => {
++      try {
++        const changed = fillGridRange(item,first,last,target);
++        return changed && updateAccountingFormat(v.doc.pageAt(index).meta.id,item,changed) ? changed : null;
++      } catch (error) {
++        addToast(error instanceof Error ? error.message : 'Could not fill cells.', 'warning');
++        return null;
++      }
++    },
++    resizeFormat: (index, original, changed) => {
++      const page = v.doc.pageAt(index);
++      if (v.doc.kind !== 'board' && (changed.x + changed.w > page.meta.w && changed.w > original.w ||
++          changed.y + changed.h > page.meta.h && changed.h > original.h)) {
++        addToast('The resized table would extend beyond the page.', 'warning');
++        return;
++      }
++      if (updateAccountingFormat(page.meta.id,original,changed,true)) sel.select(index,[changed]);
++    },
++    changeAxis: (index, item, axis, from, to) => {
++      const page = v.doc.pageAt(index);
++      let changed: FormatItem | null = item;
++      if (to === undefined) changed = deleteGridAxis(item,axis,from);
++      else {
++        const direction = Math.sign(to-from);
++        for (let position = from; position !== to && changed; position += direction) {
++          changed = moveGridAxis(changed,axis,position,position+direction);
++        }
++      }
++      if (!changed || !updateAccountingFormat(page.meta.id,item,changed,true)) return;
++      sel.select(index,[changed]);
++    },
+     changed: (count) => {
+       selectionCount.set(count);
+       canEditSelectedFormat.set(count === 1 && select?.items[0]?.type === 'format');
+@@ -561,6 +636,7 @@
+     },
+     {
+       kind: (kind) => inputType.set(kind),
++      fingerSelects: (x,y) => tool === 'select' && sel.touchFormat(x,y),
+       fingerDraws: () => prefs.fingerDraws,
+       inkTrail: () => prefs.inkTrail
+     }
+diff --git a/src/lib/ui/dialogs/CAFormatsDialog.svelte b/src/lib/ui/dialogs/CAFormatsDialog.svelte
+--- a/src/lib/ui/dialogs/CAFormatsDialog.svelte
++++ b/src/lib/ui/dialogs/CAFormatsDialog.svelte
+@@ -2,10 +2,11 @@
+   import { myFormats, saveFormats, parseFormats } from '$lib/editor/format-library';
+   import FormatCellGrid from './FormatCellGrid.svelte';
+   import { remapTotals, usesCellAxis } from '$lib/engine/accounting-totals';
++  import { move } from './worksheet-structure';
+   import Dialog from '../Dialog.svelte';
+   import { formats } from '$lib/editor/accounting-catalogue';
+   import type { AccountingFormat, AccountingTable } from '$lib/editor/accounting-format';
+-  import { insertAccountingFormat } from '$lib/editor/canvas';
++  import { drawAccountingPreview, insertAccountingFormat } from '$lib/editor/canvas';
+   import { dialog, notebookKind } from '$lib/stores/app';
+ 
+   let { onclose }: { onclose: () => void } = $props();
+@@ -36,6 +37,11 @@
+   let draft = $state<AccountingTable>();
+   let editing = $state(false);
+   const displayed = $derived(draft ?? table);
++  let preview = $state<HTMLCanvasElement>();
++  let previewFits = $state(true);
++  $effect(() => {
++    if (preview && displayed) previewFits = drawAccountingPreview(preview, $state.snapshot(displayed),title.trim() || defaultTitle);
++  });
+   const valid = $derived(Boolean(displayed?.columns.every((column) => column.trim())));
+ 
+   function resetDraft() {
+@@ -50,17 +56,42 @@
+     editing = true;
+   }
+ 
+-  function addRow() {
+-    if (draft) draft.rows.push(draft.columns.map(() => ''));
++  function addRow(at: number) {
++    if (!draft) return;
++    draft.rows.splice(at, 0, draft.columns.map(() => ''));
++    if (draft.totals) draft.totals = remapTotals(draft.totals, 'row', (index) => index > at ? index + 1 : index);
+   }
+ 
+-  function addColumn() {
++  function addColumn(at: number) {
+     if (!draft) return;
+-    draft.columns.push(`Column ${draft.columns.length + 1}`);
+-    draft.weights.push(1);
+-    for (const row of draft.rows) row.push('');
++    const heading = Array.from({length: draft.columns.length + 1}, (_, i) => `Column ${i + 1}`)
++      .find((label) => !draft?.columns.includes(label))!;
++    draft.columns.splice(at, 0, heading);
++    draft.weights.splice(at, 0, 1);
++    for (const row of draft.rows) row.splice(at, 0, '');
++    if (draft.totals) draft.totals = remapTotals(draft.totals, 'col', (index) => index >= at ? index + 1 : index);
++    if (draft.numbers) draft.numbers.columns = draft.numbers.columns.map((index) => index >= at ? index + 1 : index);
+   }
+ 
++  function moveRow(from: number, to: number) {
++    if (!draft) return;
++    move(draft.rows, from, to);
++    if (draft.totals) draft.totals = remapTotals(draft.totals, 'row', (index) => swap(index, from + 1, to + 1));
++  }
++
++  function moveColumn(from: number, to: number) {
++    if (!draft) return;
++    move(draft.columns, from, to);
++    move(draft.weights, from, to);
++    for (const row of draft.rows) move(row, from, to);
++    if (draft.totals) draft.totals = remapTotals(draft.totals, 'col', (index) => swap(index, from, to));
++    if (draft.numbers) draft.numbers.columns = draft.numbers.columns.map((index) => swap(index, from, to));
++  }
++
++  function swap(index: number, from: number, to: number) {
++    return index === from ? to : index === to ? from : index;
++  }
++
+   function removeRow(row: number) {
+     if (!draft) return;
+     draft.rows.splice(row, 1);
+@@ -146,8 +177,8 @@
+   }
+ </script>
+ 
+-<Dialog title="CA Formats" width={880} {onclose}>
+-  <div class="catalogue">
++<Dialog title="CA Formats" width={1020} {onclose}>
++  <div class="catalogue" class:editing>
+     <section class="browse" aria-label="Browse formats">
+       <input type="search" aria-label="Search formats" placeholder="Search formats" bind:value={query}
+         oninput={() => { title = ''; chosenVariant = ''; factory = false; resetDraft(); }} />
+@@ -190,23 +221,26 @@
+           <button aria-pressed={!editing} onclick={() => editing = false}>Preview</button>
+           <button aria-pressed={editing} onclick={editCells}>Edit cells</button>
+         </div>
+-        {#if editing && draft}
++        {#if draft}
++          <div hidden={!editing}>
+           <FormatCellGrid bind:headers={draft.columns} bind:rows={draft.rows}
+-            {addRow} {addColumn} {removeRow} {removeColumn}
++            preferenceEditor {addRow} {addColumn} {moveColumn} {moveRow} {removeRow} {removeColumn}
++            captureLayout={() => {
++              const value = $state.snapshot(draft);
++              return value && {weights:value.weights, totals:value.totals, numbers:value.numbers};
++            }}
++            restoreLayout={(value) => {
++              if (draft && value) Object.assign(draft, structuredClone(value));
++            }}
+             canRemoveRow={(row) => !usesCellAxis(draft?.totals ?? [], 'row', row + 1)}
+             canRemoveColumn={(column) => !usesCellAxis(draft?.totals ?? [], 'col', column)} />
+-        {:else}
++          </div>
++        {/if}
++        {#if !editing}
+         <div class="preview">
+-          <table>
+-            <caption>{title.trim() || defaultTitle}</caption>
+-            <thead><tr>{#each displayed.columns as heading}<th scope="col">{heading}</th>{/each}</tr></thead>
+-            <tbody>
+-              {#each displayed.rows as row}
+-                <tr>{#each row as value}<td>{value || '\u00a0'}</td>{/each}</tr>
+-              {/each}
+-            </tbody>
+-          </table>
++          <canvas bind:this={preview} role="img" aria-label={`${title.trim() || defaultTitle} on current page paper`}></canvas>
+         </div>
++        {#if !previewFits}<p role="status">This format does not fit on the current page size.</p>{/if}
+         {/if}
+         {#if $notebookKind !== 'board'}
+           <label class="placement">Insert on <select bind:value={placement}>
+@@ -239,23 +273,23 @@
+   .factory { display:flex; gap:8px; }
+   .factory input { width:auto; }
+   .switcher { display:flex; gap:4px; }
++  .detail > div { min-width:0; }
+   .switcher button,.save-preferred { padding:6px 9px; border:1px solid var(--border); }
+   .switcher button[aria-pressed="true"] { color:var(--accent); border-color:var(--accent); background:var(--accent-dim); }
+   .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+   label { display: grid; gap: 4px; min-width: 0; color: var(--text-secondary); font-size: 12px; }
+   input, select { width: 100%; padding: 6px; min-width: 0; color: var(--text-primary); background: var(--bg-elevated); border: 1px solid var(--border); }
+   .placement { max-width: 170px; }
++  .preview canvas { display:block; width:100%; height:auto; }
+   .preview { max-height: 44vh; overflow: auto; background: var(--bg-elevated); }
+-  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+-  caption { padding: 10px; text-align: left; font-weight: 600; }
+-  th, td { border: 1px solid var(--border); padding: 5px 7px; text-align: left; min-width: 53px; }
+-  th { background: var(--bg-surface); }
+   .studio-link { margin-inline-end: auto; color: var(--accent); padding: 6px; }
+   .insert { background: var(--accent); padding: 7px 12px; color: #151515; font-weight: 600; }
+   .insert:disabled { opacity: .4; }
+   @media (max-width: 620px) {
+     .catalogue { grid-template-columns: 1fr; gap: 9px; }
+     .formats { max-height: 104px; }
++    .catalogue.editing .formats { display:flex; overflow:auto; }
++    .catalogue.editing .formats button { flex:none; white-space:nowrap; }
+     .insert, .studio-link { min-height: 42px; }
+     .preview { max-height: 24vh; }
+   }
+diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
+--- a/src/lib/engine/tools/select.ts
++++ b/src/lib/engine/tools/select.ts
+@@ -1,4 +1,5 @@
+-import { formatCell, snapFormat } from '../format-item';
++import { canDeleteGridAxis, type GridCell } from '../format-grid';
++import { formatCell, resizeFormatAxis, snapFormat } from '../format-item';
+ import type { FormatItem } from '../types';
+ import { emptyBox, growBox, itemBox, padBox } from '../bounds';
+ import { pageAt } from '../camera';
+@@ -29,10 +30,15 @@
+ const BADGE_GAP = 12;
+ const BADGE_FONT = '600 11px Inter, system-ui, sans-serif';
+ 
+-type Mode = 'idle' | 'lasso' | 'move' | 'scale' | 'cells';
++type Mode = 'idle' | 'lasso' | 'move' | 'scale' | 'cells' | 'format-axis' | 'format-resize';
+ 
++type FormatControl = {axis:'row'|'col'; index:number};
++
+ export interface SelectHooks {
+   editFormat?: (index: number, item: FormatItem, cell: { row: number; col: number } | null) => void;
++  fillFormat?: (index:number,item:FormatItem,first:GridCell,last:GridCell,target:GridCell) => FormatItem | null;
++  resizeFormat?: (page: number, original: FormatItem, changed: FormatItem) => void;
++  changeAxis?: (page: number, item: FormatItem, axis: 'row'|'col', from: number, to?: number) => void;
+   changed?: (count: number) => void;
+   // a text was double clicked
+   editText?: (index: number, item: TextItem) => void;
+@@ -84,6 +90,9 @@
+   private prepTimer: ReturnType<typeof setTimeout> | null = null;
+   private lastClick = { time: 0, item: null as Item | null };
+   private adding = false;
++  private resizeEdge: FormatControl | null = null;
++  private axisDrag: FormatControl | null = null;
++  private armedAxis: {axis:'row'|'col'; index:number; item:FormatItem} | null = null;
+ 
+   constructor(
+     private view: CanvasView,
+@@ -124,7 +133,7 @@
+ 
+   // a selection changed mid drag (escape, a tool key, an undo) lands back where it was
+   private stopDrag() {
+-    if (this.mode === 'move' || this.mode === 'scale') this.cancel();
++    if (this.armedAxis || this.mode === 'move' || this.mode === 'scale' || this.mode === 'format-axis' || this.mode === 'format-resize') this.cancel();
+   }
+ 
+   private show() {
+@@ -229,18 +238,104 @@
+     return b !== null && x >= b.minX && x <= b.maxX && y >= b.minY && y <= b.maxY;
+   }
+ 
++  private formatResizeAt(x: number, y: number): FormatControl | null {
++    const item = this.items.length === 1 ? this.items[0] : null;
++    if (item?.type !== 'format' || !this.shown() || this.onRangeHandle(x,y)) return null;
++    const [px,py] = this.toPage(this.index,x,y);
++    const lx = (px-item.x) / item.scale;
++    const ly = (py-item.y) / item.scale;
++    const hit = 5 / (this.view.cam.zoom * item.scale);
++    if (ly < item.rules[0]-hit || ly > item.rules.at(-1)!+hit || lx < -hit || lx > item.columns.at(-1)!+hit) return null;
++    const column = item.columns.findIndex((edge,i) => i > 0 && Math.abs(edge-lx) <= hit);
++    if (column > 0) return {axis:'col',index:column-1};
++    const row = item.rules.findIndex((edge,i) => i > 0 && Math.abs(edge-ly) <= hit);
++    return row > 0 ? {axis:'row',index:row-1} : null;
++  }
++
++  private resizedFormat(item: FormatItem, edge: FormatControl) {
++    const screenDelta = edge.axis === 'row' ? this.cy-this.sy : this.cx-this.sx;
++    return resizeFormatAxis(item,edge.axis,edge.index,screenDelta/(this.view.cam.zoom*item.scale));
++  }
++
++  private rangeHandle() {
++    const item = this.items.length === 1 ? this.items[0] : null;
++    if (item?.type !== 'format' || !this.cell) return null;
++    const end = this.cellEnd ?? this.cell;
++    const x = item.x + item.columns[Math.max(this.cell.col, end.col) + 1] * item.scale;
++    const y = item.y + item.rules[Math.max(this.cell.row, end.row) + 1] * item.scale;
++    const point = this.view.toDevice(this.index,{minX:x,minY:y,maxX:x,maxY:y});
++    return {x:point.minX / this.view.dpr,y:point.minY / this.view.dpr};
++  }
++
++  private onRangeHandle(x: number, y: number) {
++    const handle = this.rangeHandle();
++    return handle && Math.abs(x - handle.x) <= 8 && Math.abs(y - handle.y) <= 8;
++  }
++
++  touchFormat(x: number, y: number) {
++    return Boolean(this.formatResizeAt(x,y) || this.onRangeHandle(x,y) || this.formatRange(x,y));
++  }
++
++  armFormatMove(page: number, item: FormatItem, axis: 'row'|'col', index: number) {
++    this.select(page,[item]);
++    this.armedAxis = {axis,index,item};
++    this.view.requestLive();
++  }
++
++  private pendingAxisAt(x: number, y: number): FormatControl | null {
++    const armed = this.armedAxis;
++    if (!armed || this.items[0] !== armed.item) return null;
++    const [px,py] = this.toPage(this.index,x,y);
++    const cell = formatCell(armed.item,px,py);
++    if (cell && (armed.axis === 'row' ? cell.row : cell.col) === armed.index) {
++      return {axis:armed.axis,index:armed.index};
++    }
++    return null;
++  }
++
++  private axisTarget(control: FormatControl) {
++    const item = this.items[0];
++    if (item?.type !== 'format') return control.index;
++    const [x,y] = this.toPage(this.index,this.cx,this.cy);
++    const cell = formatCell(item,x,y);
++    if (!cell || (control.axis === 'row' && cell.row === 0)) return control.index;
++    return control.axis === 'row' ? cell.row : cell.col;
++  }
++
++  private formatTitleAt(x: number, y: number) {
++    const index = this.view.pageAtScreen(x,y);
++    if (index < 0) return null;
++    const [px,py] = this.toPage(index,x,y);
++    const selected = this.index === index && this.items.length === 1 ? this.items[0] : null;
++    const item = selected?.type === 'format' && px >= selected.x && px <= selected.x + selected.w &&
++      py >= selected.y && py < selected.y + selected.rules[0]*selected.scale
++        ? selected : itemAt(this.view.doc.pageAt(index).items,px,py,0);
++    return item?.type === 'format' && py < item.y + item.rules[0]*item.scale ? {index,item} : null;
++  }
++
++  private movingSelectionAt(x: number, y: number) {
++    return !(this.items.length === 1 && this.items[0].type === 'format') && this.insideBox(x,y);
++  }
++
+   hover(s: Sample | null) {
+     let cursor = '';
+     if (s && this.onBadge(s.x, s.y)) cursor = 'pointer';
+     else if (s) {
+       const corner = this.handleAt(s.x, s.y);
+-      if (corner >= 0) cursor = corner % 2 === 0 ? 'nwse-resize' : 'nesw-resize';
+-      else if (this.insideBox(s.x, s.y)) cursor = 'move';
++      const edge = this.formatResizeAt(s.x,s.y);
++      if (this.pendingAxisAt(s.x,s.y)) cursor = 'grab';
++      else if (edge) cursor = edge.axis === 'row' ? 'row-resize' : 'col-resize';
++      else if (this.onRangeHandle(s.x, s.y)) cursor = 'crosshair';
++      else if (corner >= 0) cursor = corner % 2 === 0 ? 'nwse-resize' : 'nesw-resize';
++      else if (this.formatRange(s.x,s.y)) cursor = 'crosshair';
++      else if (this.formatTitleAt(s.x,s.y) || this.movingSelectionAt(s.x,s.y)) cursor = 'move';
+     }
+     this.view.live.style.cursor = cursor;
+   }
+ 
+   private cell: { row: number; col: number } | null = null;
++  private fillTarget: GridCell | null = null;
++  private extendingCells = false;
+   private cellEnd: { row: number; col: number } | null = null;
+ 
+   formatRange(x: number, y: number) {
+@@ -273,13 +368,30 @@
+       this.hooks.source?.(clip.source);
+       return;
+     }
++    this.axisDrag = this.pendingAxisAt(s.x,s.y);
++    this.armedAxis = null;
++    if (this.axisDrag) {
++      this.mode = 'format-axis';
++      return;
++    }
++    this.resizeEdge = this.adding ? null : this.formatResizeAt(s.x,s.y);
++    if (this.resizeEdge) {
++      this.mode = 'format-resize';
++      return;
++    }
++    const title = !this.adding ? this.formatTitleAt(s.x,s.y) : null;
+     const corner = this.adding ? -1 : this.handleAt(s.x, s.y);
+-    if (corner >= 0) {
++    this.fillTarget = null;
++    this.extendingCells = Boolean(this.onRangeHandle(s.x,s.y));
++    if (this.extendingCells) {
++      this.mode = 'cells';
++    } else if (corner >= 0) {
+       this.mode = 'scale';
+       this.corner = corner;
+     } else if (this.formatRange(s.x,s.y)) {
+       this.mode = 'cells';
+-    } else if (this.insideBox(s.x, s.y)) {
++    } else if (title || this.movingSelectionAt(s.x,s.y)) {
++      if (title && (this.items.length !== 1 || this.items[0] !== title.item)) this.select(title.index,[title.item]);
+       this.mode = 'move';
+     } else {
+       this.mode = 'lasso';
+@@ -293,20 +405,27 @@
+     if (this.mode === 'idle') return;
+     this.cx = s.x;
+     this.cy = s.y;
++    if (this.mode === 'format-axis' || this.mode === 'format-resize') {
++      this.view.requestLive();
++      return;
++    }
+     if (this.mode === 'cells') {
+-      const start = this.formatRange(this.sx,this.sy);
++      const handleItem = this.extendingCells ? this.items[0] : null;
++      const start = handleItem?.type === 'format' ? {index:this.index,item:handleItem} : this.formatRange(this.sx,this.sy);
+       if (start && (this.started || Math.hypot(s.x-this.sx,s.y-this.sy) >= CLICK)) {
+         const [x0,y0] = this.toPage(start.index,this.sx,this.sy);
+         const [x,y] = this.toPage(start.index,s.x,s.y);
+         const {item} = start;
+-        if (!this.started) {
++        if (!this.started && !this.extendingCells) {
+           this.select(start.index,[item]);
+           this.cell = formatCell(item,x0,y0);
+         }
+         this.started = true;
+-        this.cellEnd = formatCell(item,
++        const end = formatCell(item,
+           Math.max(item.x,Math.min(item.x+item.w-.001,x)),
+           Math.max(item.y+item.rules[0]*item.scale,Math.min(item.y+item.h-.001,y)));
++        if (this.extendingCells) this.fillTarget = end;
++        else this.cellEnd = end;
+       }
+     } else if (this.mode === 'lasso') {
+       const n = this.lasso.length;
+@@ -324,8 +443,41 @@
+   up() {
+     const mode = this.mode;
+     this.mode = 'idle';
+-    if (mode === 'cells') {
+-      if (!this.started) this.click(this.sx,this.sy);
++    if (mode === 'format-resize') {
++      const item = this.items[0];
++      const edge = this.resizeEdge;
++      this.resizeEdge = null;
++      if (item?.type === 'format' && edge && Math.hypot(this.cx-this.sx,this.cy-this.sy) >= CLICK) {
++        const changed = this.resizedFormat(item,edge);
++        if (changed !== item) this.hooks.resizeFormat?.(this.index,item,changed);
++      }
++    } else if (mode === 'format-axis') {
++      const control = this.axisDrag;
++      this.axisDrag = null;
++      const item = this.items[0];
++      if (control && item?.type === 'format') {
++        const target = this.axisTarget(control);
++        if (target === control.index || Math.hypot(this.cx-this.sx,this.cy-this.sy) < CLICK) {
++          this.view.requestLive();
++          return;
++        }
++        this.hooks.changeAxis?.(this.index,item,control.axis,control.index,target);
++      }
++    } else if (mode === 'cells') {
++      const item = this.items[0];
++      if (this.extendingCells && this.fillTarget && this.cell && item?.type === 'format') {
++        const first = this.cell;
++        const last = this.cellEnd ?? first;
++        const target = this.fillTarget;
++        const index = this.index;
++        const changed = this.hooks.fillFormat?.(index,item,first,last,target);
++        if (changed) {
++          this.select(index,[changed]);
++          this.cell = {row:Math.min(first.row,last.row,target.row),col:Math.min(first.col,last.col,target.col)};
++          this.cellEnd = {row:Math.max(first.row,last.row,target.row),col:Math.max(first.col,last.col,target.col)};
++        }
++      } else if (!this.started && !this.extendingCells) this.click(this.sx,this.sy);
++      this.fillTarget = null;
+       this.started = false;
+     } else if (mode === 'lasso') {
+       const far = Math.hypot(this.cx - this.sx, this.cy - this.sy) >= CLICK || this.lasso.length > 8;
+@@ -343,6 +495,10 @@
+   cancel() {
+     if (this.started && (this.mode === 'move' || this.mode === 'scale')) this.view.unhide(true);
+     this.mode = 'idle';
++    this.axisDrag = null;
++    this.armedAxis = null;
++    this.resizeEdge = null;
++    this.fillTarget = null;
+     this.started = false;
+     this.lasso = [];
+     this.sprite = null;
+@@ -641,9 +797,23 @@
+         ctx.fillRect(cell.minX, cell.minY, cell.maxX - cell.minX, cell.maxY - cell.minY);
+       };
+       shade(0, format.rules[0], format.columns.at(-1)!, format.rules.at(-1)!, 'rgba(217,151,65,.12)');
++      const drag = this.axisDrag;
++      const dark = this.view.doc.pageAt(this.index).meta.paper.color === 'dark';
++      const axis = drag ?? this.armedAxis;
++      if (axis) {
++        const index = drag ? this.axisTarget(drag) : axis.index;
++        const color = dark ? 'rgba(165,224,192,.30)' : 'rgba(52,132,90,.25)';
++        if (axis.axis === 'row') shade(0,format.rules[index],format.columns.at(-1)!,format.rules[index+1],color);
++        else shade(format.columns[index],format.rules[0],format.columns[index+1],format.rules.at(-1)!,color);
++      }
+       if (this.cell) {
+         const {row,col} = this.cell;
+-        if (this.cellEnd) {
++        if (this.fillTarget) {
++          const end = this.cellEnd ?? this.cell;
++          const target = this.fillTarget;
++          shade(format.columns[Math.min(col,end.col,target.col)],format.rules[Math.min(row,end.row,target.row)],
++            format.columns[Math.max(col,end.col,target.col)+1],format.rules[Math.max(row,end.row,target.row)+1], 'rgba(217,151,65,.25)');
++        } else if (this.cellEnd) {
+           const last = this.cellEnd;
+           shade(format.columns[Math.min(col,last.col)], format.rules[Math.min(row,last.row)],
+             format.columns[Math.max(col,last.col)+1], format.rules[Math.max(row,last.row)+1], 'rgba(217,151,65,.21)');
+@@ -651,6 +821,24 @@
+         shade(format.columns[col], format.rules[row], format.columns[col+1], format.rules[row+1], 'rgba(217,151,65,.34)');
+       }
+     }
++    if (format && this.resizeEdge) {
++      const edge = this.resizeEdge;
++      const resized = this.resizedFormat(format,edge);
++      const right = resized.columns.at(-1)!;
++      const bottom = resized.rules.at(-1)!;
++      const x = edge.axis === 'col' ? resized.columns[edge.index+1] : 0;
++      const y = edge.axis === 'row' ? resized.rules[edge.index+1] : resized.rules[0];
++      const guide = this.view.toDevice(this.index, {
++        minX:format.x+x*format.scale, minY:format.y+y*format.scale,
++        maxX:format.x+(edge.axis === 'col' ? x : right)*format.scale,
++        maxY:format.y+(edge.axis === 'row' ? y : bottom)*format.scale
++      });
++      ctx.beginPath();
++      ctx.moveTo(guide.minX,guide.minY);
++      ctx.lineTo(guide.maxX,guide.maxY);
++      ctx.stroke();
++      growBox(covered,padBox(guide,2*dpr));
++    }
+     ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+     const r = Math.round(HANDLE * dpr);
+     const midY = (y0 + y1) / 2;
+@@ -662,6 +850,12 @@
+       ctx.fillRect(handles[i] - r, handles[i + 1] - r, r * 2, r * 2);
+       ctx.strokeRect(handles[i] - r, handles[i + 1] - r, r * 2, r * 2);
+     }
++    const cellHandle = !this.started || this.mode === 'cells' ? this.rangeHandle() : null;
++    if (cellHandle) {
++      const size = 6 * dpr;
++      ctx.fillStyle = ACCENT;
++      ctx.fillRect(cellHandle.x * dpr - size / 2, cellHandle.y * dpr - size / 2, size, size);
++    }
+     const pad = r + dpr * 2;
+     growBox(covered, { minX: x0 - pad, minY: y0 - pad, maxX: x1 + pad, maxY: y1 + pad });
+     const badge = this.badge();
