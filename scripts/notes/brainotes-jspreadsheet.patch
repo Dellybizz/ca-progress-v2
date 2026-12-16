@@ -1241,7 +1241,8 @@ diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
  import { studioItems, type StudioSheet } from './format-studio';
  import { actions, plugActions, type Point } from './actions';
 +import { drawItem, drawSheet, isDark } from '$lib/engine/render';
- import { sideMargin, spacingFor, type SideMargin } from './paper';
+-import { sideMargin, spacingFor, type SideMargin } from './paper';
++import { marginX, sideMargin, spacingFor, type SideMargin } from './paper';
  import type { ToolId } from './tools';
  import { copyItem, copyPage, Doc, newId, newPageData, newPageMeta, type DocChange, type PageData } from '$lib/engine/doc';
 @@ -188,18 +189,26 @@
@@ -1310,22 +1311,26 @@ diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
      const spacing = doc.kind === 'paper' && page.meta.paper.style === 'lines' && original.scale === 1 ? page.meta.paper.spacing : 0;
      const available = doc.kind === 'board' ? Infinity : page.meta.h - original.y - Math.max(18, spacing);
      const weights = value.cells[0].map((_, col) => value.columns[col+1] === undefined ? 1 :
-@@ -261,6 +279,34 @@
+@@ -261,6 +279,38 @@
    return { width: meta.w - 64, limit: meta.h - 95, dark: meta.paper.color === 'dark' };
  }
  
 +function formatPlacement(meta: PageMeta, board: boolean, align: boolean) {
-+  const width = board ? 650 : meta.w - 64;
++  const margin = !board && align ? marginX(meta.paper,meta.w) : null;
++  const side = sideMargin(meta.paper);
++  const left = margin !== null && side === 'left' ? Math.max(32,margin + 8) : 32;
++  const right = margin !== null && side === 'right' ? Math.min(meta.w - 32,margin - 8) : meta.w - 32;
++  const width = board ? 650 : right - left;
 +  const spacing = !board && align && meta.paper.style === 'lines' ? meta.paper.spacing : 0;
-+  const top = spacing ? Math.ceil(32 / spacing) * spacing : 32;
-+  return {width,spacing,top,limit:board ? Infinity : meta.h - Math.max(95, top + 2 * spacing)};
++  const top = spacing ? Math.max(2,Math.ceil(32 / spacing)) * spacing : 32;
++  return {width,left,spacing,top,limit:board ? Infinity : meta.h - Math.max(95, top + 2 * spacing)};
 +}
 +
 +export function drawAccountingPreview(canvas: HTMLCanvasElement, table: AccountingTable, title: string) {
 +  if (!doc?.pageCount) return false;
 +  const meta = doc.notebook.pages[current()];
 +  const board = doc.kind === 'board';
-+  const {width,spacing,top,limit} = formatPlacement(meta,board,true);
++  const {width,left,spacing,top,limit} = formatPlacement(meta,board,true);
 +  const items = formatItems(table,title,width,limit,spacing);
 +  const pageWidth = board ? width + 64 : meta.w;
 +  const pageHeight = board ? Math.max(400,(items?.[0]?.h ?? 0) + 64) : meta.h;
@@ -1337,7 +1342,7 @@ diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
 +  drawSheet(ctx,meta.paper,0,0,canvas.width,canvas.height,scale,canvas.width,canvas.height);
 +  ctx.scale(scale,scale);
 +  for (const item of items ?? []) {
-+    drawItem(ctx,{...item,x:32,y:top},isDark(meta.paper),scale);
++    drawItem(ctx,{...item,x:left,y:top},isDark(meta.paper),scale);
 +  }
 +  return Boolean(items);
 +}
@@ -1345,21 +1350,22 @@ diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
  function insertNativeFormat(freshPage: boolean, makeItems: (width: number, limit: number, spacing: number) => Item[] | null, align = false): boolean {
    if (!doc || !history || !view || !select || doc.pageCount === 0) return false;
    const index = current();
-@@ -268,11 +314,9 @@
+@@ -268,11 +318,9 @@
    const board = doc.kind === 'board';
    const newPage = !board && freshPage;
    const spot = board ? spotAt(null, true) : null;
 -  const width = board ? 650 : meta.w - 64;
-+  const {width,top,limit,spacing} = formatPlacement(meta,board,align);
++  const {width,left,top,limit,spacing} = formatPlacement(meta,board,align);
    if (width < 220) return false;
 -  const spacing = !board && align && meta.paper.style === 'lines' ? meta.paper.spacing : 0;
 -  const top = spacing ? Math.ceil(32 / spacing) * spacing : 32;
 -  const format = makeItems(width, board ? Infinity : meta.h - Math.max(95, top + 2 * spacing), spacing);
 +  const format = makeItems(width,limit,spacing);
    if (!format) return false;
-   const x = spot ? spot.x - width / 2 : 32;
+-  const x = spot ? spot.x - width / 2 : 32;
++  const x = spot ? spot.x - width / 2 : left;
    const y = spot ? spot.y - 90 : top;
-@@ -281,7 +325,7 @@
+@@ -281,7 +329,7 @@
    activeTool.set('select');
    if (newPage) {
      const page = blankLike(meta);
@@ -1368,7 +1374,7 @@ diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
      history.run({ type: 'batch', ops: [
        { type: 'page-add', index: index + 1, page },
        { type: 'items', pageId: page.meta.id, removed: [], added: items.map((item, slot) => ({ item, index: slot })) }
-@@ -525,6 +569,37 @@
+@@ -525,6 +573,37 @@
    const picker = imageTool(v);
    const words = new TextTool(v, textSettings, textAt);
    const sel = new SelectTool(v, {
@@ -1406,7 +1412,7 @@ diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
      changed: (count) => {
        selectionCount.set(count);
        canEditSelectedFormat.set(count === 1 && select?.items[0]?.type === 'format');
-@@ -561,6 +636,7 @@
+@@ -561,6 +640,7 @@
      },
      {
        kind: (kind) => inputType.set(kind),
@@ -1552,8 +1558,9 @@ diff --git a/src/lib/ui/dialogs/CAFormatsDialog.svelte b/src/lib/ui/dialogs/CAFo
    label { display: grid; gap: 4px; min-width: 0; color: var(--text-secondary); font-size: 12px; }
    input, select { width: 100%; padding: 6px; min-width: 0; color: var(--text-primary); background: var(--bg-elevated); border: 1px solid var(--border); }
    .placement { max-width: 170px; }
-+  .preview canvas { display:block; width:100%; height:auto; }
-   .preview { max-height: 44vh; overflow: auto; background: var(--bg-elevated); }
++  .preview canvas { display:block; width:100%; height:100%; object-fit:contain; }
+-  .preview { max-height: 44vh; overflow: auto; background: var(--bg-elevated); }
++  .preview { height:50dvh; background:var(--bg-elevated); }
 -  table { width: 100%; border-collapse: collapse; font-size: 12px; }
 -  caption { padding: 10px; text-align: left; font-weight: 600; }
 -  th, td { border: 1px solid var(--border); padding: 5px 7px; text-align: left; min-width: 53px; }
@@ -1567,7 +1574,8 @@ diff --git a/src/lib/ui/dialogs/CAFormatsDialog.svelte b/src/lib/ui/dialogs/CAFo
 +    .catalogue.editing .formats { display:flex; overflow:auto; }
 +    .catalogue.editing .formats button { flex:none; white-space:nowrap; }
      .insert, .studio-link { min-height: 42px; }
-     .preview { max-height: 24vh; }
+-    .preview { max-height: 24vh; }
++    .preview { height:35dvh; }
    }
 diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
 --- a/src/lib/engine/tools/select.ts
@@ -1616,7 +1624,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
    }
  
    private show() {
-@@ -229,18 +239,116 @@
+@@ -229,18 +239,117 @@
      return b !== null && x >= b.minX && x <= b.maxX && y >= b.minY && y <= b.maxY;
    }
  
@@ -1641,12 +1649,13 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
 +    let delta = (row ? this.cy-this.sy : this.cx-this.sx) / this.view.cam.zoom;
 +    const spacing = row && !this.view.isBoard && page.paper.style === 'lines' ? page.paper.spacing : 0;
 +    if (spacing > 0) {
-+      const steps = Math.round(delta/spacing);
-+      if (steps === 0) return item;
-+      const height = (item.rules[edge.index+1]-item.rules[edge.index])*item.scale;
-+      const minimum = Math.min(0,Math.ceil((Math.max(spacing,18*item.scale)-height)/spacing));
-+      delta = Math.max(minimum,Math.min(steps,Math.floor(limit/spacing))) * spacing;
-+      if (delta === 0) return item;
++      const top = item.y + item.rules[edge.index]*item.scale;
++      const bottom = item.y + item.rules[edge.index+1]*item.scale;
++      const first = Math.max(2,Math.ceil((top + Math.max(spacing,18*item.scale))/spacing - 1e-8));
++      const last = Math.min(Math.ceil(page.h/spacing)-1,Math.floor((bottom+limit)/spacing + 1e-8));
++      if (first > last) return item;
++      const line = Math.max(first,Math.min(last,Math.round((bottom+delta)/spacing)));
++      delta = line*spacing-bottom;
 +    }
 +    return resizeFormatAxis(item,edge.axis,edge.index,Math.min(limit,delta)/item.scale);
 +  }
@@ -1735,7 +1744,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
    private cellEnd: { row: number; col: number } | null = null;
  
    formatRange(x: number, y: number) {
-@@ -273,13 +381,30 @@
+@@ -273,13 +382,30 @@
        this.hooks.source?.(clip.source);
        return;
      }
@@ -1768,7 +1777,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
        this.mode = 'move';
      } else {
        this.mode = 'lasso';
-@@ -293,20 +418,44 @@
+@@ -293,20 +419,44 @@
      if (this.mode === 'idle') return;
      this.cx = s.x;
      this.cy = s.y;
@@ -1816,7 +1825,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
        }
      } else if (this.mode === 'lasso') {
        const n = this.lasso.length;
-@@ -324,8 +473,41 @@
+@@ -324,8 +474,41 @@
    up() {
      const mode = this.mode;
      this.mode = 'idle';
@@ -1860,7 +1869,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
        this.started = false;
      } else if (mode === 'lasso') {
        const far = Math.hypot(this.cx - this.sx, this.cy - this.sy) >= CLICK || this.lasso.length > 8;
-@@ -343,6 +525,11 @@
+@@ -343,6 +526,11 @@
    cancel() {
 -    if (this.started && (this.mode === 'move' || this.mode === 'scale')) this.view.unhide(true);
 +    if (this.started && (this.mode === 'move' || this.mode === 'scale' || this.mode === 'format-resize')) this.view.unhide(true);
@@ -1873,7 +1882,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
      this.started = false;
      this.lasso = [];
      this.sprite = null;
-@@ -601,4 +788,16 @@
+@@ -601,4 +789,16 @@
      let box = this.box()!;
      const covered = emptyBox();
 +    if (this.mode === 'format-resize' && this.resizePreview) {
@@ -1890,7 +1899,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
 +    }
      if (this.started && (this.mode === 'move' || this.mode === 'scale')) {
        const c = this.change(this.mode);
-@@ -641,9 +840,23 @@
+@@ -641,9 +841,23 @@
          ctx.fillRect(cell.minX, cell.minY, cell.maxX - cell.minX, cell.maxY - cell.minY);
        };
        shade(0, format.rules[0], format.columns.at(-1)!, format.rules.at(-1)!, 'rgba(217,151,65,.12)');
@@ -1915,7 +1924,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
            const last = this.cellEnd;
            shade(format.columns[Math.min(col,last.col)], format.rules[Math.min(row,last.row)],
              format.columns[Math.max(col,last.col)+1], format.rules[Math.max(row,last.row)+1], 'rgba(217,151,65,.21)');
-@@ -662,6 +875,12 @@
+@@ -662,6 +876,12 @@
        ctx.fillRect(handles[i] - r, handles[i + 1] - r, r * 2, r * 2);
        ctx.strokeRect(handles[i] - r, handles[i + 1] - r, r * 2, r * 2);
      }
