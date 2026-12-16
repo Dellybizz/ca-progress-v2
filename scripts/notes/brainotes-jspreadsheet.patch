@@ -1311,7 +1311,7 @@ diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
      const spacing = doc.kind === 'paper' && page.meta.paper.style === 'lines' && original.scale === 1 ? page.meta.paper.spacing : 0;
      const available = doc.kind === 'board' ? Infinity : page.meta.h - original.y - Math.max(18, spacing);
      const weights = value.cells[0].map((_, col) => value.columns[col+1] === undefined ? 1 :
-@@ -261,6 +279,38 @@
+@@ -261,6 +279,42 @@
    return { width: meta.w - 64, limit: meta.h - 95, dark: meta.paper.color === 'dark' };
  }
  
@@ -1334,12 +1334,16 @@ diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
 +  const items = formatItems(table,title,width,limit,spacing);
 +  const pageWidth = board ? width + 64 : meta.w;
 +  const pageHeight = board ? Math.max(400,(items?.[0]?.h ?? 0) + 64) : meta.h;
++  const formatBottom = top + (items?.[0]?.h ?? 0);
++  const previewHeight = items
++    ? Math.min(pageHeight,formatBottom + Math.max(24,spacing))
++    : pageHeight;
 +  const scale = 1000 / pageWidth;
 +  canvas.width = 1000;
-+  canvas.height = Math.ceil(pageHeight * scale);
++  canvas.height = Math.ceil(previewHeight * scale);
 +  const ctx = canvas.getContext('2d');
 +  if (!ctx) return false;
-+  drawSheet(ctx,meta.paper,0,0,canvas.width,canvas.height,scale,canvas.width,canvas.height);
++  drawSheet(ctx,meta.paper,0,0,canvas.width,pageHeight*scale,scale,canvas.width,canvas.height);
 +  ctx.scale(scale,scale);
 +  for (const item of items ?? []) {
 +    drawItem(ctx,{...item,x:left,y:top},isDark(meta.paper),scale);
@@ -1350,7 +1354,7 @@ diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
  function insertNativeFormat(freshPage: boolean, makeItems: (width: number, limit: number, spacing: number) => Item[] | null, align = false): boolean {
    if (!doc || !history || !view || !select || doc.pageCount === 0) return false;
    const index = current();
-@@ -268,11 +318,9 @@
+@@ -268,11 +322,9 @@
    const board = doc.kind === 'board';
    const newPage = !board && freshPage;
    const spot = board ? spotAt(null, true) : null;
@@ -1365,7 +1369,7 @@ diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
 -  const x = spot ? spot.x - width / 2 : 32;
 +  const x = spot ? spot.x - width / 2 : left;
    const y = spot ? spot.y - 90 : top;
-@@ -281,7 +329,7 @@
+@@ -281,7 +333,7 @@
    activeTool.set('select');
    if (newPage) {
      const page = blankLike(meta);
@@ -1374,7 +1378,7 @@ diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
      history.run({ type: 'batch', ops: [
        { type: 'page-add', index: index + 1, page },
        { type: 'items', pageId: page.meta.id, removed: [], added: items.map((item, slot) => ({ item, index: slot })) }
-@@ -525,6 +573,37 @@
+@@ -525,6 +577,37 @@
    const picker = imageTool(v);
    const words = new TextTool(v, textSettings, textAt);
    const sel = new SelectTool(v, {
@@ -1412,7 +1416,7 @@ diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
      changed: (count) => {
        selectionCount.set(count);
        canEditSelectedFormat.set(count === 1 && select?.items[0]?.type === 'format');
-@@ -561,6 +640,7 @@
+@@ -561,6 +644,7 @@
      },
      {
        kind: (kind) => inputType.set(kind),
