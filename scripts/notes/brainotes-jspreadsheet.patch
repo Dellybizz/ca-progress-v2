@@ -2486,9 +2486,6 @@ diff --git a/src/lib/ui/CanvasArea.svelte b/src/lib/ui/CanvasArea.svelte
    .board-brand {
      position: absolute;
      right: max(18px, env(safe-area-inset-right));
-diff --git a/src/lib/ui/TopBar.svelte b/src/lib/ui/TopBar.svelte
---- a/src/lib/ui/TopBar.svelte
-+++ b/src/lib/ui/TopBar.svelte
 diff --git a/src/lib/engine/shape-connections.ts b/src/lib/engine/shape-connections.ts
 new file mode 100644
 --- /dev/null
