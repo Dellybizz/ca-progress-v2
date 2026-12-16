@@ -700,7 +700,7 @@ index ae71dab..79fe147 100644
    import PenDiagnostics from './PenDiagnostics.svelte';
    import ScrollIndicator from './ScrollIndicator.svelte';
    import { actions } from '$lib/editor/actions';
- import { finishFormatCell, formatContextItems, inlineFormatCell, mountCanvas } from '$lib/editor/canvas';
+   import { finishFormatCell, formatContextItems, inlineFormatCell, mountCanvas } from '$lib/editor/canvas';
    import { penStats } from '$lib/engine/stats';
    import { installClipboard } from '$lib/editor/clipboard';
    import { PAPER_STYLES } from '$lib/editor/commands';
