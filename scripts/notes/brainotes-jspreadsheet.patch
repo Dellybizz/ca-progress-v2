@@ -75,13 +75,13 @@ index e0864a5..5272454 100644
  
    lightningcss-android-arm64@1.32.0:
 diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
-index 49b484a..4aec273 100644
+index 49b484a..f2a554b 100644
 --- a/src/lib/editor/canvas.ts
 +++ b/src/lib/editor/canvas.ts
 @@ -1,5 +1,5 @@
  import { get, writable } from 'svelte/store';
 -import { insertGridAxis } from '$lib/engine/format-grid';
-+import { canDeleteGridAxis, deleteGridAxis, insertGridAxis, moveGridAxis } from '$lib/engine/format-grid';
++import { canDeleteGridAxis, deleteGridAxis, fillGridRange, insertGridAxis, moveGridAxis } from '$lib/engine/format-grid';
  import { calculateTotals } from '$lib/engine/accounting-totals';
  import { formatItems, type AccountingTable } from './accounting-format';
  import { studioItems, type StudioSheet } from './format-studio';
@@ -193,10 +193,19 @@ index 49b484a..4aec273 100644
      const spacing = doc.kind === 'paper' && page.meta.paper.style === 'lines' && original.scale === 1 ? page.meta.paper.spacing : 0;
      const available = doc.kind === 'board' ? Infinity : page.meta.h - original.y - Math.max(18, spacing);
      const weights = value.cells[0].map((_, col) => value.columns[col+1] === undefined ? 1 :
-@@ -525,6 +572,19 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
+@@ -525,6 +572,28 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
    const picker = imageTool(v);
    const words = new TextTool(v, textSettings, textAt);
    const sel = new SelectTool(v, {
++    fillFormat: (index,item,first,last,target) => {
++      try {
++        const changed = fillGridRange(item,first,last,target);
++        return changed && updateAccountingFormat(v.doc.pageAt(index).meta.id,item,changed) ? changed : null;
++      } catch (error) {
++        addToast(error instanceof Error ? error.message : 'Could not fill cells.', 'warning');
++        return null;
++      }
++    },
 +    changeAxis: (index, item, axis, from, to) => {
 +      const page = v.doc.pageAt(index);
 +      let changed: FormatItem | null = item;
@@ -213,7 +222,7 @@ index 49b484a..4aec273 100644
      changed: (count) => {
        selectionCount.set(count);
        canEditSelectedFormat.set(count === 1 && select?.items[0]?.type === 'format');
-@@ -561,6 +621,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
+@@ -561,6 +630,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
      },
      {
        kind: (kind) => inputType.set(kind),
@@ -221,7 +230,7 @@ index 49b484a..4aec273 100644
        fingerDraws: () => prefs.fingerDraws,
        inkTrail: () => prefs.inkTrail
      }
-@@ -606,6 +667,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
+@@ -606,6 +676,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
      v.live.removeEventListener('pointerdown', down);
      v.live.removeEventListener('pointerleave', lose);
      inlineFormatCell.set(null);
@@ -266,17 +275,17 @@ index a414ecd..244a186 100644
  
  // a dialog or the palette owns the keyboard while it is up
 diff --git a/src/lib/engine/format-grid.test.ts b/src/lib/engine/format-grid.test.ts
-index 973b325..aa597ca 100644
+index 973b325..338339e 100644
 --- a/src/lib/engine/format-grid.test.ts
 +++ b/src/lib/engine/format-grid.test.ts
 @@ -1,5 +1,5 @@
  import { expect, it } from 'vitest';
 -import { insertGridAxis } from './format-grid';
-+import { deleteGridAxis, insertGridAxis } from './format-grid';
++import { deleteGridAxis, fillGridRange, insertGridAxis } from './format-grid';
  import type { FormatItem } from './types';
  
  const format: FormatItem = {
-@@ -25,3 +25,13 @@ it('inserts a column without changing the outer width or reassigning the amount
+@@ -25,3 +25,22 @@ it('inserts a column without changing the outer width or reassigning the amount
    expect(inserted.numbers?.columns).toEqual([2]);
    expect(inserted.totals?.[0].terms[0].col).toBe(2);
  });
@@ -290,17 +299,26 @@ index 973b325..aa597ca 100644
 +  expect(deleteGridAxis(withBlankColumn,'col',2)).toBeNull();
 +  expect(deleteGridAxis(withBlankColumn,'col',1)).toEqual(format);
 +});
++
++it('repeats selected cells across the fill range while preserving calculated targets and headings', () => {
++  const source = insertGridAxis(format,'row',2,24)!;
++  const filled = fillGridRange(source,{row:1,col:1},{row:1,col:1},{row:3,col:1})!;
++  expect(filled.cells.map((row) => row[1])).toEqual(['Amount','42','42','42']);
++  const protectedTotal = {...source, cells:source.cells.map((row,i) => i === 3 ? ['Total','85'] : row)};
++  expect(fillGridRange(protectedTotal,{row:1,col:1},{row:1,col:1},{row:3,col:1})?.cells[3][1]).toBe('85');
++  expect(fillGridRange(source,{row:1,col:1},{row:1,col:1},{row:0,col:1})).toBeNull();
++});
 diff --git a/src/lib/engine/format-grid.ts b/src/lib/engine/format-grid.ts
-index ab13398..dcf275e 100644
+index ab13398..d5983fc 100644
 --- a/src/lib/engine/format-grid.ts
 +++ b/src/lib/engine/format-grid.ts
 @@ -1,4 +1,4 @@
 -import { remapTotals } from './accounting-totals';
-+import { remapTotals, usesCellAxis } from './accounting-totals';
++import { calculateTotals, remapTotals, usesCellAxis } from './accounting-totals';
  import type { FormatItem } from './types';
  
  export function insertGridAxis(item: FormatItem, axis: 'row' | 'col', at: number, step: number): FormatItem | null {
-@@ -27,3 +27,39 @@ export function insertGridAxis(item: FormatItem, axis: 'row' | 'col', at: number
+@@ -27,3 +27,67 @@ export function insertGridAxis(item: FormatItem, axis: 'row' | 'col', at: number
      numbers: item.numbers && {...item.numbers, columns:item.numbers.columns.map((i) => i >= at ? i + 1 : i)}
    };
  }
@@ -340,6 +358,34 @@ index ab13398..dcf275e 100644
 +  return {...item, columns, totals, cells:item.cells.map((row) => row.filter((_,column) => column !== at)),
 +    numbers:item.numbers && {...item.numbers, columns:item.numbers.columns.filter((column) => column !== at).map(remap)}};
 +}
++
++export type GridCell = { row: number; col: number };
++
++export function fillGridRange(item: FormatItem, first: GridCell, last: GridCell, target: GridCell): FormatItem | null {
++  const top = Math.min(first.row,last.row);
++  const bottom = Math.max(first.row,last.row);
++  const left = Math.min(first.col,last.col);
++  const right = Math.max(first.col,last.col);
++  const height = bottom-top+1;
++  const width = right-left+1;
++  const repeat = (index: number, size: number) => ((index % size) + size) % size;
++  const protectedCells = new Set(item.totalMode === 'manual' ? [] :
++    item.totals?.map(({row,col}) => row * item.cells[0].length + col));
++  let changed = false;
++  const cells = item.cells.map((row,r) => {
++    if (r < Math.max(1,Math.min(top,target.row)) || r > Math.max(bottom,target.row)) return row;
++    return row.map((value,c) => {
++      if (c < Math.min(left,target.col) || c > Math.max(right,target.col) ||
++        (r >= top && r <= bottom && c >= left && c <= right) ||
++        protectedCells.has(r * row.length + c)) return value;
++      const fill = item.cells[top + repeat(r-top,height)][left + repeat(c-left,width)];
++      changed ||= fill !== value;
++      return fill;
++    });
++  });
++  if (!changed) return null;
++  return {...item, cells:item.totalMode === 'live' && item.totals?.length ? calculateTotals(cells,item.totals) : cells};
++}
 diff --git a/src/lib/engine/input.ts b/src/lib/engine/input.ts
 index fcd4ff2..69591cc 100644
 --- a/src/lib/engine/input.ts
@@ -363,15 +409,15 @@ index fcd4ff2..69591cc 100644
          if (this.active) {
            this.active.tool.cancel();
 diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
-index 535d490..9a7aa3a 100644
+index 535d490..fe13cfb 100644
 --- a/src/lib/engine/tools/select.ts
 +++ b/src/lib/engine/tools/select.ts
 @@ -1,3 +1,4 @@
-+import { canDeleteGridAxis } from '../format-grid';
++import { canDeleteGridAxis, type GridCell } from '../format-grid';
  import { formatCell, snapFormat } from '../format-item';
  import type { FormatItem } from '../types';
  import { emptyBox, growBox, itemBox, padBox } from '../bounds';
-@@ -29,10 +30,14 @@ const BADGE_H = 20;
+@@ -29,10 +30,15 @@ const BADGE_H = 20;
  const BADGE_GAP = 12;
  const BADGE_FONT = '600 11px Inter, system-ui, sans-serif';
  
@@ -383,11 +429,12 @@ index 535d490..9a7aa3a 100644
  
  export interface SelectHooks {
    editFormat?: (index: number, item: FormatItem, cell: { row: number; col: number } | null) => void;
++  fillFormat?: (index:number,item:FormatItem,first:GridCell,last:GridCell,target:GridCell) => FormatItem | null;
 +  changeAxis?: (page: number, item: FormatItem, axis: 'row'|'col', from: number, to?: number) => void;
    changed?: (count: number) => void;
    // a text was double clicked
    editText?: (index: number, item: TextItem) => void;
-@@ -84,6 +89,7 @@ export class SelectTool implements Tool {
+@@ -84,6 +90,7 @@ export class SelectTool implements Tool {
    private prepTimer: ReturnType<typeof setTimeout> | null = null;
    private lastClick = { time: 0, item: null as Item | null };
    private adding = false;
@@ -395,7 +442,7 @@ index 535d490..9a7aa3a 100644
  
    constructor(
      private view: CanvasView,
-@@ -124,7 +130,7 @@ export class SelectTool implements Tool {
+@@ -124,7 +131,7 @@ export class SelectTool implements Tool {
  
    // a selection changed mid drag (escape, a tool key, an undo) lands back where it was
    private stopDrag() {
@@ -404,7 +451,7 @@ index 535d490..9a7aa3a 100644
    }
  
    private show() {
-@@ -229,18 +235,97 @@ export class SelectTool implements Tool {
+@@ -229,18 +236,98 @@ export class SelectTool implements Tool {
      return b !== null && x >= b.minX && x <= b.maxX && y >= b.minY && y <= b.maxY;
    }
  
@@ -500,11 +547,12 @@ index 535d490..9a7aa3a 100644
    }
  
    private cell: { row: number; col: number } | null = null;
++  private fillTarget: GridCell | null = null;
 +  private extendingCells = false;
    private cellEnd: { row: number; col: number } | null = null;
  
    formatRange(x: number, y: number) {
-@@ -273,13 +358,23 @@ export class SelectTool implements Tool {
+@@ -273,13 +360,24 @@ export class SelectTool implements Tool {
        this.hooks.source?.(clip.source);
        return;
      }
@@ -516,6 +564,7 @@ index 535d490..9a7aa3a 100644
 +    const title = !this.adding ? this.formatTitleAt(s.x,s.y) : null;
      const corner = this.adding ? -1 : this.handleAt(s.x, s.y);
 -    if (corner >= 0) {
++    this.fillTarget = null;
 +    this.extendingCells = Boolean(this.onRangeHandle(s.x,s.y));
 +    if (this.extendingCells) {
 +      this.mode = 'cells';
@@ -530,7 +579,7 @@ index 535d490..9a7aa3a 100644
        this.mode = 'move';
      } else {
        this.mode = 'lasso';
-@@ -293,13 +388,18 @@ export class SelectTool implements Tool {
+@@ -293,20 +391,27 @@ export class SelectTool implements Tool {
      if (this.mode === 'idle') return;
      this.cx = s.x;
      this.cy = s.y;
@@ -551,7 +600,17 @@ index 535d490..9a7aa3a 100644
            this.select(start.index,[item]);
            this.cell = formatCell(item,x0,y0);
          }
-@@ -324,8 +424,21 @@ export class SelectTool implements Tool {
+         this.started = true;
+-        this.cellEnd = formatCell(item,
++        const end = formatCell(item,
+           Math.max(item.x,Math.min(item.x+item.w-.001,x)),
+           Math.max(item.y+item.rules[0]*item.scale,Math.min(item.y+item.h-.001,y)));
++        if (this.extendingCells) this.fillTarget = end;
++        else this.cellEnd = end;
+       }
+     } else if (this.mode === 'lasso') {
+       const n = this.lasso.length;
+@@ -324,8 +429,34 @@ export class SelectTool implements Tool {
    up() {
      const mode = this.mode;
      this.mode = 'idle';
@@ -571,19 +630,47 @@ index 535d490..9a7aa3a 100644
 +        this.hooks.changeAxis?.(this.index,item,control.axis,control.index,control.remove ? undefined : target);
 +      }
 +    } else if (mode === 'cells') {
-+      if (!this.started && !this.extendingCells) this.click(this.sx,this.sy);
++      const item = this.items[0];
++      if (this.extendingCells && this.fillTarget && this.cell && item?.type === 'format') {
++        const first = this.cell;
++        const last = this.cellEnd ?? first;
++        const target = this.fillTarget;
++        const index = this.index;
++        const changed = this.hooks.fillFormat?.(index,item,first,last,target);
++        if (changed) {
++          this.select(index,[changed]);
++          this.cell = {row:Math.min(first.row,last.row,target.row),col:Math.min(first.col,last.col,target.col)};
++          this.cellEnd = {row:Math.max(first.row,last.row,target.row),col:Math.max(first.col,last.col,target.col)};
++        }
++      } else if (!this.started && !this.extendingCells) this.click(this.sx,this.sy);
++      this.fillTarget = null;
        this.started = false;
      } else if (mode === 'lasso') {
        const far = Math.hypot(this.cx - this.sx, this.cy - this.sy) >= CLICK || this.lasso.length > 8;
-@@ -343,6 +456,7 @@ export class SelectTool implements Tool {
+@@ -343,6 +474,8 @@ export class SelectTool implements Tool {
    cancel() {
      if (this.started && (this.mode === 'move' || this.mode === 'scale')) this.view.unhide(true);
      this.mode = 'idle';
 +    this.axisDrag = null;
++    this.fillTarget = null;
      this.started = false;
      this.lasso = [];
      this.sprite = null;
-@@ -662,6 +776,29 @@ export class SelectTool implements Tool {
+@@ -643,7 +776,12 @@ export class SelectTool implements Tool {
+       shade(0, format.rules[0], format.columns.at(-1)!, format.rules.at(-1)!, 'rgba(217,151,65,.12)');
+       if (this.cell) {
+         const {row,col} = this.cell;
+-        if (this.cellEnd) {
++        if (this.fillTarget) {
++          const end = this.cellEnd ?? this.cell;
++          const target = this.fillTarget;
++          shade(format.columns[Math.min(col,end.col,target.col)],format.rules[Math.min(row,end.row,target.row)],
++            format.columns[Math.max(col,end.col,target.col)+1],format.rules[Math.max(row,end.row,target.row)+1], 'rgba(217,151,65,.25)');
++        } else if (this.cellEnd) {
+           const last = this.cellEnd;
+           shade(format.columns[Math.min(col,last.col)], format.rules[Math.min(row,last.row)],
+             format.columns[Math.max(col,last.col)+1], format.rules[Math.max(row,last.row)+1], 'rgba(217,151,65,.21)');
+@@ -662,6 +800,29 @@ export class SelectTool implements Tool {
        ctx.fillRect(handles[i] - r, handles[i + 1] - r, r * 2, r * 2);
        ctx.strokeRect(handles[i] - r, handles[i + 1] - r, r * 2, r * 2);
      }
@@ -1208,10 +1295,10 @@ index 18bc246..910a08a 100644
      </section>
 diff --git a/src/lib/ui/dialogs/WorksheetCells.svelte b/src/lib/ui/dialogs/WorksheetCells.svelte
 new file mode 100644
-index 0000000..c557a62
+index 0000000..f2efb2d
 --- /dev/null
 +++ b/src/lib/ui/dialogs/WorksheetCells.svelte
-@@ -0,0 +1,117 @@
+@@ -0,0 +1,118 @@
 +<script lang="ts">
 +  import { longPress } from '../long-press';
 +  import { onMount } from 'svelte';
@@ -1327,6 +1414,7 @@ index 0000000..c557a62
 +  .worksheet :global(.ca-axis-controls button:disabled) { opacity:.35; }
 +  .worksheet :global(.ca-axis-grip) { cursor:grab; touch-action:none; }
 +  .worksheet :global(.ca-axis-target) { outline:2px solid var(--accent); outline-offset:-2px; }
++  @media (max-width:680px) { .worksheet :global(.jss_content) { max-height:34dvh; } }
 +  .worksheet p { padding:8px; }
 +</style>
 diff --git a/src/lib/ui/dialogs/worksheet-structure.ts b/src/lib/ui/dialogs/worksheet-structure.ts
