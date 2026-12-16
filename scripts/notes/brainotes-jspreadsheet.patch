@@ -1679,7 +1679,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
  import { pageAt } from '../camera';
 -import type { DocChange, PageData, Placed } from '../doc';
 +import { newId, type DocChange, type PageData, type Placed } from '../doc';
-+import { connectable, routeConnection, attachedConnections } from '../shape-connections';
++import { connectable, routeConnection, attachedConnections, connectableAt } from '../shape-connections';
  import type { Op } from '../history';
  import { itemAt, lassoHits } from '../hit';
  import { penIsDown } from '../input';
@@ -1737,7 +1737,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
 +    const index = this.view.pageAtScreen(x,y);
 +    if (index < 0) return null;
 +    const [px,py] = this.toPage(index,x,y);
-+    const hit = itemAt(this.view.doc.pageAt(index).items,px,py,PICK/this.view.cam.zoom);
++    const hit = connectableAt(this.view.doc.pageAt(index).items,px,py);
 +    return connectable(hit) ? {index,item:hit} : null;
 +  }
 +
@@ -1755,9 +1755,9 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
 +    const from = page.items.find(item => item.id === selected.id);
 +    if (!connectable(from)) return;
 +    const [px,py] = this.toPage(selected.index,x,y);
-+    const hit = itemAt(page.items,px,py,PICK/this.view.cam.zoom);
-+    if (hit === from || hit && !connectable(hit)) return;
-+    let to: Shape | null = connectable(hit) ? hit : null;
++    const hit = connectableAt(page.items,px,py);
++    if (hit === from || !hit && itemAt(page.items,px,py,PICK/this.view.cam.zoom)) return;
++    let to = hit;
 +    if (!to) {
 +      const width = Math.abs(from.x2-from.x1), height = Math.abs(from.y2-from.y1);
 +      const left = this.view.isBoard ? px-width/2 : Math.max(0,Math.min(px-width/2,page.meta.w-width));
@@ -2490,12 +2490,24 @@ diff --git a/src/lib/engine/shape-connections.ts b/src/lib/engine/shape-connecti
 new file mode 100644
 --- /dev/null
 +++ b/src/lib/engine/shape-connections.ts
-@@ -0,0 +1,32 @@
+@@ -0,0 +1,44 @@
 +import type { Item, Shape } from './types';
 +
 +export function connectable(item: Item | null | undefined): item is Shape {
 +  return item?.type === 'shape' && (item.kind === 'rect' || item.kind === 'ellipse')
 +    && Math.abs(item.x2-item.x1) > 0 && Math.abs(item.y2-item.y1) > 0;
++}
++
++export function connectableAt(items: Item[], x: number, y: number): Shape | null {
++  for (let index = items.length-1; index >= 0; index--) {
++    const item = items[index];
++    if (!connectable(item)) continue;
++    const c = centre(item);
++    const rx = 2*Math.abs(x-c.x)/Math.abs(item.x2-item.x1);
++    const ry = 2*Math.abs(y-c.y)/Math.abs(item.y2-item.y1);
++    if (item.kind === 'ellipse' ? rx*rx+ry*ry <= 1 : Math.max(rx,ry) <= 1) return item;
++  }
++  return null;
 +}
 +
 +function centre(shape: Shape) {
