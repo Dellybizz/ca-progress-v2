@@ -717,13 +717,7 @@ index e482654..2aeb2ed 100644
    import Dialog from '../Dialog.svelte';
    import { formats } from '$lib/editor/accounting-catalogue';
    import type { AccountingFormat, AccountingTable } from '$lib/editor/accounting-format';
-@@ -10,3 +11,4 @@
- 
--  let { onclose }: { onclose: () => void } = $props();
-+  let { onclose }: { onclose: () => void } = $props();
-+  const preferenceEditor = $derived($dialog?.kind === 'ca-formats' && $dialog.preferenceEditor === true);
-   const categories = [...new Set(formats.map((format) => format.category))];
-@@ -50,15 +52,40 @@
+@@ -50,15 +51,40 @@
      editing = true;
    }
  
@@ -770,7 +764,7 @@ index e482654..2aeb2ed 100644
    }
  
    function removeRow(row: number) {
-@@ -146,8 +173,8 @@
+@@ -146,8 +172,8 @@
    }
  </script>
  
@@ -781,7 +775,7 @@ index e482654..2aeb2ed 100644
      <section class="browse" aria-label="Browse formats">
        <input type="search" aria-label="Search formats" placeholder="Search formats" bind:value={query}
          oninput={() => { title = ''; chosenVariant = ''; factory = false; resetDraft(); }} />
-@@ -190,12 +217,22 @@
+@@ -190,12 +216,22 @@
            <button aria-pressed={!editing} onclick={() => editing = false}>Preview</button>
            <button aria-pressed={editing} onclick={editCells}>Edit cells</button>
          </div>
@@ -790,7 +784,7 @@ index e482654..2aeb2ed 100644
 +          <div hidden={!editing}>
            <FormatCellGrid bind:headers={draft.columns} bind:rows={draft.rows}
 -            {addRow} {addColumn} {removeRow} {removeColumn}
-+            {preferenceEditor} {addRow} {addColumn} {moveColumn} {moveRow} {removeRow} {removeColumn}
++            preferenceEditor {addRow} {addColumn} {moveColumn} {moveRow} {removeRow} {removeColumn}
 +            captureLayout={() => {
 +              const value = $state.snapshot(draft);
 +              return value && {weights:value.weights, totals:value.totals, numbers:value.numbers};
@@ -807,7 +801,7 @@ index e482654..2aeb2ed 100644
          <div class="preview">
            <table>
              <caption>{title.trim() || defaultTitle}</caption>
-@@ -239,6 +276,7 @@
+@@ -239,6 +275,7 @@
    .factory { display:flex; gap:8px; }
    .factory input { width:auto; }
    .switcher { display:flex; gap:4px; }
@@ -815,7 +809,7 @@ index e482654..2aeb2ed 100644
    .switcher button,.save-preferred { padding:6px 9px; border:1px solid var(--border); }
    .switcher button[aria-pressed="true"] { color:var(--accent); border-color:var(--accent); background:var(--accent-dim); }
    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-@@ -256,6 +294,8 @@
+@@ -256,6 +293,8 @@
    @media (max-width: 620px) {
      .catalogue { grid-template-columns: 1fr; gap: 9px; }
      .formats { max-height: 104px; }
@@ -1573,14 +1567,6 @@ index 2605cb1..0b88360 100644
    plugins: [pdfData(), tailwindcss(), sveltekit()],
    worker: {
      format: 'es'
-diff --git a/src/lib/stores/app.ts b/src/lib/stores/app.ts
---- a/src/lib/stores/app.ts
-+++ b/src/lib/stores/app.ts
-@@ -36,3 +36,3 @@
-   | { kind: 'shortcuts' }
--  | { kind: 'ca-formats' }
-+  | { kind: 'ca-formats'; preferenceEditor?: boolean }
-   | { kind: 'format-studio' }
 diff --git a/src/lib/ui/dialogs/PreferencesDialog.svelte b/src/lib/ui/dialogs/PreferencesDialog.svelte
 --- a/src/lib/ui/dialogs/PreferencesDialog.svelte
 +++ b/src/lib/ui/dialogs/PreferencesDialog.svelte
@@ -1593,5 +1579,5 @@ diff --git a/src/lib/ui/dialogs/PreferencesDialog.svelte b/src/lib/ui/dialogs/Pr
        {#if category === 'general'}
 -        <GeneralPrefs />
 +        <GeneralPrefs />
-+        <button class="dialog-btn" onclick={() => dialog.set({kind:'ca-formats',preferenceEditor:true})}>Edit CA Formats preferences</button>
++        <button class="dialog-btn" onclick={() => dialog.set({kind:'ca-formats'})}>Edit CA Formats preferences</button>
        {:else if category === 'tools'}
