@@ -244,80 +244,6 @@ index fcd4ff2..69591cc 100644
          // a second finger turns a finger stroke into a pinch
          if (this.active) {
            this.active.tool.cancel();
-diff --git a/src/lib/ui/CanvasArea.svelte b/src/lib/ui/CanvasArea.svelte
-index ae71dab..79fe147 100644
---- a/src/lib/ui/CanvasArea.svelte
-+++ b/src/lib/ui/CanvasArea.svelte
-@@ -1,10 +1,11 @@
- <script lang="ts">
-+  import { longPress } from './long-press';
-   import { base } from '$app/paths';
-   import { onMount } from 'svelte';
-   import PenDiagnostics from './PenDiagnostics.svelte';
-   import ScrollIndicator from './ScrollIndicator.svelte';
-   import { actions } from '$lib/editor/actions';
-   import { finishFormatCell, formatContextItems, inlineFormatCell, mountCanvas } from '$lib/editor/canvas';
-   import { penStats } from '$lib/engine/stats';
-   import { installClipboard } from '$lib/editor/clipboard';
-   import { PAPER_STYLES } from '$lib/editor/commands';
-@@ -38,16 +39,19 @@
-     };
-   });
- 
-+  function openFormatMenu(x: number, y: number) {
-+    if ($activeTool !== 'select') return false;
-+    const items = formatContextItems(x,y);
-+    if (!items) return false;
-+    contextMenu.set({x,y,items});
-+    return true;
-+  }
-+
-   function oncontextmenu(e: MouseEvent) {
-+    if (e.target instanceof Element && e.target.closest('.worksheet')) return;
-     e.preventDefault();
-     // a long pen press is a right click on windows, no menu in the middle of writing
--    if ($activeTool === 'select') {
--      const items = formatContextItems(e.clientX,e.clientY);
--      if (items) {
--        contextMenu.set({x:e.clientX,y:e.clientY,items});
--        return;
--      }
--    }
-+    if (openFormatMenu(e.clientX,e.clientY)) return;
-     if ($inputType !== 'mouse') return;
-     const at = { x: e.clientX, y: e.clientY };
-     const selected: MenuItem[] =
-@@ -97,13 +101,13 @@
- 
- <div class="canvas-area" style="cursor: {cursor}" role="presentation" {oncontextmenu}>
-   <!-- the engine puts its canvases in here -->
--  <div class="layers" bind:this={layers}></div>
-+  <div class="layers" bind:this={layers} use:longPress={openFormatMenu}></div>
-   {#if failed}
-     <div class="failed">The writing area could not start: {failed}</div>
-   {/if}
-   {#if $inlineFormatCell}
-     {@const draft = $inlineFormatCell}
--    <input class="inline-format-cell" aria-label={`Edit row ${draft.row + 1}, column ${draft.col + 1}`}
-+    <input class="inline-format-cell" class:dark-paper={$paperColor === 'dark'} aria-label={`Edit row ${draft.row + 1}, column ${draft.col + 1}`}
-       maxlength="160" value={draft.item.cells[draft.row][draft.col]}
-       style:left={`clamp(0px, ${draft.x}px, calc(100% - 100px))`}
-       style:top={`clamp(0px, ${draft.y}px, calc(100% - 38px))`}
-@@ -151,10 +155,13 @@
- 
-   .inline-format-cell {
-     position:absolute; z-index:5; min-height:34px; font-size:16px;
--    padding:5px; border:2px solid var(--accent); background:var(--bg-elevated); color:var(--text-primary);
-+    padding:5px; border:2px solid #427d5d; background:#fffdf8; color:#242925;
-     touch-action:auto; user-select:text; -webkit-user-select:text;
-   }
- 
-+  .inline-format-cell.dark-paper { background:#232523; color:#f2f4f2; border-color:#92c5a7; }
-+  .inline-format-cell::selection { background:#cce6d6; color:#172d21; }
-+
-   .board-brand {
-     position: absolute;
-     right: max(18px, env(safe-area-inset-right));
 diff --git a/src/lib/ui/dialogs/EditFormat.svelte b/src/lib/ui/dialogs/EditFormat.svelte
 index 9d9c103..8f66f0e 100644
 --- a/src/lib/ui/dialogs/EditFormat.svelte
@@ -1081,17 +1007,6 @@ diff --git a/src/lib/ui/dialogs/PreferencesDialog.svelte b/src/lib/ui/dialogs/Pr
 +        <GeneralPrefs />
 +        <button class="dialog-btn" onclick={() => dialog.set({kind:'ca-formats'})}>Edit CA Formats preferences</button>
        {:else if category === 'tools'}
-diff --git a/src/lib/engine/types.ts b/src/lib/engine/types.ts
---- a/src/lib/engine/types.ts
-+++ b/src/lib/engine/types.ts
-@@ -66,6 +66,7 @@
- }
- 
- export interface TextItem {
-+  weight?: 600 | 700;
-   id: string;
-   type: 'text';
-   x: number;
 diff --git a/src/lib/engine/text.ts b/src/lib/engine/text.ts
 --- a/src/lib/engine/text.ts
 +++ b/src/lib/engine/text.ts
@@ -1229,201 +1144,6 @@ diff --git a/src/lib/editor/accounting-format.ts b/src/lib/editor/accounting-for
    };
    const available = Math.max(1, maxHeight - top);
    let size = 12;
-diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
---- a/src/lib/editor/canvas.ts
-+++ b/src/lib/editor/canvas.ts
-@@ -1,9 +1,10 @@
- import { get, writable } from 'svelte/store';
--import { insertGridAxis } from '$lib/engine/format-grid';
-+import { canDeleteGridAxis, deleteGridAxis, fillGridRange, insertGridAxis, moveGridAxis } from '$lib/engine/format-grid';
- import { calculateTotals } from '$lib/engine/accounting-totals';
- import { formatItems, type AccountingTable } from './accounting-format';
- import { studioItems, type StudioSheet } from './format-studio';
- import { actions, plugActions, type Point } from './actions';
-+import { drawItem, drawSheet, isDark } from '$lib/engine/render';
--import { sideMargin, spacingFor, type SideMargin } from './paper';
-+import { marginX, sideMargin, spacingFor, type SideMargin } from './paper';
- import type { ToolId } from './tools';
- import { copyItem, copyPage, Doc, newId, newPageData, newPageMeta, type DocChange, type PageData } from '$lib/engine/doc';
-@@ -188,18 +189,26 @@
-   const lastCol = Math.max(range.first.col,range.end.col);
-   const ruled = doc.kind !== 'board' && page.meta.paper.style === 'lines';
-   const step = ruled ? page.meta.paper.spacing : 0;
--  function insert(axis: 'row' | 'col', at: number) {
-+  function applyStructure(changed: FormatItem | null, warning: string) {
-     if (doc !== activeDoc || !history || !select) return;
-     const index = page.items.indexOf(original);
-     if (index < 0) return;
--    const changed = insertGridAxis(original,axis,at,step);
-     if (!changed || (activeDoc.kind !== 'board' && changed.y + changed.h > page.meta.h)) {
--      addToast(axis === 'row' ? 'There is no space for another row here.' : 'This column is too narrow to insert another column.', 'warning');
-+      addToast(warning, 'warning');
-       return;
-     }
-     history.run({type:'items', pageId:page.meta.id, removed:[{item:original,index}], added:[{item:changed,index}]});
-     select.select(range!.index,[changed]);
-   }
-+  function insert(axis: 'row' | 'col', at: number) {
-+    applyStructure(insertGridAxis(original,axis,at,step), axis === 'row'
-+      ? 'There is no space for another row here.' : 'This column is too narrow to insert another column.');
-+  }
-+  function armMove(axis: 'row' | 'col', from: number) {
-+    if (doc !== activeDoc || !select || !page.items.includes(original)) return;
-+    select.armFormatMove(range!.index,original,axis,from);
-+    addToast(axis === 'row' ? 'Drag the selected row to its new position.' : 'Drag the selected column to its new position.', 'info');
-+  }
-   return [
-     {label:'Copy cells', action: () => {
-       const text = original.cells.slice(firstRow,lastRow+1).map((row) => row.slice(firstCol,lastCol+1).join('\t')).join('\n');
-@@ -213,7 +222,16 @@
-     {label:'Insert row above', disabled:firstRow === 0, action: () => insert('row',firstRow)},
-     {label:'Insert row below', action: () => insert('row',lastRow+1)},
-     {label:'Insert column left', action: () => insert('col',firstCol)},
--    {label:'Insert column right', action: () => insert('col',lastCol+1)}
-+    {label:'Insert column right', action: () => insert('col',lastCol+1)},
-+    {separator:true,label:''},
-+    {label:'Delete row', disabled:firstRow !== lastRow || !canDeleteGridAxis(original,'row',firstRow),
-+      action: () => applyStructure(deleteGridAxis(original,'row',firstRow),'This row is used by a total.')},
-+    {label:'Delete column', disabled:firstCol !== lastCol || !canDeleteGridAxis(original,'col',firstCol),
-+      action: () => applyStructure(deleteGridAxis(original,'col',firstCol),'This column is used by a total.')},
-+    {label:'Move row', disabled:firstRow !== lastRow || firstRow === 0 || original.cells.length < 3,
-+      action: () => armMove('row',firstRow)},
-+    {label:'Move column', disabled:firstCol !== lastCol || original.cells[0].length < 2,
-+      action: () => armMove('col',firstCol)}
-   ];
- }
- 
-@@ -223,7 +241,7 @@
-   dialog.set({kind:'edit-format', pageId:doc.pageAt(select.index).meta.id, item, cell:null});
- }
- 
--export function updateAccountingFormat(pageId: string, original: FormatItem, value: FormatItem) {
-+export function updateAccountingFormat(pageId: string, original: FormatItem, value: FormatItem, preserveGeometry = false) {
-   const index = doc?.indexOf(pageId) ?? -1;
-   if (!doc || !history || index < 0) return false;
-   const page = doc.pageAt(index);
-@@ -232,7 +250,7 @@
-   const sameShape = original.cells.length === value.cells.length && original.columns.length === value.cells[0].length + 1;
-   let next = value;
-   if (sameShape && doc.kind !== 'board' && value.y + value.h > page.meta.h && value.h > original.h) return false;
--  if (!sameShape) {
-+  if (!sameShape && !preserveGeometry) {
-     const spacing = doc.kind === 'paper' && page.meta.paper.style === 'lines' && original.scale === 1 ? page.meta.paper.spacing : 0;
-     const available = doc.kind === 'board' ? Infinity : page.meta.h - original.y - Math.max(18, spacing);
-     const weights = value.cells[0].map((_, col) => value.columns[col+1] === undefined ? 1 :
-@@ -261,6 +279,42 @@
-   return { width: meta.w - 64, limit: meta.h - 95, dark: meta.paper.color === 'dark' };
- }
- 
-+function formatPlacement(meta: PageMeta, board: boolean, align: boolean) {
-+  const margin = !board && align ? marginX(meta.paper,meta.w) : null;
-+  const side = sideMargin(meta.paper);
-+  const left = margin !== null && side === 'left' ? Math.max(32,margin + 8) : 32;
-+  const right = margin !== null && side === 'right' ? Math.min(meta.w - 32,margin - 8) : meta.w - 32;
-+  const width = board ? 650 : right - left;
-+  const spacing = !board && align && meta.paper.style === 'lines' ? meta.paper.spacing : 0;
-+  const top = spacing ? Math.max(2,Math.ceil(32 / spacing)) * spacing : 32;
-+  return {width,left,spacing,top,limit:board ? Infinity : meta.h - Math.max(95, top + 2 * spacing)};
-+}
-+
-+export function drawAccountingPreview(canvas: HTMLCanvasElement, table: AccountingTable, title: string) {
-+  if (!doc?.pageCount) return false;
-+  const meta = doc.notebook.pages[current()];
-+  const board = doc.kind === 'board';
-+  const {width,left,spacing,top,limit} = formatPlacement(meta,board,true);
-+  const items = formatItems(table,title,width,limit,spacing);
-+  const pageWidth = board ? width + 64 : meta.w;
-+  const pageHeight = board ? Math.max(400,(items?.[0]?.h ?? 0) + 64) : meta.h;
-+  const formatBottom = top + (items?.[0]?.h ?? 0);
-+  const previewHeight = items
-+    ? Math.min(pageHeight,formatBottom + Math.max(24,spacing))
-+    : pageHeight;
-+  const scale = 1000 / pageWidth;
-+  canvas.width = 1000;
-+  canvas.height = Math.ceil(previewHeight * scale);
-+  const ctx = canvas.getContext('2d');
-+  if (!ctx) return false;
-+  drawSheet(ctx,meta.paper,0,0,canvas.width,pageHeight*scale,scale,canvas.width,canvas.height);
-+  ctx.scale(scale,scale);
-+  for (const item of items ?? []) {
-+    drawItem(ctx,{...item,x:left,y:top},isDark(meta.paper),scale);
-+  }
-+  return Boolean(items);
-+}
-+
- function insertNativeFormat(freshPage: boolean, makeItems: (width: number, limit: number, spacing: number) => Item[] | null, align = false): boolean {
-   if (!doc || !history || !view || !select || doc.pageCount === 0) return false;
-   const index = current();
-@@ -268,11 +322,9 @@
-   const board = doc.kind === 'board';
-   const newPage = !board && freshPage;
-   const spot = board ? spotAt(null, true) : null;
--  const width = board ? 650 : meta.w - 64;
-+  const {width,left,top,limit,spacing} = formatPlacement(meta,board,align);
-   if (width < 220) return false;
--  const spacing = !board && align && meta.paper.style === 'lines' ? meta.paper.spacing : 0;
--  const top = spacing ? Math.ceil(32 / spacing) * spacing : 32;
--  const format = makeItems(width, board ? Infinity : meta.h - Math.max(95, top + 2 * spacing), spacing);
-+  const format = makeItems(width,limit,spacing);
-   if (!format) return false;
--  const x = spot ? spot.x - width / 2 : 32;
-+  const x = spot ? spot.x - width / 2 : left;
-   const y = spot ? spot.y - 90 : top;
-@@ -281,7 +333,7 @@
-   activeTool.set('select');
-   if (newPage) {
-     const page = blankLike(meta);
--    if (!spacing) page.meta.paper = { ...page.meta.paper, style: 'blank', sideMargin: 'off' };
-+    if (!align && !spacing) page.meta.paper = { ...page.meta.paper, style: 'blank', sideMargin: 'off' };
-     history.run({ type: 'batch', ops: [
-       { type: 'page-add', index: index + 1, page },
-       { type: 'items', pageId: page.meta.id, removed: [], added: items.map((item, slot) => ({ item, index: slot })) }
-@@ -525,6 +577,37 @@
-   const picker = imageTool(v);
-   const words = new TextTool(v, textSettings, textAt);
-   const sel = new SelectTool(v, {
-+    fillFormat: (index,item,first,last,target) => {
-+      try {
-+        const changed = fillGridRange(item,first,last,target);
-+        return changed && updateAccountingFormat(v.doc.pageAt(index).meta.id,item,changed) ? changed : null;
-+      } catch (error) {
-+        addToast(error instanceof Error ? error.message : 'Could not fill cells.', 'warning');
-+        return null;
-+      }
-+    },
-+    resizeFormat: (index, original, changed) => {
-+      const page = v.doc.pageAt(index);
-+      if (v.doc.kind !== 'board' && (changed.x + changed.w > page.meta.w && changed.w > original.w ||
-+          changed.y + changed.h > page.meta.h && changed.h > original.h)) {
-+        addToast('The resized table would extend beyond the page.', 'warning');
-+        return;
-+      }
-+      if (updateAccountingFormat(page.meta.id,original,changed,true)) sel.select(index,[changed]);
-+    },
-+    changeAxis: (index, item, axis, from, to) => {
-+      const page = v.doc.pageAt(index);
-+      let changed: FormatItem | null = item;
-+      if (to === undefined) changed = deleteGridAxis(item,axis,from);
-+      else {
-+        const direction = Math.sign(to-from);
-+        for (let position = from; position !== to && changed; position += direction) {
-+          changed = moveGridAxis(changed,axis,position,position+direction);
-+        }
-+      }
-+      if (!changed || !updateAccountingFormat(page.meta.id,item,changed,true)) return;
-+      sel.select(index,[changed]);
-+    },
-     changed: (count) => {
-       selectionCount.set(count);
-       canEditSelectedFormat.set(count === 1 && select?.items[0]?.type === 'format');
-@@ -561,6 +644,7 @@
-     },
-     {
-       kind: (kind) => inputType.set(kind),
-+      fingerSelects: (x,y) => tool === 'select' && sel.touchFormat(x,y),
-       fingerDraws: () => prefs.fingerDraws,
-       inkTrail: () => prefs.inkTrail
-     }
 diff --git a/src/lib/ui/dialogs/CAFormatsDialog.svelte b/src/lib/ui/dialogs/CAFormatsDialog.svelte
 --- a/src/lib/ui/dialogs/CAFormatsDialog.svelte
 +++ b/src/lib/ui/dialogs/CAFormatsDialog.svelte
@@ -1581,6 +1301,187 @@ diff --git a/src/lib/ui/dialogs/CAFormatsDialog.svelte b/src/lib/ui/dialogs/CAFo
 -    .preview { max-height: 24vh; }
 +    .preview { height:35dvh; }
    }
+diff --git a/src/lib/editor/legacy-diagram.ts b/src/lib/editor/legacy-diagram.ts
+new file mode 100644
+--- /dev/null
++++ b/src/lib/editor/legacy-diagram.ts
+@@ -0,0 +1,47 @@
++import { activeTool } from '$lib/stores/app';
++import { editor, replaceLegacyDiagram, spotAt } from './canvas';
++import { storeImage } from './images';
++import { newId } from '$lib/engine/doc';
++import type { ImageItem } from '$lib/engine/types';
++
++export type LegacyDiagram = {kind:string;title:string;data:string;variant:string;width:number;height:number|null;align:string};
++
++export async function saveLegacyDiagram(attrs: LegacyDiagram, svg: string, target?: {pageId:string;item:ImageItem}) {
++ const ed = editor();
++ const spot = spotAt(null,true);
++ if (!ed || (!target && !spot)) return false;
++ const pageId = target?.pageId ?? ed.doc.pageAt(spot!.index).meta.id;
++ const src = URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
++ let png: Blob;
++ try {
++  const image = new Image();
++  image.src = src;
++  await image.decode();
++  const scale = Math.min(2,2000/Math.max(image.naturalWidth,image.naturalHeight));
++  const canvas = new OffscreenCanvas(Math.max(1,Math.round(image.naturalWidth*scale)),Math.max(1,Math.round(image.naturalHeight*scale)));
++  const ctx = canvas.getContext('2d');
++  if (!ctx) return false;
++  ctx.drawImage(image,0,0,canvas.width,canvas.height);
++  png = await canvas.convertToBlob({type:'image/png'});
++ } finally { URL.revokeObjectURL(src); }
++ if (editor()?.doc !== ed.doc) return false;
++ const asset = await storeImage(png,attrs.title);
++ if (!asset || editor()?.doc !== ed.doc) return false;
++ const index = ed.doc.indexOf(pageId);
++ if (index < 0) return false;
++ const page = ed.doc.pageAt(index);
++ const available = ed.view.isBoard ? ed.view.width/ed.view.cam.zoom : page.meta.w-48;
++ const requestedWidth = available * attrs.width/100;
++ const requestedHeight = attrs.height ? attrs.height*.75 : requestedWidth*asset.h/asset.w;
++ const y = target?.item.y ?? (ed.view.isBoard ? spot!.y-requestedHeight/2 : Math.max(16,Math.min(spot!.y-requestedHeight/2,page.meta.h-requestedHeight-16)));
++ const scale = ed.view.isBoard ? 1 : Math.min(1,(page.meta.h-y-12)/requestedHeight);
++ if (!(scale > 0)) return false;
++ const w = requestedWidth*scale, h = requestedHeight*scale;
++ const x = ed.view.isBoard ? (target?.item.x ?? spot!.x-w/2)
++  : attrs.align === 'right' ? page.meta.w-w-24 : attrs.align === 'center' ? (page.meta.w-w)/2 : 24;
++ const item:ImageItem = {type:'image',id:target?.item.id ?? newId(),assetId:asset.assetId,legacyDiagram:attrs,x,y,w,h};
++ if (target) return replaceLegacyDiagram(pageId,target.item,item);
++ activeTool.set('select');
++ ed.select.insert(index,[item]);
++ return true;
++}
+diff --git a/src/lib/ui/dialogs/LegacyDiagram.svelte b/src/lib/ui/dialogs/LegacyDiagram.svelte
+new file mode 100644
+--- /dev/null
++++ b/src/lib/ui/dialogs/LegacyDiagram.svelte
+@@ -0,0 +1,46 @@
++<script lang="ts">
++ import { onMount } from 'svelte';
++ import Dialog from '../Dialog.svelte';
++ import { saveLegacyDiagram, type LegacyDiagram } from '$lib/editor/legacy-diagram';
++ import type { ImageItem } from '$lib/engine/types';
++
++ let { target, onclose }: {target?:{pageId:string;item:ImageItem};onclose:()=>void} = $props();
++ let frame: HTMLIFrameElement;
++ let error = $state('');
++ let busy = $state(false);
++ onMount(() => {
++  async function receive(event: MessageEvent) {
++   if (event.origin !== location.origin || event.source !== frame?.contentWindow) return;
++   if (event.data?.type === 'ca-notes-diagram:ready') {
++    frame.contentWindow?.postMessage({type:'ca-notes-diagram:init',attrs:target?.item.legacyDiagram},location.origin);
++   }
++   if (event.data?.type !== 'ca-notes-diagram:save' || busy) return;
++   const {attrs,svg} = event.data as {attrs:LegacyDiagram;svg:string};
++   if (!attrs || !['tree','hierarchy','flow'].includes(attrs.kind) ||
++       typeof attrs.title !== 'string' || typeof attrs.data !== 'string' ||
++       attrs.data.length > 40000 || typeof svg !== 'string' || svg.length > 250000 ||
++       !Number.isFinite(attrs.width) || attrs.width < 10 || attrs.width > 100) {
++    error = 'This diagram could not be saved.';
++    return;
++   }
++   busy = true;
++   try {
++    if (await saveLegacyDiagram(attrs,svg,target)) onclose();
++    else error = 'The notebook changed. Reopen the diagram and try again.';
++   } catch {error = 'This diagram could not be saved.';}
++   finally {busy = false;}
++  }
++  window.addEventListener('message',receive);
++  return () => window.removeEventListener('message',receive);
++ });
++</script>
++
++<Dialog title="Diagram" width={1050} {onclose}>
++ <iframe bind:this={frame} src="/notes-diagram-editor" title="Original Notes diagram editor"></iframe>
++ {#if busy}<p role="status">Saving diagram…</p>{/if}
++ {#if error}<p role="alert">{error}</p>{/if}
++</Dialog>
++
++<style>
++ iframe {display:block; width:100%; height:70dvh; border:0; background:var(--bg-deep)}
++</style>
+diff --git a/src/lib/engine/types.ts b/src/lib/engine/types.ts
+--- a/src/lib/engine/types.ts
++++ b/src/lib/engine/types.ts
+@@ -66,6 +66,7 @@
+ }
+ 
+ export interface TextItem {
++  weight?: 600 | 700;
+   id: string;
+   type: 'text';
+   x: number;
+@@ -95,6 +96,7 @@
+   h: number;
+   source?: ImageSource;
+   inkLayer?: "pen" | "marker";
++  legacyDiagram?: import('$lib/editor/legacy-diagram').LegacyDiagram;
+ }
+ 
+ export interface FormatItem {
+diff --git a/src/lib/stores/app.ts b/src/lib/stores/app.ts
+--- a/src/lib/stores/app.ts
++++ b/src/lib/stores/app.ts
+@@ -35,6 +35,7 @@
+   | { kind: 'preferences'; category?: PreferencesCategory }
+   | { kind: 'shortcuts' }
+   | { kind: 'ca-formats' }
++  | { kind: 'legacy-diagram'; target?: {pageId:string;item:import('$lib/engine/types').ImageItem} }
+   | { kind: 'format-studio' }
+   | { kind: 'cloud-backups' }
+   | { kind: 'edit-format'; pageId: string; item: import('$lib/engine/types').FormatItem; cell: { row: number; col: number } | null }
+diff --git a/src/lib/ui/Dialogs.svelte b/src/lib/ui/Dialogs.svelte
+--- a/src/lib/ui/Dialogs.svelte
++++ b/src/lib/ui/Dialogs.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import LegacyDiagram from './dialogs/LegacyDiagram.svelte';
+   import CloudBackups from './dialogs/CloudBackups.svelte';
+   import EditFormat from './dialogs/EditFormat.svelte';
+   import FormatStudio from './dialogs/FormatStudio.svelte';
+@@ -26,6 +27,8 @@
+       <EditFormat pageId={$dialog.pageId} item={$dialog.item} cell={$dialog.cell} onclose={close} />
+     {:else if $dialog.kind === 'format-studio'}
+       <FormatStudio onclose={close} />
++    {:else if $dialog.kind === 'legacy-diagram'}
++      <LegacyDiagram target={$dialog.target} onclose={close} />
+     {:else if $dialog.kind === 'ca-formats'}
+       <CAFormatsDialog onclose={close} />
+     {:else if $dialog.kind === 'shortcuts'}
+diff --git a/src/lib/ui/TopBar.svelte b/src/lib/ui/TopBar.svelte
+--- a/src/lib/ui/TopBar.svelte
++++ b/src/lib/ui/TopBar.svelte
+@@ -94,6 +94,7 @@
+   <div class="mobile-actions">
+     {#if $notebookOpen}
+       <Menu items={[
++        { label: 'Diagram', action: () => dialog.set({ kind: 'legacy-diagram' }) },
+         { label: 'CA Formats', action: () => dialog.set({ kind: 'ca-formats' }) },
+         { label: 'Format Studio', action: () => dialog.set({ kind: 'format-studio' }) }
+       ]}>
+@@ -113,6 +114,9 @@
+ 
+   <div class="topbar-actions">
+     {#if $notebookOpen}
++      <button class="action-btn diagram" onclick={() => dialog.set({ kind: 'legacy-diagram' })} aria-label="Diagram" title="Diagram">
++        <Icon name="shape" size={14} /><span>Diagram</span>
++      </button>
+       <button class="action-btn ca-formats" onclick={() => dialog.set({ kind: 'ca-formats' })} title="CA Formats">
+         <Icon name="grid" size={14} />
+         CA Formats
+@@ -240,7 +244,7 @@
+     height: auto;
+   }
+ 
+-  .studio, .ca-formats {
++  .studio, .ca-formats, .diagram {
+     white-space: nowrap;
+     color: var(--accent);
+   }
 diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
 --- a/src/lib/engine/tools/select.ts
 +++ b/src/lib/engine/tools/select.ts
@@ -1591,7 +1492,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
  import type { FormatItem } from '../types';
  import { emptyBox, growBox, itemBox, padBox } from '../bounds';
  import { pageAt } from '../camera';
-@@ -29,10 +30,15 @@
+@@ -29,10 +30,16 @@
  const BADGE_GAP = 12;
  const BADGE_FONT = '600 11px Inter, system-ui, sans-serif';
  
@@ -1601,6 +1502,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
 +type FormatControl = {axis:'row'|'col'; index:number};
 +
  export interface SelectHooks {
++  editLegacyDiagram?: (index: number, item: ImageItem) => void;
    editFormat?: (index: number, item: FormatItem, cell: { row: number; col: number } | null) => void;
 +  fillFormat?: (index:number,item:FormatItem,first:GridCell,last:GridCell,target:GridCell) => FormatItem | null;
 +  resizeFormat?: (page: number, original: FormatItem, changed: FormatItem) => void;
@@ -1608,7 +1510,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
    changed?: (count: number) => void;
    // a text was double clicked
    editText?: (index: number, item: TextItem) => void;
-@@ -84,6 +90,10 @@
+@@ -84,6 +91,10 @@
    private prepTimer: ReturnType<typeof setTimeout> | null = null;
    private lastClick = { time: 0, item: null as Item | null };
    private adding = false;
@@ -1619,7 +1521,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
  
    constructor(
      private view: CanvasView,
-@@ -124,7 +134,7 @@
+@@ -124,7 +135,7 @@
  
    // a selection changed mid drag (escape, a tool key, an undo) lands back where it was
    private stopDrag() {
@@ -1628,7 +1530,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
    }
  
    private show() {
-@@ -229,18 +239,117 @@
+@@ -229,18 +240,117 @@
      return b !== null && x >= b.minX && x <= b.maxX && y >= b.minY && y <= b.maxY;
    }
  
@@ -1748,7 +1650,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
    private cellEnd: { row: number; col: number } | null = null;
  
    formatRange(x: number, y: number) {
-@@ -273,13 +382,30 @@
+@@ -273,13 +383,30 @@
        this.hooks.source?.(clip.source);
        return;
      }
@@ -1781,7 +1683,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
        this.mode = 'move';
      } else {
        this.mode = 'lasso';
-@@ -293,20 +419,44 @@
+@@ -293,20 +420,44 @@
      if (this.mode === 'idle') return;
      this.cx = s.x;
      this.cy = s.y;
@@ -1829,7 +1731,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
        }
      } else if (this.mode === 'lasso') {
        const n = this.lasso.length;
-@@ -324,8 +474,41 @@
+@@ -324,9 +475,42 @@
    up() {
      const mode = this.mode;
      this.mode = 'idle';
@@ -1841,7 +1743,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
 +      this.resizeEdge = null;
 +      this.resizePreview = null;
 +      if (this.started) this.view.unhide(true);
-+      this.started = false;
+       this.started = false;
 +      if (item?.type === 'format' && changed && changed !== item) this.hooks.resizeFormat?.(this.index,item,changed);
 +    } else if (mode === 'format-axis') {
 +      const control = this.axisDrag;
@@ -1870,10 +1772,13 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
 +        }
 +      } else if (!this.started && !this.extendingCells) this.click(this.sx,this.sy);
 +      this.fillTarget = null;
-       this.started = false;
++      this.started = false;
      } else if (mode === 'lasso') {
        const far = Math.hypot(this.cx - this.sx, this.cy - this.sy) >= CLICK || this.lasso.length > 8;
-@@ -343,6 +526,11 @@
+       if (far) this.finishLasso();
+@@ -341,8 +525,13 @@
+   }
+ 
    cancel() {
 -    if (this.started && (this.mode === 'move' || this.mode === 'scale')) this.view.unhide(true);
 +    if (this.started && (this.mode === 'move' || this.mode === 'scale' || this.mode === 'format-resize')) this.view.unhide(true);
@@ -1886,7 +1791,19 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
      this.started = false;
      this.lasso = [];
      this.sprite = null;
-@@ -601,4 +789,16 @@
+@@ -377,6 +566,10 @@
+     const now = performance.now();
+     const again = hit !== null && hit === this.lastClick.item && now - this.lastClick.time < DOUBLE;
+     this.lastClick = { time: now, item: hit };
++    if (again && hit?.type === 'image' && hit.legacyDiagram) {
++      this.hooks.editLegacyDiagram?.(index,hit);
++      return;
++    }
+     if (again && hit?.type === 'text' && this.hooks.editText) {
+       this.clear();
+       this.hooks.editText(index, hit);
+@@ -600,6 +793,18 @@
+     if (this.items.length === 0 || !this.shown()) return null;
      let box = this.box()!;
      const covered = emptyBox();
 +    if (this.mode === 'format-resize' && this.resizePreview) {
@@ -1903,7 +1820,8 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
 +    }
      if (this.started && (this.mode === 'move' || this.mode === 'scale')) {
        const c = this.change(this.mode);
-@@ -641,9 +841,23 @@
+       const verticalScale = c.widthOnly ? 1 : c.k;
+@@ -641,9 +846,23 @@
          ctx.fillRect(cell.minX, cell.minY, cell.maxX - cell.minX, cell.maxY - cell.minY);
        };
        shade(0, format.rules[0], format.columns.at(-1)!, format.rules.at(-1)!, 'rgba(217,151,65,.12)');
@@ -1928,7 +1846,7 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
            const last = this.cellEnd;
            shade(format.columns[Math.min(col,last.col)], format.rules[Math.min(row,last.row)],
              format.columns[Math.max(col,last.col)+1], format.rules[Math.max(row,last.row)+1], 'rgba(217,151,65,.21)');
-@@ -662,6 +876,12 @@
+@@ -662,6 +881,12 @@
        ctx.fillRect(handles[i] - r, handles[i + 1] - r, r * 2, r * 2);
        ctx.strokeRect(handles[i] - r, handles[i + 1] - r, r * 2, r * 2);
      }
@@ -1941,3 +1859,314 @@ diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
      const pad = r + dpr * 2;
      growBox(covered, { minX: x0 - pad, minY: y0 - pad, maxX: x1 + pad, maxY: y1 + pad });
      const badge = this.badge();
+diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
+--- a/src/lib/editor/canvas.ts
++++ b/src/lib/editor/canvas.ts
+@@ -1,10 +1,11 @@
+ import { get, writable } from 'svelte/store';
+-import { insertGridAxis } from '$lib/engine/format-grid';
++import { canDeleteGridAxis, deleteGridAxis, fillGridRange, insertGridAxis, moveGridAxis } from '$lib/engine/format-grid';
+ import { calculateTotals } from '$lib/engine/accounting-totals';
+ import { formatItems, type AccountingTable } from './accounting-format';
+ import { studioItems, type StudioSheet } from './format-studio';
+ import { actions, plugActions, type Point } from './actions';
+-import { sideMargin, spacingFor, type SideMargin } from './paper';
++import { drawItem, drawSheet, isDark } from '$lib/engine/render';
++import { marginX, sideMargin, spacingFor, type SideMargin } from './paper';
+ import type { ToolId } from './tools';
+ import { copyItem, copyPage, Doc, newId, newPageData, newPageMeta, type DocChange, type PageData } from '$lib/engine/doc';
+ import { History, type Op } from '$lib/engine/history';
+@@ -21,7 +22,7 @@
+ import { ShapeTool } from '$lib/engine/tools/shape';
+ import { TextTool } from '$lib/engine/tools/text';
+ import type { Sample, Tool } from '$lib/engine/tools/tool';
+-import type { FormatItem, Item, Notebook, PageMeta, ShapeKind, TextItem } from '$lib/engine/types';
++import type { FormatItem, ImageItem, Item, Notebook, PageMeta, ShapeKind, TextItem } from '$lib/engine/types';
+ import { CanvasView } from '$lib/engine/view';
+ import * as pdf from '$lib/pdf/pdf';
+ import { keepPdfs, setPdfLoader } from '$lib/pdf/pdf';
+@@ -188,18 +189,26 @@
+   const lastCol = Math.max(range.first.col,range.end.col);
+   const ruled = doc.kind !== 'board' && page.meta.paper.style === 'lines';
+   const step = ruled ? page.meta.paper.spacing : 0;
+-  function insert(axis: 'row' | 'col', at: number) {
++  function applyStructure(changed: FormatItem | null, warning: string) {
+     if (doc !== activeDoc || !history || !select) return;
+     const index = page.items.indexOf(original);
+     if (index < 0) return;
+-    const changed = insertGridAxis(original,axis,at,step);
+     if (!changed || (activeDoc.kind !== 'board' && changed.y + changed.h > page.meta.h)) {
+-      addToast(axis === 'row' ? 'There is no space for another row here.' : 'This column is too narrow to insert another column.', 'warning');
++      addToast(warning, 'warning');
+       return;
+     }
+     history.run({type:'items', pageId:page.meta.id, removed:[{item:original,index}], added:[{item:changed,index}]});
+     select.select(range!.index,[changed]);
+   }
++  function insert(axis: 'row' | 'col', at: number) {
++    applyStructure(insertGridAxis(original,axis,at,step), axis === 'row'
++      ? 'There is no space for another row here.' : 'This column is too narrow to insert another column.');
++  }
++  function armMove(axis: 'row' | 'col', from: number) {
++    if (doc !== activeDoc || !select || !page.items.includes(original)) return;
++    select.armFormatMove(range!.index,original,axis,from);
++    addToast(axis === 'row' ? 'Drag the selected row to its new position.' : 'Drag the selected column to its new position.', 'info');
++  }
+   return [
+     {label:'Copy cells', action: () => {
+       const text = original.cells.slice(firstRow,lastRow+1).map((row) => row.slice(firstCol,lastCol+1).join('\t')).join('\n');
+@@ -213,7 +222,16 @@
+     {label:'Insert row above', disabled:firstRow === 0, action: () => insert('row',firstRow)},
+     {label:'Insert row below', action: () => insert('row',lastRow+1)},
+     {label:'Insert column left', action: () => insert('col',firstCol)},
+-    {label:'Insert column right', action: () => insert('col',lastCol+1)}
++    {label:'Insert column right', action: () => insert('col',lastCol+1)},
++    {separator:true,label:''},
++    {label:'Delete row', disabled:firstRow !== lastRow || !canDeleteGridAxis(original,'row',firstRow),
++      action: () => applyStructure(deleteGridAxis(original,'row',firstRow),'This row is used by a total.')},
++    {label:'Delete column', disabled:firstCol !== lastCol || !canDeleteGridAxis(original,'col',firstCol),
++      action: () => applyStructure(deleteGridAxis(original,'col',firstCol),'This column is used by a total.')},
++    {label:'Move row', disabled:firstRow !== lastRow || firstRow === 0 || original.cells.length < 3,
++      action: () => armMove('row',firstRow)},
++    {label:'Move column', disabled:firstCol !== lastCol || original.cells[0].length < 2,
++      action: () => armMove('col',firstCol)}
+   ];
+ }
+ 
+@@ -223,16 +241,33 @@
+   dialog.set({kind:'edit-format', pageId:doc.pageAt(select.index).meta.id, item, cell:null});
+ }
+ 
+-export function updateAccountingFormat(pageId: string, original: FormatItem, value: FormatItem) {
++export function replaceLegacyDiagram(pageId: string, original: ImageItem, item: ImageItem) {
+   const index = doc?.indexOf(pageId) ?? -1;
+   if (!doc || !history || index < 0) return false;
++  const position = doc.pageAt(index).items.indexOf(original);
++  if (position < 0) return false;
++  history.run({type:'items',pageId,removed:[{item:original,index:position}],added:[{item,index:position}]});
++  select?.select(index,[item]);
++  return true;
++}
++
++export function editSelectedLegacyDiagram(): MenuItem[] {
++  const item = select?.items.length === 1 ? select.items[0] : null;
++  if (!doc || !select || item?.type !== 'image' || !item.legacyDiagram) return [];
++  const pageId = doc.pageAt(select.index).meta.id;
++  return [{label:'Edit diagram',action:() => dialog.set({kind:'legacy-diagram',target:{pageId,item}})}];
++}
++
++export function updateAccountingFormat(pageId: string, original: FormatItem, value: FormatItem, preserveGeometry = false) {
++  const index = doc?.indexOf(pageId) ?? -1;
++  if (!doc || !history || index < 0) return false;
+   const page = doc.pageAt(index);
+   const position = page.items.indexOf(original);
+   if (position < 0) return false;
+   const sameShape = original.cells.length === value.cells.length && original.columns.length === value.cells[0].length + 1;
+   let next = value;
+   if (sameShape && doc.kind !== 'board' && value.y + value.h > page.meta.h && value.h > original.h) return false;
+-  if (!sameShape) {
++  if (!sameShape && !preserveGeometry) {
+     const spacing = doc.kind === 'paper' && page.meta.paper.style === 'lines' && original.scale === 1 ? page.meta.paper.spacing : 0;
+     const available = doc.kind === 'board' ? Infinity : page.meta.h - original.y - Math.max(18, spacing);
+     const weights = value.cells[0].map((_, col) => value.columns[col+1] === undefined ? 1 :
+@@ -261,6 +296,42 @@
+   return { width: meta.w - 64, limit: meta.h - 95, dark: meta.paper.color === 'dark' };
+ }
+ 
++function formatPlacement(meta: PageMeta, board: boolean, align: boolean) {
++  const margin = !board && align ? marginX(meta.paper,meta.w) : null;
++  const side = sideMargin(meta.paper);
++  const left = margin !== null && side === 'left' ? Math.max(32,margin + 8) : 32;
++  const right = margin !== null && side === 'right' ? Math.min(meta.w - 32,margin - 8) : meta.w - 32;
++  const width = board ? 650 : right - left;
++  const spacing = !board && align && meta.paper.style === 'lines' ? meta.paper.spacing : 0;
++  const top = spacing ? Math.max(2,Math.ceil(32 / spacing)) * spacing : 32;
++  return {width,left,spacing,top,limit:board ? Infinity : meta.h - Math.max(95, top + 2 * spacing)};
++}
++
++export function drawAccountingPreview(canvas: HTMLCanvasElement, table: AccountingTable, title: string) {
++  if (!doc?.pageCount) return false;
++  const meta = doc.notebook.pages[current()];
++  const board = doc.kind === 'board';
++  const {width,left,spacing,top,limit} = formatPlacement(meta,board,true);
++  const items = formatItems(table,title,width,limit,spacing);
++  const pageWidth = board ? width + 64 : meta.w;
++  const pageHeight = board ? Math.max(400,(items?.[0]?.h ?? 0) + 64) : meta.h;
++  const formatBottom = top + (items?.[0]?.h ?? 0);
++  const previewHeight = items
++    ? Math.min(pageHeight,formatBottom + Math.max(24,spacing))
++    : pageHeight;
++  const scale = 1000 / pageWidth;
++  canvas.width = 1000;
++  canvas.height = Math.ceil(previewHeight * scale);
++  const ctx = canvas.getContext('2d');
++  if (!ctx) return false;
++  drawSheet(ctx,meta.paper,0,0,canvas.width,pageHeight*scale,scale,canvas.width,canvas.height);
++  ctx.scale(scale,scale);
++  for (const item of items ?? []) {
++    drawItem(ctx,{...item,x:left,y:top},isDark(meta.paper),scale);
++  }
++  return Boolean(items);
++}
++
+ function insertNativeFormat(freshPage: boolean, makeItems: (width: number, limit: number, spacing: number) => Item[] | null, align = false): boolean {
+   if (!doc || !history || !view || !select || doc.pageCount === 0) return false;
+   const index = current();
+@@ -268,20 +339,18 @@
+   const board = doc.kind === 'board';
+   const newPage = !board && freshPage;
+   const spot = board ? spotAt(null, true) : null;
+-  const width = board ? 650 : meta.w - 64;
++  const {width,left,top,limit,spacing} = formatPlacement(meta,board,align);
+   if (width < 220) return false;
+-  const spacing = !board && align && meta.paper.style === 'lines' ? meta.paper.spacing : 0;
+-  const top = spacing ? Math.ceil(32 / spacing) * spacing : 32;
+-  const format = makeItems(width, board ? Infinity : meta.h - Math.max(95, top + 2 * spacing), spacing);
++  const format = makeItems(width,limit,spacing);
+   if (!format) return false;
+-  const x = spot ? spot.x - width / 2 : 32;
++  const x = spot ? spot.x - width / 2 : left;
+   const y = spot ? spot.y - 90 : top;
+   const items = format.map((item) => transformItem(item, moveBy(x, y)));
+   text?.commit();
+   activeTool.set('select');
+   if (newPage) {
+     const page = blankLike(meta);
+-    if (!spacing) page.meta.paper = { ...page.meta.paper, style: 'blank', sideMargin: 'off' };
++    if (!align && !spacing) page.meta.paper = { ...page.meta.paper, style: 'blank', sideMargin: 'off' };
+     history.run({ type: 'batch', ops: [
+       { type: 'page-add', index: index + 1, page },
+       { type: 'items', pageId: page.meta.id, removed: [], added: items.map((item, slot) => ({ item, index: slot })) }
+@@ -525,10 +594,42 @@
+   const picker = imageTool(v);
+   const words = new TextTool(v, textSettings, textAt);
+   const sel = new SelectTool(v, {
++    fillFormat: (index,item,first,last,target) => {
++      try {
++        const changed = fillGridRange(item,first,last,target);
++        return changed && updateAccountingFormat(v.doc.pageAt(index).meta.id,item,changed) ? changed : null;
++      } catch (error) {
++        addToast(error instanceof Error ? error.message : 'Could not fill cells.', 'warning');
++        return null;
++      }
++    },
++    resizeFormat: (index, original, changed) => {
++      const page = v.doc.pageAt(index);
++      if (v.doc.kind !== 'board' && (changed.x + changed.w > page.meta.w && changed.w > original.w ||
++          changed.y + changed.h > page.meta.h && changed.h > original.h)) {
++        addToast('The resized table would extend beyond the page.', 'warning');
++        return;
++      }
++      if (updateAccountingFormat(page.meta.id,original,changed,true)) sel.select(index,[changed]);
++    },
++    changeAxis: (index, item, axis, from, to) => {
++      const page = v.doc.pageAt(index);
++      let changed: FormatItem | null = item;
++      if (to === undefined) changed = deleteGridAxis(item,axis,from);
++      else {
++        const direction = Math.sign(to-from);
++        for (let position = from; position !== to && changed; position += direction) {
++          changed = moveGridAxis(changed,axis,position,position+direction);
++        }
++      }
++      if (!changed || !updateAccountingFormat(page.meta.id,item,changed,true)) return;
++      sel.select(index,[changed]);
++    },
+     changed: (count) => {
+       selectionCount.set(count);
+       canEditSelectedFormat.set(count === 1 && select?.items[0]?.type === 'format');
+     },
++    editLegacyDiagram: (index, item) => dialog.set({kind:'legacy-diagram',target:{pageId:v.doc.pageAt(index).meta.id,item}}),
+     editFormat: (index, item, cell) => {
+       if (!cell) {
+         openSelectedFormatInspector();
+@@ -561,6 +662,7 @@
+     },
+     {
+       kind: (kind) => inputType.set(kind),
++      fingerSelects: (x,y) => tool === 'select' && sel.touchFormat(x,y),
+       fingerDraws: () => prefs.fingerDraws,
+       inkTrail: () => prefs.inkTrail
+     }
+diff --git a/src/lib/ui/CanvasArea.svelte b/src/lib/ui/CanvasArea.svelte
+--- a/src/lib/ui/CanvasArea.svelte
++++ b/src/lib/ui/CanvasArea.svelte
+@@ -1,10 +1,11 @@
+ <script lang="ts">
++  import { longPress } from './long-press';
+   import { base } from '$app/paths';
+   import { onMount } from 'svelte';
+   import PenDiagnostics from './PenDiagnostics.svelte';
+   import ScrollIndicator from './ScrollIndicator.svelte';
+   import { actions } from '$lib/editor/actions';
+-  import { finishFormatCell, formatContextItems, inlineFormatCell, mountCanvas } from '$lib/editor/canvas';
++  import { finishFormatCell, formatContextItems, inlineFormatCell, mountCanvas, editSelectedLegacyDiagram } from '$lib/editor/canvas';
+   import { penStats } from '$lib/engine/stats';
+   import { installClipboard } from '$lib/editor/clipboard';
+   import { PAPER_STYLES } from '$lib/editor/commands';
+@@ -38,16 +39,19 @@
+     };
+   });
+ 
++  function openFormatMenu(x: number, y: number) {
++    if ($activeTool !== 'select') return false;
++    const items = formatContextItems(x,y);
++    if (!items) return false;
++    contextMenu.set({x,y,items});
++    return true;
++  }
++
+   function oncontextmenu(e: MouseEvent) {
++    if (e.target instanceof Element && e.target.closest('.worksheet')) return;
+     e.preventDefault();
+     // a long pen press is a right click on windows, no menu in the middle of writing
+-    if ($activeTool === 'select') {
+-      const items = formatContextItems(e.clientX,e.clientY);
+-      if (items) {
+-        contextMenu.set({x:e.clientX,y:e.clientY,items});
+-        return;
+-      }
+-    }
++    if (openFormatMenu(e.clientX,e.clientY)) return;
+     if ($inputType !== 'mouse') return;
+     const at = { x: e.clientX, y: e.clientY };
+     const selected: MenuItem[] =
+@@ -64,6 +68,7 @@
+       x: e.clientX,
+       y: e.clientY,
+       items: [
++        ...editSelectedLegacyDiagram(),
+         ...selected,
+         { label: 'Paste', shortcut: 'Ctrl+V', action: () => actions.paste(at) },
+         { label: 'Select all', shortcut: 'Ctrl+A', action: () => actions.selectAll() },
+@@ -97,13 +102,13 @@
+ 
+ <div class="canvas-area" style="cursor: {cursor}" role="presentation" {oncontextmenu}>
+   <!-- the engine puts its canvases in here -->
+-  <div class="layers" bind:this={layers}></div>
++  <div class="layers" bind:this={layers} use:longPress={openFormatMenu}></div>
+   {#if failed}
+     <div class="failed">The writing area could not start: {failed}</div>
+   {/if}
+   {#if $inlineFormatCell}
+     {@const draft = $inlineFormatCell}
+-    <input class="inline-format-cell" aria-label={`Edit row ${draft.row + 1}, column ${draft.col + 1}`}
++    <input class="inline-format-cell" class:dark-paper={$paperColor === 'dark'} aria-label={`Edit row ${draft.row + 1}, column ${draft.col + 1}`}
+       maxlength="160" value={draft.item.cells[draft.row][draft.col]}
+       style:left={`clamp(0px, ${draft.x}px, calc(100% - 100px))`}
+       style:top={`clamp(0px, ${draft.y}px, calc(100% - 38px))`}
+@@ -151,10 +156,13 @@
+ 
+   .inline-format-cell {
+     position:absolute; z-index:5; min-height:34px; font-size:16px;
+-    padding:5px; border:2px solid var(--accent); background:var(--bg-elevated); color:var(--text-primary);
++    padding:5px; border:2px solid #427d5d; background:#fffdf8; color:#242925;
+     touch-action:auto; user-select:text; -webkit-user-select:text;
+   }
+ 
++  .inline-format-cell.dark-paper { background:#232523; color:#f2f4f2; border-color:#92c5a7; }
++  .inline-format-cell::selection { background:#cce6d6; color:#172d21; }
++
+   .board-brand {
+     position: absolute;
+     right: max(18px, env(safe-area-inset-right));
