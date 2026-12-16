@@ -1305,20 +1305,19 @@ diff --git a/src/lib/editor/legacy-diagram.ts b/src/lib/editor/legacy-diagram.ts
 new file mode 100644
 --- /dev/null
 +++ b/src/lib/editor/legacy-diagram.ts
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,46 @@
 +import { activeTool } from '$lib/stores/app';
-+import { editor, replaceLegacyDiagram, spotAt } from './canvas';
++import { editor, replaceLegacyDiagram } from './canvas';
 +import { storeImage } from './images';
 +import { newId } from '$lib/engine/doc';
 +import type { ImageItem } from '$lib/engine/types';
 +
 +export type LegacyDiagram = {kind:string;title:string;data:string;variant:string;width:number;height:number|null;align:string};
 +
-+export async function saveLegacyDiagram(attrs: LegacyDiagram, svg: string, target?: {pageId:string;item:ImageItem}) {
++export async function saveLegacyDiagram(attrs: LegacyDiagram, svg: string, target: {pageId:string;item:ImageItem} | undefined, placement: {pageId:string;x:number;y:number}) {
 + const ed = editor();
-+ const spot = spotAt(null,true);
-+ if (!ed || (!target && !spot)) return false;
-+ const pageId = target?.pageId ?? ed.doc.pageAt(spot!.index).meta.id;
++ if (!ed) return false;
++ const pageId = target?.pageId ?? placement.pageId;
 + const src = URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
 + let png: Blob;
 + try {
@@ -1341,11 +1340,11 @@ new file mode 100644
 + const available = ed.view.isBoard ? ed.view.width/ed.view.cam.zoom : page.meta.w-48;
 + const requestedWidth = available * attrs.width/100;
 + const requestedHeight = attrs.height ? attrs.height*.75 : requestedWidth*asset.h/asset.w;
-+ const y = target?.item.y ?? (ed.view.isBoard ? spot!.y-requestedHeight/2 : Math.max(16,Math.min(spot!.y-requestedHeight/2,page.meta.h-requestedHeight-16)));
++ const y = target?.item.y ?? placement.y;
 + const scale = ed.view.isBoard ? 1 : Math.min(1,(page.meta.h-y-12)/requestedHeight);
 + if (!(scale > 0)) return false;
 + const w = requestedWidth*scale, h = requestedHeight*scale;
-+ const x = ed.view.isBoard ? (target?.item.x ?? spot!.x-w/2)
++ const x = ed.view.isBoard ? (target?.item.x ?? placement.x)
 +  : attrs.align === 'right' ? page.meta.w-w-24 : attrs.align === 'center' ? (page.meta.w-w)/2 : 24;
 + const item:ImageItem = {type:'image',id:target?.item.id ?? newId(),assetId:asset.assetId,legacyDiagram:attrs,x,y,w,h};
 + if (target) return replaceLegacyDiagram(pageId,target.item,item);
@@ -1357,10 +1356,10 @@ diff --git a/src/lib/ui/dialogs/LegacyDiagram.svelte b/src/lib/ui/dialogs/Legacy
 new file mode 100644
 --- /dev/null
 +++ b/src/lib/ui/dialogs/LegacyDiagram.svelte
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,87 @@
 +<script lang="ts">
 + import { onMount } from 'svelte';
-+ import Dialog from '../Dialog.svelte';
++ import { editor, spotAt } from '$lib/editor/canvas';
 + import { saveLegacyDiagram, type LegacyDiagram } from '$lib/editor/legacy-diagram';
 + import type { ImageItem } from '$lib/engine/types';
 +
@@ -1368,12 +1367,46 @@ new file mode 100644
 + let frame: HTMLIFrameElement;
 + let error = $state('');
 + let busy = $state(false);
++ let box = $state<{left:number;top:number;width:number;height:number} | null>(null);
 + onMount(() => {
++  const ed = editor();
++  const spot = spotAt(null,true);
++  const pageId = target?.pageId ?? (spot && ed?.doc.pageAt(spot.index).meta.id);
++  if (!ed || !pageId) { onclose(); return; }
++  const initialPage = ed.doc.pageAt(ed.doc.indexOf(pageId));
++  const placement = {
++   pageId,
++   x: ed.view.isBoard ? (spot?.x ?? 0)-Math.min(640,ed.view.width/ed.view.cam.zoom)/2 : 24,
++   y: ed.view.isBoard ? (spot?.y ?? 0)-145 : Math.max(16,Math.min((spot?.y ?? 160)-145,initialPage.meta.h-300))
++  };
++  let animation = 0;
++  function position() {
++   const active = editor();
++   const index = active?.doc === ed?.doc ? active?.doc.indexOf(pageId!) ?? -1 : -1;
++   if (!active || index < 0) { onclose(); return; }
++   const { view,doc } = active;
++   const page = doc.pageAt(index);
++   const item = target?.item;
++   const zoom = view.cam.zoom;
++   const width = (item?.w ?? (view.isBoard ? Math.min(640,view.width / zoom) : page.meta.w-48)) * zoom;
++   const x = item?.x ?? placement.x;
++   const y = item?.y ?? placement.y;
++   const next = {
++    left:(view.pageX(index)+x-view.cam.x)*zoom,
++    top:(view.pageY(index)+y-view.cam.y)*zoom,
++    width,
++    height:Math.max(245,(item?.h ?? 270)*zoom+54)
++   };
++   if (!box || next.left !== box.left || next.top !== box.top || next.width !== box.width || next.height !== box.height) box = next;
++   animation = requestAnimationFrame(position);
++  }
++  position();
 +  async function receive(event: MessageEvent) {
 +   if (event.origin !== location.origin || event.source !== frame?.contentWindow) return;
 +   if (event.data?.type === 'ca-notes-diagram:ready') {
 +    frame.contentWindow?.postMessage({type:'ca-notes-diagram:init',attrs:target?.item.legacyDiagram},location.origin);
 +   }
++   if (event.data?.type === 'ca-notes-diagram:cancel' && !busy) { onclose(); return; }
 +   if (event.data?.type !== 'ca-notes-diagram:save' || busy) return;
 +   const {attrs,svg} = event.data as {attrs:LegacyDiagram;svg:string};
 +   if (!attrs || !['tree','hierarchy','flow'].includes(attrs.kind) ||
@@ -1385,24 +1418,31 @@ new file mode 100644
 +   }
 +   busy = true;
 +   try {
-+    if (await saveLegacyDiagram(attrs,svg,target)) onclose();
++    if (await saveLegacyDiagram(attrs,svg,target,placement)) onclose();
 +    else error = 'The notebook changed. Reopen the diagram and try again.';
 +   } catch {error = 'This diagram could not be saved.';}
 +   finally {busy = false;}
 +  }
 +  window.addEventListener('message',receive);
-+  return () => window.removeEventListener('message',receive);
++  return () => {
++   cancelAnimationFrame(animation);
++   window.removeEventListener('message',receive);
++  };
 + });
 +</script>
 +
-+<Dialog title="Diagram" width={1050} {onclose}>
-+ <iframe bind:this={frame} src="/notes-diagram-editor" title="Original Notes diagram editor"></iframe>
++<section class="diagram-on-paper" aria-label="Diagram on page"
++ style:left={box ? `${box.left}px` : '0'} style:top={box ? `${box.top}px` : '0'}
++ style:width={box ? `${box.width}px` : '0'} style:height={box ? `${box.height}px` : '0'}>
++ <iframe bind:this={frame} src="/notes-diagram-editor" title="Diagram on page"></iframe>
 + {#if busy}<p role="status">Saving diagram…</p>{/if}
 + {#if error}<p role="alert">{error}</p>{/if}
-+</Dialog>
++</section>
 +
 +<style>
-+ iframe {display:block; width:100%; height:70dvh; border:0; background:var(--bg-deep)}
++ .diagram-on-paper {position:absolute; z-index:6; background:var(--bg-deep); outline:1px solid var(--accent); touch-action:auto}
++ iframe {display:block; width:100%; height:100%; border:0}
++ p {position:absolute; inset:auto 0 0; margin:0; padding:6px; background:var(--bg-deep)}
 +</style>
 diff --git a/src/lib/engine/types.ts b/src/lib/engine/types.ts
 --- a/src/lib/engine/types.ts
@@ -1434,24 +1474,6 @@ diff --git a/src/lib/stores/app.ts b/src/lib/stores/app.ts
    | { kind: 'format-studio' }
    | { kind: 'cloud-backups' }
    | { kind: 'edit-format'; pageId: string; item: import('$lib/engine/types').FormatItem; cell: { row: number; col: number } | null }
-diff --git a/src/lib/ui/Dialogs.svelte b/src/lib/ui/Dialogs.svelte
---- a/src/lib/ui/Dialogs.svelte
-+++ b/src/lib/ui/Dialogs.svelte
-@@ -1,4 +1,5 @@
- <script lang="ts">
-+  import LegacyDiagram from './dialogs/LegacyDiagram.svelte';
-   import CloudBackups from './dialogs/CloudBackups.svelte';
-   import EditFormat from './dialogs/EditFormat.svelte';
-   import FormatStudio from './dialogs/FormatStudio.svelte';
-@@ -26,6 +27,8 @@
-       <EditFormat pageId={$dialog.pageId} item={$dialog.item} cell={$dialog.cell} onclose={close} />
-     {:else if $dialog.kind === 'format-studio'}
-       <FormatStudio onclose={close} />
-+    {:else if $dialog.kind === 'legacy-diagram'}
-+      <LegacyDiagram target={$dialog.target} onclose={close} />
-     {:else if $dialog.kind === 'ca-formats'}
-       <CAFormatsDialog onclose={close} />
-     {:else if $dialog.kind === 'shortcuts'}
 diff --git a/src/lib/ui/TopBar.svelte b/src/lib/ui/TopBar.svelte
 --- a/src/lib/ui/TopBar.svelte
 +++ b/src/lib/ui/TopBar.svelte
@@ -2091,9 +2113,11 @@ diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
 diff --git a/src/lib/ui/CanvasArea.svelte b/src/lib/ui/CanvasArea.svelte
 --- a/src/lib/ui/CanvasArea.svelte
 +++ b/src/lib/ui/CanvasArea.svelte
-@@ -1,10 +1,11 @@
+@@ -1,10 +1,13 @@
  <script lang="ts">
 +  import { longPress } from './long-press';
++  import LegacyDiagram from './dialogs/LegacyDiagram.svelte';
++  import { dialog } from '$lib/stores/app';
    import { base } from '$app/paths';
    import { onMount } from 'svelte';
    import PenDiagnostics from './PenDiagnostics.svelte';
@@ -2139,12 +2163,17 @@ diff --git a/src/lib/ui/CanvasArea.svelte b/src/lib/ui/CanvasArea.svelte
          ...selected,
          { label: 'Paste', shortcut: 'Ctrl+V', action: () => actions.paste(at) },
          { label: 'Select all', shortcut: 'Ctrl+A', action: () => actions.selectAll() },
-@@ -97,13 +102,13 @@
+@@ -97,13 +102,18 @@
  
  <div class="canvas-area" style="cursor: {cursor}" role="presentation" {oncontextmenu}>
    <!-- the engine puts its canvases in here -->
 -  <div class="layers" bind:this={layers}></div>
 +  <div class="layers" bind:this={layers} use:longPress={openFormatMenu}></div>
++  {#if $dialog?.kind === 'legacy-diagram'}
++    {#key $dialog}
++      <LegacyDiagram target={$dialog.target} onclose={() => dialog.set(null)} />
++    {/key}
++  {/if}
    {#if failed}
      <div class="failed">The writing area could not start: {failed}</div>
    {/if}

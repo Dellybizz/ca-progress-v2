@@ -47,9 +47,9 @@ export default function DiagramEditorPage() {
   };
  },[editor]);
 
- return <main className="note-studio" style={{padding:12,minHeight:'100vh',height:'auto',overflow:'visible',display:'block'}}>
+ return <main className="note-studio" style={{padding:0,minHeight:'100vh',height:'auto',overflow:'visible',display:'block'}}>
   {editor && ready ? <>
-   <div style={{display:'flex',gap:10,alignItems:'center',marginBottom:10}}>
+   <div style={{display:'flex',gap:6,alignItems:'center',flexWrap:'wrap',marginBottom:4}}>
     <select aria-label="Diagram type" value={kind} onChange={e=>{
      const attrs=initialDiagram(e.target.value);
      setKind(attrs.kind);
@@ -69,7 +69,8 @@ export default function DiagramEditorPage() {
       const svg=renderDiagram(attrs.kind,attrs.data,attrs.title,attrs.variant);
       window.parent.postMessage({type:'ca-notes-diagram:save',attrs,svg},window.location.origin);
      } catch {setError('Check the diagram before saving.');}
-    }}>Apply to notebook</button>
+    }}>Done</button>
+    <button type="button" aria-label="Cancel diagram edit" onClick={() => window.parent.postMessage({type:'ca-notes-diagram:cancel'},window.location.origin)}>Cancel</button>
    </div>
    <div data-context-content/>
    <ObjectInlineTools editor={editor}/>
