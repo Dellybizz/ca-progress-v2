@@ -85,16 +85,17 @@ index 49b484a..f2a554b 100644
  import { calculateTotals } from '$lib/engine/accounting-totals';
  import { formatItems, type AccountingTable } from './accounting-format';
  import { studioItems, type StudioSheet } from './format-studio';
-@@ -134,6 +134,34 @@ interface CellDraft {
+@@ -134,6 +134,52 @@ interface CellDraft {
  }
  
  export const inlineFormatCell = writable<CellDraft | null>(null);
 +export const activeFormatWorksheet = writable<{pageId:string; item:FormatItem} | null>(null);
 +
-+export function applyFormatWorksheet(cells: string[][]) {
++export function applyFormatWorksheet(cells?: string[][], dimensions?: { widths: number[]; heights: number[] }) {
 +  const current = get(activeFormatWorksheet);
 +  if (!current) return false;
 +  const original = current.item;
++  cells ??= original.cells.map((row) => row.slice());
 +  if (cells.length !== original.cells.length || cells.some((row) => row.length !== original.cells[0].length) ||
 +      cells[0].some((heading) => !heading.trim())) {
 +    addToast('Every column needs a heading.', 'warning');
@@ -105,7 +106,24 @@ index 49b484a..f2a554b 100644
 +      if (original.totalMode !== 'manual') cells[rule.row][rule.col] = original.cells[rule.row][rule.col];
 +    }
 +    const values = original.totalMode === 'live' && original.totals?.length ? calculateTotals(cells,original.totals) : cells;
-+    if (!updateAccountingFormat(current.pageId, original, {...original, cells:values})) {
++    let next = {...original, cells:values};
++    if (dimensions) {
++      const boundaries = (sizes: number[], start: number, minimum: number) =>
++        sizes.reduce((stops,size) => [...stops,stops.at(-1)! + Math.max(minimum,size)], [start]);
++      const columns = boundaries(dimensions.widths,0,24);
++      const rules = boundaries(dimensions.heights,original.rules[0],18);
++      const w = columns.at(-1)! * original.scale;
++      const h = rules.at(-1)! * original.scale;
++      const pageIndex = doc?.indexOf(current.pageId) ?? -1;
++      const page = pageIndex >= 0 ? doc?.pageAt(pageIndex) : undefined;
++      if (page && doc?.kind !== 'board' && (w > original.w && original.x + w > page.meta.w ||
++          h > original.h && original.y + h > page.meta.h)) {
++        addToast('The resized table would extend beyond the page.', 'warning');
++        return false;
++      }
++      next = {...next, columns,rules,w,h};
++    }
++    if (!updateAccountingFormat(current.pageId, original, next)) {
 +      addToast('The table changed while its worksheet was open. Reopen it to continue.', 'warning');
 +      return false;
 +    }
@@ -120,7 +138,7 @@ index 49b484a..f2a554b 100644
  export const canEditSelectedFormat = writable(false);
  
  function placeFormatCell(draft = get(inlineFormatCell)) {
-@@ -188,23 +216,30 @@ export function formatContextItems(clientX: number, clientY: number): MenuItem[]
+@@ -188,23 +234,30 @@ export function formatContextItems(clientX: number, clientY: number): MenuItem[]
    const lastCol = Math.max(range.first.col,range.end.col);
    const ruled = doc.kind !== 'board' && page.meta.paper.style === 'lines';
    const step = ruled ? page.meta.paper.spacing : 0;
@@ -154,7 +172,7 @@ index 49b484a..f2a554b 100644
      {label:'Edit cell', action: () => {
        select?.select(range.index,[original]);
        placeFormatCell({pageId:page.meta.id,item:original,row:firstRow,col:firstCol,x:0,y:0,w:0});
-@@ -223,7 +258,7 @@ export function openSelectedFormatInspector() {
+@@ -223,7 +276,7 @@ export function openSelectedFormatInspector() {
    dialog.set({kind:'edit-format', pageId:doc.pageAt(select.index).meta.id, item, cell:null});
  }
  
@@ -163,7 +181,7 @@ index 49b484a..f2a554b 100644
    const index = doc?.indexOf(pageId) ?? -1;
    if (!doc || !history || index < 0) return false;
    const page = doc.pageAt(index);
-@@ -232,7 +267,7 @@ export function updateAccountingFormat(pageId: string, original: FormatItem, val
+@@ -232,7 +285,7 @@ export function updateAccountingFormat(pageId: string, original: FormatItem, val
    const sameShape = original.cells.length === value.cells.length && original.columns.length === value.cells[0].length + 1;
    let next = value;
    if (sameShape && doc.kind !== 'board' && value.y + value.h > page.meta.h && value.h > original.h) return false;
@@ -172,7 +190,7 @@ index 49b484a..f2a554b 100644
      const spacing = doc.kind === 'paper' && page.meta.paper.style === 'lines' && original.scale === 1 ? page.meta.paper.spacing : 0;
      const available = doc.kind === 'board' ? Infinity : page.meta.h - original.y - Math.max(18, spacing);
      const weights = value.cells[0].map((_, col) => value.columns[col+1] === undefined ? 1 :
-@@ -525,6 +560,15 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
+@@ -525,6 +578,15 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
    const picker = imageTool(v);
    const words = new TextTool(v, textSettings, textAt);
    const sel = new SelectTool(v, {
@@ -188,7 +206,7 @@ index 49b484a..f2a554b 100644
      changed: (count) => {
        selectionCount.set(count);
        canEditSelectedFormat.set(count === 1 && select?.items[0]?.type === 'format');
-@@ -561,6 +605,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
+@@ -561,6 +623,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
      },
      {
        kind: (kind) => inputType.set(kind),
@@ -196,7 +214,7 @@ index 49b484a..f2a554b 100644
        fingerDraws: () => prefs.fingerDraws,
        inkTrail: () => prefs.inkTrail
      }
-@@ -606,6 +651,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
+@@ -606,6 +669,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
      v.live.removeEventListener('pointerdown', down);
      v.live.removeEventListener('pointerleave', lose);
      inlineFormatCell.set(null);
@@ -580,15 +598,21 @@ index ae71dab..79fe147 100644
    import { penStats } from '$lib/engine/stats';
    import { installClipboard } from '$lib/editor/clipboard';
    import { PAPER_STYLES } from '$lib/editor/commands';
-@@ -19,6 +21,7 @@
+@@ -19,6 +21,13 @@
    let indicator: ScrollIndicator;
    // why the writing area could not start, shown instead of a black area
    let failed = $state('');
 +  let worksheetDraft = $state<string[][]>();
++  let worksheetSize = $state<{widths:number[]; heights:number[]}>();
++
++  function resetWorksheetDraft() {
++    worksheetDraft = undefined;
++    worksheetSize = undefined;
++  }
  
    onMount(() => {
      let unmount = () => {};
-@@ -38,16 +41,19 @@
+@@ -38,16 +47,19 @@
      };
    });
  
@@ -615,7 +639,7 @@ index ae71dab..79fe147 100644
      if ($inputType !== 'mouse') return;
      const at = { x: e.clientX, y: e.clientY };
      const selected: MenuItem[] =
-@@ -97,13 +103,13 @@
+@@ -97,13 +109,13 @@
  
  <div class="canvas-area" style="cursor: {cursor}" role="presentation" {oncontextmenu}>
    <!-- the engine puts its canvases in here -->
@@ -631,26 +655,31 @@ index ae71dab..79fe147 100644
        maxlength="160" value={draft.item.cells[draft.row][draft.col]}
        style:left={`clamp(0px, ${draft.x}px, calc(100% - 100px))`}
        style:top={`clamp(0px, ${draft.y}px, calc(100% - 38px))`}
-@@ -120,6 +126,18 @@
+@@ -120,6 +132,23 @@
        }}
        {@attach (element) => { element.focus({preventScroll:true}); }} />
    {/if}
 +  {#if $activeFormatWorksheet}
 +    {@const format = $activeFormatWorksheet.item}
 +    <section class="format-worksheet" aria-label="Table grid">
-+      <header><strong>{format.title}</strong><button onclick={() => { worksheetDraft = undefined; activeFormatWorksheet.set(null); }} aria-label="Close table grid">×</button></header>
++      <header><strong>{format.title}</strong><button onclick={() => { resetWorksheetDraft(); activeFormatWorksheet.set(null); }} aria-label="Close table grid">×</button></header>
 +      {#key format.id}
-+        <WorksheetCells data={format.cells} onchange={(cells) => worksheetDraft = cells} label="Edit table grid" />
++        <WorksheetCells data={format.cells} onchange={(cells) => worksheetDraft = cells} label="Edit table grid"
++          dimensions={{
++            widths:format.columns.slice(1).map((edge,i) => edge-format.columns[i]),
++            heights:format.rules.slice(1).map((edge,i) => edge-format.rules[i])
++          }}
++          onresize={(size) => worksheetSize = size} />
 +      {/key}
-+      <footer><button disabled={!worksheetDraft} onclick={() => {
-+        if (worksheetDraft && applyFormatWorksheet($state.snapshot(worksheetDraft))) worksheetDraft = undefined;
-+      }}>Apply cells</button></footer>
++      <footer><button disabled={!worksheetDraft && !worksheetSize} onclick={() => {
++        if (applyFormatWorksheet($state.snapshot(worksheetDraft),$state.snapshot(worksheetSize))) resetWorksheetDraft();
++      }}>Apply changes</button></footer>
 +    </section>
 +  {/if}
    <ScrollIndicator bind:this={indicator} />
    {#if $notebookKind === 'board' || $workspace === 'board'}
      <img class="board-brand" alt="" aria-hidden="true"
-@@ -151,10 +169,24 @@
+@@ -151,10 +180,24 @@
  
    .inline-format-cell {
      position:absolute; z-index:5; min-height:34px; font-size:16px;
@@ -874,7 +903,7 @@ diff --git a/src/lib/ui/dialogs/FormatCellGrid.svelte b/src/lib/ui/dialogs/Forma
 index 115d8ca..c26c43b 100644
 --- a/src/lib/ui/dialogs/FormatCellGrid.svelte
 +++ b/src/lib/ui/dialogs/FormatCellGrid.svelte
-@@ -1,61 +1,292 @@
+@@ -1,61 +1,317 @@
  <script lang="ts">
 -  import Icon from '../Icon.svelte';
 +  import { contextMenu, type MenuItem } from '$lib/stores/app';
@@ -1079,9 +1108,13 @@ index 115d8ca..c26c43b 100644
 +        if (drag.ghost.hidden && Math.abs(delta) < 3) return;
 +        drag.ghost.hidden = false;
 +        drag.ghost.style.transform = axis === 'row' ? `translateY(${delta}px)` : `translateX(${delta}px)`;
-+        const cell = document.elementFromPoint(event.clientX,event.clientY)?.closest<HTMLTableCellElement>('td');
++        const hit = document.elementFromPoint(event.clientX,event.clientY);
++        const cell = hit?.closest<HTMLTableCellElement>('td');
++        const gutter = hit?.closest<HTMLElement>('.ca-axis-gutter');
 +        let target = -1;
-+        if (cell && host.contains(cell)) {
++        if (gutter && host.contains(gutter) && gutter.dataset.axis === axis) {
++          target = Number(gutter.dataset.index);
++        } else if (cell && host.contains(cell)) {
 +          const row = cell.parentElement as HTMLTableRowElement;
 +          if (axis === 'row' && row.parentElement?.tagName === 'TBODY') target = row.sectionRowIndex - 1;
 +          if (axis === 'col') target = cell.cellIndex - 1;
@@ -1110,9 +1143,27 @@ index 115d8ca..c26c43b 100644
 +        if (armed && event.target instanceof Node && !host.contains(event.target)) clear();
 +      }, options);
 +    }
++    const grid = host.querySelector<HTMLElement>('.jss_worksheet');
++    const scroll = host.querySelector<HTMLElement>('.jss_content');
++    if (!grid || !scroll) return;
++    scroll.classList.add('ca-axis-scroll');
++    const controls: {axis: Axis; cell: HTMLTableCellElement; group: HTMLElement}[] = [];
++    function positionControls() {
++      const frame = scroll!.getBoundingClientRect();
++      const table = grid!.getBoundingClientRect();
++      for (const {axis,cell,group} of controls) {
++        const bounds = cell.getBoundingClientRect();
++        const x = axis === 'row' ? table.left - 25 : bounds.left + bounds.width / 2;
++        const y = axis === 'col' ? table.top - 15 : bounds.top + bounds.height / 2;
++        group.style.left = x - frame.left + scroll!.scrollLeft + 'px';
++        group.style.top = y - frame.top + scroll!.scrollTop + 'px';
++      }
++    }
 +    function add(axis: Axis, cell: HTMLTableCellElement, index: number, length: number) {
 +      const group = document.createElement('span');
-+      group.className = 'ca-axis-controls';
++      group.className = 'ca-axis-controls ca-axis-gutter';
++      group.dataset.axis = axis;
++      group.dataset.index = String(index);
 +      const name = `${axis === 'row' ? 'row' : 'column'} ${index + 1}`;
 +      const grip = document.createElement('button');
 +      grip.type = 'button';
@@ -1126,7 +1177,6 @@ index 115d8ca..c26c43b 100644
 +      remove.title = `Delete ${name}`;
 +      remove.setAttribute('aria-label', remove.title);
 +      remove.disabled = axis === 'row' ? length <= 1 || !canRemoveRow(index) : length <= 2 || !canRemoveColumn(index);
-+      const move = axis === 'row' ? moveRow : moveColumn;
 +      grip.addEventListener('keydown', (event) => {
 +        const arrows = axis === 'row' ? ['ArrowUp','ArrowDown'] : ['ArrowLeft','ArrowRight'];
 +        const arrow = arrows.indexOf(event.key);
@@ -1141,14 +1191,18 @@ index 115d8ca..c26c43b 100644
 +        for (const type of ['mousedown','touchstart','click']) button.addEventListener(type,(event) => event.stopPropagation());
 +      }
 +      group.append(grip,remove);
-+      cell.classList.add('ca-axis-gutter');
-+      cell.append(group);
++      controls.push({axis,cell,group});
++      scroll!.append(group);
 +    }
 +    const rowHeaders = [...host.querySelectorAll<HTMLTableCellElement>('tbody tr > td:first-child')].slice(1);
 +    const columnHeaders = [...host.querySelectorAll<HTMLTableCellElement>('thead td')].slice(1);
 +    rowHeaders.forEach((cell,index) => add('row',cell,index,rows.length));
 +    columnHeaders.forEach((cell,index) => add('col',cell,index,headers.length));
-+    return () => { clear(); listeners.abort(); armMove = undefined; };
++    const observer = new ResizeObserver(positionControls);
++    observer.observe(grid);
++    observer.observe(scroll);
++    positionControls();
++    return () => { clear(); observer.disconnect(); listeners.abort(); armMove = undefined; };
 +  }
  </script>
  
@@ -1268,15 +1322,16 @@ new file mode 100644
 index 0000000..f2efb2d
 --- /dev/null
 +++ b/src/lib/ui/dialogs/WorksheetCells.svelte
-@@ -0,0 +1,148 @@
+@@ -0,0 +1,174 @@
 +<script lang="ts">
 +  import { longPress } from '../long-press';
 +  import { onMount } from 'svelte';
 +
-+  let { data, onchange, onselect, onmenu, onheaders, label = 'Editable worksheet', firstRowIsHeader = true, preferenceEditor = false }:
++  let { data, onchange, onselect, onmenu, onheaders, label = 'Editable worksheet', firstRowIsHeader = true, preferenceEditor = false, dimensions, onresize }:
 +    { data:string[][]; onchange:(rows:string[][])=>void; label?:string; onselect?:(column:number,row:number)=>void;
 +      onmenu?:(x:number,y:number,column:number,row:number,axis?:'row'|'col')=>void;
-+      onheaders?:(host:HTMLElement)=>void|(()=>void); firstRowIsHeader?:boolean; preferenceEditor?:boolean } = $props();
++      onheaders?:(host:HTMLElement)=>void|(()=>void); firstRowIsHeader?:boolean; preferenceEditor?:boolean;
++      dimensions?:{widths:number[]; heights:number[]}; onresize?:(size:{widths:number[]; heights:number[]})=>void } = $props();
 +
 +  let host: HTMLDivElement;
 +  let error = $state('');
@@ -1322,22 +1377,42 @@ index 0000000..f2efb2d
 +          return Array.from({length:columnCount}, (_, column) => String(cells[column] ?? '').slice(0,160));
 +        }));
 +      };
++      const widths = dimensions?.widths.slice();
++      const heights = dimensions?.heights.slice();
++      function publishSize() {
++        if (!disposed && widths && heights) onresize?.({widths:widths.slice(),heights:heights.slice()});
++      }
 +      spreadsheet(element, {
 +        about:false, allowExport:false, toolbar:false, tabs:false, parseHTML:false, parseFormulas:false, autoCasting:false,
 +        contextMenu:onmenu ? (() => []) : undefined,
 +        onselection:(_worksheet, column, row) => { if (column >= 0 && row >= 0) onselect?.(column, row); },
 +        onafterchanges:publish, onundo:publish, onredo:publish,
++        onresizecolumn:(_sheet, index, width) => {
++          if (!widths) return;
++          const columns = Array.isArray(index) ? index : [index];
++          columns.forEach((column,i) => {
++            const value = Array.isArray(width) ? width[i] : width;
++            if (Number.isFinite(value) && column >= 0 && column < widths.length) widths[column] = value;
++          });
++          publishSize();
++        },
++        onresizerow:(_sheet, row, height) => {
++          if (!heights || !Number.isFinite(height) || row < 0 || row >= heights.length) return;
++          heights[row] = height;
++          publishSize();
++        },
 +        onbeforechange:(_instance,_cell,_x,_y,value) => String(value ?? '').slice(0,160),
 +        worksheets:[{
 +          data: initial.map((row) => row.slice()),
 +          columns:Array.from({length:columnCount}, (_, column) => ({
 +            type:'text', align:column === 0 ? 'left' : 'center',
-+            width:Math.min(320, Math.max(105, 8 * Math.max(...initial.map((row) => row[column]?.length ?? 0)) + 24))
++            width:widths ? Math.round(widths[column]) : Math.min(320, Math.max(105, 8 * Math.max(...initial.map((row) => row[column]?.length ?? 0)) + 24))
 +          })),
 +          allowComments:false, allowInsertColumn:false, allowInsertRow:false,
 +          allowDeleteColumn:false, allowDeleteRow:false,
 +          allowManualInsertColumn:false, allowManualInsertRow:false, allowRenameColumn:false,
-+          columnSorting:false, columnDrag:false, rowDrag:false, columnResize:false, rowResize:false,
++          rows:heights ? heights.map((height) => ({height:Math.round(height)})) : undefined,
++          columnSorting:false, columnDrag:false, rowDrag:false, columnResize:Boolean(dimensions), rowResize:Boolean(dimensions),
 +          tableOverflow:true, tableWidth:'100%', tableHeight:Math.min(340, (initial.length + 1) * 32 + 10) + 'px'
 +        }]
 +      });
@@ -1356,7 +1431,7 @@ index 0000000..f2efb2d
 +  });
 +</script>
 +
-+<div class="worksheet" class:preference={preferenceEditor} class:header-row={firstRowIsHeader} role="group" aria-label={label}>
++<div class="worksheet" class:preference={preferenceEditor} class:resizable={Boolean(dimensions)} class:header-row={firstRowIsHeader} role="group" aria-label={label}>
 +  {#if loading}<p role="status">Opening worksheet…</p>{/if}
 +  {#if error}<p role="alert">{error}</p>{/if}
 +  <div role="presentation" bind:this={host} use:longPress={openMenu} oncontextmenu={context}></div>
@@ -1396,9 +1471,14 @@ index 0000000..f2efb2d
 +    color:var(--text-primary);
 +    caret-color:var(--text-primary);
 +  }
-+  .preference :global(.ca-axis-gutter) { background:var(--bg-deep); }
-+  .preference :global(.ca-axis-gutter .ca-axis-controls) { margin-inline-start:5px; }
-+  .preference :global(.jss_worksheet col:first-child) { width:88px !important; }
++  .resizable :global(.jss_worksheet td) { height:auto; }
++  .preference :global(.ca-axis-scroll) { position:relative; }
++  .preference :global(.ca-axis-scroll .jss_worksheet) { margin:30px 0 0 50px; }
++  .preference :global(.ca-axis-gutter) {
++    position:absolute; margin:0; transform:translate(-50%,-50%);
++    background:var(--bg-deep); z-index:1;
++  }
++  .preference :global(.jss_worksheet col:first-child) { width:42px !important; }
 +  .preference :global(.ca-axis-source) {
 +    background-color:color-mix(in srgb,var(--bg-elevated) 72%,var(--accent)) !important;
 +    touch-action:none;
