@@ -1,0 +1,733 @@
+diff --git a/src/lib/editor/canvas.ts b/src/lib/editor/canvas.ts
+index b7c85aa..49b484a 100644
+--- a/src/lib/editor/canvas.ts
++++ b/src/lib/editor/canvas.ts
+@@ -1,4 +1,5 @@
+ import { get, writable } from 'svelte/store';
++import { insertGridAxis } from '$lib/engine/format-grid';
+ import { calculateTotals } from '$lib/engine/accounting-totals';
+ import { formatItems, type AccountingTable } from './accounting-format';
+ import { studioItems, type StudioSheet } from './format-studio';
+@@ -47,6 +48,7 @@ import {
+   selectionCount,
+   toolOptions,
+   zoomPercent,
++  type MenuItem,
+   type ToolOptions
+ } from '$lib/stores/app';
+ import { preferences, type PaperColor, type PaperStyle, type Preferences } from '$lib/stores/preferences';
+@@ -174,6 +176,47 @@ export function finishFormatCell(value?: string) {
+   }
+ }
+ 
++export function formatContextItems(clientX: number, clientY: number): MenuItem[] | null {
++  const range = view && select?.formatRange(clientX-view.left,clientY-view.top);
++  if (!range || !doc || !history) return null;
++  const activeDoc = doc;
++  const page = doc.pageAt(range.index);
++  const original = range.item;
++  const firstRow = Math.min(range.first.row,range.end.row);
++  const lastRow = Math.max(range.first.row,range.end.row);
++  const firstCol = Math.min(range.first.col,range.end.col);
++  const lastCol = Math.max(range.first.col,range.end.col);
++  const ruled = doc.kind !== 'board' && page.meta.paper.style === 'lines';
++  const step = ruled ? page.meta.paper.spacing : 0;
++  function insert(axis: 'row' | 'col', at: number) {
++    if (doc !== activeDoc || !history || !select) return;
++    const index = page.items.indexOf(original);
++    if (index < 0) return;
++    const changed = insertGridAxis(original,axis,at,step);
++    if (!changed || (activeDoc.kind !== 'board' && changed.y + changed.h > page.meta.h)) {
++      addToast(axis === 'row' ? 'There is no space for another row here.' : 'This column is too narrow to insert another column.', 'warning');
++      return;
++    }
++    history.run({type:'items', pageId:page.meta.id, removed:[{item:original,index}], added:[{item:changed,index}]});
++    select.select(range!.index,[changed]);
++  }
++  return [
++    {label:'Copy cells', action: () => {
++      const text = original.cells.slice(firstRow,lastRow+1).map((row) => row.slice(firstCol,lastCol+1).join('\t')).join('\n');
++      void navigator.clipboard.writeText(text).catch(() => addToast('Could not copy cells.', 'warning'));
++    }},
++    {label:'Edit cell', action: () => {
++      select?.select(range.index,[original]);
++      placeFormatCell({pageId:page.meta.id,item:original,row:firstRow,col:firstCol,x:0,y:0,w:0});
++    }},
++    {separator:true,label:''},
++    {label:'Insert row above', disabled:firstRow === 0, action: () => insert('row',firstRow)},
++    {label:'Insert row below', action: () => insert('row',lastRow+1)},
++    {label:'Insert column left', action: () => insert('col',firstCol)},
++    {label:'Insert column right', action: () => insert('col',lastCol+1)}
++  ];
++}
++
+ export function openSelectedFormatInspector() {
+   const item = select?.items.length === 1 ? select.items[0] : null;
+   if (item?.type !== 'format' || !select || !doc || select.index < 0) return;
+diff --git a/src/lib/engine/format-grid.test.ts b/src/lib/engine/format-grid.test.ts
+new file mode 100644
+index 0000000..973b325
+--- /dev/null
++++ b/src/lib/engine/format-grid.test.ts
+@@ -0,0 +1,27 @@
++import { expect, it } from 'vitest';
++import { insertGridAxis } from './format-grid';
++import type { FormatItem } from './types';
++
++const format: FormatItem = {
++  type:'format',id:'ledger',x:10,y:48,w:140,h:96,scale:1,title:'Ledger',size:12,
++  cells:[['Account','Amount'],['Cash','42'],['Total','42']],
++  columns:[0,70,140],rules:[24,48,72,96],
++  totals:[{row:2,col:1,terms:[{row:1,col:1,sign:1}]}],
++  numbers:{columns:[1],grouping:'indian',decimals:2,brackets:false,zeroDash:false}
++};
++
++it('inserts a ruled row at the requested boundary and retains the total references', () => {
++  const inserted = insertGridAxis(format,'row',1,24)!;
++  expect(inserted.rules).toEqual([24,48,72,96,120]);
++  expect(inserted.cells[2]).toEqual(['Cash','42']);
++  expect(inserted.totals).toEqual([{row:3,col:1,terms:[{row:2,col:1,sign:1}]}]);
++});
++
++it('inserts a column without changing the outer width or reassigning the amount style', () => {
++  const inserted = insertGridAxis(format,'col',1,24)!;
++  expect(inserted.w).toBe(format.w);
++  expect(inserted.columns).toEqual([0,70,105,140]);
++  expect(inserted.cells[1]).toEqual(['Cash','','42']);
++  expect(inserted.numbers?.columns).toEqual([2]);
++  expect(inserted.totals?.[0].terms[0].col).toBe(2);
++});
+diff --git a/src/lib/engine/format-grid.ts b/src/lib/engine/format-grid.ts
+new file mode 100644
+index 0000000..ab13398
+--- /dev/null
++++ b/src/lib/engine/format-grid.ts
+@@ -0,0 +1,29 @@
++import { remapTotals } from './accounting-totals';
++import type { FormatItem } from './types';
++
++export function insertGridAxis(item: FormatItem, axis: 'row' | 'col', at: number, step: number): FormatItem | null {
++  const {cells, columns, rules} = item;
++  if (axis === 'row') {
++    if (at < 1 || at > cells.length || cells.length >= 41) return null;
++    const height = step > 0 ? step / item.scale : rules[at] - rules[at - 1];
++    const boundaries = [...rules.slice(0, at + 1), rules[at] + height, ...rules.slice(at + 1).map((rule) => rule + height)];
++    return {
++      ...item, h: boundaries.at(-1)! * item.scale, rules: boundaries,
++      cells: [...cells.slice(0, at), cells[0].map(() => ''), ...cells.slice(at)],
++      totals: item.totals && remapTotals(item.totals, 'row', (i) => i >= at ? i + 1 : i)
++    };
++  }
++  if (at < 0 || at >= columns.length || columns.length >= 13) return null;
++  const neighbor = Math.min(at, columns.length - 2);
++  const start = columns[neighbor];
++  const end = columns[neighbor + 1];
++  if ((end - start) * item.scale < 36) return null;
++  const split = start + (end - start) / 2;
++  const boundaries = [...columns.slice(0, neighbor + 1), split, ...columns.slice(neighbor + 1)];
++  return {
++    ...item, columns: boundaries,
++    cells: cells.map((row, i) => [...row.slice(0, at), i === 0 ? 'New column' : '', ...row.slice(at)]),
++    totals: item.totals && remapTotals(item.totals, 'col', (i) => i >= at ? i + 1 : i),
++    numbers: item.numbers && {...item.numbers, columns:item.numbers.columns.map((i) => i >= at ? i + 1 : i)}
++  };
++}
+diff --git a/src/lib/engine/tools/select.ts b/src/lib/engine/tools/select.ts
+index 70c8c4d..535d490 100644
+--- a/src/lib/engine/tools/select.ts
++++ b/src/lib/engine/tools/select.ts
+@@ -29,7 +29,7 @@ const BADGE_H = 20;
+ const BADGE_GAP = 12;
+ const BADGE_FONT = '600 11px Inter, system-ui, sans-serif';
+ 
+-type Mode = 'idle' | 'lasso' | 'move' | 'scale';
++type Mode = 'idle' | 'lasso' | 'move' | 'scale' | 'cells';
+ 
+ export interface SelectHooks {
+   editFormat?: (index: number, item: FormatItem, cell: { row: number; col: number } | null) => void;
+@@ -110,6 +110,7 @@ export class SelectTool implements Tool {
+     }
+     this.items = items;
+     this.cell = null;
++    this.cellEnd = null;
+     this.show();
+   }
+ 
+@@ -240,6 +241,26 @@ export class SelectTool implements Tool {
+   }
+ 
+   private cell: { row: number; col: number } | null = null;
++  private cellEnd: { row: number; col: number } | null = null;
++
++  formatRange(x: number, y: number) {
++    const index = this.view.pageAtScreen(x,y);
++    if (index < 0) return null;
++    const [px,py] = this.toPage(index,x,y);
++    const selected = this.index === index && this.items.length === 1 ? this.items[0] : null;
++    const hit = selected?.type === 'format' && formatCell(selected,px,py)
++      ? selected : itemAt(this.view.doc.pageAt(index).items,px,py,0);
++    if (hit?.type !== 'format') return null;
++    const cell = formatCell(hit,px,py);
++    if (!cell) return null;
++    const anchor = hit === selected ? this.cell : null;
++    const last = hit === selected ? (this.cellEnd ?? anchor) : null;
++    const selectedRange = anchor && last && cell.row >= Math.min(anchor.row,last.row) && cell.row <= Math.max(anchor.row,last.row) &&
++      cell.col >= Math.min(anchor.col,last.col) && cell.col <= Math.max(anchor.col,last.col);
++    const first = selectedRange && anchor ? anchor : cell;
++    const end = selectedRange && last ? last : cell;
++    return { index,item:hit,first,end };
++  }
+ 
+   down(s: Sample) {
+     this.sx = this.cx = s.x;
+@@ -256,6 +277,8 @@ export class SelectTool implements Tool {
+     if (corner >= 0) {
+       this.mode = 'scale';
+       this.corner = corner;
++    } else if (this.formatRange(s.x,s.y)) {
++      this.mode = 'cells';
+     } else if (this.insideBox(s.x, s.y)) {
+       this.mode = 'move';
+     } else {
+@@ -270,7 +293,22 @@ export class SelectTool implements Tool {
+     if (this.mode === 'idle') return;
+     this.cx = s.x;
+     this.cy = s.y;
+-    if (this.mode === 'lasso') {
++    if (this.mode === 'cells') {
++      const start = this.formatRange(this.sx,this.sy);
++      if (start && (this.started || Math.hypot(s.x-this.sx,s.y-this.sy) >= CLICK)) {
++        const [x0,y0] = this.toPage(start.index,this.sx,this.sy);
++        const [x,y] = this.toPage(start.index,s.x,s.y);
++        const {item} = start;
++        if (!this.started) {
++          this.select(start.index,[item]);
++          this.cell = formatCell(item,x0,y0);
++        }
++        this.started = true;
++        this.cellEnd = formatCell(item,
++          Math.max(item.x,Math.min(item.x+item.w-.001,x)),
++          Math.max(item.y+item.rules[0]*item.scale,Math.min(item.y+item.h-.001,y)));
++      }
++    } else if (this.mode === 'lasso') {
+       const n = this.lasso.length;
+       if (Math.hypot(s.x - this.lasso[n - 2], s.y - this.lasso[n - 1]) >= 2) this.lasso.push(s.x, s.y);
+     } else if (!this.started && Math.hypot(s.x - this.sx, s.y - this.sy) >= CLICK) {
+@@ -286,7 +324,10 @@ export class SelectTool implements Tool {
+   up() {
+     const mode = this.mode;
+     this.mode = 'idle';
+-    if (mode === 'lasso') {
++    if (mode === 'cells') {
++      if (!this.started) this.click(this.sx,this.sy);
++      this.started = false;
++    } else if (mode === 'lasso') {
+       const far = Math.hypot(this.cx - this.sx, this.cy - this.sy) >= CLICK || this.lasso.length > 8;
+       if (far) this.finishLasso();
+       else this.click(this.sx, this.sy);
+@@ -300,7 +341,7 @@ export class SelectTool implements Tool {
+   }
+ 
+   cancel() {
+-    if (this.started) this.view.unhide(true);
++    if (this.started && (this.mode === 'move' || this.mode === 'scale')) this.view.unhide(true);
+     this.mode = 'idle';
+     this.started = false;
+     this.lasso = [];
+@@ -325,6 +366,11 @@ export class SelectTool implements Tool {
+     const [px, py] = this.toPage(index, x, y);
+     const hit = itemAt(page.items, px, py, PICK / this.view.cam.zoom);
+     if (this.adding) {
++      if (hit?.type === 'format' && hit === this.items[0] && this.items.length === 1 && this.cell) {
++        this.cellEnd = formatCell(hit,px,py);
++        this.view.requestLive();
++        return;
++      }
+       this.toggle(index, hit);
+       return;
+     }
+@@ -554,7 +600,7 @@ export class SelectTool implements Tool {
+     if (this.items.length === 0 || !this.shown()) return null;
+     let box = this.box()!;
+     const covered = emptyBox();
+-    if (this.started && this.mode !== 'idle') {
++    if (this.started && (this.mode === 'move' || this.mode === 'scale')) {
+       const c = this.change(this.mode);
+       const verticalScale = c.widthOnly ? 1 : c.k;
+       const sprite = this.sprite;
+@@ -587,7 +633,7 @@ export class SelectTool implements Tool {
+     ctx.lineWidth = Math.max(1, Math.round(dpr));
+     ctx.strokeStyle = ACCENT;
+     const format = this.items.length === 1 && this.items[0].type === 'format' ? this.items[0] : null;
+-    if (format && !this.started) {
++    if (format && (!this.started || this.mode === 'cells')) {
+       const shade = (left: number, top: number, right: number, bottom: number, color: string) => {
+         const cell = this.view.toDevice(this.index, { minX: format.x + left * format.scale, minY: format.y + top * format.scale,
+           maxX: format.x + right * format.scale, maxY: format.y + bottom * format.scale });
+@@ -597,6 +643,11 @@ export class SelectTool implements Tool {
+       shade(0, format.rules[0], format.columns.at(-1)!, format.rules.at(-1)!, 'rgba(217,151,65,.12)');
+       if (this.cell) {
+         const {row,col} = this.cell;
++        if (this.cellEnd) {
++          const last = this.cellEnd;
++          shade(format.columns[Math.min(col,last.col)], format.rules[Math.min(row,last.row)],
++            format.columns[Math.max(col,last.col)+1], format.rules[Math.max(row,last.row)+1], 'rgba(217,151,65,.21)');
++        }
+         shade(format.columns[col], format.rules[row], format.columns[col+1], format.rules[row+1], 'rgba(217,151,65,.34)');
+       }
+     }
+diff --git a/src/lib/ui/CanvasArea.svelte b/src/lib/ui/CanvasArea.svelte
+index 7c0ce47..ae71dab 100644
+--- a/src/lib/ui/CanvasArea.svelte
++++ b/src/lib/ui/CanvasArea.svelte
+@@ -4,7 +4,7 @@
+   import PenDiagnostics from './PenDiagnostics.svelte';
+   import ScrollIndicator from './ScrollIndicator.svelte';
+   import { actions } from '$lib/editor/actions';
+-  import { finishFormatCell, inlineFormatCell, mountCanvas } from '$lib/editor/canvas';
++  import { finishFormatCell, formatContextItems, inlineFormatCell, mountCanvas } from '$lib/editor/canvas';
+   import { penStats } from '$lib/engine/stats';
+   import { installClipboard } from '$lib/editor/clipboard';
+   import { PAPER_STYLES } from '$lib/editor/commands';
+@@ -41,6 +41,13 @@
+   function oncontextmenu(e: MouseEvent) {
+     e.preventDefault();
+     // a long pen press is a right click on windows, no menu in the middle of writing
++    if ($activeTool === 'select') {
++      const items = formatContextItems(e.clientX,e.clientY);
++      if (items) {
++        contextMenu.set({x:e.clientX,y:e.clientY,items});
++        return;
++      }
++    }
+     if ($inputType !== 'mouse') return;
+     const at = { x: e.clientX, y: e.clientY };
+     const selected: MenuItem[] =
+diff --git a/src/lib/ui/dialogs/CAFormatsDialog.svelte b/src/lib/ui/dialogs/CAFormatsDialog.svelte
+index f6b71ae..e482654 100644
+--- a/src/lib/ui/dialogs/CAFormatsDialog.svelte
++++ b/src/lib/ui/dialogs/CAFormatsDialog.svelte
+@@ -1,8 +1,10 @@
+ <script lang="ts">
+   import { myFormats, saveFormats, parseFormats } from '$lib/editor/format-library';
++  import FormatCellGrid from './FormatCellGrid.svelte';
++  import { remapTotals, usesCellAxis } from '$lib/engine/accounting-totals';
+   import Dialog from '../Dialog.svelte';
+   import { formats } from '$lib/editor/accounting-catalogue';
+-  import type { AccountingFormat } from '$lib/editor/accounting-format';
++  import type { AccountingFormat, AccountingTable } from '$lib/editor/accounting-format';
+   import { insertAccountingFormat } from '$lib/editor/canvas';
+   import { dialog, notebookKind } from '$lib/stores/app';
+ 
+@@ -15,7 +17,7 @@
+   let title = $state('');
+   let placement = $state('new');
+   let error = $state('');
+-  const all = $derived<AccountingFormat[]>([...formats, ...$myFormats.map((entry) => ({
++  const all = $derived<AccountingFormat[]>([...formats, ...$myFormats.filter((entry) => category === 'My formats' || !entry.defaultFor).map((entry) => ({
+     id: 'saved:' + entry.id, name: entry.name, category: 'My formats', variants: {Saved: entry.table}
+   }))]);
+   const visible = $derived(all.filter((format) =>
+@@ -31,7 +33,79 @@
+   const table = $derived((!factory && custom?.table) || active?.variants[variant]);
+   const defaultTitle = $derived((!factory && custom?.name) || active?.name || '');
+ 
++  let draft = $state<AccountingTable>();
++  let editing = $state(false);
++  const displayed = $derived(draft ?? table);
++  const valid = $derived(Boolean(displayed?.columns.every((column) => column.trim())));
++
++  function resetDraft() {
++    draft = undefined;
++    editing = false;
++    error = '';
++  }
++
++  function editCells() {
++    if (!table) return;
++    if (!draft) draft = structuredClone($state.snapshot(table));
++    editing = true;
++  }
++
++  function addRow() {
++    if (draft) draft.rows.push(draft.columns.map(() => ''));
++  }
++
++  function addColumn() {
++    if (!draft) return;
++    draft.columns.push(`Column ${draft.columns.length + 1}`);
++    draft.weights.push(1);
++    for (const row of draft.rows) row.push('');
++  }
++
++  function removeRow(row: number) {
++    if (!draft) return;
++    draft.rows.splice(row, 1);
++    if (draft.totals) draft.totals = remapTotals(draft.totals, 'row', (index) => index > row + 1 ? index - 1 : index);
++  }
++
++  function removeColumn(column: number) {
++    if (!draft) return;
++    draft.columns.splice(column, 1);
++    draft.weights.splice(column, 1);
++    for (const row of draft.rows) row.splice(column, 1);
++    if (draft.totals) draft.totals = remapTotals(draft.totals, 'col', (index) => index > column ? index - 1 : index);
++    if (draft.numbers) draft.numbers.columns = draft.numbers.columns
++      .filter((index) => index !== column).map((index) => index > column ? index - 1 : index);
++  }
++
++  function savePreferred() {
++    if (!draft || !variantKey || !valid) return;
++    try {
++      const previous = $myFormats.find((entry) => entry.defaultFor === variantKey);
++      saveFormats([...$myFormats.filter((entry) => entry !== previous), {
++        id:previous?.id ?? crypto.randomUUID(), name:title.trim() || defaultTitle,
++        defaultFor:variantKey, table:$state.snapshot(draft)
++      }]);
++      factory = false;
++      resetDraft();
++    } catch (failure) {
++      error = failure instanceof Error ? failure.message : 'Could not save the preferred layout.';
++    }
++  }
++
++  function resetPreferred() {
++    if (!custom) return;
++    try {
++      saveFormats($myFormats.map((entry) => entry.id === custom?.id ? {...entry, defaultFor:undefined} : entry));
++      title = '';
++      factory = false;
++      resetDraft();
++    } catch (failure) {
++      error = failure instanceof Error ? failure.message : 'Could not reset the preferred layout.';
++    }
++  }
++
+   function choose(id: string) {
++    resetDraft();
+     selection = id;
+     chosenVariant = '';
+     factory = false;
+@@ -66,8 +140,8 @@
+   }
+ 
+   function insert() {
+-    if (!table || !active) return;
+-    if (insertAccountingFormat(table, title.trim() || defaultTitle, placement === 'new', variantKey)) onclose();
++    if (!displayed || !active || !valid) return;
++    if (insertAccountingFormat(structuredClone($state.snapshot(displayed)), title.trim() || defaultTitle, placement === 'new', variantKey)) onclose();
+     else error = 'This format needs a larger sheet. Try an A4 notebook or insert it on a whiteboard.';
+   }
+ </script>
+@@ -76,9 +150,9 @@
+   <div class="catalogue">
+     <section class="browse" aria-label="Browse formats">
+       <input type="search" aria-label="Search formats" placeholder="Search formats" bind:value={query}
+-        oninput={() => { title = ''; chosenVariant = ''; error = ''; }} />
++        oninput={() => { title = ''; chosenVariant = ''; factory = false; resetDraft(); }} />
+       <select aria-label="Format category" bind:value={category}
+-        onchange={() => { title = ''; chosenVariant = ''; error = ''; }}>
++        onchange={() => { title = ''; chosenVariant = ''; factory = false; resetDraft(); }}>
+         <option value="">All categories</option>
+         <option value="My formats">My formats</option>
+         {#each categories as name (name)}<option value={name}>{name}</option>{/each}
+@@ -98,26 +172,42 @@
+         {#if error && !active}<p role="alert">{error}</p>{/if}
+       {/if}
+     </section>
+-    {#if active && table}
++    {#if active && displayed}
+       <section class="detail" aria-label="Format preview">
+         <div class="fields">
+-          <label>Format variant <select value={variant} onchange={(event) => { chosenVariant = event.currentTarget.value; factory = false; error = ''; }}>
++          <label>Format variant <select value={variant} onchange={(event) => { chosenVariant = event.currentTarget.value; factory = false; resetDraft(); }}>
+             {#each variants as name (name)}<option value={name}>{name}</option>{/each}
+           </select></label>
+           <label>Title <input type="text" maxlength="90" placeholder={defaultTitle} bind:value={title} /></label>
+         </div>
+-        {#if custom}<label class="factory"><input type="checkbox" bind:checked={factory} /> Use the original layout for this insert</label>{/if}
++        {#if custom}
++          <div class="factory-options">
++            <label class="factory"><input type="checkbox" bind:checked={factory} onchange={resetDraft} /> Use the original layout for this insert</label>
++            <button onclick={resetPreferred}>Reset preferred layout</button>
++          </div>
++        {/if}
++        <div class="switcher" role="group" aria-label="Format view">
++          <button aria-pressed={!editing} onclick={() => editing = false}>Preview</button>
++          <button aria-pressed={editing} onclick={editCells}>Edit cells</button>
++        </div>
++        {#if editing && draft}
++          <FormatCellGrid bind:headers={draft.columns} bind:rows={draft.rows}
++            {addRow} {addColumn} {removeRow} {removeColumn}
++            canRemoveRow={(row) => !usesCellAxis(draft?.totals ?? [], 'row', row + 1)}
++            canRemoveColumn={(column) => !usesCellAxis(draft?.totals ?? [], 'col', column)} />
++        {:else}
+         <div class="preview">
+           <table>
+             <caption>{title.trim() || defaultTitle}</caption>
+-            <thead><tr>{#each table.columns as heading}<th scope="col">{heading}</th>{/each}</tr></thead>
++            <thead><tr>{#each displayed.columns as heading}<th scope="col">{heading}</th>{/each}</tr></thead>
+             <tbody>
+-              {#each table.rows as row}
++              {#each displayed.rows as row}
+                 <tr>{#each row as value}<td>{value || '\u00a0'}</td>{/each}</tr>
+               {/each}
+             </tbody>
+           </table>
+         </div>
++        {/if}
+         {#if $notebookKind !== 'board'}
+           <label class="placement">Insert on <select bind:value={placement}>
+             <option value="new">New page</option>
+@@ -130,7 +220,8 @@
+   </div>
+   {#snippet footer()}
+     <button class="studio-link" onclick={() => dialog.set({ kind: 'format-studio' })}>Open Format Studio</button>
+-    <button class="insert" disabled={!table} onclick={insert}>Insert format</button>
++    {#if draft && variantKey}<button class="save-preferred" disabled={!valid} onclick={savePreferred}>Save as preferred layout</button>{/if}
++    <button class="insert" disabled={!valid} onclick={insert}>Insert format</button>
+   {/snippet}
+ </Dialog>
+ 
+@@ -143,8 +234,13 @@
+   .formats button[aria-pressed='true'] { background: var(--accent-dim); border-color: var(--accent); }
+   .saved-actions { display:grid; gap:6px; }
+   .saved-actions button { text-align:left; color:var(--accent); }
++  .factory-options { display:flex; flex-wrap:wrap; gap:8px 12px; }
++  .factory-options button { color:var(--accent); }
+   .factory { display:flex; gap:8px; }
+   .factory input { width:auto; }
++  .switcher { display:flex; gap:4px; }
++  .switcher button,.save-preferred { padding:6px 9px; border:1px solid var(--border); }
++  .switcher button[aria-pressed="true"] { color:var(--accent); border-color:var(--accent); background:var(--accent-dim); }
+   .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+   label { display: grid; gap: 4px; min-width: 0; color: var(--text-secondary); font-size: 12px; }
+   input, select { width: 100%; padding: 6px; min-width: 0; color: var(--text-primary); background: var(--bg-elevated); border: 1px solid var(--border); }
+diff --git a/src/lib/ui/dialogs/EditFormat.svelte b/src/lib/ui/dialogs/EditFormat.svelte
+index cd0335e..9d9c103 100644
+--- a/src/lib/ui/dialogs/EditFormat.svelte
++++ b/src/lib/ui/dialogs/EditFormat.svelte
+@@ -1,7 +1,6 @@
+ <script lang="ts">
+   import { untrack } from 'svelte';
+   import { notebookKind, paperStyle } from '$lib/stores/app';
+-  import { myFormats, saveFormats } from '$lib/editor/format-library';
+   import FormatTotals from './FormatTotals.svelte';
+   import { calculateTotals, remapTotals, usesCellAxis, type TotalMode } from '$lib/engine/accounting-totals';
+   import Dialog from '../Dialog.svelte';
+@@ -11,38 +10,10 @@
+   let {pageId, item, cell, onclose}: {pageId: string; item: FormatItem; cell: {row:number;col:number} | null; onclose: () => void} = $props();
+ 
+   let error = $state('');
+-  let saved = $state('');
+-  let blankFigures = $state(true);
+   let title = $state(untrack(() => item.title));
+   let rows = $state(untrack(() => item.cells.map((row) => row.slice())));
+   let totals = $state(untrack(() => structuredClone(item.totals ?? [])));
+   let totalMode = $state<TotalMode>(untrack(() => item.totalMode ?? 'assisted'));
+-  let variantDefault = $state(false);
+-
+-  function saveTemplate() {
+-    const name = title.trim();
+-    if (!name || rows[0].some((value) => !value.trim())) return;
+-    const columns = [...rows[0]];
+-    const averageWidth = widths.reduce((sum, value) => sum + value, 0) / widths.length;
+-    const weights = columns.map((_, i) => widths[i] === undefined ? 1 : widths[i] / averageWidth);
+-    const body = rows.slice(1).map((row) => row.map((value, i) => {
+-      const entryField = /amount|debit|credit|year|period|balance ₹|rate|variance|date|^ref|l\.f\.|^note$|^dr\.?$|^cr\.?$|unit|cost|total ₹|₹/i.test(columns[i]);
+-      const labelField = /particulars|account|description|narration|^line item$/i.test(columns[i]);
+-      return blankFigures && !labelField && (entryField || /^[-(]?\s*₹?\s*\d[\d,.% )-]*$/.test(value.trim())) ? '' : value;
+-    }));
+-    const previous = $myFormats.find((format) => format.name === name);
+-    try {
+-      const defaultFor = variantDefault ? item.formatKey : previous?.defaultFor;
+-      const entries = $myFormats.filter((format) => format !== previous).map((format) =>
+-        defaultFor && format.defaultFor === defaultFor ? {...format, defaultFor:undefined} : format);
+-      saveFormats([...entries, {id:previous?.id ?? crypto.randomUUID(), name, defaultFor,
+-        table:{columns, weights, rows:body, numbers:$state.snapshot(numbers), totals:$state.snapshot(totals), totalMode}}]);
+-      saved = 'Saved in My formats.';
+-      error = '';
+-    } catch (failure) {
+-      error = failure instanceof Error ? failure.message : 'Could not save the template.';
+-    }
+-  }
+ 
+   let widths = $state(untrack(() => item.columns.slice(1).map((stop, i) => stop - item.columns[i])));
+   let rules = $state(untrack(() => item.rules.slice()));
+@@ -158,13 +129,6 @@
+     {/each}
+   </details>
+   <FormatTotals bind:rows bind:rules={totals} bind:mode={totalMode} />
+-  <details class="reuse">
+-    <summary>Reuse this format</summary>
+-    {#if item.formatKey}<label><input type="checkbox" bind:checked={variantDefault} /> Use for this variant by default</label>{/if}
+-    <label><input type="checkbox" bind:checked={blankFigures} /> Clear figures and entry fields</label>
+-    <button onclick={saveTemplate} disabled={!title.trim() || rows[0].some((value) => !value.trim())}>Save to My formats</button>
+-    {#if saved}<p role="status">{saved}</p>{/if}
+-  </details>
+   {#if error}<p role="alert">{error}</p>{/if}
+   {#snippet footer()}
+     <button onclick={onclose}>Cancel</button>
+diff --git a/src/lib/ui/dialogs/FormatCellGrid.svelte b/src/lib/ui/dialogs/FormatCellGrid.svelte
+new file mode 100644
+index 0000000..115d8ca
+--- /dev/null
++++ b/src/lib/ui/dialogs/FormatCellGrid.svelte
+@@ -0,0 +1,61 @@
++<script lang="ts">
++  import Icon from '../Icon.svelte';
++  let {
++    headers = $bindable(), rows = $bindable(), maxColumns = 12, maxRows = 40,
++    headingLength = 120, cellLength = 160, addRow, addColumn, removeRow, removeColumn,
++    canRemoveRow = () => true, canRemoveColumn = () => true
++  }: {
++    headers:string[]; rows:string[][]; maxColumns?:number; maxRows?:number;
++    headingLength?:number; cellLength?:number;
++    addRow:()=>void; addColumn:()=>void; removeRow:(index:number)=>void; removeColumn:(index:number)=>void;
++    canRemoveRow?:(index:number)=>boolean; canRemoveColumn?:(index:number)=>boolean;
++  } = $props();
++</script>
++
++<div class="editor">
++  <table aria-label="Edit worksheet cells">
++    <thead><tr><td></td>
++      {#each headers as _, column}
++        <th scope="col">
++          <div class="column-control">
++            <input aria-label={`Column ${column + 1} heading`} maxlength={headingLength} bind:value={headers[column]} />
++            <button class="remove" title="Remove column" aria-label={`Remove column ${column + 1}`}
++              disabled={headers.length <= 2 || !canRemoveColumn(column)} onclick={() => removeColumn(column)}>×</button>
++          </div>
++        </th>
++      {/each}
++    </tr></thead>
++    <tbody>
++      {#each rows as row, index}
++        <tr>
++          <th scope="row">
++            <button class="remove" title="Remove row" aria-label={`Remove row ${index + 1}`}
++              disabled={rows.length <= 1 || !canRemoveRow(index)} onclick={() => removeRow(index)}>×</button>
++          </th>
++          {#each row as _, column}
++            <td><input aria-label={`Row ${index + 1}, column ${column + 1}`} maxlength={cellLength} bind:value={row[column]} /></td>
++          {/each}
++        </tr>
++      {/each}
++    </tbody>
++  </table>
++</div>
++<div class="add">
++  <button onclick={addRow} disabled={rows.length >= maxRows}><Icon name="plus" size={13} /> Add row</button>
++  <button onclick={addColumn} disabled={headers.length >= maxColumns}><Icon name="plus" size={13} /> Add column</button>
++</div>
++
++<style>
++  .editor { min-width:0; max-height:48vh; overflow:auto; border:1px solid var(--border); background:var(--bg-deep); }
++  table { width:100%; border-collapse:collapse; }
++  td, th { padding:3px; border:1px solid var(--border); }
++  input { width:100%; min-width:90px; padding:6px; color:var(--text-primary); background:var(--bg-elevated); border:1px solid var(--border); }
++  .column-control,.add { display:flex; gap:4px; }
++  .add button,.remove { display:inline-flex; align-items:center; gap:5px; padding:5px 8px; border:1px solid var(--border); color:var(--text-primary); }
++  button:hover { background:var(--bg-hover); }
++  button:disabled { opacity:.4; }
++  @media (max-width:680px) {
++    .editor { max-height:30vh; }
++    .add button { min-height:42px; }
++  }
++</style>
+diff --git a/src/lib/ui/dialogs/FormatStudio.svelte b/src/lib/ui/dialogs/FormatStudio.svelte
+index 86a1de1..18bc246 100644
+--- a/src/lib/ui/dialogs/FormatStudio.svelte
++++ b/src/lib/ui/dialogs/FormatStudio.svelte
+@@ -1,7 +1,7 @@
+ <script lang="ts">
+   import { onMount } from 'svelte';
+   import Dialog from '../Dialog.svelte';
+-  import Icon from '../Icon.svelte';
++  import FormatCellGrid from './FormatCellGrid.svelte';
+   import { insertStudioSheet, studioPageSize } from '$lib/editor/canvas';
+   import { MAX_COLUMNS, MAX_ROWS, STUDIO_PRESETS, studioItems, type Ruling, type StudioSheet } from '$lib/editor/format-studio';
+   import { drawItem } from '$lib/engine/render';
+@@ -148,38 +148,9 @@
+           {/if}
+         </div>
+       {:else}
+-        <div class="editor">
+-          <table aria-label="Edit worksheet cells">
+-            <thead><tr><td></td>
+-              {#each sheet.headers as _, c}
+-                <th scope="col">
+-                  <div class="column-control">
+-                    <input aria-label={`Column ${c + 1} heading`} maxlength="42" bind:value={sheet.headers[c]} />
+-                    <button class="remove" title="Remove column" aria-label={`Remove column ${c + 1}`}
+-                      disabled={sheet.headers.length <= 2} onclick={() => removeColumn(c)}>×</button>
+-                  </div>
+-                </th>
+-              {/each}
+-            </tr></thead>
+-            <tbody>
+-              {#each sheet.rows as row, r}
+-                <tr>
+-                  <th scope="row">
+-                    <button class="remove" title="Remove row" aria-label={`Remove row ${r + 1}`}
+-                      disabled={sheet.rows.length <= 1} onclick={() => sheet.rows.splice(r, 1)}>×</button>
+-                  </th>
+-                  {#each row as _, c}
+-                    <td><input aria-label={`Row ${r + 1}, column ${c + 1}`} maxlength="100" bind:value={row[c]} /></td>
+-                  {/each}
+-                </tr>
+-              {/each}
+-            </tbody>
+-          </table>
+-        </div>
+-        <div class="add">
+-          <button onclick={addRow} disabled={sheet.rows.length >= MAX_ROWS}><Icon name="plus" size={13} /> Add row</button>
+-          <button onclick={addColumn} disabled={sheet.headers.length >= MAX_COLUMNS}><Icon name="plus" size={13} /> Add column</button>
+-        </div>
++        <FormatCellGrid bind:headers={sheet.headers} bind:rows={sheet.rows}
++          maxRows={MAX_ROWS} maxColumns={MAX_COLUMNS} headingLength={42} cellLength={100}
++          {addRow} {addColumn} {removeColumn} removeRow={(row) => sheet.rows.splice(row, 1)} />
+       {/if}
+       {#if error}<p role="alert">{error}</p>{/if}
+     </section>
+@@ -202,34 +173,29 @@
+   .preset-group { display: grid; gap: 2px; }
+   .preset-group h3 { margin: 2px 7px; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); }
+   .preset { padding: 6px 7px; text-align: left; font-size: 12px; color: var(--text-primary); border: 1px solid transparent; }
+-  .preset:hover, .switcher button:hover, .add button:hover { background: var(--bg-hover); }
++  .preset:hover, .switcher button:hover { background: var(--bg-hover); }
+   .preset[aria-pressed='true'], .switcher button[aria-pressed='true'] { color: var(--accent); background: var(--accent-dim); border-color: var(--accent); }
+   .work { min-width: 0; display: grid; align-content: start; gap: 10px; }
+   .settings { display: grid; grid-template-columns: 1.25fr 1fr minmax(112px,.7fr); gap: 8px; }
+   label { display: grid; gap: 4px; min-width: 0; font-size: 11px; color: var(--text-secondary); }
+   input, select { width: 100%; min-width: 0; padding: 6px; color: var(--text-primary); background: var(--bg-elevated); border: 1px solid var(--border); }
+   .surface-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--text-muted); }
+-  .switcher, .add { display: flex; align-items: center; gap: 4px; }
+-  .switcher button, .add button, .remove { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border: 1px solid var(--border); color: var(--text-primary); }
+-  .remove { padding: 4px 6px; }
++  .switcher { display: flex; align-items: center; gap: 4px; }
++  .switcher button { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border: 1px solid var(--border); color: var(--text-primary); }
+   button:disabled { opacity: .4; }
+-  .preview, .editor { min-width: 0; max-height: 48vh; overflow: auto; border: 1px solid var(--border); background: var(--bg-deep); }
++  .preview { min-width: 0; max-height: 48vh; overflow: auto; border: 1px solid var(--border); background: var(--bg-deep); }
+   .preview { padding: 14px; text-align: center; }
+   canvas { display: block; max-width: 100%; height: auto; margin-inline: auto; }
+-  table { width: 100%; border-collapse: collapse; }
+-  td, th { padding: 3px; border: 1px solid var(--border); }
+-  td input, th input { min-width: 90px; }
+-  .column-control { display: flex; gap: 3px; }
+   .destination { display: flex; align-items: center; white-space: nowrap; }
+   .insert { background: var(--accent); padding: 7px 12px; color: #151515; font-weight: 600; }
+   @media (max-width: 680px) {
+     .studio { grid-template-columns: 1fr; gap: 9px; }
+     .presets { display: none; }
+     .preset-picker { display: grid; }
+-    .insert, .switcher button, .add button { min-height: 42px; }
++    .insert, .switcher button { min-height: 42px; }
+     .preset-group { flex: 0 0 auto; }
+     .preset { white-space: nowrap; }
+     .settings { grid-template-columns: 1fr 1fr; }
+-    .preview, .editor { max-height: 30vh; }
++    .preview { max-height: 30vh; }
+   }
+ </style>
