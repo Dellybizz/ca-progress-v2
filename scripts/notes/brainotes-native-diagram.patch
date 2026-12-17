@@ -149,7 +149,7 @@ diff --git a/src/lib/ui/dialogs/LegacyDiagram.svelte b/src/lib/ui/dialogs/Legacy
 +     error = 'The notebook changed. Reopen the diagram and try again.';
 +     return;
 +    }
-+    const item = ed.select.items[0];
++    const item = editor()?.select.items[0];
 +    if (!target && item?.type === 'image' && item.legacyDiagram === attrs) {
 +     dialog.set({kind:'legacy-diagram',target:{pageId,item}});
 +    } else onclose();
