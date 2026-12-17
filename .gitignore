@@ -60,3 +60,6 @@ deployment-evidence/
 apps/site-native/data/site-seed.db
 
 /public/notes-2/app/
+
+/public/my-files-2/app/
+/public/my-files-2/.opencloud-*/
