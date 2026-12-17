@@ -3,7 +3,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {EditorContent,useEditor} from '@tiptap/react';
 import {CAFormatPicker} from '@/components/notes/ca-format-picker';
-import {ObjectInlineTools} from '@/components/notes/object-inline-tools';
 import {ObjectInspector} from '@/components/notes/object-inspector';
 import {CA_FORMATS,formatRows,renderDiagram} from '@/lib/notes/ca-formats';
 import {noteExtensions} from '@/lib/notes/editor-extensions';
@@ -22,6 +21,7 @@ type Diagram = ReturnType<typeof initialDiagram>;
 type Options = { attrs?: Diagram; save: (attrs: Diagram, svg: string) => void; cancel: () => void };
 
 function PageDiagram({attrs,save,cancel}: Options) {
+ const host = useRef<HTMLDivElement>(null);
  const start = attrs ?? initialDiagram('hierarchy');
  const [inspecting,setInspecting] = useState(false);
  const [error,setError] = useState('');
@@ -35,23 +35,30 @@ function PageDiagram({attrs,save,cancel}: Options) {
   editor.commands.setNodeSelection(0);
   const inspect = () => setInspecting(true);
   const dom = editor.view.dom;
+  const initial = editor.state.doc;
+  const finish = () => {
+   if (initial.eq(editor.state.doc)) { cancel(); return; }
+   try {
+    const next = editor.state.doc.firstChild?.attrs as Diagram | undefined;
+    if (!next) throw Error('Choose a diagram.');
+    save(next,renderDiagram(next.kind,next.data,next.title,next.variant));
+   } catch {setError('Check the diagram before saving.');}
+  };
+  const outside = (event: PointerEvent) => {
+   const target = event.target;
+   if (!(target instanceof Element) || host.current?.contains(target) || target.closest('.note-graph-menu')) return;
+   finish();
+  };
   dom.addEventListener('ca-note-edit-node',inspect);
-  return () => dom.removeEventListener('ca-note-edit-node',inspect);
- },[editor]);
+  document.addEventListener('pointerdown',outside,true);
+  return () => {
+   dom.removeEventListener('ca-note-edit-node',inspect);
+   document.removeEventListener('pointerdown',outside,true);
+  };
+ },[editor,save,cancel]);
  if (!editor) return null;
- return <div className="note-studio native-diagram-studio">
-  <div className="native-diagram-controls">
-   <button type="button" onClick={()=>{
-    try {
-     const next = editor.state.doc.firstChild?.attrs as Diagram | undefined;
-     if (!next) throw Error('Choose a diagram.');
-     save(next,renderDiagram(next.kind,next.data,next.title,next.variant));
-    } catch {setError('Check the diagram before saving.');}
-   }}>Done</button>
-   <button type="button" onClick={cancel}>Cancel</button>
-   <div data-context-content/>
-   <ObjectInlineTools editor={editor}/>
-  </div>
+ return <div ref={host} className="note-studio native-diagram-studio">
+  <div data-context-content style={{display:'none'}}/>
   <EditorContent editor={editor} className="note-document"/>
   {inspecting && <ObjectInspector editor={editor} onClose={()=>setInspecting(false)}/>}
   {error && <p role="alert">{error}</p>}
