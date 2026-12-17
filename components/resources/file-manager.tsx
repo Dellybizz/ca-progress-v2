@@ -85,6 +85,12 @@ export function FileManager({filesOnly=false,loading=false,files,title,actions,l
     if(event.key==='/'&&!event.ctrlKey&&!event.metaKey){event.preventDefault();setSearchOpen(true);const search=event.currentTarget.querySelector<HTMLInputElement>('[aria-label="Search files"]');setSelected([]);window.requestAnimationFrame(()=>search?.isConnected&&search.focus());}
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='a'){event.preventDefault();setSelected(displayed.map(file=>file.key));}
     if(event.key==='Escape'){if(menu){event.preventDefault();closeMenu(true);}else if(detail)closeDetails();else setSelected([]);return;}
+    if(target.matches('.fm-folder-open')&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key)){
+      const buttons=Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('.fm-folder-open'));const index=buttons.indexOf(target as HTMLButtonElement);
+      const grid=target.closest('.fm-real-folders');const columns=grid?Math.max(1,getComputedStyle(grid).gridTemplateColumns.split(' ').length):1;
+      const step=event.key==='ArrowUp'?-columns:event.key==='ArrowDown'?columns:event.key==='ArrowLeft'?-1:1;
+      const next=buttons[event.key==='Home'?0:event.key==='End'?buttons.length-1:Math.max(0,Math.min(buttons.length-1,index+step))];if(next){event.preventDefault();next.focus();}return;
+    }
     const row=target.closest<HTMLElement>('[data-file-key]');const file=displayed.find(item=>item.key===row?.dataset.fileKey);
     if(file&&(event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10'))){event.preventDefault();const rect=target.getBoundingClientRect();showMenu(file,target,rect.left,rect.bottom);return;}
     if(file&&target.matches('.fm-file-open')&&event.key==='Enter'){event.preventDefault();openFile(file);return;}
