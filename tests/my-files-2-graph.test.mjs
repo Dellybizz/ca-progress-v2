@@ -4,7 +4,7 @@ import { build } from 'esbuild';
 
 const { outputFiles } = await build({
   stdin: {
-    contents: "export * as graph from './lib/resources/my-files-2/graph'; export * as dav from './lib/resources/my-files-2/dav'; export * as session from './lib/resources/my-files-2/session';",
+    contents: "export * as graph from './lib/resources/my-files-2/graph'; export * as dav from './lib/resources/my-files-2/dav'; export * as session from './lib/resources/my-files-2/session'; export * as multipart from './lib/resources/my-files-2/multipart';",
     resolveDir: process.cwd(),
     loader: 'ts'
   },
@@ -17,6 +17,8 @@ const { outputFiles } = await build({
     setup(build) {
       const fixtures = {
         'server-only': '',
+        '@/app/api/resources/[id]/preview/route': 'export const GET=(...args)=>globalThis.fixture.preview(...args);',
+        '@/lib/resources/r2': 'export const getResourceR2Bucket=()=>globalThis.fixture.bucket;',
         '@/lib/cloudflare/runtime-env': 'export const getServerRuntimeValue=()=>"";',
         '@/lib/academic/student-context': 'export const getStudentContext = () => globalThis.fixture.student;',
         '@/app/api/resources/upload-url/route': 'export const POST=(request)=>globalThis.fixture.issue(request);',
@@ -32,7 +34,7 @@ const { outputFiles } = await build({
     }
   }]
 });
-const { graph: route, dav, session } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
+const { graph: route, dav, session, multipart } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
 const origin = 'https://files.test';
 const folderPath = 'drives/personal/root/children';
 
@@ -69,13 +71,15 @@ test('the adapter uses the signed-in owner and existing guarded storage operatio
 
   assert.equal((await request('POST', folderPath, { name: 'Revision', folder: {} })).status, 201);
   assert.equal((await request('PATCH', 'drives/personal/items/foreign', { name: 'Renamed' })).status, 404);
-  assert.equal((await request('PATCH', 'drives/personal/items/mine', { name: 'Renamed', parentReference: { id: 'other-folder' } })).status, 400);
+  assert.equal((await request('PATCH', 'drives/personal/items/mine', { name: 'Renamed', parentReference: { id: 'other-folder' } })).status, 200);
   assert.equal((await request('PATCH', 'drives/personal/items/mine', { parentReference: { id: 'root' } }, { 'If-Match': '"17"' })).status, 200);
-  assert.equal(writes[1].action, 'move');
-  assert.equal(writes[1].folderId, null);
-  assert.deepEqual(writes[1].expectedWorkspaceRevisions, { 'upload:mine': 17 });
+  assert.equal(writes[1].action, 'move-rename');
+  assert.equal(writes[1].name,'Renamed');
+  assert.equal(writes[2].action, 'move');
+  assert.equal(writes[2].folderId, null);
+  assert.deepEqual(writes[2].expectedWorkspaceRevisions, { 'upload:mine': 17 });
   assert.equal((await request('DELETE', 'drives/personal/items/mine')).status, 204);
-  assert.equal(writes[2].action, 'trash');
+  assert.equal(writes[3].action, 'trash');
   assert.equal((await request('GET', 'drives/personal/items/foreign/content')).status, 404);
   const download = await request('GET', 'drives/personal/items/mine/content');
   assert.equal(download.headers.get('location'), 'https://storage.test/signed');
@@ -162,4 +166,49 @@ test('WebDAV PUT delegates quota and completion and rejects disallowed content b
   }),{params:Promise.resolve({segments:[filename]})});
   assert.equal((await upload('program.exe','application/octet-stream')).status,415);
   assert.equal((await upload('paper.pdf','application/pdf')).status,403);
+});
+
+test('search is owner-scoped and reports actual files',async()=>{
+ globalThis.fixture={student:{mode:'ready',userId:'alice',subjectIds:[]},list:async(owner,subjects,q)=>{
+  assert.equal(owner,'alice');assert.equal(q.query,'tax');assert.equal(q.uploadsOnly,true);
+  return {total:1,folders:[],files:[{key:'upload:mine',id:'mine',name:'tax.pdf',extension:'PDF',canManage:true,visibility:'private'}],nextCursor:null};
+ }};
+ const response=await request('POST','search/query',{requests:[{query:{queryString:'tax'},size:10}]});
+ assert.equal(response.status,200);const result=(await response.json()).value[0].hitsContainers[0];
+ assert.equal(result.hits[0].resource.id,'mine');assert.equal(result.hits[0].resource.file.mimeType,'application/pdf');
+ assert.equal(result.moreResultsAvailable,false);
+});
+test('trash listing uses the private trash view',async()=>{
+ globalThis.fixture={student:{mode:'ready',userId:'alice',subjectIds:[]},list:async(owner,subjects,q)=>{
+  assert.equal(owner,'alice');assert.equal(q.view,'trash');
+  return {folders:[],trashFolders:[],files:[{key:'upload:mine',id:'mine',name:'tax.pdf',canManage:true,trashedAt:'2026-12-16'}],nextCursor:null};
+ }};
+ const response=await dav.trash(new Request(origin+'/api/my-files-2/dav/spaces/trash-bin/personal/',{headers:{'x-ca-files-propfind':'1',depth:'1'}}),[]);
+ assert.equal(response.status,207);assert.match(await response.text(),/trashbin-original-filename>tax.pdf/);
+});
+test('large DAV uploads reserve quota without the former 16 MB rejection',async()=>{
+ globalThis.fixture={student:{mode:'ready',userId:'alice',subjectIds:[]},folders:async()=>[],issue:async(req)=>{
+   const descriptor=await req.json();assert.equal(descriptor.sizeBytes,17*1024*1024);assert.equal(descriptor.durable,true);return Response.json({error:'Quota reached'},{status:403});
+ }};
+ const response=await dav.PUT(new Request(origin+'/api/my-files-2/dav/spaces/personal/paper.pdf',{method:'PUT',headers:{Origin:origin,'Content-Type':'application/pdf','Content-Length':String(17*1024*1024)},body:'test'}),{params:Promise.resolve({segments:['paper.pdf']})});
+ assert.equal(response.status,403);
+});
+
+test('multipart bridge splits bytes without buffering the whole upload or bypassing the reservation',async()=>{
+ const written=[];let completed=false;let aborted=false;
+ globalThis.fixture={db:{prepare:()=>({bind:()=>({run:async()=>({meta:{changes:1}})})})},bucket:{
+  createMultipartUpload:async(key,options)=>{assert.equal(key,'files/alice/intent/paper.pdf');assert.equal(options.httpMetadata.contentType,'application/pdf');return {uploadId:'multipart-id'};},
+  resumeMultipartUpload:()=>({uploadPart:async(number,bytes)=>{written.push(bytes.length);return {partNumber:number,etag:String(number)};},complete:async parts=>{assert.equal(parts.length,3);completed=true;},abort:async()=>{aborted=true;}})
+ }};
+ const five=5*1024*1024;const chunks=[new Uint8Array(five-1),new Uint8Array(five+2),new Uint8Array(2)];
+ const createBody=()=>new ReadableStream({start(c){chunks.forEach(v=>c.enqueue(v));c.close();}});
+ await multipart.storeDavMultipart('alice','intent','paper.pdf','application/pdf',2*five+3,createBody());
+ assert.deepEqual(written,[five,five,3]);assert.equal(completed,true);assert.equal(aborted,false);
+ await assert.rejects(multipart.storeDavMultipart('alice','intent','paper.pdf','application/pdf',2*five+4,createBody()),multipart.UploadLengthError);
+ assert.equal(aborted,true);
+});
+test('DAV preview delegates only a file found in the owner listing',async()=>{
+ globalThis.fixture={student:{mode:'ready',userId:'alice',subjectIds:[]},folders:async()=>[],list:async()=>({files:[{key:'upload:mine',id:'mine',name:'tax.pdf',canManage:true}],nextCursor:null}),preview:async(req,ctx)=>{assert.equal((await ctx.params).id,'mine');return new Response('thumbnail',{headers:{'Content-Type':'image/png'}});}};
+ const call=id=>dav.GET(new Request(origin+'/api/my-files-2/dav/spaces/personal/f_'+id+'?preview=1'),{params:Promise.resolve({segments:['f_'+id]})});
+ assert.equal((await call('mine')).headers.get('Content-Type'),'image/png');assert.equal((await call('foreign')).status,404);
 });

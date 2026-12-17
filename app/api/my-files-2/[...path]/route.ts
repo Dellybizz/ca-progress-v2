@@ -19,6 +19,7 @@ async function dispatch(request: NextRequest,{params}:Context) {
   if (first==='graph') {
     const context={params:Promise.resolve({segments:path.slice(2)})};
     if (second==='v1beta1' && method==='GET') return beta.GET(request,context);
+    if (second==='v1beta1' && method==='POST' && path.slice(2).join('/')==='search/query') return graph.POST(request,context);
     if (second==='v1.0') {
       if (method==='GET') return graph.GET(request,context);
       if (method==='POST') return graph.POST(request,context);
@@ -26,8 +27,12 @@ async function dispatch(request: NextRequest,{params}:Context) {
       if (method==='DELETE') return graph.DELETE(request,context);
     }
   }
-  if (first==='dav' && second==='spaces' && third==='personal') {
-    const context={params:Promise.resolve({segments:path.slice(3)})};
+  if(first==='dav'&&second==='meta'&&third&&fourth==='v')return dav.versions(request,third,path.slice(4));
+  if(first==='dav'&&second==='spaces'&&third==='trash-bin'&&fourth==='personal')return dav.trash(request,path.slice(4));
+  if (first==='dav' && second==='spaces' && third) {
+    const segments=third==='personal'?path.slice(3):await dav.resolveIdPath(third,path.slice(3));
+    if(!segments)return new Response(null,{status:404,headers:{'Cache-Control':'private, no-store'}});
+    const context={params:Promise.resolve({segments})};
     if (method==='GET') return dav.GET(request,context);
     if (method==='POST') return dav.POST(request,context);
     if (method==='PUT') return dav.PUT(request,context);

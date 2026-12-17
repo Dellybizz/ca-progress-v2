@@ -5,11 +5,26 @@ import { GET as getResourceAccess } from '@/app/api/v1/resources/[id]/access/rou
 import { getHotD1Database } from '@/lib/data/d1/runtime';
 import { getStudentContext } from '@/lib/academic/student-context';
 import { fileActivity } from '@/lib/resources/lifecycle';
-import { listWorkspace, mutateWorkspace } from '@/lib/resources/workspace';
+import { MIME_BY_EXTENSION } from '@/lib/resources/validation';
+import { listWorkspace, mutateWorkspace, type WorkspaceFolder } from '@/lib/resources/workspace';
 
 
 const driveId = 'personal';
 const rootId = 'root';
+const readAction='libre.graph/driveItem/content/read';
+const allowedActions=(folder:boolean,privateFile=true)=>[readAction,'libre.graph/driveItem/standard/delete',...(folder||privateFile?['libre.graph/driveItem/path/update']:[]),...(folder?['libre.graph/driveItem/children/create']:[])];
+function folderPath(folders:WorkspaceFolder[],id?:string|null){
+ const parts:string[]=[];const seen=new Set<string>();while(id){if(seen.has(id))return null;seen.add(id);const f=folders.find(v=>v.id===id);if(!f)return null;parts.unshift('d_'+f.id);id=f.parent_id;}return '/'+parts.join('/');
+}
+function fileItem(entry:Awaited<ReturnType<typeof listWorkspace>>['files'][number],folders:WorkspaceFolder[]){
+ return {id:entry.id,name:entry.name,size:entry.size??undefined,lastModifiedDateTime:entry.modified,
+ eTag:entry.workspaceRevision===undefined?undefined:`"${entry.workspaceRevision}"`,
+ parentReference:{driveId,id:entry.folderId??rootId,path:folderPath(folders,entry.folderId)??'/'},
+ file:{mimeType:MIME_BY_EXTENSION[entry.extension?.toLowerCase()]?.[0]??'application/octet-stream'},
+ '@libre.graph.permissions.actions.allowedValues':allowedActions(false,entry.visibility==='private'),
+ ...(entry.processingState==='ready'&&(entry.kind==='image'||entry.thumbnailAvailable)?{thumbnails:[{id:'0',medium:{url:'/api/resources/'+encodeURIComponent(entry.id)+'/preview'}}]}:{}),
+ '@libre.graph.me.following':entry.starred===true};
+}
 type RouteContext = { params: Promise<{ segments: string[] }> };
 const json = (value: unknown, status = 200) => Response.json(value, {
   status,
@@ -23,12 +38,12 @@ function childrenParent(segments: string[]) {
   const path = segments.join('/');
   if (path === 'drives/personal/root/children' || path === 'me/drive/root/children') return rootId;
   if (segments.length === 5 && segments[0] === 'drives' && segments[1] === driveId &&
-      segments[2] === 'items' && segments[4] === 'children') return segments[3];
+      segments[2] === 'items' && segments[4] === 'children') return segments[3]==='personal'?rootId:segments[3];
 }
 
 function itemId(segments: string[]) {
   if (segments.length === 4 && segments[0] === 'drives' && segments[1] === driveId && segments[2] === 'items') {
-    return segments[3] !== rootId ? segments[3] : undefined;
+    return segments[3] !== rootId && segments[3] !== driveId ? segments[3] : undefined;
   }
 }
 
@@ -54,11 +69,11 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
 
   const { segments } = await params;
   const path = segments.join('/');
-  const drive = { id: driveId, name: 'Personal', driveType: 'personal', driveAlias: 'personal/home', owner: { user: { id: student.userId } }, webUrl: new URL('/my-files-2/app/', request.url).href, root: { id: rootId, name: 'Personal', folder: {} } };
+  const drive = { id: driveId, name: 'Personal', driveType: 'personal', driveAlias: 'personal/home', owner: { user: { id: student.userId } }, webUrl: new URL('/my-files-2/app/', request.url).href, root: { id: driveId, name: 'Personal', folder: {}, '@libre.graph.permissions.actions.allowedValues': allowedActions(true) } };
   if (path === 'me') {
     const user = await optionalUser();
     if (!user || user.id !== student.userId) return error(401,'authenticationRequired','Sign in to CA Progress.');
-    return json({ id: user.id, displayName: user.displayName || 'CA Progress student' });
+    return json({ id: user.id, displayName: user.displayName || 'CA Progress student',onPremisesSamAccountName:user.id });
   }
   if (path === 'me/drives' || path === 'drives') {
     const filter = new URL(request.url).searchParams.get('$filter');
@@ -104,6 +119,27 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     }
   }
 
+  const single=itemId(segments);
+  if(single){
+   const db=getHotD1Database();
+   const file=await db.prepare("SELECT u.id,w.folder_id FROM uploaded_resources u LEFT JOIN resource_workspace_entries w ON w.entity_kind='upload' AND w.entity_id=u.id WHERE u.id=?1 AND u.owner_user_id=?2 AND w.trashed_at IS NULL").bind(single,student.userId).first<{id:string;folder_id:string|null}>();
+   try{
+    if(file){
+     let cursor:string|undefined;
+     do{
+      const page=await listWorkspace(student.userId,student.subjectIds,{collection:'my',view:'folder',uploadsOnly:true,folder:file.folder_id??undefined,limit:96,sort:'name',direction:'asc',cursor});
+      const found=page.files.find(entry=>entry.id===single&&entry.canManage);
+      if(found)return json(fileItem(found,page.folders));
+      cursor=page.nextCursor??undefined;
+     }while(cursor);
+    }else{
+     const page=await listWorkspace(student.userId,student.subjectIds,{collection:'my',view:'folder',uploadsOnly:true,limit:1});
+     const folder=page.folders.find(entry=>entry.id===single);
+     if(folder&&folderPath(page.folders,folder.parent_id)!==null)return json({id:single,name:folder.name,folder:{},parentReference:{driveId,id:folder.parent_id??rootId,path:folderPath(page.folders,folder.parent_id)},'@libre.graph.permissions.actions.allowedValues':allowedActions(true)});
+    }
+   }catch{return error(503,'serviceUnavailable','Item could not be loaded.');}
+   return error(404,'itemNotFound','Item not found.');
+  }
   const parent = childrenParent(segments);
   if (!parent) return error(404, 'itemNotFound', 'This resource is unavailable.');
 
@@ -122,22 +158,14 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
       cursor
     });
 
-    const parentReference = { driveId, id: parent };
+    const parentReference = { driveId, id: parent, path:folderPath(page.folders,folder)??'/' };
     const folders = cursor ? [] : page.folders.filter(entry => entry.parent_id === (folder ?? null)).map(entry => ({
       id: entry.id,
       name: entry.name,
       parentReference,
-      folder: {}
+      folder: {}, '@libre.graph.permissions.actions.allowedValues': allowedActions(true)
     }));
-    const files = page.files.filter(entry => entry.canManage && entry.key.startsWith('upload:')).map(entry => ({
-      id: entry.id,
-      name: entry.name,
-      size: entry.size ?? undefined,
-      lastModifiedDateTime: entry.modified,
-      eTag: entry.workspaceRevision === undefined ? undefined : `"${entry.workspaceRevision}"`,
-      parentReference,
-      file: {}
-    }));
+    const files = page.files.filter(entry => entry.canManage && entry.key.startsWith('upload:')).map(entry => fileItem(entry,page.folders));
 
     const next = new URL(request.url);
     if (page.nextCursor) next.searchParams.set('$skiptoken', page.nextCursor);
@@ -162,6 +190,22 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     return error(401, 'authenticationRequired', 'Sign in to CA Progress to open your files.');
   }
   const segments = (await params).segments;
+  if(segments.join('/')==='search/query'){
+    const input=await jsonObject(request);const requests=input?.requests;
+    if(!Array.isArray(requests)||requests.length!==1)return error(400,'invalidRequest','Provide one search request.');
+    const search=requests[0];const needle=search?.query?.queryString;const from=search?.from??0;const size=search?.size??96;
+    if(typeof needle!=='string'||needle.length>160||!Number.isInteger(from)||from<0||from>5000||!Number.isInteger(size)||size<1||size>500)return error(400,'invalidRequest','Invalid search request.');
+    const hits:unknown[]=[];let cursor:string|undefined;let scanned=0;let total=0;
+    try{
+      do{
+        const page=await listWorkspace(student.userId,student.subjectIds,{collection:'my',view:'all',uploadsOnly:true,filesOnly:true,query:needle,sort:'name',direction:'asc',limit:96,cursor});
+        total=page.total;
+        for(const entry of page.files){if(!entry.canManage||!entry.key.startsWith('upload:')||folderPath(page.folders,entry.folderId)===null)continue;if(scanned++>=from&&hits.length<size)hits.push({hitId:entry.id,resource:fileItem(entry,page.folders)});}
+        cursor=page.nextCursor??undefined;
+      }while(cursor&&hits.length<size);
+      return json({value:[{hitsContainers:[{hits,total,moreResultsAvailable:from+hits.length<total&&hits.length>0}]}]});
+    }catch{return error(503,'serviceUnavailable','Search could not be loaded.');}
+  }
   const target = itemId(segments.slice(0,4));
   const restoreVersion = segments.length === 7 && segments[4] === 'versions' && segments[6] === 'restoreVersion';
   const restoreItem = segments.length === 5 && segments[4] === 'restore';
@@ -225,9 +269,9 @@ async function changeItem(request: NextRequest, params: RouteContext['params'], 
   const name = typeof input?.name === 'string' ? input.name.trim() : undefined;
   const destination = input?.parentReference as { id?: unknown; driveId?: unknown } | undefined;
   if (!remove && ((!name && !destination) || (name !== undefined && (!name || name.length > 120)) ||
-      (name && destination) || (destination && (typeof destination.id !== 'string' || !destination.id ||
+      (destination && (typeof destination.id !== 'string' || !destination.id ||
         (destination.driveId !== undefined && destination.driveId !== driveId))))) {
-    return error(400, 'invalidRequest', 'Provide one rename or a destination in the personal drive.');
+    return error(400, 'invalidRequest', 'Provide a valid name or a destination in the personal drive.');
   }
   const match = request.headers.get('if-match');
   const version = match && match !== '*' ? /^"(\d+)"$/.exec(match) : null;
@@ -242,21 +286,21 @@ async function changeItem(request: NextRequest, params: RouteContext['params'], 
     db.prepare('SELECT id,name FROM resource_folders WHERE id=?1 AND owner_user_id=?2 AND trashed_at IS NULL').bind(id,owner).first<{id:string;name:string}>()
   ]);
   if (!file && !folder) return error(404, 'itemNotFound', 'Item not found.');
-  if (version && (folder || name)) {
+  if (version && (folder || (name && !destination))) {
     return error(412, 'preconditionFailed', 'A conditional change is unavailable for this operation.');
   }
 
-  const folderId = destination?.id === rootId ? null : destination?.id;
+  const folderId = (destination?.id === rootId || destination?.id === driveId) ? null : destination?.id;
   const key = `upload:${id}`;
   try {
     const result = file
       ? await mutateWorkspace(owner, {
-          action: remove ? 'trash' : name ? 'rename' : 'move',
+          action: remove ? 'trash' : name && destination ? 'move-rename' : name ? 'rename' : 'move',
           keys: [key], name, folderId,
           ...(version ? { expectedWorkspaceRevisions: { [key]: Number(version[1]) } } : {})
         }, db)
       : await mutateWorkspace(owner, {
-          action: remove ? 'delete-folder' : name ? 'rename-folder' : 'move-folder',
+          action: remove ? 'delete-folder' : name && destination ? 'move-rename-folder' : name ? 'rename-folder' : 'move-folder',
           id, name, folderId
         }, db);
     const failure = result.results?.find(entry => !entry.ok);

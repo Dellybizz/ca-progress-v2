@@ -296,9 +296,10 @@ async function handleRequest(request: Request, env: WorkerEnv, ctx: WorkerContex
     return new Response("Not found", { status: 404, headers: { "cache-control": "no-store", "x-request-id": id } });
   }
   const isApi = pathname.startsWith("/api/");
-  const filesDav = /^\/api\/my-files-2\/dav\/spaces\/personal(?:\/|$)/.test(pathname);
-  const filesPropfind = filesDav && request.method === "PROPFIND";
-  const filesDavWrite = filesDav && ["MKCOL", "MOVE", "DELETE"].includes(request.method);
+  const filesDav = /^\/api\/my-files-2\/dav\/spaces\/(?:[A-Za-z0-9_-]{1,128})(?:\/|$)/.test(pathname);
+  const filesVersionDav = /^\/api\/my-files-2\/dav\/meta\/[A-Za-z0-9_-]{1,128}\/v(?:\/|$)/.test(pathname);
+  const filesPropfind = (filesDav || filesVersionDav) && request.method === "PROPFIND";
+  const filesDavWrite = (filesDav && ["MKCOL", "MOVE", "DELETE"].includes(request.method)) || (filesVersionDav && request.method==="COPY");
   const isRead = request.method === "GET" || request.method === "HEAD" || filesPropfind;
   const limit = isRead ? READ_API_RATE_LIMIT : WRITE_API_RATE_LIMIT;
   const rate = isApi && pathname !== "/api/health"
