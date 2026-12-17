@@ -1,0 +1,39 @@
+name: Import complete OpenCloud Web source
+on:
+  push:
+    branches: [work/my-files-2-full-source]
+    paths: [.github/workflows/import-opencloud-web-source.yml]
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.repository == 'Dellybizz/ca-progress-v2' && github.ref == 'refs/heads/work/my-files-2-full-source'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: work/my-files-2-full-source
+      - name: Fetch and verify the complete upstream Git tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          upstream=c2e1a30994f6bb9c8983c8569108669d0c658369
+          expected=ef1198fd04a98832c7cd4ba1be098adda006b611
+          git fetch --depth=1 --no-tags https://github.com/opencloud-eu/web.git "$upstream"
+          test "$(git rev-parse FETCH_HEAD)" = "$upstream"
+          test "$(git rev-parse FETCH_HEAD^{tree})" = "$expected"
+          test ! -e vendor/opencloud-web
+          git read-tree --prefix=vendor/opencloud-web/ -u FETCH_HEAD
+          tree="$(git write-tree)"
+          test "$(git rev-parse "$tree:vendor/opencloud-web")" = "$expected"
+          printf 'Verified exact upstream tree %s with %s tracked entries\n' "$expected" "$(git ls-tree -r "$expected" | wc -l)"
+      - name: Commit the verified complete source to the isolated work branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Import complete OpenCloud Web v9.0.0 source tree"
+          test "$(git rev-parse HEAD:vendor/opencloud-web)" = ef1198fd04a98832c7cd4ba1be098adda006b611
+          git push origin HEAD:refs/heads/work/my-files-2-full-source
