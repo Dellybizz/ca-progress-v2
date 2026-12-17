@@ -65,7 +65,20 @@ jobs:
           cp -a "$verified" .github
           rm -rf .release-test-source
           npm test
-      - run: node scripts/build-my-files-2.mjs
+      - name: Check out the complete verified OpenCloud source
+        uses: actions/checkout@v7
+        with:
+          ref: ffa28def19ba0f528025166c598150cd92e2e577
+          path: .opencloud-source
+          sparse-checkout: vendor/opencloud-web
+          persist-credentials: false
+      - name: Build My Files 2.0 from the imported source
+        env:
+          CA_MY_FILES_2_SOURCE: .opencloud-source/vendor/opencloud-web
+        run: |
+          npm install --global pnpm@12.25.1
+          node scripts/build-my-files-2.mjs
+          rm -rf .opencloud-source
       - run: npm run cf:build
       - run: npm run cf:check:web
       - name: Verify Worker and migration state
@@ -90,6 +103,7 @@ jobs:
           done
           test "$actual" = "$expected"
           npm run cf:smoke
+          curl -fsS --max-time 20 https://caprogress.in/my-files-2/app/source-info.json | node --input-type=module -e "import fs from 'node:fs';const m=JSON.parse(fs.readFileSync(0,'utf8'));if(m.tree!=='ef1198fd04a98832c7cd4ba1be098adda006b611')process.exit(1);"
       - name: Verify resource archive migration
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
