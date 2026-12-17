@@ -296,11 +296,7 @@ async function handleRequest(request: Request, env: WorkerEnv, ctx: WorkerContex
     return new Response("Not found", { status: 404, headers: { "cache-control": "no-store", "x-request-id": id } });
   }
   const isApi = pathname.startsWith("/api/");
-  const filesDav = /^\/api\/my-files-2\/dav\/spaces\/(?:[A-Za-z0-9_-]{1,128})(?:\/|$)/.test(pathname);
-  const filesVersionDav = /^\/api\/my-files-2\/dav\/meta\/[A-Za-z0-9_-]{1,128}\/v(?:\/|$)/.test(pathname);
-  const filesPropfind = (filesDav || filesVersionDav) && request.method === "PROPFIND";
-  const filesDavWrite = (filesDav && ["MKCOL", "MOVE", "DELETE"].includes(request.method)) || (filesVersionDav && request.method==="COPY");
-  const isRead = request.method === "GET" || request.method === "HEAD" || filesPropfind;
+  const isRead = request.method === "GET" || request.method === "HEAD";
   const limit = isRead ? READ_API_RATE_LIMIT : WRITE_API_RATE_LIMIT;
   const rate = isApi && pathname !== "/api/health"
     ? checkRateLimit(`${rateLimitKey(request)}:${isRead ? "read" : "write"}`, limit)
@@ -311,13 +307,7 @@ async function handleRequest(request: Request, env: WorkerEnv, ctx: WorkerContex
       headers: { "content-type": "application/json", "cache-control": "no-store", "retry-after": "60", "x-request-id": id, "x-ratelimit-limit": String(limit), "x-ratelimit-remaining": "0" },
     });
   }
-  const forwarded = filesPropfind || filesDavWrite
-    ? new Request(request.url, { method: filesPropfind ? "GET" : "POST", headers: request.headers })
-    : new Request(request, { headers: new Headers(request.headers) });
-  forwarded.headers.delete("x-ca-files-propfind");
-  forwarded.headers.delete("x-ca-files-dav-write");
-  if (filesPropfind) forwarded.headers.set("x-ca-files-propfind", "1");
-  if (filesDavWrite) forwarded.headers.set("x-ca-files-dav-write", request.method);
+  const forwarded = new Request(request, { headers: new Headers(request.headers) });
   forwarded.headers.set("x-request-id", id);
   forwarded.headers.delete("x-ca-internal-realtime");
   forwarded.headers.delete("x-ca-progress-internal");
