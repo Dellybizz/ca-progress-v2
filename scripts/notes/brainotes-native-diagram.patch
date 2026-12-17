@@ -1,7 +1,7 @@
 diff --git a/src/lib/ui/dialogs/LegacyDiagram.svelte b/src/lib/ui/dialogs/LegacyDiagram.svelte
 --- a/src/lib/ui/dialogs/LegacyDiagram.svelte
 +++ b/src/lib/ui/dialogs/LegacyDiagram.svelte
-@@ -1,87 +1,89 @@
+@@ -1,87 +1,90 @@
 -<script lang="ts">
 - import { onMount } from 'svelte';
 - import { editor, spotAt } from '$lib/editor/canvas';
@@ -91,6 +91,7 @@ diff --git a/src/lib/ui/dialogs/LegacyDiagram.svelte b/src/lib/ui/dialogs/Legacy
 -</style>
 +<script lang="ts">
 + import { onMount } from 'svelte';
++ import '$lib/editor/page-diagram.css';
 + import { editor, spotAt } from '$lib/editor/canvas';
 + import { saveLegacyDiagram, type LegacyDiagram } from '$lib/editor/legacy-diagram';
 + import type { ImageItem } from '$lib/engine/types';
@@ -150,12 +151,14 @@ diff --git a/src/lib/ui/dialogs/LegacyDiagram.svelte b/src/lib/ui/dialogs/Legacy
 +  }
 +  let disposed = false;
 +  let unmount: (() => void) | undefined;
-+  const modulePath = '/notes-2/app/page-diagram.js';
-+  void import(/* @vite-ignore */ modulePath).then(module => {
++  void import('$lib/editor/page-diagram.js').then(module => {
 +   if (!disposed) unmount = module.mountPageDiagram(host,{
 +    attrs: target?.item.legacyDiagram, save, cancel: () => { if (!busy) onclose(); }
 +   });
-+  }).catch(() => { if (!disposed) error = 'The diagram editor could not load.'; });
++  }).catch(cause => {
++   console.error('Could not mount the diagram editor',cause);
++   if (!disposed) error = 'The diagram editor could not load.';
++  });
 +  return () => {
 +   disposed = true;
 +   cancelAnimationFrame(animation);
@@ -163,8 +166,6 @@ diff --git a/src/lib/ui/dialogs/LegacyDiagram.svelte b/src/lib/ui/dialogs/Legacy
 +  };
 + });
 +</script>
-+
-+<svelte:head><link rel="stylesheet" href="/notes-2/app/page-diagram.css" /></svelte:head>
 +
 +<section class="diagram-on-paper" aria-label="Diagram on page"
 + style:left={box ? `${box.left}px` : '0'} style:top={box ? `${box.top}px` : '0'}

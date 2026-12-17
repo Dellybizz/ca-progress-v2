@@ -183,16 +183,11 @@ try {
  }));
  writeFileSync(join(source,'src/lib/editor/accounting-catalogue.ts'),
   `import type { AccountingFormat } from './accounting-format';\nexport const formats: AccountingFormat[] = ${JSON.stringify(catalogue)};\n`);
- run('npx',['--yes','pnpm@10.34.1','check']);
- run('npx',['--yes','pnpm@10.34.1','test']);
- run('npx',['--yes','pnpm@10.34.1','build']);
- rmSync(destination,{recursive:true,force:true});
- mkdirSync(destination,{recursive:true});
- cpSync(join(source,'build'),destination,{recursive:true});
- execFileSync('npx',['--yes','esbuild@0.25.12','scripts/notes/page-diagram.tsx','--bundle','--format=esm','--jsx=automatic','--minify','--outfile='+join(destination,'page-diagram.js')],{stdio:'inherit'});
- const diagramStyles = ['notes-editor','notes-layout-repair'].map(name => readFileSync(resolve('app/styles',name+'.css'),'utf8')).join('\n');
- writeFileSync(join(destination,'page-diagram.css'),`@scope (.diagram-on-paper) {
+ execFileSync('npx',['--yes','esbuild@0.25.12','scripts/notes/page-diagram.tsx','--bundle','--format=esm','--jsx=automatic','--minify','--outfile='+join(source,'src/lib/editor/page-diagram.js')],{stdio:'inherit'});
+ const diagramStyles = ['notes-manipulation','notes-register','notes-workspace','notes-editor','notes-layout-repair'].map(name => readFileSync(resolve('app/styles',name+'.css'),'utf8')).join('\n').replace(/^@import[^;]+;/gm,'');
+ writeFileSync(join(source,'src/lib/editor/page-diagram.css'),`@scope (.diagram-on-paper) {
  ${diagramStyles}
+ :scope {--color-text:var(--text-primary,#242528);--color-text-muted:var(--text-secondary,#676b73);--color-surface:var(--bg-elevated,#fff);--color-bg-subtle:var(--bg-deep,#f5f5f5);--color-border:var(--border,#b7bac2);--color-brand:var(--accent,#7868dd)}
  .native-diagram-studio {display:block;height:auto;min-height:0;overflow:visible;border:0;border-radius:0;background:transparent;color:var(--color-text);font:14px system-ui}
  .native-diagram-studio .note-document,.native-diagram-studio .note-document .tiptap {width:100%;min-height:0;margin:0;padding:0;background:transparent}
  .native-diagram-studio .note-diagram {margin:0;max-width:100%;background:transparent;border:0;box-shadow:none}
@@ -204,6 +199,13 @@ try {
  }
  ${diagramStyles.match(/[^{}]*\\.note-graph-menu[^{}]*\\{[^{}]*\\}/g)?.filter(rule=>!rule.includes('@')).join('\\n') ?? ''}
  `);
+ writeFileSync(join(source,'src/lib/editor/page-diagram.d.ts'), 'export function mountPageDiagram(host: HTMLElement, options: {attrs?: import("./legacy-diagram").LegacyDiagram; save: (attrs: import("./legacy-diagram").LegacyDiagram, svg: string) => void; cancel: () => void}): () => void;\n');
+ run('npx',['--yes','pnpm@10.34.1','check']);
+ run('npx',['--yes','pnpm@10.34.1','test']);
+ run('npx',['--yes','pnpm@10.34.1','build']);
+ rmSync(destination,{recursive:true,force:true});
+ mkdirSync(destination,{recursive:true});
+ cpSync(join(source,'build'),destination,{recursive:true});
  cpSync(join(source,'LICENSE'),join(destination,'LICENSE.txt'));
  cpSync(join(source,'THIRD_PARTY_LICENSES'),join(destination,'THIRD_PARTY_LICENSES'),{recursive:true});
  writeFileSync(join(destination,'upstream.json'),JSON.stringify({upstream,revision}));
