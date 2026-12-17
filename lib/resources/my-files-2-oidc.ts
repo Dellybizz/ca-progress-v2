@@ -15,7 +15,8 @@ export function isFilesSameOrigin(request: Request, expectedOrigin = new URL(req
 }
 
 export function filesIdentity(request: Request) {
-  const origin = getServerRuntimeValue('CA_MY_FILES_2_ORIGIN');
+  const host = getServerRuntimeValue('CA_MY_FILES_2_HOST');
+  const origin = getServerRuntimeValue('CA_MY_FILES_2_ORIGIN') || (host ? 'https://' + host : '');
   const dedicatedSecret = getServerRuntimeValue('CA_MY_FILES_2_SIGNING_SECRET');
   const sessionSecret = getServerRuntimeValue('CA_AUTH_SESSION_SECRET');
   const secret = dedicatedSecret || (sessionSecret
