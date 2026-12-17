@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/overlay";
 
 const center = { zoom: 1, x: 50, y: 50 };
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const formats = ["image/jpeg", "image/png", "image/webp"];
 
 export function ProfilePhotoEditor({ name, avatar, avatarPath, large = false }: {
@@ -27,6 +28,8 @@ export function ProfilePhotoEditor({ name, avatar, avatarPath, large = false }: 
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const pending = useRef(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const drag = useRef<{ id: number; x: number; y: number; crop: typeof center } | null>(null);
   const source = replacement ?? photo.url;
   const image = source && loaded?.source === source ? loaded.image : null;
   const shortest = image ? Math.min(image.naturalWidth, image.naturalHeight) : 1;
@@ -41,6 +44,7 @@ export function ProfilePhotoEditor({ name, avatar, avatarPath, large = false }: 
 
   function close() {
     if (pending.current) return;
+    drag.current = null;
     setOpen(false);
     setReplacement(null);
     setLoaded(null);
@@ -113,33 +117,63 @@ export function ProfilePhotoEditor({ name, avatar, avatarPath, large = false }: 
     <span className="sr-only" role="status">{notice}</span>
     <Modal open={open} onClose={close} title="Profile photo">
       <div className="profile-photo-editor">
-        {source ? <div className="profile-photo-crop">
-          <Image key={source} src={source} alt="Photo crop preview" width={512} height={512} unoptimized
+        {source ? <div className="profile-photo-crop" data-draggable={!!image && !busy}
+          role="group" aria-label="Photo crop. Use arrow keys to reposition." tabIndex={image && !busy ? 0 : -1}
+          onPointerDown={event => {
+            if (!image || busy || event.button !== 0) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, crop };
+          }}
+          onPointerMove={event => {
+            const start = drag.current;
+            if (!start || start.id !== event.pointerId || busy) return;
+            const size = event.currentTarget.getBoundingClientRect().width;
+            setCrop({
+              zoom: start.crop.zoom,
+              x: width > 1 ? clamp(start.crop.x - (event.clientX - start.x) / (size * (width - 1)) * 100, 0, 100) : start.crop.x,
+              y: height > 1 ? clamp(start.crop.y - (event.clientY - start.y) / (size * (height - 1)) * 100, 0, 100) : start.crop.y,
+            });
+          }}
+          onLostPointerCapture={() => { drag.current = null; }}
+          onKeyDown={event => {
+            const directions: Record<string, [number, number]> = { ArrowLeft: [5, 0], ArrowRight: [-5, 0], ArrowUp: [0, 5], ArrowDown: [0, -5] };
+            const movement = directions[event.key];
+            if (!movement || !image || busy) return;
+            event.preventDefault();
+            setCrop(current => ({
+              ...current,
+              x: width > 1 ? clamp(current.x + movement[0], 0, 100) : current.x,
+              y: height > 1 ? clamp(current.y + movement[1], 0, 100) : current.y,
+            }));
+          }}>
+          <Image key={source} src={source} alt="Photo crop preview" width={512} height={512} unoptimized draggable={false}
             style={{ width: `${width * 100}%`, height: `${height * 100}%`, left: `${left * 100}%`, top: `${top * 100}%` }}
             onLoad={event => setLoaded({ source, image: event.currentTarget })}
             onError={() => setError("Could not open this photo. Choose another image.")} />
         </div> : <Avatar name={name} size={96} firstInitialOnly />}
-        <fieldset disabled={busy} className="profile-photo-fields">
-          <legend className="sr-only">Photo controls</legend>
-          <label>Upload new photo
-            <input type="file" accept={formats.join(",")} onChange={event => {
-              selectPhoto(event.currentTarget.files?.[0]);
-              event.currentTarget.value = "";
-            }} />
-          </label>
-          <small>JPG, PNG or WebP · up to 2 MB</small>
-          {image ? <>
-            <label>Zoom<input type="range" min={1} max={3} step={0.05} value={crop.zoom} onChange={event => setCrop({ ...crop, zoom: Number(event.target.value) })} /></label>
-            <label>Horizontal position<input type="range" min={0} max={100} value={crop.x} disabled={width === 1} onChange={event => setCrop({ ...crop, x: Number(event.target.value) })} /></label>
-            <label>Vertical position<input type="range" min={0} max={100} value={crop.y} disabled={height === 1} onChange={event => setCrop({ ...crop, y: Number(event.target.value) })} /></label>
-          </> : null}
-        </fieldset>
+        {image ? <div className="profile-photo-adjust">
+          <p>Drag to reposition</p>
+          <div className="profile-photo-zoom" role="group" aria-label="Photo zoom">
+            <Button type="button" variant="ghost" aria-label="Zoom out" disabled={busy || crop.zoom <= 1}
+              onClick={() => setCrop(current => ({ ...current, zoom: clamp(current.zoom - 0.1, 1, 3) }))}>−</Button>
+            <output aria-label="Zoom level">{Math.round(crop.zoom * 100)}%</output>
+            <Button type="button" variant="ghost" aria-label="Zoom in" disabled={busy || crop.zoom >= 3}
+              onClick={() => setCrop(current => ({ ...current, zoom: clamp(current.zoom + 0.1, 1, 3) }))}>+</Button>
+          </div>
+        </div> : null}
+        <input ref={fileInput} type="file" hidden accept={formats.join(",")} onChange={event => {
+          selectPhoto(event.currentTarget.files?.[0]);
+          event.currentTarget.value = "";
+        }} />
         {error ? <p role="alert">{error}</p> : null}
         <div className="profile-photo-actions">
-          <Button type="button" disabled={!image || busy} onClick={() => void save()}>Save photo</Button>
+          {source ? <Button type="button" disabled={!image || busy} onClick={() => void save()}>Save photo</Button> : null}
+          <Button type="button" variant={source ? "secondary" : "primary"} disabled={busy}
+            onClick={() => fileInput.current?.click()}>Choose photo</Button>
           {photo.path && !replacement ? <Button type="button" variant="ghost" disabled={busy} onClick={() => void save(true)}>Remove photo</Button> : null}
           <Button type="button" variant="ghost" disabled={busy} onClick={close}>Cancel</Button>
         </div>
+        <small className="profile-photo-formats">JPG, PNG or WebP · up to 2 MB</small>
       </div>
     </Modal>
   </>;
