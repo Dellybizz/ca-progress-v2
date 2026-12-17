@@ -151,7 +151,7 @@ diff --git a/src/lib/ui/dialogs/LegacyDiagram.svelte b/src/lib/ui/dialogs/Legacy
 +    }
 +    const item = editor()?.select.items[0];
 +    if (!target && item?.type === 'image' && item.legacyDiagram === attrs) {
-+     dialog.set({kind:'legacy-diagram',target:{pageId,item}});
++     dialog.set({kind:'legacy-diagram',target:{pageId:placement.pageId,item}});
 +    } else onclose();
 +   } catch {error = 'This diagram could not be saved.';}
 +   finally {busy = false;}
