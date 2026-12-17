@@ -15,9 +15,13 @@ import { listWorkspace, mutateWorkspace, workspaceFolders, type WorkspaceFolder 
 const headers = { 'Cache-Control': 'private, no-store' };
 const unavailable = (status: number) => new Response(null, { status, headers });
 const rootHref = '/dav/spaces/personal/';
-const adapterPath = '/api/my-files-2' + rootHref;
 const xmlCharacters: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' };
 const xml = (value: string | number) => String(value).replace(/[&<>"']/g, character => xmlCharacters[character]);
+
+function displayFileName(name:string,extension?:string){
+ const ext=extension?.toLowerCase();
+ return ext&&/^[a-z0-9]+$/.test(ext)&&!name.toLowerCase().endsWith('.'+ext)?name+'.'+ext:name;
+}
 
 type Item = {
   href: string;
@@ -123,11 +127,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         for (const file of page.files) {
           if (!file.canManage || !file.key.startsWith('upload:') || !/^[A-Za-z0-9_-]{1,128}$/.test(file.id)) continue;
           const entry = {
-            href: item.href + 'f_' + file.id, id: file.id, name: file.name, folder: false,
+            href: item.href + 'f_' + file.id, id: file.id, name: displayFileName(file.name,file.extension), folder: false,
             size: file.size ?? undefined, revision: file.workspaceRevision, modified: file.modified,
             parent:parent??'personal',mime:MIME_BY_EXTENSION[file.extension?.toLowerCase()]?.[0],preview: file.processingState==='ready' && (file.kind==='image'||file.thumbnailAvailable),editable:file.visibility==='private'
           };
-          if (file.id === fileId || (fileName!==undefined&&file.name===fileName)) {
+          if (file.id === fileId || (fileName!==undefined&&displayFileName(file.name,file.extension)===fileName)) {
             if (!propfind && new URL(request.url).searchParams.get('preview')==='1')return readPreview(request,{params:Promise.resolve({id:file.id})});
             if (!propfind) return readGraph(request, { params: Promise.resolve({ segments: ['drives', 'personal', 'items', file.id, 'content'] }) });
             item = entry;
@@ -299,7 +303,7 @@ export async function trash(request:NextRequest,segments:string[]){
    const page=await listWorkspace(owner,student.subjectIds,{collection:'my',view:'trash',uploadsOnly:true,filesOnly:true,limit:96,sort:'name',direction:'asc',cursor});
    const originalPath=(id?:string|null)=>{const parts:string[]=[];const seen=new Set<string>();while(id){if(seen.has(id))return '/';seen.add(id);const f=page.folders.find(f=>f.id===id);if(!f)return '/';parts.unshift('d_'+f.id);id=f.parent_id;}return '/'+parts.join('/');};
    if(!cursor)for(const f of page.trashFolders??[]){if(f.trashed_at)items.push({id:f.id,href:trashHref+'d_'+f.id,name:f.name,folder:true,trashedAt:f.trashed_at,originalPath:originalPath(f.parent_id)});}
-   for(const f of page.files)if(f.canManage&&f.key.startsWith('upload:')&&f.trashedAt)items.push({id:f.id,href:trashHref+'f_'+f.id,name:f.name,folder:false,size:f.size??undefined,trashedAt:f.trashedAt,originalPath:originalPath(f.folderId)});
+   for(const f of page.files)if(f.canManage&&f.key.startsWith('upload:')&&f.trashedAt)items.push({id:f.id,href:trashHref+'f_'+f.id,name:displayFileName(f.name,f.extension),folder:false,size:f.size??undefined,trashedAt:f.trashedAt,originalPath:originalPath(f.folderId)});
    cursor=page.nextCursor??undefined;if(items.length>5000)return unavailable(507);
   }while(cursor);
   return new Response(`<?xml version="1.0" encoding="UTF-8"?><d:multistatus xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns">${items.map(item=>properties(item,owner)).join('')}</d:multistatus>`,{status:207,headers:{...headers,'Content-Type':'application/xml; charset=utf-8'}});
@@ -331,8 +335,8 @@ export async function versions(request:NextRequest,id:string,tail:string[]){
     const named=target.length===source.length&&target.slice(0,-1).join('/')===source.slice(0,-1).join('/');
     if(!canonical&&!named)return unavailable(409);
     if(!canonical){
-      const row=await getHotD1Database().prepare('SELECT title FROM uploaded_resources WHERE id=?1 AND owner_user_id=?2').bind(id,student.userId).first<{title:string}>();
-      if(row?.title!==target.at(-1))return unavailable(409);
+      const row=await getHotD1Database().prepare('SELECT title,extension FROM uploaded_resources WHERE id=?1 AND owner_user_id=?2').bind(id,student.userId).first<{title:string;extension:string}>();
+      if(!row||displayFileName(row.title,row.extension)!==target.at(-1))return unavailable(409);
     }
     return createGraph(request,{params:Promise.resolve({segments:['drives','personal','items',id,'versions',tail[0],'restoreVersion']})});
    }

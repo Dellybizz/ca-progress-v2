@@ -16,8 +16,13 @@ const allowedActions=(folder:boolean,privateFile=true)=>[readAction,'libre.graph
 function folderPath(folders:WorkspaceFolder[],id?:string|null){
  const parts:string[]=[];const seen=new Set<string>();while(id){if(seen.has(id))return null;seen.add(id);const f=folders.find(v=>v.id===id);if(!f)return null;parts.unshift('d_'+f.id);id=f.parent_id;}return '/'+parts.join('/');
 }
+function displayFileName(name:string,extension?:string){
+ const ext=extension?.toLowerCase();
+ return ext&&/^[a-z0-9]+$/.test(ext)&&!name.toLowerCase().endsWith('.'+ext)?name+'.'+ext:name;
+}
+
 function fileItem(entry:Awaited<ReturnType<typeof listWorkspace>>['files'][number],folders:WorkspaceFolder[]){
- return {id:entry.id,name:entry.name,size:entry.size??undefined,lastModifiedDateTime:entry.modified,
+ return {id:entry.id,name:displayFileName(entry.name,entry.extension),size:entry.size??undefined,lastModifiedDateTime:entry.modified,
  eTag:entry.workspaceRevision===undefined?undefined:`"${entry.workspaceRevision}"`,
  parentReference:{driveId,id:entry.folderId??rootId,path:folderPath(folders,entry.folderId)??'/'},
  file:{mimeType:MIME_BY_EXTENSION[entry.extension?.toLowerCase()]?.[0]??'application/octet-stream'},
