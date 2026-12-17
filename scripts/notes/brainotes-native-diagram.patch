@@ -1,0 +1,180 @@
+diff --git a/src/lib/ui/dialogs/LegacyDiagram.svelte b/src/lib/ui/dialogs/LegacyDiagram.svelte
+--- a/src/lib/ui/dialogs/LegacyDiagram.svelte
++++ b/src/lib/ui/dialogs/LegacyDiagram.svelte
+@@ -1,87 +1,89 @@
+-<script lang="ts">
+- import { onMount } from 'svelte';
+- import { editor, spotAt } from '$lib/editor/canvas';
+- import { saveLegacyDiagram, type LegacyDiagram } from '$lib/editor/legacy-diagram';
+- import type { ImageItem } from '$lib/engine/types';
+-
+- let { target, onclose }: {target?:{pageId:string;item:ImageItem};onclose:()=>void} = $props();
+- let frame: HTMLIFrameElement;
+- let error = $state('');
+- let busy = $state(false);
+- let box = $state<{left:number;top:number;width:number;height:number} | null>(null);
+- onMount(() => {
+-  const ed = editor();
+-  const spot = spotAt(null,true);
+-  const pageId = target?.pageId ?? (spot && ed?.doc.pageAt(spot.index).meta.id);
+-  if (!ed || !pageId) { onclose(); return; }
+-  const initialPage = ed.doc.pageAt(ed.doc.indexOf(pageId));
+-  const placement = {
+-   pageId,
+-   x: ed.view.isBoard ? (spot?.x ?? 0)-Math.min(640,ed.view.width/ed.view.cam.zoom)/2 : 24,
+-   y: ed.view.isBoard ? (spot?.y ?? 0)-145 : Math.max(16,Math.min((spot?.y ?? 160)-145,initialPage.meta.h-300))
+-  };
+-  let animation = 0;
+-  function position() {
+-   const active = editor();
+-   const index = active?.doc === ed?.doc ? active?.doc.indexOf(pageId!) ?? -1 : -1;
+-   if (!active || index < 0) { onclose(); return; }
+-   const { view,doc } = active;
+-   const page = doc.pageAt(index);
+-   const item = target?.item;
+-   const zoom = view.cam.zoom;
+-   const width = (item?.w ?? (view.isBoard ? Math.min(640,view.width / zoom) : page.meta.w-48)) * zoom;
+-   const x = item?.x ?? placement.x;
+-   const y = item?.y ?? placement.y;
+-   const next = {
+-    left:(view.pageX(index)+x-view.cam.x)*zoom,
+-    top:(view.pageY(index)+y-view.cam.y)*zoom,
+-    width,
+-    height:Math.max(245,(item?.h ?? 270)*zoom+54)
+-   };
+-   if (!box || next.left !== box.left || next.top !== box.top || next.width !== box.width || next.height !== box.height) box = next;
+-   animation = requestAnimationFrame(position);
+-  }
+-  position();
+-  async function receive(event: MessageEvent) {
+-   if (event.origin !== location.origin || event.source !== frame?.contentWindow) return;
+-   if (event.data?.type === 'ca-notes-diagram:ready') {
+-    frame.contentWindow?.postMessage({type:'ca-notes-diagram:init',attrs:target?.item.legacyDiagram},location.origin);
+-   }
+-   if (event.data?.type === 'ca-notes-diagram:cancel' && !busy) { onclose(); return; }
+-   if (event.data?.type !== 'ca-notes-diagram:save' || busy) return;
+-   const {attrs,svg} = event.data as {attrs:LegacyDiagram;svg:string};
+-   if (!attrs || !['tree','hierarchy','flow'].includes(attrs.kind) ||
+-       typeof attrs.title !== 'string' || typeof attrs.data !== 'string' ||
+-       attrs.data.length > 40000 || typeof svg !== 'string' || svg.length > 250000 ||
+-       !Number.isFinite(attrs.width) || attrs.width < 10 || attrs.width > 100) {
+-    error = 'This diagram could not be saved.';
+-    return;
+-   }
+-   busy = true;
+-   try {
+-    if (await saveLegacyDiagram(attrs,svg,target,placement)) onclose();
+-    else error = 'The notebook changed. Reopen the diagram and try again.';
+-   } catch {error = 'This diagram could not be saved.';}
+-   finally {busy = false;}
+-  }
+-  window.addEventListener('message',receive);
+-  return () => {
+-   cancelAnimationFrame(animation);
+-   window.removeEventListener('message',receive);
+-  };
+- });
+-</script>
+-
+-<section class="diagram-on-paper" aria-label="Diagram on page"
+- style:left={box ? `${box.left}px` : '0'} style:top={box ? `${box.top}px` : '0'}
+- style:width={box ? `${box.width}px` : '0'} style:height={box ? `${box.height}px` : '0'}>
+- <iframe bind:this={frame} src="/notes-diagram-editor" title="Diagram on page"></iframe>
+- {#if busy}<p role="status">Saving diagram…</p>{/if}
+- {#if error}<p role="alert">{error}</p>{/if}
+-</section>
+-
+-<style>
+- .diagram-on-paper {position:absolute; z-index:6; background:var(--bg-deep); outline:1px solid var(--accent); touch-action:auto}
+- iframe {display:block; width:100%; height:100%; border:0}
+- p {position:absolute; inset:auto 0 0; margin:0; padding:6px; background:var(--bg-deep)}
+-</style>
++<script lang="ts">
++ import { onMount } from 'svelte';
++ import { editor, spotAt } from '$lib/editor/canvas';
++ import { saveLegacyDiagram, type LegacyDiagram } from '$lib/editor/legacy-diagram';
++ import type { ImageItem } from '$lib/engine/types';
++
++ let { target, onclose }: {target?:{pageId:string;item:ImageItem};onclose:()=>void} = $props();
++ let host: HTMLDivElement;
++ let error = $state('');
++ let busy = $state(false);
++ let box = $state<{left:number;top:number;width:number} | null>(null);
++ onMount(() => {
++  const ed = editor();
++  const spot = spotAt(null,true);
++  const pageId = target?.pageId ?? (spot && ed?.doc.pageAt(spot.index).meta.id);
++  if (!ed || !pageId) { onclose(); return; }
++  const initialPage = ed.doc.pageAt(ed.doc.indexOf(pageId));
++  const placement = {
++   pageId,
++   x: ed.view.isBoard ? (spot?.x ?? 0)-Math.min(640,ed.view.width/ed.view.cam.zoom)/2 : 24,
++   y: ed.view.isBoard ? (spot?.y ?? 0)-145 : Math.max(16,Math.min((spot?.y ?? 160)-145,initialPage.meta.h-300))
++  };
++  let animation = 0;
++  function position() {
++   const active = editor();
++   const index = active?.doc === ed?.doc ? active?.doc.indexOf(pageId!) ?? -1 : -1;
++   if (!active || index < 0) { onclose(); return; }
++   const { view,doc } = active;
++   const page = doc.pageAt(index);
++   const item = target?.item;
++   const zoom = view.cam.zoom;
++   const width = (item?.w ?? (view.isBoard ? Math.min(640,view.width / zoom) : page.meta.w-48)) * zoom;
++   const x = item?.x ?? placement.x;
++   const y = item?.y ?? placement.y;
++   const next = {
++    left:(view.pageX(index)+x-view.cam.x)*zoom,
++    top:(view.pageY(index)+y-view.cam.y)*zoom,
++    width
++   };
++   if (!box || next.left !== box.left || next.top !== box.top || next.width !== box.width) box = next;
++   animation = requestAnimationFrame(position);
++  }
++  position();
++  async function save(attrs: LegacyDiagram, svg: string) {
++   if (busy) return;
++   if (!attrs || !['tree','hierarchy','flow'].includes(attrs.kind) ||
++       typeof attrs.title !== 'string' || typeof attrs.data !== 'string' ||
++       attrs.data.length > 40000 || typeof svg !== 'string' || svg.length > 250000 ||
++       !Number.isFinite(attrs.width) || attrs.width < 10 || attrs.width > 100) {
++    error = 'This diagram could not be saved.';
++    return;
++   }
++   busy = true;
++   try {
++    if (await saveLegacyDiagram(attrs,svg,target,placement)) onclose();
++    else error = 'The notebook changed. Reopen the diagram and try again.';
++   } catch {error = 'This diagram could not be saved.';}
++   finally {busy = false;}
++  }
++  let disposed = false;
++  let unmount: (() => void) | undefined;
++  const modulePath = '/notes-2/app/page-diagram.js';
++  void import(/* @vite-ignore */ modulePath).then(module => {
++   if (!disposed) unmount = module.mountPageDiagram(host,{
++    attrs: target?.item.legacyDiagram, save, cancel: () => { if (!busy) onclose(); }
++   });
++  }).catch(() => { if (!disposed) error = 'The diagram editor could not load.'; });
++  return () => {
++   disposed = true;
++   cancelAnimationFrame(animation);
++   unmount?.();
++  };
++ });
++</script>
++
++<svelte:head><link rel="stylesheet" href="/notes-2/app/page-diagram.css" /></svelte:head>
++
++<section class="diagram-on-paper" aria-label="Diagram on page"
++ style:left={box ? `${box.left}px` : '0'} style:top={box ? `${box.top}px` : '0'}
++ style:width={box ? `${box.width}px` : '0'}>
++ <div bind:this={host}></div>
++ {#if busy}<p role="status">Saving diagram…</p>{/if}
++ {#if error}<p role="alert">{error}</p>{/if}
++</section>
++
++<style>
++ .diagram-on-paper {position:absolute; z-index:6;  touch-action:auto}
++ p {position:absolute; inset:auto 0 0; margin:0; padding:6px; background:var(--bg-deep)}
++</style>

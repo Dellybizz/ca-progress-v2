@@ -34,6 +34,7 @@ try {
  run('git',['apply',resolve('scripts/notes/brainotes-brand-cleanup.patch')]);
  run('git',['apply',resolve('scripts/notes/brainotes-format-workflow.patch')]);
  run('git',['apply',resolve('scripts/notes/brainotes-jspreadsheet.patch')]);
+ run('git',['apply',resolve('scripts/notes/brainotes-native-diagram.patch')]);
  const horizontal = readFileSync(resolve('public/brand/horizontal.svg'), 'utf8');
  const dark = readFileSync(resolve('public/brand/dark-mode.svg'), 'utf8');
  function wordmarkPaths(svg) {
@@ -188,6 +189,21 @@ try {
  rmSync(destination,{recursive:true,force:true});
  mkdirSync(destination,{recursive:true});
  cpSync(join(source,'build'),destination,{recursive:true});
+ execFileSync('npx',['--yes','esbuild@0.25.12','scripts/notes/page-diagram.tsx','--bundle','--format=esm','--jsx=automatic','--minify','--outfile='+join(destination,'page-diagram.js')],{stdio:'inherit'});
+ const diagramStyles = ['notes-editor','notes-layout-repair'].map(name => readFileSync(resolve('app/styles',name+'.css'),'utf8')).join('\n');
+ writeFileSync(join(destination,'page-diagram.css'),`@scope (.diagram-on-paper) {
+ ${diagramStyles}
+ .native-diagram-studio {display:block;height:auto;min-height:0;overflow:visible;border:0;border-radius:0;background:transparent;color:var(--color-text);font:14px system-ui}
+ .native-diagram-studio .note-document,.native-diagram-studio .note-document .tiptap {width:100%;min-height:0;margin:0;padding:0;background:transparent}
+ .native-diagram-studio .note-diagram {margin:0;max-width:100%;background:transparent;border:0;box-shadow:none}
+ .native-diagram-studio .note-diagram-graphic.is-direct-graph {height:auto;max-height:none;overflow:visible}
+ .native-diagram-controls {position:absolute;bottom:100%;left:0;right:0;display:flex;align-items:center;flex-wrap:wrap;gap:4px;background:var(--bg-deep);padding:3px 5px}
+ .native-diagram-controls button,.native-diagram-controls select {font:inherit}
+ .native-diagram-studio .ui-overlay {position:fixed;inset:0;display:grid;place-items:center;background:#0008;z-index:200}
+ .native-diagram-studio .ui-dialog {background:var(--bg-deep);max-width:95vw;max-height:90vh;overflow:auto;padding:12px}
+ }
+ ${diagramStyles.match(/[^{}]*\\.note-graph-menu[^{}]*\\{[^{}]*\\}/g)?.filter(rule=>!rule.includes('@')).join('\\n') ?? ''}
+ `);
  cpSync(join(source,'LICENSE'),join(destination,'LICENSE.txt'));
  cpSync(join(source,'THIRD_PARTY_LICENSES'),join(destination,'THIRD_PARTY_LICENSES'),{recursive:true});
  writeFileSync(join(destination,'upstream.json'),JSON.stringify({upstream,revision}));
