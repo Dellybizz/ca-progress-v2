@@ -110,3 +110,40 @@ test('typed notes round-trip through actual API, appear in Resources and preserv
  const copied=await workspaceRuntime.mutateWorkspace('alice',{action:'duplicate',keys:['note:'+document.entryId],clientId:'33333333-3333-4333-8333-333333333333'},f.db);assert.equal(copied.results[0].ok,true);assert.equal(JSON.parse(f.sqlite.prepare('SELECT document_json FROM note_revision_metadata WHERE note_id=?').get(copied.results[0].id).document_json).entryId,copied.results[0].id);
  }finally{f.sqlite.close();}});
 test('typed API rejects unknown schema, identity mismatch and unowned embedded files without writing',async()=>{const f=fixture();try{const handler=await noteHandler();handler.setFixtureDatabase(f.db);const document=structuredFixture();assert.equal((await handler.POST(noteRequest({document:{...document,engineSchemaVersion:2}}))).status,400);assert.equal((await handler.POST(noteRequest({document:{...document,entryId:'other'}}))).status,400);const foreign='22222222-2222-4222-8222-222222222222';upload(f,foreign,'bob');document.attachmentIds=[foreign];document.content.content[0].content.push({type:'image',attrs:{src:'/api/resources/'+foreign+'/access'}});assert.equal((await handler.POST(noteRequest({document,resourceIds:[foreign]}))).status,400);assert.equal(f.sqlite.prepare('SELECT count(*) c FROM notes').get().c,0);}finally{f.sqlite.close();}});
+
+test('a listing revision protects move, Trash and restore from edits on another device',async()=>{
+ const f=fixture();
+ try{
+  f.note('conflict');
+  const key='note:conflict';
+  const old=(await workspaceRuntime.listWorkspace('alice',[],{},f.db)).files[0];
+  assert.ok(Number.isSafeInteger(old.workspaceRevision));
+  const folder=await workspaceRuntime.mutateWorkspace('alice',{action:'create-folder',name:'Revision'},f.db);
+  await workspaceRuntime.mutateWorkspace('alice',{action:'move',keys:[key],folderId:folder.id},f.db);
+  for(const action of ['move','trash']){
+   const stale=await workspaceRuntime.mutateWorkspace('alice',{action,keys:[key],expectedWorkspaceRevisions:{[key]:old.workspaceRevision}},f.db);
+   assert.equal(stale.results[0].ok,false);
+   assert.match(stale.results[0].error,/changed/);
+  }
+  const current=(await workspaceRuntime.listWorkspace('alice',[],{},f.db)).files[0];
+  assert.equal(current.folderId,folder.id);
+  await workspaceRuntime.mutateWorkspace('alice',{action:'opened',keys:[key]},f.db);
+  assert.equal((await workspaceRuntime.mutateWorkspace('alice',{action:'trash',keys:[key],expectedWorkspaceRevisions:{[key]:current.workspaceRevision}},f.db)).results[0].ok,true);
+  const trashed=(await workspaceRuntime.listWorkspace('alice',[],{view:'trash'},f.db)).files[0];
+  assert.equal((await workspaceRuntime.mutateWorkspace('alice',{action:'restore',keys:[key],expectedWorkspaceRevisions:{[key]:current.workspaceRevision}},f.db)).results[0].ok,false);
+  assert.equal((await workspaceRuntime.mutateWorkspace('alice',{action:'restore',keys:[key],expectedWorkspaceRevisions:{[key]:trashed.workspaceRevision}},f.db)).results[0].ok,true);
+ }finally{f.sqlite.close();}
+});
+
+test('a folder cursor expires when an item moves out of its scope',async()=>{
+ const f=fixture();
+ try{
+  const folder=await workspaceRuntime.mutateWorkspace('alice',{action:'create-folder',name:'Revision'},f.db);
+  for(const id of ['one','two','three'])f.note(id,id);
+  await workspaceRuntime.mutateWorkspace('alice',{action:'move',keys:['note:one','note:two','note:three'],folderId:folder.id},f.db);
+  const query={view:'folder',folder:folder.id,limit:1};
+  const page=await workspaceRuntime.listWorkspace('alice',[],query,f.db);
+  await workspaceRuntime.mutateWorkspace('alice',{action:'move',keys:['note:one']},f.db);
+  await assert.rejects(workspaceRuntime.listWorkspace('alice',[],{...query,cursor:page.nextCursor},f.db),/page expired/);
+ }finally{f.sqlite.close();}
+});
