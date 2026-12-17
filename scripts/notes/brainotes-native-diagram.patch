@@ -1,7 +1,7 @@
 diff --git a/src/lib/ui/dialogs/LegacyDiagram.svelte b/src/lib/ui/dialogs/LegacyDiagram.svelte
 --- a/src/lib/ui/dialogs/LegacyDiagram.svelte
 +++ b/src/lib/ui/dialogs/LegacyDiagram.svelte
-@@ -1,87 +1,90 @@
+@@ -1,87 +1,97 @@
 -<script lang="ts">
 - import { onMount } from 'svelte';
 - import { editor, spotAt } from '$lib/editor/canvas';
@@ -91,6 +91,7 @@ diff --git a/src/lib/ui/dialogs/LegacyDiagram.svelte b/src/lib/ui/dialogs/Legacy
 -</style>
 +<script lang="ts">
 + import { onMount } from 'svelte';
++ import { dialog } from '$lib/stores/app';
 + import '$lib/editor/page-diagram.css';
 + import { editor, spotAt } from '$lib/editor/canvas';
 + import { saveLegacyDiagram, type LegacyDiagram } from '$lib/editor/legacy-diagram';
@@ -144,8 +145,14 @@ diff --git a/src/lib/ui/dialogs/LegacyDiagram.svelte b/src/lib/ui/dialogs/Legacy
 +   }
 +   busy = true;
 +   try {
-+    if (await saveLegacyDiagram(attrs,svg,target,placement)) onclose();
-+    else error = 'The notebook changed. Reopen the diagram and try again.';
++    if (!await saveLegacyDiagram(attrs,svg,target,placement)) {
++     error = 'The notebook changed. Reopen the diagram and try again.';
++     return;
++    }
++    const item = ed.select.items[0];
++    if (!target && item?.type === 'image' && item.legacyDiagram === attrs) {
++     dialog.set({kind:'legacy-diagram',target:{pageId,item}});
++    } else onclose();
 +   } catch {error = 'This diagram could not be saved.';}
 +   finally {busy = false;}
 +  }
