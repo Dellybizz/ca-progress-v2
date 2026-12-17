@@ -97,14 +97,14 @@ export async function POST(request: Request,{ params }: Context) {
   if (!Number.isFinite(expiresAt) || expiresAt<=now) return fault('invalid_grant');
   // The client keeps a token for OIDC state. CA file APIs still independently
   // require the HttpOnly session cookie on every call.
-  const accessToken = signFilesToken(config,{ iss:config.issuer,sub:auth.applicationUserId,aud:config.issuer+'/client-state',
+  const accessToken = await signFilesToken(config,{ iss:config.issuer,sub:auth.applicationUserId,aud:config.issuer+'/client-state',
     iat:now,exp:expiresAt,jti:randomBytes(16).toString('base64url') });
   return json({
     access_token:accessToken,
     token_type:'Bearer',
     expires_in:expiresAt-now,
     scope:scope.join(' '),
-    id_token:signFilesToken(config,{ iss:config.issuer,sub:auth.applicationUserId,aud:clientId,iat:now,exp:expiresAt,
+    id_token:await signFilesToken(config,{ iss:config.issuer,sub:auth.applicationUserId,aud:clientId,iat:now,exp:expiresAt,
       ...(consumed.nonce ? { nonce:consumed.nonce } : {}) })
   });
 }

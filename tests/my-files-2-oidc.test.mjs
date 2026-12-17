@@ -78,7 +78,9 @@ test('OIDC handoff validates redirect, CA browser session and PKCE, signs claims
     const response=await token(code);
     assert.equal(response.status,200);
     assert.equal(response.headers.get('cache-control'),'private, no-store');
-    const { id_token }=await response.json();
+    const { id_token,access_token,token_type }=await response.json();
+    assert.equal(token_type,'Bearer');
+    assert.equal(typeof access_token,'string');
     const [header,body,signature]=id_token.split('.');
     const claims=JSON.parse(Buffer.from(body,'base64url'));
     assert.deepEqual([claims.iss,claims.sub,claims.aud,claims.nonce],[issuer,'student-a',clientId,'request-nonce']);
@@ -86,6 +88,10 @@ test('OIDC handoff validates redirect, CA browser session and PKCE, signs claims
     assert.equal(keys[0].d,undefined);
     const key=createPublicKey({key:keys[0],format:'jwk'});
     assert.equal(verify('sha256',Buffer.from(header+'.'+body),{key,dsaEncoding:'ieee-p1363'},Buffer.from(signature,'base64url')),true);
+    assert.equal(Buffer.from(signature,'base64url').length,64);
+    const [accessHeader,accessBody,accessSignature]=access_token.split('.');
+    assert.equal(JSON.parse(Buffer.from(accessBody,'base64url')).aud,issuer+'/client-state');
+    assert.equal(verify('sha256',Buffer.from(accessHeader+'.'+accessBody),{key,dsaEncoding:'ieee-p1363'},Buffer.from(accessSignature,'base64url')),true);
     assert.equal((await token(code)).status,400);
   }finally{sqlite.close();}
 });

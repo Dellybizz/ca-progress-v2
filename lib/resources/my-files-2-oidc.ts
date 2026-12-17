@@ -1,5 +1,5 @@
 import 'server-only';
-import { createECDH, createHmac, createHash, createPrivateKey, sign } from 'node:crypto';
+import { createECDH, createHmac, createHash } from 'node:crypto';
 import { getServerRuntimeValue } from '@/lib/cloudflare/runtime-env';
 
 export const clientId = 'ca-progress-my-files-2';
@@ -44,13 +44,17 @@ export function signingKey(secret: string) {
   const y = point.subarray(33,65).toString('base64url');
   const kid = sha256(x + '.' + y);
   const publicJwk = { kty:'EC', crv:'P-256', x, y, kid, alg:'ES256', use:'sig' };
-  const privateKey = createPrivateKey({ key:{ ...publicJwk,d:scalar.toString('base64url') }, format:'jwk' });
-  return { publicJwk, privateKey };
+  const privateJwk = { ...publicJwk,d:scalar.toString('base64url') };
+  return { publicJwk, privateJwk };
 }
 
-export function signFilesToken(identity: NonNullable<ReturnType<typeof filesIdentity>>, claims: Record<string, unknown>) {
-  const { publicJwk, privateKey } = signingKey(identity.secret);
+export async function signFilesToken(identity: NonNullable<ReturnType<typeof filesIdentity>>, claims: Record<string, unknown>) {
+  const { publicJwk, privateJwk } = signingKey(identity.secret);
+  // Workers Web Crypto supports native P-256 JWK signing; avoid the Node
+  // KeyObject re-import path that fails in the production Workers runtime.
+  const privateKey = await crypto.subtle.importKey('jwk',privateJwk,{ name:'ECDSA',namedCurve:'P-256' },false,['sign']);
   const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
   const payload = encode({ alg:'ES256', kid:publicJwk.kid, typ:'JWT' }) + '.' + encode(claims);
-  return payload + '.' + sign('sha256',Buffer.from(payload),{ key:privateKey, dsaEncoding:'ieee-p1363' }).toString('base64url');
+  const signature = await crypto.subtle.sign({ name:'ECDSA',hash:'SHA-256' },privateKey,new TextEncoder().encode(payload));
+  return payload + '.' + Buffer.from(signature).toString('base64url');
 }
