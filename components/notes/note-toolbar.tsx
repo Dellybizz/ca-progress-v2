@@ -5,6 +5,7 @@ import {useEditorState,type Editor} from '@tiptap/react';
 import {NodeSelection,TextSelection} from '@tiptap/pm/state';
 import {closeHistory} from '@tiptap/pm/history';
 import {Icon} from '@/components/ui/icon';
+import {CA_FORMATS,buildCAFormat,formatRows} from '@/lib/notes/ca-formats';
 import {NOTE_FONTS} from '@/lib/notes/structured-document';
 function Tool({label,children,onClick,active=false,disabled=false}:{label:string;children:ReactNode;onClick:()=>void;active?:boolean;disabled?:boolean}){return <button type="button" aria-label={label} title={label} aria-pressed={active} disabled={disabled} onMouseDown={e=>e.preventDefault()} onClick={onClick}>{children}</button>;}
 const subscribe=(callback:()=>void)=>{const media=window.matchMedia('(max-width:719px)');media.addEventListener('change',callback);return()=>media.removeEventListener('change',callback);};
@@ -46,6 +47,19 @@ export function NoteToolbar({editor,open,toolsHost,onHandwriting,inkMode,onTextM
   editor.view.dispatch(editor.state.tr.setSelection(next));
   editor.view.dom.focus({preventScroll:true});
  };
+ const diagramFormats=CA_FORMATS.filter(format=>format.category==='Charts & trees');
+ const diagramMenu=<select aria-label="Diagram" value="" disabled={!editor.isEditable} onChange={event=>{
+  const format=diagramFormats.find(item=>item.id===event.target.value);
+  if(!format)return;
+  const variant=format.variants[0];
+  const nodes=buildCAFormat(format,{title:format.name,variant,rows:formatRows(format,variant),periods:[],currency:'₹'});
+  const {selection}=editor.state;
+  const position=selection.$to.depth?selection.$to.after(1):selection.to;
+  editor.chain().command(({tr})=>{closeHistory(tr);return true;}).insertContentAt(position,nodes).focus().run();
+ }}>
+  <option value="" disabled>Diagram</option>
+  {diagramFormats.map(format=><option key={format.id} value={format.id}>{format.name}</option>)}
+ </select>;
  const paragraphTools=<div className="note-tool-group">
   <select aria-label="Paragraph style" value={state.heading} onChange={e=>{
    const level=Number(e.target.value);
@@ -68,6 +82,7 @@ export function NoteToolbar({editor,open,toolsHost,onHandwriting,inkMode,onTextM
     <button type="button" aria-pressed={state.kind==='ink'} disabled={!editor.isEditable} onClick={handwriting}><Icon name="format" size={15}/><span>Handwriting</span></button>
     <button type="button" onClick={()=>open('insert')}><Icon name="plus" size={15}/><span>Insert</span></button>
     <button type="button" onClick={()=>open('formats')}><Icon name="layers" size={15}/><span>CA Formats</span></button>
+    {diagramMenu}
     <div className="note-paper-utility">{historyTools}</div>
     <div className="note-paper-utility">
      <button type="button" onClick={()=>open('find')}><Icon name="search" size={15}/><span>Find and replace</span></button>
@@ -95,6 +110,7 @@ export function NoteToolbar({editor,open,toolsHost,onHandwriting,inkMode,onTextM
   </div>,toolsHost):null}
   {mobile?<div className="note-touch-actions" role="toolbar" aria-label="Mobile note actions">
    <button type="button" onClick={()=>open('insert')}><Icon name="plus" size={19}/>Insert</button>
+   {diagramMenu}
    <button type="button" aria-pressed={showFormat} onMouseDown={e=>e.preventDefault()} onClick={()=>setShowFormat(value=>!value)}><Icon name="format" size={19}/>Edit</button>
    <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>open(state.kind==='table'?'financial':'formats')}><Icon name="table" size={19}/>Format</button>
    <button type="button" disabled={!editor.isEditable} onClick={handwriting}><Icon name="format" size={19}/>Ink</button>
