@@ -1,9 +1,8 @@
 import type { NextRequest } from 'next/server';
-import { GET as readGraph } from '@/app/api/my-files-2/graph/v1.0/[...segments]/route';
+import { GET as readGraph } from './graph';
 import { getStudentContext } from '@/lib/academic/student-context';
 import { privateHeaders } from '@/lib/resources/my-files-2-oidc';
 
-export const dynamic = 'force-dynamic';
 type Context = { params: Promise<{ segments:string[] }> };
 
 export async function GET(request: NextRequest, context: Context) {

@@ -1,6 +1,5 @@
 import { apiPath, clientId, filesIdentity, privateHeaders, scope } from '@/lib/resources/my-files-2-oidc';
 
-export const dynamic = 'force-dynamic';
 
 export function GET(request: Request) {
   const identity = filesIdentity(request);

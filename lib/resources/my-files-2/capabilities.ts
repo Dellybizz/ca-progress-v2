@@ -1,6 +1,5 @@
 import { filesIdentity, privateHeaders } from '@/lib/resources/my-files-2-oidc';
 
-export const dynamic = 'force-dynamic';
 
 export function GET(request: Request) {
   if (!filesIdentity(request)) return new Response(null,{ status:503,headers:privateHeaders });

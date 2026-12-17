@@ -7,7 +7,7 @@ import { build } from 'esbuild';
 
 const { outputFiles } = await build({
   stdin:{
-    contents:"export * as route from './app/api/my-files-2/oidc/[...endpoint]/route'; export { sha256 } from './lib/resources/my-files-2-oidc';",
+    contents:"export * as route from './lib/resources/my-files-2/oidc'; export { sha256 } from './lib/resources/my-files-2-oidc';",
     resolveDir:process.cwd(),loader:'ts'
   },
   bundle:true,write:false,format:'esm',platform:'node',

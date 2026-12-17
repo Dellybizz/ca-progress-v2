@@ -1,7 +1,6 @@
 import { getStudentContext } from '@/lib/academic/student-context';
 import { isFilesSameOrigin, privateHeaders } from '@/lib/resources/my-files-2-oidc';
 
-export const dynamic = 'force-dynamic';
 
 const settings = {
   'roles-list':{ bundles:[] },

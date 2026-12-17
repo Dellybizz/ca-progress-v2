@@ -4,7 +4,7 @@ import { build } from 'esbuild';
 
 const { outputFiles } = await build({
   stdin: {
-    contents: "export * as graph from './app/api/my-files-2/graph/v1.0/[...segments]/route'; export * as dav from './app/api/my-files-2/dav/spaces/personal/[[...segments]]/route'; export * as session from './app/api/my-files-2/session/route';",
+    contents: "export * as graph from './lib/resources/my-files-2/graph'; export * as dav from './lib/resources/my-files-2/dav'; export * as session from './lib/resources/my-files-2/session';",
     resolveDir: process.cwd(),
     loader: 'ts'
   },

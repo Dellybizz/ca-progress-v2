@@ -2,7 +2,6 @@ import { getStudentContext } from '@/lib/academic/student-context';
 import { optionalUser } from '@/lib/auth/server';
 import { loginPathFor } from '@/lib/auth/navigation';
 
-export const dynamic = 'force-dynamic';
 
 const headers = { 'Cache-Control': 'private, no-store' };
 const entry = '/my-study-files';

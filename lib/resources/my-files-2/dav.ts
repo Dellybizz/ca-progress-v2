@@ -2,12 +2,11 @@ import { POST as issueUpload } from '@/app/api/resources/upload-url/route';
 import { POST as completeUpload } from '@/app/api/resources/upload-complete/route';
 import { MIME_BY_EXTENSION } from '@/lib/resources/validation';
 import type { NextRequest } from 'next/server';
-import { GET as readGraph, POST as createGraph, PATCH as updateGraph, DELETE as deleteGraph } from '@/app/api/my-files-2/graph/v1.0/[...segments]/route';
+import { GET as readGraph, POST as createGraph, PATCH as updateGraph, DELETE as deleteGraph } from './graph';
 import { getStudentContext } from '@/lib/academic/student-context';
 import { isFilesSameOrigin } from '@/lib/resources/my-files-2-oidc';
 import { listWorkspace, mutateWorkspace, workspaceFolders, type WorkspaceFolder } from '@/lib/resources/workspace';
 
-export const dynamic = 'force-dynamic';
 
 const headers = { 'Cache-Control': 'private, no-store' };
 const unavailable = (status: number) => new Response(null, { status, headers });

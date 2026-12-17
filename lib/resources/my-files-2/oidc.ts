@@ -4,7 +4,6 @@ import { loginPathFor } from '@/lib/auth/navigation';
 import { getHotD1Database } from '@/lib/data/d1/runtime';
 import { clientId, filesIdentity, isFilesSameOrigin, privateHeaders, scope, sha256, signFilesToken, signingKey } from '@/lib/resources/my-files-2-oidc';
 
-export const dynamic = 'force-dynamic';
 type Context = { params: Promise<{ endpoint:string[] }> };
 const json = (data: unknown, status = 200) => Response.json(data,{ status,headers:privateHeaders });
 const fault = (error: string, status = 400) => json({ error },status);

@@ -7,7 +7,6 @@ import { getStudentContext } from '@/lib/academic/student-context';
 import { fileActivity } from '@/lib/resources/lifecycle';
 import { listWorkspace, mutateWorkspace } from '@/lib/resources/workspace';
 
-export const dynamic = 'force-dynamic';
 
 const driveId = 'personal';
 const rootId = 'root';
