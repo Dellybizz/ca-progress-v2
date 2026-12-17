@@ -135,7 +135,7 @@ diff --git a/src/lib/ui/dialogs/LegacyDiagram.svelte b/src/lib/ui/dialogs/Legacy
 +  position();
 +  async function save(attrs: LegacyDiagram, svg: string) {
 +   if (busy) return;
-+   if (!attrs || !['tree','hierarchy','flow'].includes(attrs.kind) ||
++   if (!attrs || !['bar','line','pie','tree','hierarchy','flow'].includes(attrs.kind) ||
 +       typeof attrs.title !== 'string' || typeof attrs.data !== 'string' ||
 +       attrs.data.length > 40000 || typeof svg !== 'string' || svg.length > 250000 ||
 +       !Number.isFinite(attrs.width) || attrs.width < 10 || attrs.width > 100) {

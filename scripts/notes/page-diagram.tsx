@@ -1,13 +1,14 @@
 'use client';
 
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {EditorContent,useEditor} from '@tiptap/react';
+import {CAFormatPicker} from '@/components/notes/ca-format-picker';
 import {ObjectInlineTools} from '@/components/notes/object-inline-tools';
 import {ObjectInspector} from '@/components/notes/object-inspector';
 import {CA_FORMATS,formatRows,renderDiagram} from '@/lib/notes/ca-formats';
 import {noteExtensions} from '@/lib/notes/editor-extensions';
 
-const formats = CA_FORMATS.filter(format => ['tree','hierarchy','flow'].includes(format.id));
+const formats = CA_FORMATS.filter(format => format.category === 'Charts & trees');
 
 function initialDiagram(kind: string) {
  const format = formats.find(entry => entry.id === kind) ?? formats[0];
@@ -22,7 +23,6 @@ type Options = { attrs?: Diagram; save: (attrs: Diagram, svg: string) => void; c
 
 function PageDiagram({attrs,save,cancel}: Options) {
  const start = attrs ?? initialDiagram('hierarchy');
- const [kind,setKind] = useState(start.kind);
  const [inspecting,setInspecting] = useState(false);
  const [error,setError] = useState('');
  const editor = useEditor({
@@ -41,12 +41,6 @@ function PageDiagram({attrs,save,cancel}: Options) {
  if (!editor) return null;
  return <div className="note-studio native-diagram-studio">
   <div className="native-diagram-controls">
-   {!attrs && <select aria-label="Diagram type" value={kind} onChange={event=>{
-    const shape = initialDiagram(event.target.value);
-    editor.commands.setContent({type:'doc',content:[{type:'diagram',attrs:shape}]});
-    editor.commands.setNodeSelection(0);
-    setKind(shape.kind);
-   }}>{formats.map(format=><option key={format.id} value={format.id}>{format.name}</option>)}</select>}
    <button type="button" onClick={()=>{
     try {
      const next = editor.state.doc.firstChild?.attrs as Diagram | undefined;
@@ -64,8 +58,23 @@ function PageDiagram({attrs,save,cancel}: Options) {
  </div>;
 }
 
+function DiagramEntry(options: Options) {
+ const inserted = useRef(false);
+ if (options.attrs) return <PageDiagram {...options}/>;
+ return <div className="note-studio native-diagram-studio">
+  <CAFormatPicker chartsOnly onClose={()=>{if (!inserted.current) options.cancel();}} onInsert={nodes=>{
+   const attrs = nodes[0]?.attrs as Partial<Diagram> | undefined;
+   if (!attrs?.kind) return;
+   const next = {...initialDiagram(attrs.kind),...attrs};
+   const svg = renderDiagram(next.kind,next.data,next.title,next.variant);
+   inserted.current = true;
+   options.save(next,svg);
+  }}/>
+ </div>;
+}
+
 export function mountPageDiagram(host: HTMLElement, options: Options) {
  const root = createRoot(host);
- root.render(<PageDiagram {...options}/>);
+ root.render(<DiagramEntry {...options}/>);
  return () => root.unmount();
 }
