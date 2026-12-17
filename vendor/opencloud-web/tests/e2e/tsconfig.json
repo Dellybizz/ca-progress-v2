@@ -1,7 +1,0 @@
-{
-  "extends": "../../packages/tsconfig/tsconfig.json",
-  "compilerOptions": {
-    "rootDir": "..",
-    "types": ["playwright-bdd", "node"]
-  }
-}

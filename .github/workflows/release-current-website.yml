@@ -65,7 +65,6 @@ jobs:
           cp -a "$verified" .github
           rm -rf .release-test-source
           npm test
-      - run: node scripts/build-my-files-2.mjs
       - run: npm run cf:build
       - run: npm run cf:check:web
       - name: Verify Worker and migration state

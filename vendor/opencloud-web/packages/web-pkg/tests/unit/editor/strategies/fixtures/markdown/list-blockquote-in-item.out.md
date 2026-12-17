@@ -1,3 +1,0 @@
-- &nbsp;
-  > quote
-- b
