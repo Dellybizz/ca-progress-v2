@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "4ec73cbf17-285825e31c-a1b75131b4-415fe6b9b0-5f7c60e856-820fd92bed-853794213e-bfd1bb77aa-bfd1bb77aa-d7c1a2657f-6e20dd7b2d-ca3cabd382-24b86d3579-ecd1d2817b-9ee98d9f3c-cd6d16acd6-8bc2d53ce2-b13d1eb2b2",
+  "revision": "4ec73cbf17-285825e31c-a1b75131b4-415fe6b9b0-5f7c60e856-820fd92bed-853794213e-bfd1bb77aa-bfd1bb77aa-d7c1a2657f-6e20dd7b2d-ca3cabd382-24b86d3579-ecd1d2817b-9ee98d9f3c-cd6d16acd6-8bc2d53ce2-b13d1eb2b2-b061bd2010",
   "assets": {
     "brand.horizontal": {
       "category": "branding",
@@ -143,6 +143,13 @@
       "sha": "b13d1eb2b2911958cf6ea6832ab1042bcea7fcd3",
       "bytes": 3996,
       "url": "/assets/v1/b13d1eb2b2911958cf6ea6832ab1042bcea7fcd3/resources-preview/pyq-cover.svg"
+    },
+    "font.filesInter": {
+      "category": "typography",
+      "mime": "font/woff2",
+      "sha": "b061bd20102cf1c4fb03f6a81bde8dcfc16e2ba1",
+      "bytes": 49656,
+      "url": "/assets/v1/b061bd20102cf1c4fb03f6a81bde8dcfc16e2ba1/fonts/inter-latin.woff2"
     }
   }
 }

@@ -476,3 +476,102 @@ body[data-resource-touchdrag=true]{user-select:none;-webkit-user-select:none}
   padding-left: var(--app-content-left, 8px) !important;
   padding-right: var(--app-content-right, 8px) !important;
 }
+
+/* My Files uses the same document metadata in three distinct densities. */
+.resource-workspace .file-manager,
+.resource-workspace .fm-collections { font-family:inherit; }
+
+.resource-workspace .fm-collections a[aria-current="page"] {
+  background:var(--color-brand-soft);
+  color:var(--color-brand);
+  box-shadow:inset 3px 0 var(--color-brand);
+}
+
+.resource-workspace .file-manager .fm-files--grid .fm-file {
+  border-radius:8px;
+  overflow:hidden;
+  background:var(--color-surface);
+}
+
+.resource-workspace .file-manager .fm-files--grid .fm-file-open { padding:0; }
+.resource-workspace .file-manager .fm-files--grid .fm-thumbnail {
+  aspect-ratio: 4 / 3;
+  border-radius:0;
+  background:var(--color-bg-subtle);
+}
+.resource-workspace .file-manager .fm-files--grid .fm-thumbnail--pdf img { padding:8px; }
+.resource-workspace .file-manager .fm-files--grid .fm-thumbnail--image img { object-fit:cover; padding:0; }
+.resource-workspace .file-manager .fm-files--grid .fm-file-copy {
+  order:0;
+  min-height:54px;
+  height:auto;
+  padding:8px 40px 8px 10px;
+  border-top:1px solid var(--color-border);
+}
+.resource-workspace .file-manager .fm-files--grid .fm-file-copy strong {
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  overflow:hidden;
+  overflow-wrap:anywhere;
+  white-space:normal;
+  text-align:start;
+  font-size:13px;
+}
+.resource-workspace .file-manager .fm-files--grid .fm-file-info {
+  top:auto;
+  right:2px;
+  bottom:5px;
+  height:44px;
+}
+.resource-workspace .file-manager .fm-files--grid .fm-explicit-open {
+  inset-inline-end:8px;
+  inset-block-start:8px;
+}
+.resource-workspace .file-manager .fm-files--grid .fm-important { top:10px; bottom:auto; right:auto; left:10px; }
+.resource-workspace .file-manager .fm-files--grid .fm-file.is-selected {
+  background:var(--color-brand-soft);
+  outline:2px solid var(--color-brand);
+  outline-offset:-2px;
+}
+.resource-workspace .file-manager .fm-files--list .fm-file,
+.resource-workspace .file-manager .fm-files--compact .fm-file { padding-inline-start:10px; }
+.resource-workspace .file-manager .fm-list-header { padding-inline-start:10px; }
+.resource-workspace .file-manager .fm-files--list .fm-file-copy strong,
+.resource-workspace .file-manager .fm-files--compact .fm-file-copy strong { font-weight:600; text-align:start; }
+.resource-workspace .file-manager .fm-files--compact .fm-file { min-height:44px; }
+.resource-workspace .file-manager .fm-files:not(.fm-files--grid) .fm-explicit-open {
+  position:relative;
+  inset:auto;
+  grid-column:5;
+  grid-row:1;
+  justify-self:start;
+}
+.resource-workspace .file-manager .fm-files:not(.fm-files--grid) .fm-file-info {
+  grid-column:5;
+  grid-row:1;
+  justify-self:end;
+}
+.resource-workspace .file-manager .fm-files:not(.fm-files--grid) .fm-file-copy { padding-inline-end:0; }
+.resource-workspace .file-manager .fm-explicit-open {
+  display:grid;
+  place-items:center;
+  width:32px;
+  height:32px;
+  padding:0;
+  color:var(--color-text);
+}
+.resource-workspace .file-manager .fm-explicit-open:hover,
+.resource-workspace .file-manager .fm-explicit-open:focus-visible { color:var(--color-brand); background:var(--color-brand-soft); }
+@media(min-width:720px) {
+  .resource-workspace .file-manager .fm-files:not(.fm-files--grid) .fm-file,
+  .resource-workspace .file-manager .fm-list-header {
+    grid-template-columns:minmax(0,1fr) 64px 98px 64px 76px;
+  }
+}
+@media(max-width:719px) {
+  .resource-workspace .file-manager .fm-files:not(.fm-files--grid) .fm-explicit-open { grid-column:auto; position:absolute; inset-inline-end:45px; top:50%; transform:translateY(-50%); }
+  .resource-workspace .file-manager .fm-files:not(.fm-files--grid) .fm-file-info { grid-column:auto; grid-row:auto; }
+  .resource-workspace .file-manager .fm-files:not(.fm-files--grid) .fm-file-copy { padding-inline-end:35px; }
+  .resource-workspace .file-manager .fm-files--grid .fm-explicit-open { width:40px; height:40px; }
+}

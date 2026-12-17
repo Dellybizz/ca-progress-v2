@@ -160,6 +160,14 @@
       "sha": "b13d1eb2b2911958cf6ea6832ab1042bcea7fcd3",
       "bytes": 3996,
       "url": "/assets/v1/b13d1eb2b2911958cf6ea6832ab1042bcea7fcd3/resources-preview/pyq-cover.svg"
+    },
+    "font.filesInter": {
+      "source": "fonts/inter-latin.woff2",
+      "category": "typography",
+      "mime": "font/woff2",
+      "sha": "b061bd20102cf1c4fb03f6a81bde8dcfc16e2ba1",
+      "bytes": 49656,
+      "url": "/assets/v1/b061bd20102cf1c4fb03f6a81bde8dcfc16e2ba1/fonts/inter-latin.woff2"
     }
   }
 }
