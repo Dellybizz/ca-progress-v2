@@ -198,12 +198,15 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   if(segments.join('/')==='search/query'){
     const input=await jsonObject(request);const requests=input?.requests;
     if(!Array.isArray(requests)||requests.length!==1)return error(400,'invalidRequest','Provide one search request.');
-    const search=requests[0];const needle=search?.query?.queryString;const from=search?.from??0;const size=search?.size??96;
+    const search=requests[0];const raw=search?.query?.queryString;const from=search?.from??0;const size=search?.size??96;
+    // OpenCloud's default UI emits a quoted KQL name expression, not raw text.
+    const native=typeof raw==='string'?/^name:"\*((?:[^"]|"")*)\*"(?: AND scope:personal)?$/.exec(raw):null;
+    const needle=native?native[1].replaceAll('""','"'):raw;
     if(typeof needle!=='string'||needle.length>160||!Number.isInteger(from)||from<0||from>5000||!Number.isInteger(size)||size<1||size>500)return error(400,'invalidRequest','Invalid search request.');
     const hits:unknown[]=[];let cursor:string|undefined;let scanned=0;let total=0;
     try{
       do{
-        const page=await listWorkspace(student.userId,student.subjectIds,{collection:'my',view:'all',uploadsOnly:true,filesOnly:true,query:needle,sort:'name',direction:'asc',limit:96,cursor});
+        const page=await listWorkspace(student.userId,student.subjectIds,{collection:'my',view:'all',uploadsOnly:true,filesOnly:true,query:needle,...(native?{nameOnly:true}:{}),sort:'name',direction:'asc',limit:96,cursor});
         total=page.total;
         for(const entry of page.files){if(!entry.canManage||!entry.key.startsWith('upload:')||folderPath(page.folders,entry.folderId)===null)continue;if(scanned++>=from&&hits.length<size)hits.push({hitId:entry.id,resource:fileItem(entry,page.folders)});}
         cursor=page.nextCursor??undefined;

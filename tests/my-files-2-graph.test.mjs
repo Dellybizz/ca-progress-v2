@@ -170,10 +170,10 @@ test('WebDAV PUT delegates quota and completion and rejects disallowed content b
 
 test('search is owner-scoped and reports actual files',async()=>{
  globalThis.fixture={student:{mode:'ready',userId:'alice',subjectIds:[]},list:async(owner,subjects,q)=>{
-  assert.equal(owner,'alice');assert.equal(q.query,'tax');assert.equal(q.uploadsOnly,true);
+  assert.equal(owner,'alice');assert.equal(q.query,'tax');assert.equal(q.uploadsOnly,true);assert.equal(q.nameOnly,true);
   return {total:1,folders:[],files:[{key:'upload:mine',id:'mine',name:'tax.pdf',extension:'PDF',canManage:true,visibility:'private'}],nextCursor:null};
  }};
- const response=await request('POST','search/query',{requests:[{query:{queryString:'tax'},size:10}]});
+ const response=await request('POST','search/query',{requests:[{query:{queryString:'name:"*tax*"'},size:10}]});
  assert.equal(response.status,200);const result=(await response.json()).value[0].hitsContainers[0];
  assert.equal(result.hits[0].resource.id,'mine');assert.equal(result.hits[0].resource.file.mimeType,'application/pdf');
  assert.equal(result.moreResultsAvailable,false);
