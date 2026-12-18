@@ -1,6 +1,7 @@
 'use client';
+import {UniversalPdfViewer,type UniversalPdfProps} from '@/components/viewers/universal-pdf-viewer';
 import {PdfQuestion} from "./pdf-question";
-import {memo,useEffect,useEffectEvent,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from 'react';
+import {memo,useEffect,useEffectEvent,useLayoutEffect,useMemo,useRef,useState} from 'react';
 
 import {captureZoomAnchor,restoreZoomAnchor,type ZoomAnchor} from './zoom-anchor';
 import {createPdfOcr,findOcrBoxes,readOcrWords,rotateOcrBox,type OcrText} from './pdf-ocr';
@@ -53,7 +54,7 @@ function createTextReader(pdf:Pdf):ReadText{
  };
 }
 
-type ReaderProps={source:string;title:string;filename?:string;close?:ReactNode;actions?:ReactNode;searchKey?:string;initialPage?:number;onReadingPage?:(page:number)=>void;resourceAi?:{id:string;kind:"paper"|"answer"}};
+type ReaderProps=UniversalPdfProps;
 export function FullscreenPdfPreview(props:ReaderProps){
  return <section className="mobile-resource-viewer mobile-resource-viewer--fullscreen ca-pdf-fullscreen" aria-label={`Viewing ${props.title}`}>
   <PdfPreview {...props}/>
@@ -61,7 +62,13 @@ export function FullscreenPdfPreview(props:ReaderProps){
 }
 
 export function PdfPreview(props:ReaderProps){
- return <Reader key={JSON.stringify([props.source,props.searchKey])} {...props}/>;
+ return <ViewerSwitch key={JSON.stringify([props.source,props.searchKey])} {...props}/>;
+}
+function ViewerSwitch(props:ReaderProps){
+ const [compatibilityPage,setCompatibilityPage]=useState<number|null>(null);
+ const offline=props.source.startsWith('blob:')&&typeof navigator!=='undefined'&&!navigator.onLine;
+ if(offline||compatibilityPage!==null)return <Reader {...props} initialPage={compatibilityPage??props.initialPage}/>;
+ return <UniversalPdfViewer {...props} onCompatibility={setCompatibilityPage}/>;
 }
 function Reader({source,title,filename,close,actions,searchKey,initialPage=1,onReadingPage,resourceAi}:ReaderProps){
  const [asking,setAsking]=useState(false);

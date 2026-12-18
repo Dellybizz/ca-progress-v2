@@ -77,7 +77,10 @@
     "cf:check": "npm run cf:check:icai && npm run cf:check:billing && npm run cf:check:web",
     "cf:smoke": "node scripts/smoke-cloudflare-runtime.mjs",
     "resources:preview-assets": "node scripts/resources/prepare-preview-assets.mjs",
-    "pretest": "node scripts/mobile/build-native-shell.mjs"
+    "pretest": "node scripts/mobile/build-native-shell.mjs",
+    "viewers:pdf:prepare": "node scripts/resources/prepare-embedpdf-assets.mjs",
+    "predev": "npm run viewers:pdf:prepare",
+    "prebuild": "npm run viewers:pdf:prepare"
   },
   "dependencies": {
     "@ca-progress/capacitor-file-vault": "file:packages/capacitor-file-vault",

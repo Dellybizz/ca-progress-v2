@@ -83,3 +83,14 @@
 }
 .ca-pdf-question button { min-height: 36px; padding: 4px 10px; }
 .ca-pdf-question blockquote { margin: 5px 0 10px; color: var(--color-text-muted); overflow-wrap: anywhere; }
+
+/* CA Progress host only; original EmbedPDF chrome lives in its shadow root. */
+.ca-universal-pdf{display:flex;flex-direction:column;position:relative;min-height:0;min-width:0;height:100%;width:100%;background:var(--color-surface);color:var(--color-text)}
+.ca-universal-pdf--inline{height:clamp(360px,70dvh,720px)}
+.ca-universal-pdf-host{position:relative;flex:1;min-height:0;min-width:0;overflow:hidden}
+.ca-universal-pdf-header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 12px;border-bottom:1px solid var(--color-border)}
+.ca-universal-pdf-header strong{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ca-universal-pdf-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ca-universal-pdf-actions button,.ca-universal-pdf-actions a,.ca-universal-pdf-status button{padding:5px 9px;border:1px solid var(--color-border);border-radius:6px;color:var(--color-text);background:var(--color-surface);font:inherit;font-size:12px;text-decoration:none}
+.ca-universal-pdf-actions button:disabled{opacity:.55;cursor:not-allowed}
+.ca-universal-pdf-status{padding:12px;margin:0}

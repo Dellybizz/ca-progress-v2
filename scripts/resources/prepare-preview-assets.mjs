@@ -4,3 +4,5 @@ await copyFile('node_modules/pdfjs-dist/build/pdf.min.mjs','public/resource-prev
 await copyFile('docs/academic-content/spec/submission-v1.json','public/resource-preview/academic-submission-v1.json');
 await cp('node_modules/pdfjs-dist/wasm','public/resource-preview/wasm',{recursive:true});
 await copyFile('node_modules/pdfjs-dist/build/pdf.worker.min.mjs','public/resource-preview/pdf.worker.min.mjs');
+
+await import('./prepare-embedpdf-assets.mjs');

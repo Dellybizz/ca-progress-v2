@@ -8,3 +8,7 @@
 /assets/worker-manifest.js
   ! Cache-Control
   Cache-Control: public, max-age=0, must-revalidate
+/viewers/pdf/3.6.0/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+  X-Content-Type-Options: nosniff

@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      { source: "/viewers/pdf/3.6.0/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }, { key: "X-Content-Type-Options", value: "nosniff" }] },
       { source: "/assets/v1/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }, { key: "X-Content-Type-Options", value: "nosniff" }] },
       { source: "/assets/manifest.json", headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }] },
       { source: "/assets/worker-manifest.js", headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }] },
