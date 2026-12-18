@@ -50,7 +50,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,initialP
    await import(/* webpackIgnore: true */ viewerModule);
    await customElements.whenDefined('embedpdf-viewer');
    if(!alive)return;
-   element=document.createElement('embedpdf-viewer') as EmbedPdfElement;
+   element=document.createElement('embedpdf-viewer') as unknown as EmbedPdfElement;
    Object.assign(element.style,{display:'block',width:'100%',height:'100%'});
    element.config={
     documents:[{src:source,name:filename||title}],
