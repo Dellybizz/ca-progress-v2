@@ -28,7 +28,7 @@ test('sorts attempts chronologically and rejects unsafe original links',()=>{
  for(const url of ['javascript:alert(1)','//test.invalid/x','https://user@test.invalid/','http://test.invalid/x'])assert.equal(safeSource(url),null);
 });
 
-test('the PDF route denies unpublished and embargoed documents and forces authorised downloads',async()=>{
+test('the PDF route denies unpublished and embargoed documents and denies downloads of platform-owned documents',async()=>{
  const {build}=await import('esbuild');
  const fixture={
   '@/lib/resources/academic-catalogue':`export async function academicDocument(id){return id==='hidden'?null:{kind:id==='answers'?'answer':'question-paper',rights:id==='reference'?'link-only':'authorized',official:'https://resource.cdn.icai.org/paper.pdf',generation:1}}
@@ -54,8 +54,8 @@ test('the PDF route denies unpublished and embargoed documents and forces author
  const view=await open('paper');
  assert.equal(view.headers.get('content-type'),'application/pdf');
  assert.equal(await view.text(),'%PDF-');
- assert.match((await open('paper','&download=1')).headers.get('content-disposition'),/^attachment/);
- assert.equal((await open('reference','&download=1')).status,404);
+ assert.equal((await open('paper','&download=1')).status,403);
+ assert.equal((await open('reference','&download=1')).status,403);
  assert.equal((await open('reference')).headers.get('location'),'https://resource.cdn.icai.org/paper.pdf');
 });
 
