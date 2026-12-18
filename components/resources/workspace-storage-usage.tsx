@@ -7,7 +7,7 @@ export function WorkspaceStorageUsage({online,refresh}:{online:boolean;refresh:n
  useEffect(()=>{
   if(!online)return;
   let active=true;const controller=new AbortController();
-  void fetch('/api/v1/resources/workspace?storage=1',{signal:controller.signal,cache:'no-store'}).then(async response=>{
+  void fetch('/api/resources/storage-usage',{signal:controller.signal,cache:'no-store'}).then(async response=>{
    if(!response.ok)throw Error('Storage usage unavailable.');
    const data=parseStorageUsage(await response.json());
    if(active){setUsage(data);setFailure(false);}
