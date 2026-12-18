@@ -6,8 +6,8 @@ import {DEFAULT_MANAGER_QUERY} from '@/lib/resources/workspace-navigation';
 import {loadWorkspacePage,workspaceRequestUrl} from '@/lib/resources/workspace-page-cache';
 import {readFolderSort} from '@/lib/resources/folder-sort-preferences';
 import {FileKindIcon} from './file-thumbnail';
-type Props={scope:string;preferenceKey:string;folder:string;filesOnly:boolean;refresh:number;online:boolean;busy:boolean;onNavigate:(id:string)=>void;onSwap:()=>void;onClose:()=>void;targetProps:(id:string)=>{'data-folder-target':string;'data-drop-state'?:string}};
-export function DestinationPane({scope,preferenceKey,folder,filesOnly,refresh,online,busy,onNavigate,onSwap,onClose,targetProps}:Props){
+type Props={scope:string;preferenceKey:string;folder:string;filesOnly:boolean;refresh:number;online:boolean;busy:boolean;onNavigate:(id:string)=>void;onSwap:()=>void;onClose:()=>void;onPaste?:()=>void;targetProps:(id:string)=>{'data-folder-target':string;'data-drop-state'?:string}};
+export function DestinationPane({scope,preferenceKey,folder,filesOnly,refresh,online,busy,onNavigate,onSwap,onClose,onPaste,targetProps}:Props){
  const [result,setResult]=useState<{page:WorkspacePage;refresh:number;cursor:string}|null>(null);
  const [failure,setFailure]=useState('');
  const [cursor,setCursor]=useState('');
@@ -33,7 +33,7 @@ export function DestinationPane({scope,preferenceKey,folder,filesOnly,refresh,on
    {folder&&valid?<button type="button" aria-label="Up to destination parent" disabled={busy} onClick={()=>onNavigate(page?.path.at(-2)?.id??'')}>↑</button>:null}
   </div>
   {!online?<p role="status">Connect to browse the destination.</p>:failure?<p role="alert">{failure} <button type="button" onClick={()=>{setFailure('');setCursor('');setAttempt(value=>value+1);}}>Retry</button></p>:!page?<p role="status">Loading destination…</p>:!valid?<p role="alert">Folder unavailable. Choose My files.</p>:<>
-   <div className="fm-destination-drop" {...targetProps(folder||'root')}>Drop selected items here to move them</div>
+   <div className="fm-destination-drop" {...targetProps(folder||'root')}>Drop selected items here to move them</div>{onPaste?<button type="button" disabled={busy||!valid||!online} onClick={onPaste}>Paste here</button>:null}
    <div className="fm-destination-list">
     {children.map(item=><button key={item.id} type="button" className="fm-destination-row" disabled={busy} {...targetProps(item.id)} onClick={()=>onNavigate(item.id)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg><span>{item.name}</span><span aria-hidden="true">›</span></button>)}
     {page.files.map(file=><Link key={file.key} className="fm-destination-row" href={file.kind==='note'?file.href:'/resources/'+encodeURIComponent(file.id)+'/view'}><FileKindIcon kind={file.kind} size={18}/><span>{file.name}</span></Link>)}

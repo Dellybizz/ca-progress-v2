@@ -1,4 +1,6 @@
 import 'server-only';
+import {readNoteChunkPointer,restoreNoteDocument,stageNoteDocument} from '@/lib/notes/chunked-document';
+import {getResourceR2Bucket} from '@/lib/resources/r2';
 import {workspaceErrorMessage} from './workspace-errors';
 import {getHotD1Database,type HotD1Database} from '@/lib/data/d1/runtime';
 export async function ownedFile(owner:string,key:string,db:HotD1Database=getHotD1Database(),allowTrash=false){
@@ -41,13 +43,29 @@ export async function lifecycleAction(owner:string,input:Record<string,unknown>,
   if(row.visibility!=='private')throw Error('Only private files can be duplicated.');
   if(kind!=='note')throw Error('Upload file duplication requires a storage copy.');
   const copyId=typeof input.clientId==='string'&&/^[0-9a-f-]{36}$/i.test(input.clientId)?input.clientId:crypto.randomUUID();
-  if(await db.prepare('SELECT id FROM notes WHERE id=?1 AND user_id=?2').bind(copyId,owner).first()){results.push({key,ok:true,id:copyId});continue;}
+  const explicitDestination=Object.hasOwn(input,'folderId');
+  const destination=typeof input.folderId==='string'&&input.folderId?input.folderId:null;
+  if(explicitDestination&&destination&&!await db.prepare('SELECT id FROM resource_folders WHERE id=?1 AND owner_user_id=?2 AND trashed_at IS NULL').bind(destination,owner).first())throw Error('Folder not found.');
+  if(await db.prepare('SELECT id FROM notes WHERE id=?1 AND user_id=?2').bind(copyId,owner).first()){
+   if(!await db.prepare("SELECT id FROM resource_file_activity WHERE entity_kind='note' AND entity_id=?1 AND owner_user_id=?2 AND action='duplicated-from' AND detail=?3").bind(copyId,owner,id).first())throw Error('Copy receipt is already in use.');
+   results.push({key,ok:true,id:copyId});continue;
+  }
+  const metadata=await db.prepare('SELECT document_json FROM note_revision_metadata WHERE note_id=?1 AND user_id=?2').bind(id,owner).first<{document_json:string|null}>();
+  let rewritten:string|null=null;
+  if(metadata?.document_json){
+   const pointer=readNoteChunkPointer(metadata.document_json);
+   if(pointer){
+    const bucket=getResourceR2Bucket();const original=await restoreNoteDocument(bucket,owner,id,pointer);const doc=JSON.parse(original);
+    if(doc.engine==='tiptap')doc.entryId=copyId;
+    rewritten=await stageNoteDocument(bucket,owner,copyId,JSON.stringify(doc));
+   }
+  }
   await db.batch([
    db.prepare("INSERT INTO notes(id,user_id,owner_label,title,body_html,body_text,subject_id,chapter_id,visibility,moderation_status) SELECT ?1,user_id,owner_label,substr(title,1,150)||' (copy)',body_html,body_text,subject_id,chapter_id,'private','private' FROM notes WHERE id=?2 AND user_id=?3 AND visibility='private'").bind(copyId,id,owner),
    db.prepare('INSERT INTO note_tag_map(note_id,tag_id,user_id) SELECT ?1,tag_id,user_id FROM note_tag_map WHERE note_id=?2 AND user_id=?3').bind(copyId,id,owner),
    db.prepare('INSERT INTO note_resource_links(note_id,resource_id,user_id,embed_kind,position) SELECT ?1,resource_id,user_id,embed_kind,position FROM note_resource_links WHERE note_id=?2 AND user_id=?3').bind(copyId,id,owner),
-   db.prepare("INSERT INTO note_revision_metadata(note_id,user_id,level_id,subject_id,chapter_id,topic_id,document_json,source_type,source_message_id,source_channel_id,source_author_label,source_question,source_answer,source_created_at,source_discussion_path) SELECT ?1,user_id,level_id,subject_id,chapter_id,topic_id,CASE WHEN json_extract(document_json,'$.engine')='tiptap' THEN json_set(document_json,'$.entryId',?1) ELSE document_json END,source_type,source_message_id,source_channel_id,source_author_label,source_question,source_answer,source_created_at,source_discussion_path FROM note_revision_metadata WHERE note_id=?2 AND user_id=?3").bind(copyId,id,owner),
-   db.prepare("INSERT INTO resource_workspace_entries(owner_user_id,entity_kind,entity_id,folder_id) SELECT ?1,'note',?2,folder_id FROM resource_workspace_entries WHERE entity_kind='note' AND entity_id=?3").bind(owner,copyId,id),db.prepare("INSERT INTO resource_file_tags(owner_user_id,entity_kind,entity_id,tag) SELECT ?1,'note',?2,tag FROM resource_file_tags WHERE entity_kind='note' AND entity_id=?3 AND owner_user_id=?1").bind(owner,copyId,id),db.prepare("INSERT INTO resource_file_activity(owner_user_id,entity_kind,entity_id,action,detail) VALUES(?1,'note',?2,'duplicated-from',?3)").bind(owner,copyId,id),log(copyId),
+   db.prepare("INSERT INTO note_revision_metadata(note_id,user_id,level_id,subject_id,chapter_id,topic_id,document_json,source_type,source_message_id,source_channel_id,source_author_label,source_question,source_answer,source_created_at,source_discussion_path) SELECT ?1,user_id,level_id,subject_id,chapter_id,topic_id,CASE WHEN ?4 IS NOT NULL THEN ?4 WHEN json_extract(document_json,'$.engine')='tiptap' THEN json_set(document_json,'$.entryId',?1) ELSE document_json END,source_type,source_message_id,source_channel_id,source_author_label,source_question,source_answer,source_created_at,source_discussion_path FROM note_revision_metadata WHERE note_id=?2 AND user_id=?3").bind(copyId,id,owner,rewritten),
+   (explicitDestination?db.prepare("INSERT INTO resource_workspace_entries(owner_user_id,entity_kind,entity_id,folder_id) VALUES(?1,'note',?2,?3)").bind(owner,copyId,destination):db.prepare("INSERT INTO resource_workspace_entries(owner_user_id,entity_kind,entity_id,folder_id) SELECT ?1,'note',?2,folder_id FROM resource_workspace_entries WHERE entity_kind='note' AND entity_id=?3").bind(owner,copyId,id)),db.prepare("INSERT INTO resource_file_tags(owner_user_id,entity_kind,entity_id,tag) SELECT ?1,'note',?2,tag FROM resource_file_tags WHERE entity_kind='note' AND entity_id=?3 AND owner_user_id=?1").bind(owner,copyId,id),db.prepare("INSERT INTO resource_file_activity(owner_user_id,entity_kind,entity_id,action,detail) VALUES(?1,'note',?2,'duplicated-from',?3)").bind(owner,copyId,id),log(copyId),
   ]);results.push({key,ok:true,id:copyId});continue;
  }else if(action==='replace-version'||action==='restore-version'){
   if(kind!=='upload'||row.visibility!=='private'||keys.length!==1)throw Error('Versions are available for one private uploaded file.');

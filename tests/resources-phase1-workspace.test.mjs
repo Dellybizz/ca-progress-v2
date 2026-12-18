@@ -147,3 +147,24 @@ test('a folder cursor expires when an item moves out of its scope',async()=>{
   await assert.rejects(workspaceRuntime.listWorkspace('alice',[],{...query,cursor:page.nextCursor},f.db),/page expired/);
  }finally{f.sqlite.close();}
 });
+
+test('clipboard copy into a different folder preserves the original and rejects foreign destinations and receipt reuse',async()=>{
+ const f=fixture();
+ try{
+  f.note('source','Original');f.note('different','Different');
+  const source=await workspaceRuntime.mutateWorkspace('alice',{action:'create-folder',name:'Source'},f.db);
+  const destination=await workspaceRuntime.mutateWorkspace('alice',{action:'create-folder',name:'Destination'},f.db);
+  const foreign=await workspaceRuntime.mutateWorkspace('bob',{action:'create-folder',name:'Foreign'},f.db);
+  await workspaceRuntime.mutateWorkspace('alice',{action:'move',keys:['note:source'],folderId:source.id},f.db);
+  const input={action:'duplicate',keys:['note:source'],clientId:'44444444-4444-4444-8444-444444444444',folderId:destination.id};
+  const copied=await workspaceRuntime.mutateWorkspace('alice',input,f.db);
+  assert.equal(copied.results[0].ok,true);
+  assert.equal((await workspaceRuntime.mutateWorkspace('alice',input,f.db)).results[0].id,input.clientId);
+  assert.equal((await workspaceRuntime.mutateWorkspace('alice',{...input,keys:['note:different']},f.db)).results[0].ok,false);
+  assert.equal((await workspaceRuntime.mutateWorkspace('alice',{...input,clientId:'55555555-5555-4555-8555-555555555555',folderId:foreign.id},f.db)).results[0].ok,false);
+  const rows=f.sqlite.prepare("SELECT entity_id,folder_id FROM resource_workspace_entries WHERE entity_id IN (?,?)").all('source',input.clientId);
+  assert.equal(rows.find(row=>row.entity_id==='source').folder_id,source.id);
+  assert.equal(rows.find(row=>row.entity_id===input.clientId).folder_id,destination.id);
+  assert.equal(f.sqlite.prepare("SELECT count(*) c FROM notes WHERE user_id='alice'").get().c,3);
+ }finally{f.sqlite.close();}
+});
