@@ -5,7 +5,7 @@ import {pdfViewerRestrictions} from '@/lib/resources/viewer-permissions';
 import {PdfQuestion} from '@/components/resources/pdf-question';
 
 export type UniversalPdfProps={
- source:string;title:string;canManage?:boolean;filename?:string;close?:ReactNode;actions?:ReactNode;searchKey?:string;
+ source:string;title:string;canManage?:boolean;filename?:string;close?:ReactNode;actions?:ReactNode;ownerActions?:ReactNode;searchKey?:string;
  initialPage?:number;onReadingPage?:(page:number)=>void;resourceAi?:{id:string;kind:'paper'|'answer'};
 };
 const viewerModule='/viewers/pdf/3.6.0/embedpdf.js';
@@ -17,7 +17,7 @@ type Viewer={
 };
 type Theme={preference:'light'|'dark';accent:string};
 type EmbedPdfElement=HTMLElement&{
- config:{documents:{src:string;name:string}[];theme:Theme;readOnly:boolean;features:Record<string,boolean>;onReady:(viewer:Viewer)=>void;onDocumentChange:(id:string|null)=>void};
+ config:{documents:{src:string;name:string}[];theme:Theme;readOnly:boolean;features:Record<string,boolean>;scope?:string[];notAllowed:'hide';onReady:(viewer:Viewer)=>void;onDocumentChange:(id:string|null)=>void};
  theme:Theme;
 };
 function brandTheme():Theme{
@@ -27,7 +27,7 @@ function brandTheme():Theme{
 
 // The original upstream element owns all PDF chrome and interactions. The
 // surrounding app owns the protected URL, navigation and academic actions.
-export function UniversalPdfViewer({source,title,filename,close,actions,initialPage=1,onReadingPage,resourceAi,canManage=false,onCompatibility}:UniversalPdfProps&{onCompatibility:(page:number)=>void}){
+export function UniversalPdfViewer({source,title,filename,close,actions,ownerActions,initialPage=1,onReadingPage,resourceAi,canManage=false,onCompatibility}:UniversalPdfProps&{onCompatibility:(page:number)=>void}){
  const host=useRef<HTMLDivElement>(null);
  const currentViewer=useRef<Viewer|null>(null);
  const [startingPage]=useState(initialPage);
@@ -101,12 +101,13 @@ export function UniversalPdfViewer({source,title,filename,close,actions,initialP
   }catch{/* The document is no longer open. */}
  }
  return <section className={'ca-universal-pdf'+(close?'':' ca-universal-pdf--inline')} aria-label={'PDF viewer: '+title}>
-  {(close||actions||resourceAi)&&<header className="ca-universal-pdf-header">
+  {(close||actions||(canManage===true&&ownerActions)||resourceAi)&&<header className="ca-universal-pdf-header">
    <strong title={filename||title}>{filename||title}</strong>
-   {!canManage&&<span className="ca-viewer-permission">View only</span>}
+   {canManage!==true&&<span className="ca-viewer-permission">View only</span>}
    <div className="ca-universal-pdf-actions">
     {resourceAi&&<button type="button" disabled={!originalActive} aria-expanded={asking&&originalActive} onClick={()=>setAsking(value=>!value)}>Ask this PDF</button>}
     {actions}
+    {canManage===true&&ownerActions}
     <button type="button" onClick={()=>onCompatibility(page)}>OCR / compatibility viewer</button>
     {close}
    </div>

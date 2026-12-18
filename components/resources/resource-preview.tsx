@@ -51,12 +51,12 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
  const close=<Link href={returnHref} onClick={goBack} aria-label={kind==='pdf'?'Close PDF':'Close preview'} title="Close preview"  className="pdf-preview-close"><Icon name="close" size={18}/></Link>;
  const pdf=kind==='pdf';
  const searchKey=owner&&state.revision?JSON.stringify([owner,id,state.revision,!!state.local]):undefined;
- if(pdf&&state.source&&!state.error)return <FullscreenPdfPreview source={state.source} canManage={state.canManage===true} title={title} filename={filename} close={close} searchKey={searchKey} actions={<>{external}{download}</>}/>;
+ if(pdf&&state.source&&!state.error)return <FullscreenPdfPreview source={state.source} canManage={state.canManage===true} title={title} filename={filename} close={close} searchKey={searchKey} ownerActions={<>{external}{download}</>}/>;
  return <section className="mobile-resource-viewer mobile-resource-viewer--fullscreen ca-other-fullscreen" aria-label={`Viewing ${title}`}>
  <header className="ca-pdf-reader ca-media-header"><div className="ca-pdf-toolbar">
   <div className="ca-pdf-toolbar-file"><strong title={filename}>{filename}</strong></div>
   <div className="ca-pdf-toolbar-controls"><span>{kind==='other'&&state.text?'Text preview':state.local?'Saved copy':''}</span></div>
-  <div className="ca-pdf-toolbar-actions"><details><summary aria-label="More options" title="More options"><Icon name="more" size={18}/></summary><div className="ca-pdf-more">{external}{download}</div></details>{close}</div>
+  <div className="ca-pdf-toolbar-actions">{(external||download)&&<details><summary aria-label="More options" title="More options"><Icon name="more" size={18}/></summary><div className="ca-pdf-more">{external}{download}</div></details>}{close}</div>
  </div></header>
  <div className="ca-media-content">
  {state.error?<div role="alert"><p>{state.error}</p>{state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}<button type="button" onClick={()=>{setState({});setRetry(value=>value+1);}}>Retry preview</button></div>:!state.source?<p role="status">Opening preview…</p>:kind!=='other'?<MediaSurface source={state.source} canManage={state.canManage===true} title={title} mimeType={state.mime||mimeType}/>:state.text?<article className="fm-document-preview"><p style={{whiteSpace:'pre-wrap'}}>{state.text}</p></article>:<p>Preview is not available for this file type.</p>}

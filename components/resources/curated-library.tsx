@@ -233,7 +233,7 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
         actions={<>
           {Boolean(active.has_answer) && <button type="button" onClick={() => switchDocument(active.id,reader.kind === 'paper' ? 'answer' : 'paper')}>{reader.kind === 'paper' ? 'Suggested answer' : 'Question paper'}</button>}
           {reader.kind === 'paper' && <button type="button" aria-pressed={saved.completed?.includes(active.id) ?? false} onClick={() => toggleCompletion(active.id)}>{saved.completed?.includes(active.id) ? 'Mark incomplete' : 'Mark complete'}</button>}
-          <a href={source}>Open original PDF</a></>}/>
+        </>}/>
     </dialog>}
   </section>;
 }

@@ -11,7 +11,13 @@ test('owner capabilities are strictly granted and unknown is view only',()=>{
   const r=pdfViewerRestrictions(input);assert.equal(r.readOnly,true);assert.equal(r.features['documents.download'],false);assert.equal(r.features['documents.print'],false);assert.equal(r.features['text.copy'],false);
  }
  assert.ok(Object.values(viewerPermissions(true)).every(Boolean));
- assert.deepEqual(pdfViewerRestrictions(true),{readOnly:false,features:{}});
+ const owner=pdfViewerRestrictions(true);assert.equal(owner.readOnly,false);assert.equal(owner.scope,undefined);assert.equal(owner.notAllowed,'hide');
+ assert.equal(owner.features['documents.open'],false);assert.equal(owner.features['documents.tabs'],false);
+ assert.notEqual(owner.features['documents.download'],false);assert.notEqual(owner.features.annotations,false);
+ const reader=pdfViewerRestrictions(false);
+ for(const key of ['annotations','shapes','stamps','comments','forms','signatures','pages','attachments','outline.editing','documents.download','documents.print','text.copy','snapshots'])assert.equal(reader.features[key],false,key);
+ assert.equal(reader.notAllowed,'hide');assert.deepEqual(reader.scope,['doc.open','doc.render','doc.text.select','doc.text.search','doc.annotate.read','doc.forms.read']);
+ for(const key of ['doc.download','doc.print','doc.text.copy','doc.annotate.modify','doc.pages.modify'])assert.ok(!reader.scope.includes(key));
 });
 test('shared viewer permissions come from authenticated preview metadata and both download routes check ownership',()=>{
  assert.match(read('app/api/resources/[id]/preview/route.ts'),/canManage:isFileOwner\(allowed.row.owner_user_id,user.id\)/);
@@ -22,4 +28,10 @@ test('shared viewer permissions come from authenticated preview metadata and bot
  assert.match(read('components/viewers/universal-pdf-viewer.tsx'),/pdfViewerRestrictions\(canManage\)/);
  assert.match(read('components/resources/resource-preview.tsx'),/canManage=\{state.canManage===true\}/);
  assert.match(read('app/api/curated-resources/[id]/[kind]/route.ts'),/query.has\('download'\)&&!preview/);
+});
+
+test('owner-only links are separately gated in the primary and compatibility viewers',()=>{
+ for(const path of ['components/viewers/universal-pdf-viewer.tsx','components/resources/pdf-preview.tsx'])assert.match(read(path),/\{canManage===true&&ownerActions\}/);
+ assert.match(read('components/resources/resource-preview.tsx'),/ownerActions=\{<>\{external\}\{download\}<\/>\}/);
+ assert.doesNotMatch(read('components/resources/curated-library.tsx'),/<a href=\{source\}>Open original PDF<\/a>/);
 });
