@@ -173,7 +173,7 @@ test('quick preview only opens verified media and preserves text as text',()=>{
  const m=workspaceRuntime;
  const pdf=m.quickPreviewData('file/one',{state:'ready',mimeType:'application/pdf',revision:'rev&one'});
  assert.equal(pdf.source,'/api/resources/file%2Fone/access?preview=1&revision=rev%26one');
- assert.deepEqual(m.quickPreviewData('abc',{state:'unsupported',mimeType:'text/plain',text:'<script>raw text</script>'}),{source:'',mime:'text/plain',text:'<script>raw text</script>'});
+ assert.deepEqual(m.quickPreviewData('abc',{state:'unsupported',mimeType:'text/plain',text:'<script>raw text</script>'}),{source:'',mime:'text/plain',text:'<script>raw text</script>',canManage:false});
  for(const state of ['queued','processing','failed','quarantined','unavailable','unexpected'])assert.throws(()=>m.quickPreviewData('abc',{state,mimeType:'image/png'}));
  assert.throws(()=>m.quickPreviewData('abc',{state:'ready',downloadOnly:true}));
 });

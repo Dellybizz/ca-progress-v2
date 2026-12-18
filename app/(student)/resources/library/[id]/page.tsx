@@ -37,7 +37,7 @@ export default async function CuratedResourcePreview({params,searchParams}: {
   if (!entry || (kind === 'answer' && !entry.has_answer)) notFound();
   const source = `/api/curated-resources/${entry.id}/${kind === 'answer' ? 'answer' : 'paper'}${preview ? '?draft=1' : ''}`;
   const hasOriginal=!preview&&kind!=='answer'&&Boolean(vettedOriginalPdf(await getPublishedOfficialOriginal(id)));
-  return <FullscreenPdfPreview initialPage={Math.max(1,Math.min(300,Math.floor(Number(page)||1)))} source={source} title={entry.title} close={<Link href={preview ? '/admin/resources/library' : '/resources'} className="pdf-preview-close" aria-label="Close PDF" title="Close PDF"><Icon name="close" size={18}/></Link>}
+  return <FullscreenPdfPreview canManage={preview} initialPage={Math.max(1,Math.min(300,Math.floor(Number(page)||1)))} source={source} title={entry.title} close={<Link href={preview ? '/admin/resources/library' : '/resources'} className="pdf-preview-close" aria-label="Close PDF" title="Close PDF"><Icon name="close" size={18}/></Link>}
     actions={<>{preview&&<a href={source}>Open this PDF</a>}
     {hasOriginal&&<a href={`/api/curated-resources/${entry.id}/original`}>View Original PDF</a>}</>}/>;
 }

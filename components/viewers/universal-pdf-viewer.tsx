@@ -1,10 +1,11 @@
 'use client';
 
 import {useEffect,useEffectEvent,useRef,useState,type ReactNode} from 'react';
+import {pdfViewerRestrictions} from '@/lib/resources/viewer-permissions';
 import {PdfQuestion} from '@/components/resources/pdf-question';
 
 export type UniversalPdfProps={
- source:string;title:string;filename?:string;close?:ReactNode;actions?:ReactNode;searchKey?:string;
+ source:string;title:string;canManage?:boolean;filename?:string;close?:ReactNode;actions?:ReactNode;searchKey?:string;
  initialPage?:number;onReadingPage?:(page:number)=>void;resourceAi?:{id:string;kind:'paper'|'answer'};
 };
 const viewerModule='/viewers/pdf/3.6.0/embedpdf.js';
@@ -16,7 +17,7 @@ type Viewer={
 };
 type Theme={preference:'light'|'dark';accent:string};
 type EmbedPdfElement=HTMLElement&{
- config:{documents:{src:string;name:string}[];theme:Theme;onReady:(viewer:Viewer)=>void;onDocumentChange:(id:string|null)=>void};
+ config:{documents:{src:string;name:string}[];theme:Theme;readOnly:boolean;features:Record<string,boolean>;onReady:(viewer:Viewer)=>void;onDocumentChange:(id:string|null)=>void};
  theme:Theme;
 };
 function brandTheme():Theme{
@@ -26,7 +27,7 @@ function brandTheme():Theme{
 
 // The original upstream element owns all PDF chrome and interactions. The
 // surrounding app owns the protected URL, navigation and academic actions.
-export function UniversalPdfViewer({source,title,filename,close,actions,initialPage=1,onReadingPage,resourceAi,onCompatibility}:UniversalPdfProps&{onCompatibility:(page:number)=>void}){
+export function UniversalPdfViewer({source,title,filename,close,actions,initialPage=1,onReadingPage,resourceAi,canManage=false,onCompatibility}:UniversalPdfProps&{onCompatibility:(page:number)=>void}){
  const host=useRef<HTMLDivElement>(null);
  const currentViewer=useRef<Viewer|null>(null);
  const [startingPage]=useState(initialPage);
@@ -55,6 +56,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,initialP
    element.config={
     documents:[{src:source,name:filename||title}],
     theme:brandTheme(),
+    ...pdfViewerRestrictions(canManage),
     onReady:viewer=>{
      if(!alive)return;
      currentViewer.current=viewer;
@@ -88,7 +90,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,initialP
    currentViewer.current=null;
    element?.remove();
   };
- },[source,filename,title,startingPage]);
+ },[source,filename,title,startingPage,canManage]);
  function jump(next:number){
   const viewer=currentViewer.current;
   if(!viewer)return;
@@ -101,6 +103,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,initialP
  return <section className={'ca-universal-pdf'+(close?'':' ca-universal-pdf--inline')} aria-label={'PDF viewer: '+title}>
   {(close||actions||resourceAi)&&<header className="ca-universal-pdf-header">
    <strong title={filename||title}>{filename||title}</strong>
+   {!canManage&&<span className="ca-viewer-permission">View only</span>}
    <div className="ca-universal-pdf-actions">
     {resourceAi&&<button type="button" disabled={!originalActive} aria-expanded={asking&&originalActive} onClick={()=>setAsking(value=>!value)}>Ask this PDF</button>}
     {actions}

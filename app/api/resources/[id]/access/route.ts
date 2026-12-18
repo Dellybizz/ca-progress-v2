@@ -1,3 +1,4 @@
+import {isFileOwner} from '@/lib/resources/viewer-permissions';
 import {fileDisposition} from '@/lib/resources/file-disposition';
 import {getResourceR2Bucket} from '@/lib/resources/r2';
 import {mediaKind,mediaRange} from '@/lib/resources/media-kind';
@@ -35,6 +36,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (row.storage_bucket !== RESOURCE_R2_STORAGE_BUCKET) return NextResponse.json({ error: "This legacy resource is not stored in Cloudflare R2." }, { status: 409 });
   try {
     const query=new URL(request.url).searchParams;
+    // Viewing uses the authenticated inline stream; only owners may obtain a signed original or external download.
+    if(!isFileOwner(row.owner_user_id,identity.id)&&(query.get('preview')!=='1'||query.has('download')||query.has('external')))return NextResponse.json({error:'Only the file owner can download or open the original externally.'},{status:403,headers:{'Cache-Control':'private, no-store'}});
     const revision=query.get('revision');
     if(revision&&revision!==inspected?.content_sha256)return NextResponse.json({error:'This file changed. Reopen it to view the current revision.'},{status:409,headers:{'Cache-Control':'private, no-store'}});
     if(revision&&query.get('preview')!=='1'){

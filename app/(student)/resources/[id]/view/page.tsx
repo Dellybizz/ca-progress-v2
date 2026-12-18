@@ -12,5 +12,5 @@ export default async function ResourceViewerPage({ params }: { params: Promise<{
   const model = await getResourceDetailModel(id);
   if (model.mode === "guest") return <div className="phase7-page"><LoginRequired next={`/resources/${id}/view`} title="Sign in to open this resource"/></div>;
   if (model.mode === "missing") notFound();
-  return <div className="phase8-viewer-page"><ResourceViewer id={id} title={model.resource.title} filename={model.resource.originalFilename} mimeType={model.resource.mimeType}/></div>;
+  return <div className="phase8-viewer-page"><ResourceViewer canManage={model.canManage} id={id} title={model.resource.title} filename={model.resource.originalFilename} mimeType={model.resource.mimeType}/></div>;
 }

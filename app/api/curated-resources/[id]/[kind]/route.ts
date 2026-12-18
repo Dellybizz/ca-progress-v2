@@ -15,6 +15,7 @@ export async function GET(request: Request, {params}: {params: Promise<{id: stri
   const query = new URL(request.url).searchParams;
   const missing = () => new Response(null,{status:404,headers:{'Cache-Control':'private, no-store'}});
   if(query.get('repository')==='1'){
+    if(query.has('download'))return new Response(null,{status:403,headers:{'Cache-Control':'private, no-store'}});
     if(kind!=='paper') return missing();
     const doc=await academicDocument(id);
     if(!doc||(protectedDocument(doc.kind)&&!await academicAnswerAccess()))return missing();
@@ -46,6 +47,7 @@ export async function GET(request: Request, {params}: {params: Promise<{id: stri
   if (!['paper', 'answer'].includes(kind) || (preview && !hasAdminCapability(await getServerAppRole(), 'resources.configure'))) {
     return new Response(null, {status: 404});
   }
+  if(query.has('download')&&!preview)return new Response(null,{status:403,headers:{'Cache-Control':'private, no-store'}});
   if (kind === 'answer' && !preview) {
     const actor = await getAdminActor();
     if (actor && !await getD1RuntimeDatabase().prepare("SELECT 1 WHERE " + noOpenStrictTestSql).bind(actor.user.id).first()) {

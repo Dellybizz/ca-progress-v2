@@ -62,7 +62,7 @@ export function FullscreenPdfPreview(props:ReaderProps){
 }
 
 export function PdfPreview(props:ReaderProps){
- return <ViewerSwitch key={JSON.stringify([props.source,props.searchKey])} {...props}/>;
+ return <ViewerSwitch key={JSON.stringify([props.source,props.searchKey,props.canManage===true])} {...props}/>;
 }
 function ViewerSwitch(props:ReaderProps){
  const [compatibilityPage,setCompatibilityPage]=useState<number|null>(null);
@@ -70,7 +70,7 @@ function ViewerSwitch(props:ReaderProps){
  if(offline||compatibilityPage!==null)return <Reader {...props} initialPage={compatibilityPage??props.initialPage}/>;
  return <UniversalPdfViewer {...props} onCompatibility={setCompatibilityPage}/>;
 }
-function Reader({source,title,filename,close,actions,searchKey,initialPage=1,onReadingPage,resourceAi}:ReaderProps){
+function Reader({source,title,filename,close,actions,searchKey,initialPage=1,onReadingPage,resourceAi,canManage=false}:ReaderProps){
  const [asking,setAsking]=useState(false);
  const [loaded,setLoaded]=useState<Loaded|null>(null);
  const [error,setError]=useState('');
@@ -356,7 +356,7 @@ function Reader({source,title,filename,close,actions,searchKey,initialPage=1,onR
  const ratio=rotation%180?1/(loaded?.ratio||1):loaded?.ratio||1;
  const available=Math.max(80,(width-(spread?44:24))/(spread?2:1));
  const pageWidth=Math.round((fit==='page'?Math.min(available,Math.max(80,(height-24)/ratio)):available)*zoom);
- return <section className="ca-pdf-reader" aria-label={title} onKeyDown={event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='f'){event.preventDefault();openFind();}}}>
+ return <section className="ca-pdf-reader" aria-label={title} onCopy={event=>{if(!canManage)event.preventDefault();}} onKeyDown={event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='f'){event.preventDefault();openFind();}}}>
   <nav className="ca-pdf-toolbar" aria-label="PDF pages">
    <div className="ca-pdf-toolbar-file">
     <button type="button" aria-label="Pages" title="Toggle thumbnails and outline" aria-expanded={!!side} onClick={()=>setSide(value=>value?null:'pages')}><Icon name="list" size={18}/></button>
