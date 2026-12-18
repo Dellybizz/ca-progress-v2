@@ -14,7 +14,7 @@ test("Notes opens the current editor directly without a second launcher", () => 
     assert.match(read(path), /if\(!hasLinkedNoteContext\(params\)\)redirect\(defaultNotesHref\(params\)\)/);
   }
   assert.match(read("next.config.ts"), /source: "\/notes-2", destination: "\/notes-2\/app\/"/);
-  assert.match(read("components/resources/workspace-browser.tsx"), /href="\/notes">Create note<\/a>/);
+  assert.match(read("components/resources/workspace-browser.tsx"), /href="\/notes">Create note<\/Link>/);
   assert.doesNotMatch(read("components/resources/workspace-browser.tsx"), />Notes 2\.0<\/a>/);
 });
 
