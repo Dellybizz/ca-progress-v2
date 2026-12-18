@@ -18,11 +18,13 @@ const nextConfig: NextConfig = {
       { source: "/assets/worker-manifest.js", headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }] },
     ];
   },
+  async redirects() {
+    return [{ source: "/notes-2", destination: "/notes-2/app/", permanent: false }];
+  },
   async rewrites() {
     return {
       beforeFiles: [],
       afterFiles: [
-        { source: "/notes-2", destination: "/notes-2/index.html" },
         { source: "/notes-2/app", destination: "/notes-2/app/index.html" },
         ...["privacy", "terms", "imprint"].map(page => ({
           source: `/notes-2/app/${page}`,
