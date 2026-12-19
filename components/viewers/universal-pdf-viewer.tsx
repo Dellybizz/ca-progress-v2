@@ -3,6 +3,7 @@
 import {useEffect,useEffectEvent,useRef,useState,type ReactNode} from 'react';
 import {pdfViewerRestrictions} from '@/lib/resources/viewer-permissions';
 import {PdfQuestion} from '@/components/resources/pdf-question';
+import {Icon} from '@/components/ui/icon';
 
 export type UniversalPdfProps={
  source:string;title:string;canManage?:boolean;filename?:string;close?:ReactNode;actions?:ReactNode;ownerActions?:ReactNode;searchKey?:string;
@@ -10,13 +11,18 @@ export type UniversalPdfProps={
 };
 const viewerModule='/viewers/pdf/3.6.0/embedpdf.js';
 type Stage={getCurrentPageIndex():number;getPageCount():number;goToPage(index:number):void};
+type ViewerCommand='document:download'|'document:print'|'view:fullscreen';
 type Viewer={
+ commands:{execute:(command:ViewerCommand)=>Promise<unknown>};
  documents:{getActiveId():string|null;setActive(id:string):void;onOpened(cb:(event:{documentId:string})=>void):()=>void};
  forDocument(id:string):{get(name:'stage'):Stage};
  watch<T>(read:()=>T,change:(value:T)=>void,options?:{immediate:boolean}):()=>void;
 };
 type Theme={preference:'light'|'dark';accent:string};
-type ViewerLayout={place:(bar:'main',edge:'start')=>ViewerLayout};
+type ViewerLayout={
+ place:(bar:'main',edge:'start')=>ViewerLayout;
+ remove:(commands:ViewerCommand[],options:{from:'document'})=>ViewerLayout;
+};
 type EmbedPdfElement=HTMLElement&{
  config:{documents:{src:string;name:string}[];theme:Theme;layout:(layout:ViewerLayout)=>ViewerLayout;readOnly:boolean;features:Record<string,boolean>;scope?:string[];notAllowed:'hide';onReady:(viewer:Viewer)=>void;onDocumentChange:(id:string|null)=>void};
  theme:Theme;
@@ -57,7 +63,9 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
    element.config={
     documents:[{src:source,name:filename||title}],
     theme:brandTheme(),
-    layout:layout=>layout.place('main','start'),
+    layout:layout=>layout.place('main','start').remove(
+     ['document:download','document:print','view:fullscreen'],{from:'document'},
+    ),
     ...pdfViewerRestrictions(canManage),
     onReady:viewer=>{
      if(!alive)return;
@@ -109,6 +117,15 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
     {resourceAi&&<button type="button" disabled={!originalActive} aria-expanded={asking&&originalActive} onClick={()=>setAsking(value=>!value)}>Ask this PDF</button>}
     {actions}
     {canManage===true&&ownerActions}
+    {close&&<>
+     {canManage===true&&<>
+      <button type="button" aria-label="Download PDF" title="Download" disabled={!ready||!originalActive||error} onClick={()=>void currentViewer.current?.commands.execute('document:download')}><Icon name="download" size={18}/></button>
+      <button type="button" aria-label="Print PDF" title="Print" disabled={!ready||!originalActive||error} onClick={()=>void currentViewer.current?.commands.execute('document:print')}>
+       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM6 12h.01"/></svg>
+      </button>
+     </>}
+     <button type="button" aria-label="Toggle full screen" title="Full Screen" disabled={!ready||error} onClick={()=>void currentViewer.current?.commands.execute('view:fullscreen')}><Icon name="expand" size={18}/></button>
+    </>}
     {close}
    </div>
   </header>}
