@@ -55,3 +55,17 @@ body:has(.workspace-mode-control[data-expanded=true]) .mobile-bottom-nav{opacity
 }
 @media(prefers-reduced-motion:reduce){.app-shell--floating:has(.workspace-mode-control) .app-main>.topbar{transition:none!important}}
 [data-reduce-motion=true] .app-shell--floating:has(.workspace-mode-control) .app-main>.topbar{transition:none!important}
+
+/* Keep the vertical PDF toolbars compact, including the active mode bar. */
+.ca-universal-pdf-host embedpdf-viewer::part(toolbar-main),
+.ca-universal-pdf-host embedpdf-viewer::part(toolbar-annotate),
+.ca-universal-pdf-host embedpdf-viewer::part(toolbar-shapes),
+.ca-universal-pdf-host embedpdf-viewer::part(toolbar-insert),
+.ca-universal-pdf-host embedpdf-viewer::part(toolbar-form),
+.ca-universal-pdf-host embedpdf-viewer::part(toolbar-redact),
+.ca-universal-pdf-host embedpdf-viewer::part(toolbar-measure) {
+ box-sizing:border-box;
+ inline-size:44px;
+ min-inline-size:0;
+ padding-inline:2px;
+}
