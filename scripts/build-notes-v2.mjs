@@ -35,6 +35,7 @@ try {
  run('git',['apply',resolve('scripts/notes/brainotes-format-workflow.patch')]);
  run('git',['apply',resolve('scripts/notes/brainotes-jspreadsheet.patch')]);
  run('git',['apply',resolve('scripts/notes/brainotes-native-diagram.patch')]);
+ cpSync(resolve('scripts/notes/notes-theme.ts'),join(source,'src/lib/stores/ca-theme.ts'));
  const horizontal = readFileSync(resolve('public/brand/horizontal.svg'), 'utf8');
  const dark = readFileSync(resolve('public/brand/dark-mode.svg'), 'utf8');
  function wordmarkPaths(svg) {

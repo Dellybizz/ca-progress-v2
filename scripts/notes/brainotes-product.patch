@@ -328,7 +328,7 @@ index 0f24883..9be9831 100644
  
  export function defaultPreferences(): Preferences {
    return {
-+    theme: 'dark',
++    theme: 'system',
      workspace: 'notes',
      pdfDrop: 'ask',
      pdfLayout: 'full',
@@ -618,7 +618,7 @@ index dfdcb40..f1bd594 100644
 +<h3 class="section">Appearance</h3>
 +<label class="theme">Theme
 +  <select value={$preferences.theme} onchange={(e) => setPreference('theme', e.currentTarget.value as Preferences['theme'])}>
-+    <option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option>
++    <option value="system">Follow site theme</option><option value="light">Light</option><option value="dark">Dark</option>
 +  </select>
 +</label>
  <h3 class="section">Start</h3>
@@ -669,32 +669,40 @@ diff --git a/src/routes/+page.svelte b/src/routes/+page.svelte
 index cb590f7..e8d3813 100644
 --- a/src/routes/+page.svelte
 +++ b/src/routes/+page.svelte
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  <script lang="ts">
 +  import { get } from 'svelte/store';
++  import { resolveNotesTheme, SITE_APPEARANCE_KEY } from '$lib/stores/ca-theme';
    import { onMount } from 'svelte';
    import TopBar from '$lib/ui/TopBar.svelte';
    import OptionsBar from '$lib/ui/OptionsBar.svelte';
-@@ -63,6 +64,13 @@
+@@ -63,6 +65,19 @@
    }
  
    onMount(() => {
-+    const media = window.matchMedia('(prefers-color-scheme: light)');
++    const media = window.matchMedia('(prefers-color-scheme: dark)');
 +    const applyTheme = () => {
 +      const { theme } = get(preferences);
-+      document.documentElement.dataset.theme = theme === 'system' ? (media.matches ? 'light' : 'dark') : theme;
++      let siteAppearance: string | null = null;
++      try { siteAppearance = localStorage.getItem(SITE_APPEARANCE_KEY); } catch {}
++      document.documentElement.dataset.theme = resolveNotesTheme(theme, siteAppearance, media.matches);
++    };
++    const syncSiteTheme = (event: StorageEvent) => {
++      if (event.key === SITE_APPEARANCE_KEY || event.key === null) applyTheme();
 +    };
 +    const stopTheme = preferences.subscribe(applyTheme);
 +    media.addEventListener('change', applyTheme);
++    window.addEventListener('storage', syncSiteTheme);
      const removeShortcuts = installShortcuts();
      const removeFullscreen = watchFullscreen();
      // ?notebook=<id> opens that notebook, the link texbrain has for its notes
-@@ -72,13 +80,15 @@
+@@ -72,13 +87,16 @@
        removeBridge();
        stopLibrary();
        removeFullscreen();
 +      stopTheme();
 +      media.removeEventListener('change', applyTheme);
++      window.removeEventListener('storage', syncSiteTheme);
        removeShortcuts();
      };
    });
