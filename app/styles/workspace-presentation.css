@@ -69,3 +69,14 @@ body:has(.workspace-mode-control[data-expanded=true]) .mobile-bottom-nav{opacity
  min-inline-size:0;
  padding-inline:2px;
 }
+
+/* The viewer's mode tabs retain text labels even in a vertical toolbar. */
+.ca-universal-pdf-host embedpdf-viewer::part(mode-tab) {
+ box-sizing:border-box;
+ min-inline-size:0;
+ max-inline-size:40px;
+ padding-inline:1px;
+ font-size:9px;
+ overflow-wrap:anywhere;
+ white-space:normal;
+}
