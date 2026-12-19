@@ -3,6 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writ
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { patchNotesCanvas } from './notes/notes-canvas-compat.mjs';
 
 const upstream = 'https://github.com/swimmingbrain/brainotes.git';
 const revision = '6682d3279ca95a802400148470a97bd0cdb54eb3';
@@ -35,6 +36,8 @@ try {
  run('git',['apply',resolve('scripts/notes/brainotes-format-workflow.patch')]);
  run('git',['apply',resolve('scripts/notes/brainotes-jspreadsheet.patch')]);
  run('git',['apply',resolve('scripts/notes/brainotes-native-diagram.patch')]);
+ const canvasView = join(source,'src/lib/engine/view.ts');
+ writeFileSync(canvasView,patchNotesCanvas(readFileSync(canvasView,'utf8')));
  cpSync(resolve('scripts/notes/notes-theme.ts'),join(source,'src/lib/stores/ca-theme.ts'));
  const horizontal = readFileSync(resolve('public/brand/horizontal.svg'), 'utf8');
  const dark = readFileSync(resolve('public/brand/dark-mode.svg'), 'utf8');
