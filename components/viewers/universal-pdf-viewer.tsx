@@ -16,8 +16,9 @@ type Viewer={
  watch<T>(read:()=>T,change:(value:T)=>void,options?:{immediate:boolean}):()=>void;
 };
 type Theme={preference:'light'|'dark';accent:string};
+type ViewerLayout={place:(bar:'main',edge:'start')=>ViewerLayout};
 type EmbedPdfElement=HTMLElement&{
- config:{documents:{src:string;name:string}[];theme:Theme;readOnly:boolean;features:Record<string,boolean>;scope?:string[];notAllowed:'hide';onReady:(viewer:Viewer)=>void;onDocumentChange:(id:string|null)=>void};
+ config:{documents:{src:string;name:string}[];theme:Theme;layout:(layout:ViewerLayout)=>ViewerLayout;readOnly:boolean;features:Record<string,boolean>;scope?:string[];notAllowed:'hide';onReady:(viewer:Viewer)=>void;onDocumentChange:(id:string|null)=>void};
  theme:Theme;
 };
 function brandTheme():Theme{
@@ -56,6 +57,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
    element.config={
     documents:[{src:source,name:filename||title}],
     theme:brandTheme(),
+    layout:layout=>layout.place('main','start'),
     ...pdfViewerRestrictions(canManage),
     onReady:viewer=>{
      if(!alive)return;
