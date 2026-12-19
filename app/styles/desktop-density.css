@@ -8,6 +8,14 @@
     --interface-viewport-height: calc(100dvh / var(--desktop-interface-scale));
     zoom: var(--desktop-interface-scale);
   }
+  /* The Notes iframe is a coordinate-sensitive canvas application. Ancestor
+     CSS zoom can mix visual and unscaled pointer positions in embedded browsers.
+     Keep the original standalone editor's native scale on this route only. */
+  :root:has(.app-shell--floating):has(.notes-v2-workspace) {
+    --desktop-interface-scale: 1;
+    --interface-viewport-height: 100dvh;
+    zoom: 1;
+  }
   :root:has(.app-shell--floating) body { min-height: var(--interface-viewport-height); }
   .app-shell--floating { min-height: var(--interface-viewport-height); }
   body:has(.environment-banner) .app-shell--floating { min-height: calc(var(--interface-viewport-height) - 28px); }
