@@ -19,12 +19,20 @@ type Viewer={
  watch<T>(read:()=>T,change:(value:T)=>void,options?:{immediate:boolean}):()=>void;
 };
 type Theme={preference:'light'|'dark';accent:string};
+const modeIcons=[
+ {id:'mode:view',icon:'eye'},
+ {id:'mode:annotate',icon:'pencilMarker'},
+ {id:'mode:shapes',icon:'polygon'},
+ {id:'mode:insert',icon:'plus'},
+];
+type ViewerLayoutData={bars:Record<string,{center?:unknown[]}>};
 type ViewerLayout={
+ toJSON:()=>ViewerLayoutData;
  place:(bar:'main',edge:'start')=>ViewerLayout;
  remove:(commands:ViewerCommand[],options:{from:'document'})=>ViewerLayout;
 };
 type EmbedPdfElement=HTMLElement&{
- config:{documents:{src:string;name:string}[];theme:Theme;layout:(layout:ViewerLayout)=>ViewerLayout;readOnly:boolean;features:Record<string,boolean>;scope?:string[];notAllowed:'hide';onReady:(viewer:Viewer)=>void;onDocumentChange:(id:string|null)=>void};
+ config:{documents:{src:string;name:string}[];theme:Theme;commands:typeof modeIcons;layout:(layout:ViewerLayout)=>ViewerLayoutData;readOnly:boolean;features:Record<string,boolean>;scope?:string[];notAllowed:'hide';onReady:(viewer:Viewer)=>void;onDocumentChange:(id:string|null)=>void};
  theme:Theme;
 };
 function brandTheme():Theme{
@@ -64,11 +72,17 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
    element.config={
     documents:[{src:source,name:filename||title}],
     theme:brandTheme(),
+    commands:modeIcons,
     layout:layout=>{
      const sidebar=layout.place('main','start');
-     return hasCloseControl
+     const data=(hasCloseControl
       ? sidebar.remove(['document:download','document:print','view:fullscreen'],{from:'document'})
-      : sidebar;
+      : sidebar).toJSON();
+     const main=data.bars.main;
+     return {...data,bars:{...data.bars,main:{...main,center:canManage===true?[{
+      id:'pdf-mode-icons',
+      items:modeIcons.map(({id})=>({command:id,variants:['icon']})),
+     }]:[]}}};
     },
     ...pdfViewerRestrictions(canManage),
     onReady:viewer=>{
