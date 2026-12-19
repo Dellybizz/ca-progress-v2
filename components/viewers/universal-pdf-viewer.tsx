@@ -35,6 +35,7 @@ function brandTheme():Theme{
 // The original upstream element owns all PDF chrome and interactions. The
 // surrounding app owns the protected URL, navigation and academic actions.
 export function UniversalPdfViewer({source,title,filename,close,actions,ownerActions,initialPage=1,onReadingPage,resourceAi,canManage=false,onCompatibility}:UniversalPdfProps&{onCompatibility:(page:number)=>void}){
+ const hasCloseControl=Boolean(close);
  const host=useRef<HTMLDivElement>(null);
  const currentViewer=useRef<Viewer|null>(null);
  const [startingPage]=useState(initialPage);
@@ -63,9 +64,12 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
    element.config={
     documents:[{src:source,name:filename||title}],
     theme:brandTheme(),
-    layout:layout=>layout.place('main','start').remove(
-     ['document:download','document:print','view:fullscreen'],{from:'document'},
-    ),
+    layout:layout=>{
+     const sidebar=layout.place('main','start');
+     return hasCloseControl
+      ? sidebar.remove(['document:download','document:print','view:fullscreen'],{from:'document'})
+      : sidebar;
+    },
     ...pdfViewerRestrictions(canManage),
     onReady:viewer=>{
      if(!alive)return;
@@ -100,7 +104,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
    currentViewer.current=null;
    element?.remove();
   };
- },[source,filename,title,startingPage,canManage]);
+ },[source,filename,title,startingPage,canManage,hasCloseControl]);
  function jump(next:number){
   const viewer=currentViewer.current;
   if(!viewer)return;
