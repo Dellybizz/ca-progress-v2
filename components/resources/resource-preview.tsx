@@ -40,7 +40,7 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
  const close=<ViewerCloseLink fallback="/my-study-files" label={kind==='pdf'?'Close PDF':'Close preview'}/>;
  const pdf=kind==='pdf';
  const searchKey=owner&&state.revision?JSON.stringify([owner,id,state.revision,!!state.local]):undefined;
- if(pdf&&state.source&&!state.error)return <FullscreenPdfPreview source={state.source} canManage={state.canManage===true} title={title} filename={filename} close={close} searchKey={searchKey} ownerActions={<>{external}{download}</>}/>;
+ if(pdf&&state.source&&!state.error)return <FullscreenPdfPreview source={state.source} canManage={state.canManage===true} title={title} filename={filename} close={close} searchKey={searchKey}/>;
  return <section className="mobile-resource-viewer mobile-resource-viewer--fullscreen ca-other-fullscreen" aria-label={`Viewing ${title}`}>
  <header className="ca-pdf-reader ca-media-header"><div className="ca-pdf-toolbar">
   <div className="ca-pdf-toolbar-file"><strong title={filename}>{filename}</strong></div>

@@ -5,10 +5,8 @@ import {ViewerCloseLink} from '@/components/resources/viewer-close-link';
 import {notFound} from 'next/navigation';
 import {getServerAppRole} from '@/lib/authorization/server';
 import {hasAdminCapability} from '@/lib/authorization/capabilities.mjs';
-import {getPublishedOfficialOriginal,getCuratedResource} from '@/lib/resources/curated-service';
+import {getCuratedResource} from '@/lib/resources/curated-service';
 import {FullscreenPdfPreview} from '@/components/resources/pdf-preview';
-
-import {vettedOriginalPdf} from '@/lib/resources/official-original.mjs';
 
 export const dynamic = 'force-dynamic';
 export default async function CuratedResourcePreview({params,searchParams}: {
@@ -28,7 +26,7 @@ export default async function CuratedResourcePreview({params,searchParams}: {
     </main>;
     return <FullscreenPdfPreview source={source} filename={doc.filename??undefined} title={doc.title}
       initialPage={Math.max(1,Math.min(300,Math.floor(Number(page)||1)))}
-      close={<ViewerCloseLink/>} actions={original&&<a href={original} target="_blank" rel="noreferrer">View Original PDF</a>}/>;
+      close={<ViewerCloseLink/>}/>;
   }
   const preview = draft === '1';
   if (preview && !hasAdminCapability(await getServerAppRole(),'resources.configure')) notFound();
@@ -36,8 +34,5 @@ export default async function CuratedResourcePreview({params,searchParams}: {
   const entry = await getCuratedResource(id,preview);
   if (!entry || (kind === 'answer' && !entry.has_answer)) notFound();
   const source = `/api/curated-resources/${entry.id}/${kind === 'answer' ? 'answer' : 'paper'}${preview ? '?draft=1' : ''}`;
-  const hasOriginal=!preview&&kind!=='answer'&&Boolean(vettedOriginalPdf(await getPublishedOfficialOriginal(id)));
-  return <FullscreenPdfPreview canManage={preview} initialPage={Math.max(1,Math.min(300,Math.floor(Number(page)||1)))} source={source} title={entry.title} close={<ViewerCloseLink fallback={preview?'/admin/resources/library':'/resources'}/>}
-    ownerActions={<a href={source}>Open this PDF</a>}
-    actions={hasOriginal&&<a href={`/api/curated-resources/${entry.id}/original`}>View Original PDF</a>}/>;
+  return <FullscreenPdfPreview canManage={preview} initialPage={Math.max(1,Math.min(300,Math.floor(Number(page)||1)))} source={source} title={entry.title} close={<ViewerCloseLink fallback={preview?'/admin/resources/library':'/resources'}/>}/>;
 }

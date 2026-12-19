@@ -103,12 +103,10 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
  return <section className={'ca-universal-pdf'+(close?'':' ca-universal-pdf--inline')} aria-label={'PDF viewer: '+title}>
   {(close||actions||(canManage===true&&ownerActions)||resourceAi)&&<header className="ca-universal-pdf-header">
    <strong title={filename||title}>{filename||title}</strong>
-   {canManage!==true&&<span className="ca-viewer-permission">View only</span>}
    <div className="ca-universal-pdf-actions">
     {resourceAi&&<button type="button" disabled={!originalActive} aria-expanded={asking&&originalActive} onClick={()=>setAsking(value=>!value)}>Ask this PDF</button>}
     {actions}
     {canManage===true&&ownerActions}
-    <button type="button" onClick={()=>onCompatibility(page)}>OCR / compatibility viewer</button>
     {close}
    </div>
   </header>}
