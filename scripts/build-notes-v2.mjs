@@ -79,6 +79,24 @@ try {
  edit('src/app.html', '</head>', `
     <script>
       (() => {
+        if (window.top === window.self && navigator.onLine && location.pathname.replace(/\\/$/, '') === '/notes-2/app') {
+          location.replace('/notes' + location.search + location.hash);
+          return;
+        }
+        if (window.top !== window.self) {
+          window.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !event.defaultPrevented) window.parent.postMessage({type:'ca-workspace-exit-fullscreen'}, location.origin);
+          });
+          document.addEventListener('click', event => {
+            const link = event.target instanceof Element && event.target.closest('a[href]');
+            if (!link || link.target === '_blank' || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            const url = new URL(link.href, location.href);
+            if (url.origin === location.origin && !url.pathname.startsWith('/notes-2/app/')) {
+              event.preventDefault();
+              window.top.location.assign(url.href);
+            }
+          }, true);
+        }
         function offerRecovery(value) {
           const detail = String(value?.message || value || '');
           if (!/failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed|unable to preload css/i.test(detail)) return;

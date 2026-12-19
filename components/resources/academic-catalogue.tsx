@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import {viewerHref} from '@/lib/resources/preview-navigation';
 import {Icon} from '@/components/ui/icon';
 import {filterMaterials,type Material,type PdfLink} from '@/lib/resources/material-rows';
 import {MobileResourceFilters} from './mobile-resource-filters';
@@ -18,16 +19,17 @@ const abbreviations:Record<string,string>={'Advanced Accounting':'Accounts','Cor
 export function libraryHref(filters:Record<string,string>,changes:Record<string,string>={}){
  return '/resources?'+new URLSearchParams(Object.entries({...filters,...changes}).filter(([,value])=>value));
 }
-function Documents({links,kind}:{links:PdfLink[];kind:string}){
+function Documents({links,kind,origin}:{links:PdfLink[];kind:string;origin:string}){
  if(!links.length)return <span className={styles.unavailable}>Unavailable</span>;
  return <div className={styles.documents}>{links.map((link,index)=><div className={styles.file} key={link.view}>
-  <Link prefetch={false} className={styles.action} href={link.view} aria-label={`View ${kind} ${index+1} PDF`}>View PDF{links.length>1?' '+(index+1):''}</Link>
+  <Link prefetch={false} className={styles.action} href={viewerHref(link.view,origin)} aria-label={`View ${kind} ${index+1} PDF`}>View PDF{links.length>1?' '+(index+1):''}</Link>
   {link.label&&<small>{link.label}</small>}
   {link.original&&<a className={styles.original} href={link.original} aria-label={`Original source for ${kind} ${index+1}`} title="Original source"><Icon name="link" size={15}/></a>}
  </div>)}</div>;
 }
 
 export function AcademicCatalogue({materials,params,defaultLevel,unavailable=false}:{materials:Material[];params:Params;defaultLevel?:string;unavailable?:boolean}){
+ const origin='/resources'+(Object.keys(params).length?'?'+new URLSearchParams(Object.entries(params).flatMap(([key,value])=>typeof value==='string'?[[key,value]]:Array.isArray(value)?value.map(item=>[key,item]):[])):'');
  const filters=Object.fromEntries(['level','category','q','group','subject','attempt','series','chapter','topic','sort'].map(key=>[key,param(params,key)]));
  filters.category ||= param(params,'type');
  if(!categories.some(([code])=>code===filters.category))filters.category='';
@@ -100,7 +102,7 @@ export function AcademicCatalogue({materials,params,defaultLevel,unavailable=fal
       const type=filters.category==='answers'?'answers':row.category;
       return <tr key={row.id}><th scope="row">
        <div className={styles.material}>
-        {document&&<Link prefetch={false} href={document.view} className={styles.coverLink}
+        {document&&<Link prefetch={false} href={viewerHref(document.view,origin)} className={styles.coverLink}
          aria-label={`View ${row.title} PDF cover`}><PdfCover source={document.coverSource}/></Link>}
         <div className={styles.materialText}>
          <div className={styles.materialTitle}><span>{title}</span>
@@ -109,8 +111,8 @@ export function AcademicCatalogue({materials,params,defaultLevel,unavailable=fal
          <small>{[detail,row.subject,row.seriesLabel||(row.series?'Series '+row.series:'')].filter(Boolean).join(' · ')}</small>
         </div>
        </div></th>
-       {filters.category!=='answers'&&<td>{row.category==='answers'?<span className={styles.unavailable}>—</span>:<Documents links={row.paper?[row.paper]:[]} kind="document"/>}</td>}
-       <td>{['pyq','rtp','mtp','answers'].includes(row.category)||row.answers.length?<Documents links={row.answers} kind="answer"/>:<span className={styles.unavailable}>—</span>}</td>
+       {filters.category!=='answers'&&<td>{row.category==='answers'?<span className={styles.unavailable}>—</span>:<Documents origin={origin} links={row.paper?[row.paper]:[]} kind="document"/>}</td>}
+       <td>{['pyq','rtp','mtp','answers'].includes(row.category)||row.answers.length?<Documents origin={origin} links={row.answers} kind="answer"/>:<span className={styles.unavailable}>—</span>}</td>
       </tr>;
      })}</tbody></table>
     {!rows.length&&<p className={styles.empty}>{unavailable?'The catalogue is temporarily unavailable.':'No published materials match these filters.'}{' '}<Link href={unavailable?libraryHref(filters):libraryHref({level:filters.level})}>{unavailable?'Retry':'Reset filters'}</Link></p>}

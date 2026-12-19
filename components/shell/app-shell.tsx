@@ -1,3 +1,4 @@
+import { WorkspacePresentation } from "./workspace-presentation";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import Link from "next/link";
 import { EnvironmentBanner } from "./environment-banner";
@@ -42,7 +43,7 @@ export function AppShell({ children, area = "student", viewer, studentContext, a
           <div className="topbar-context"><span className="topbar-context__dot"/><div><strong>{workspaceLabel}</strong><span>{studentContext?.selection ? `${studentContext.selection.level.replace("_", " ")} · ${studentContext.selection.group.replace("_", " ")}` : "CA Progress"}</span></div></div>
           <TopbarControls area={area} navigation={area==='student'?<FloatingNavigation context={studentContext} attempts={attempts}/>:undefined} academicLabel={area==='student'?academicLabel:undefined}/>
         </header>
-        <main className="content-wrap">{children}</main>
+        <main className="content-wrap"><WorkspacePresentation>{children}</WorkspacePresentation></main>
       </div>
     </div>
     {studentContext ? <OfflineSyncStatus/> : null}

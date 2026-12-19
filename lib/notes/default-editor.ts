@@ -10,6 +10,11 @@ export function defaultNotesHref(params: Params = {}) {
     : DEFAULT_NOTES_EDITOR;
 }
 
+export function notesWorkspaceHref(params: Params = {}) {
+ const notebook=params.notebook;
+ return typeof notebook==='string'&&notebook?'/notes?'+new URLSearchParams({notebook}):'/notes';
+}
+
 // These records still use the first editor's server-side schema. Never silently
 // replace a linked draft with a new, unrelated local notebook.
 export function hasLinkedNoteContext(params: Params) {

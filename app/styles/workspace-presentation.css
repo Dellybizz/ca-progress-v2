@@ -1,0 +1,53 @@
+/* Normal mode lives under the real student header. Expansion changes the
+   shell geometry, not the document/editor instance. */
+.app-shell--floating:has(.workspace-mode-control) .app-main {
+ --workspace-duration:240ms;
+ display:flex!important; flex-direction:column; min-height:0!important;
+ height:var(--interface-viewport-height,var(--app-viewport-height,100dvh))!important;
+ overflow:hidden!important;
+}
+body:has(.environment-banner) .app-shell--floating:has(.workspace-mode-control) .app-main{height:calc(var(--interface-viewport-height,100dvh) - 28px)!important}
+.app-shell--floating:has(.workspace-mode-control) .app-main>.topbar{
+ flex:0 0 auto; position:relative; top:auto; margin-top:0; opacity:1;
+ transition:margin-top var(--workspace-duration) cubic-bezier(.22,.61,.36,1),opacity var(--workspace-duration) ease;
+}
+.app-shell--floating:has(.workspace-mode-control) .app-main>.content-wrap{
+ display:flex; flex:1 1 0; flex-direction:column; min-height:0!important;
+ max-height:none!important; height:auto!important; max-width:none; overflow:auto!important;
+ padding:0 var(--app-side-gutter,8px) var(--app-content-bottom,8px)!important;
+}
+.workspace-mode-control{flex:0 0 auto;display:flex;justify-content:flex-end;align-items:center;padding:3px 0;min-height:34px}
+.workspace-fullscreen-toggle{display:inline-flex;gap:6px;align-items:center;padding:5px 10px;border:1px solid var(--color-border);border-radius:7px;background:var(--color-surface);color:var(--color-text);font:inherit;font-size:12px;cursor:pointer}
+.workspace-fullscreen-toggle:focus-visible{outline:2px solid var(--color-brand);outline-offset:2px}
+.app-shell--floating .content-wrap:has(>.workspace-mode-control)>.phase8-viewer-page,
+.app-shell--floating .content-wrap:has(>.workspace-mode-control)>.notes-v2-workspace,
+.app-shell--floating .content-wrap:has(>.workspace-mode-control)>.note-authoring-entry,
+.app-shell--floating .content-wrap:has(>.workspace-mode-control)>.mobile-resource-viewer--fullscreen{
+ flex:1 1 0;display:flex;flex-direction:column;min-height:0!important;height:auto!important;max-height:none!important;padding:0;margin:0;overflow:hidden;
+}
+.app-shell--floating .content-wrap:has(>.workspace-mode-control) .mobile-resource-viewer--fullscreen{
+ position:relative!important;inset:auto!important;z-index:auto!important;flex:1 1 0;width:100%;height:100%!important;min-height:0!important;padding:0;border:1px solid var(--color-border);border-radius:8px;display:grid;
+}
+.app-shell--floating .content-wrap:has(>.workspace-mode-control) .ca-pdf-fullscreen{grid-template-rows:minmax(0,1fr)}
+.app-shell--floating .content-wrap:has(>.workspace-mode-control) .ca-universal-pdf,
+.app-shell--floating .content-wrap:has(>.workspace-mode-control) .ca-pdf-reader{min-height:0;max-height:100%}
+.app-shell--floating .content-wrap:has(>.workspace-mode-control) .ca-pdf-fullscreen>.ca-pdf-reader{height:100%!important}
+.app-shell--floating .content-wrap:has(>.workspace-mode-control) .note-studio:has(.note-navigator){
+ position:relative!important;inset:auto!important;z-index:auto!important;flex:1 1 0;height:100%!important;min-height:0!important;border:1px solid var(--color-border);border-radius:8px;
+}
+.notes-v2-workspace iframe{display:block;flex:1 1 0;min-height:0;width:100%;height:100%;border:0;border-radius:8px;background:var(--color-surface)}
+.app-shell--floating:has(.workspace-mode-control[data-expanded=true]) .app-main>.topbar{
+ margin-top:calc(-1 * var(--workspace-header-height,var(--topbar-height)));opacity:0;pointer-events:none;
+}
+.app-shell--floating:has(.workspace-mode-control[data-expanded=true]) .app-main>.content-wrap{padding-inline:0!important;padding-bottom:0!important}
+body:has(.workspace-mode-control[data-expanded=true]) .mobile-bottom-nav{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 240ms ease,visibility 240ms}
+@media(max-width:719px){
+ .app-shell--floating:has(.workspace-mode-control) .app-main{height:var(--app-viewport-height,100dvh)!important}
+ .app-shell--floating:has(.workspace-mode-control) .app-main>.content-wrap{padding-bottom:calc(var(--bottom-nav-height,54px) + env(safe-area-inset-bottom))!important}
+ .app-shell--floating:has(.workspace-mode-control[data-expanded=true]) .app-main>.content-wrap{padding-bottom:0!important}
+}
+@media(720px <= width < 900px){
+ .app-shell--floating:has(.workspace-mode-control[data-expanded=true]) .app-main{margin-left:0;width:100%}
+}
+@media(prefers-reduced-motion:reduce){.app-shell--floating:has(.workspace-mode-control) .app-main>.topbar{transition:none!important}}
+[data-reduce-motion=true] .app-shell--floating:has(.workspace-mode-control) .app-main>.topbar{transition:none!important}

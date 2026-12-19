@@ -1,8 +1,7 @@
 "use client";
-import {useEffect,useState,type MouseEvent} from 'react';
+import {useEffect,useState} from 'react';
 import Link from 'next/link';
-import {useRouter,useSearchParams} from 'next/navigation';
-import {resourceReturn} from '@/lib/resources/preview-navigation';
+import {ViewerCloseLink} from './viewer-close-link';
 import {useStudentContext} from '@/components/academic/student-context-provider';
 import {getOfflineFile} from '@/lib/offline/database';
 import {mediaKind} from '@/lib/resources/media-kind';
@@ -16,7 +15,6 @@ export function ResourcePreview(props:ResourceViewerProps&{loadFile?:(owner:stri
  const context=useStudentContext();return <Preview key={JSON.stringify([context.userId,props.id,props.mimeType])} {...props} owner={context.userId||''}/>;
 }
 function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=savedFile,localOnly=false}:ResourceViewerProps&{owner:string;loadFile?:(owner:string,id:string)=>Promise<Blob|null>;localOnly?:boolean}){
- const query=useSearchParams(),router=useRouter();
  const [state,setState]=useState<{source?:string;canManage?:boolean;text?:string;local?:boolean;mime?:string;revision?:string;signIn?:boolean;error?:string}>({}),[retry,setRetry]=useState(0);
  const access='/api/resources/'+encodeURIComponent(id)+'/access',kind=mediaKind(state.mime||mimeType);
  useEffect(()=>{let active=true,url='';const controller=new AbortController();
@@ -36,19 +34,10 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
   })().catch(cause=>{if(active)setState(previous=>({...previous,error:cause instanceof Error?cause.message:'Preview could not load.'}));});
   return()=>{active=false;controller.abort();if(url)URL.revokeObjectURL(url);};
  },[owner,id,access,loadFile,localOnly,mimeType,retry,canManage]);
- const returnHref=resourceReturn(query.get('from'));
  const revisionQuery=state.revision?'&revision='+encodeURIComponent(state.revision):'';
- function goBack(event:MouseEvent<HTMLAnchorElement>){
-  try {
-   const entry=query.get('entry');
-   if(entry&&sessionStorage.getItem('ca-resource-return')===entry&&window.history.length>1){
-    event.preventDefault();sessionStorage.removeItem('ca-resource-return');router.back();
-   }
-  } catch { /* Use the explicit return link. */ }
- }
  const external=state.canManage&&state.source?<a href={state.local&&!localOnly?state.source:access+'?external=1'+revisionQuery} target="_blank" rel="noopener noreferrer">Open in external viewer</a>:null;
  const download=state.canManage?<a href={state.local&&!localOnly?state.source:access+'?download=1'+revisionQuery} download={state.local&&!localOnly?filename:undefined} >Download original</a>:null;
- const close=<Link href={returnHref} onClick={goBack} aria-label={kind==='pdf'?'Close PDF':'Close preview'} title="Close preview"  className="pdf-preview-close"><Icon name="close" size={18}/></Link>;
+ const close=<ViewerCloseLink fallback="/my-study-files" label={kind==='pdf'?'Close PDF':'Close preview'}/>;
  const pdf=kind==='pdf';
  const searchKey=owner&&state.revision?JSON.stringify([owner,id,state.revision,!!state.local]):undefined;
  if(pdf&&state.source&&!state.error)return <FullscreenPdfPreview source={state.source} canManage={state.canManage===true} title={title} filename={filename} close={close} searchKey={searchKey} ownerActions={<>{external}{download}</>}/>;

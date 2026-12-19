@@ -10,10 +10,9 @@ const read = (file) => readFileSync(file,"utf8");
 test("Notes opens the current editor directly without a second launcher", () => {
   assert.equal(defaultNotesHref(), "/notes-2/app/");
   assert.equal(defaultNotesHref({notebook:"a b&c"}), "/notes-2/app/?notebook=a+b%26c");
-  for (const path of ["app/(student)/notes/page.tsx","app/(student)/notes/new/page.tsx"]) {
-    assert.match(read(path), /if\(!hasLinkedNoteContext\(params\)\)redirect\(defaultNotesHref\(params\)\)/);
-  }
-  assert.match(read("next.config.ts"), /source: "\/notes-2", destination: "\/notes-2\/app\/"/);
+  assert.match(read("app/(student)/notes/page.tsx"), /<NotesV2Workspace source=\{defaultNotesHref\(params\)\}/);
+  assert.match(read("app/(student)/notes/new/page.tsx"), /redirect\(notesWorkspaceHref\(params\)\)/);
+  assert.match(read("next.config.ts"), /source: "\/notes-2", destination: "\/notes"/);
   assert.match(read("components/resources/workspace-browser.tsx"), /href="\/notes">Create note<\/Link>/);
   assert.doesNotMatch(read("components/resources/workspace-browser.tsx"), />Notes 2\.0<\/a>/);
 });

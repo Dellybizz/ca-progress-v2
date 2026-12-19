@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
     ];
   },
   async redirects() {
-    return [{ source: "/notes-2", destination: "/notes-2/app/", permanent: false }];
+    return [{ source: "/notes-2", destination: "/notes", permanent: false }];
   },
   async rewrites() {
     return {
