@@ -83,10 +83,8 @@ try {
  edit('src/app.html', '</head>', `
     <script>
       (() => {
-        if (window.top === window.self && navigator.onLine && location.pathname.replace(/\\/$/, '') === '/notes-2/app') {
-          location.replace('/notes' + location.search + location.hash);
-          return;
-        }
+        // Keep the original top-level launch path available for canvas recovery.
+        // Only embedded editors communicate with the parent workspace.
         if (window.top !== window.self) {
           window.addEventListener('keydown', event => {
             if (event.key === 'Escape' && !event.defaultPrevented) window.parent.postMessage({type:'ca-workspace-exit-fullscreen'}, location.origin);

@@ -12,3 +12,24 @@
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
   X-Content-Type-Options: nosniff
+
+# Revalidate mutable Notes entry documents and service worker; never change notebook data.
+/notes-2/index.html
+  ! Cache-Control
+  Cache-Control: no-cache, must-revalidate
+/notes-2/app
+  ! Cache-Control
+  Cache-Control: no-cache, must-revalidate
+/notes-2/app/
+  ! Cache-Control
+  Cache-Control: no-cache, must-revalidate
+/notes-2/app/index.html
+  ! Cache-Control
+  Cache-Control: no-cache, must-revalidate
+/notes-2/app/service-worker.js
+  ! Cache-Control
+  Cache-Control: no-cache, must-revalidate
+/notes-2/app/_app/immutable/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+  X-Content-Type-Options: nosniff

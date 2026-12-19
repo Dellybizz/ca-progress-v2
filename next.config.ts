@@ -18,13 +18,12 @@ const nextConfig: NextConfig = {
       { source: "/assets/worker-manifest.js", headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }] },
     ];
   },
-  async redirects() {
-    return [{ source: "/notes-2", destination: "/notes", permanent: false }];
-  },
+  // Main Notes remains the default. Preserve the original independent editor entry.
   async rewrites() {
     return {
       beforeFiles: [],
       afterFiles: [
+        { source: "/notes-2", destination: "/notes-2/index.html" },
         { source: "/notes-2/app", destination: "/notes-2/app/index.html" },
         ...["privacy", "terms", "imprint"].map(page => ({
           source: `/notes-2/app/${page}`,
