@@ -82,16 +82,18 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
     gap:'3px',paddingBlock:'4px',borderRadius:'6px',
     background:'var(--epdf-hover, var(--color-surface-muted, #f1f3f5))',
    });
-   Object.assign(zoomField.style,{display:'flex',alignItems:'center',justifyContent:'center',width:'100%',fontSize:'11px'});
+   zoomField.className='ca-pdf-zoom-value';
    const zoomInput=document.createElement('input');
    zoomInput.type='text';
    zoomInput.inputMode='numeric';
    zoomInput.setAttribute('aria-label','Zoom level in percent');
    zoomInput.title='Type a zoom percentage and press Enter';
-   zoomInput.value='100%';
+   zoomInput.value='100';
    zoomInput.disabled=true;
-   Object.assign(zoomInput.style,{boxSizing:'border-box',width:'32px',minWidth:'0',height:'24px',padding:'0 1px',borderRadius:'4px',textAlign:'center',font:'inherit',fontVariantNumeric:'tabular-nums',color:'inherit',background:'transparent',border:'0'});
-   zoomField.append(zoomInput);
+   const percentSign=document.createElement('span');
+   percentSign.textContent='%';
+   percentSign.setAttribute('aria-hidden','true');
+   zoomField.append(zoomInput,percentSign);
    zoomGroup.append(zoomField);
    for(const command of ['menu:zoom','zoom:out','zoom:in']){
     const button=document.createElement('epdf-button');
@@ -101,7 +103,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
    element.append(zoomGroup);
    let zoomPercent=100;
    zoomInput.addEventListener('focus',()=>zoomInput.select());
-   zoomInput.addEventListener('blur',()=>{zoomInput.value=zoomPercent+'%';});
+   zoomInput.addEventListener('blur',()=>{zoomInput.value=String(zoomPercent);});
    zoomField.addEventListener('submit',event=>{
     event.preventDefault();
     const value=Number(zoomInput.value.trim().replace(/%$/,''));
@@ -109,7 +111,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
     if(viewer&&viewer.documents.getActiveId()===source&&Number.isFinite(value)&&value>0){
      viewer.forDocument(source).get('stage').zoomTo({level:value/100});
     }
-    zoomInput.value=zoomPercent+'%';
+    zoomInput.value=String(zoomPercent);
    });
    element.config={
     documents:[{src:source,name:filename||title}],
@@ -149,7 +151,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
       level=>{
        if(!alive)return;
        zoomPercent=Math.round(level*100);
-       zoomInput.value=zoomPercent+'%';
+       zoomInput.value=String(zoomPercent);
        zoomInput.disabled=false;
       },
       {immediate:true},

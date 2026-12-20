@@ -70,14 +70,37 @@ body:has(.workspace-mode-control[data-expanded=true]) .mobile-bottom-nav{opacity
  padding-inline:2px;
 }
 
-/* Keep focus outlines inside the compact zoom controls. */
-.ca-pdf-zoom-group input:focus,
-.ca-pdf-zoom-group epdf-button::part(toolbar-button):focus {
+.ca-pdf-zoom-value {
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ width:34px;
+ height:24px;
+ border-radius:4px;
+ font-size:11px;
+ font-variant-numeric:tabular-nums;
+}
+.ca-pdf-zoom-value input {
+ width:24px;
+ min-width:0;
+ padding:0;
+ border:0;
+ outline:none;
+ background:transparent;
+ color:inherit;
+ font:inherit;
+ text-align:end;
+}
+.ca-pdf-zoom-value span { flex:none; }
+.ca-pdf-zoom-group epdf-button::part(toolbar-button) {
  outline:none;
  box-shadow:none;
+ border-color:transparent;
 }
-.ca-pdf-zoom-group input:focus-visible,
+.ca-pdf-zoom-value:hover,
+.ca-pdf-zoom-value:has(input:focus-visible),
+.ca-pdf-zoom-group epdf-button::part(toolbar-button):hover,
 .ca-pdf-zoom-group epdf-button::part(toolbar-button):focus-visible {
- outline:2px solid var(--color-brand, #5b5bd6);
- outline-offset:-2px;
+ outline:1px solid var(--color-brand, #5b5bd6);
+ outline-offset:-1px;
 }
