@@ -70,3 +70,14 @@ body:has(.workspace-mode-control[data-expanded=true]) .mobile-bottom-nav{opacity
  padding-inline:2px;
 }
 
+/* Keep focus outlines inside the compact zoom controls. */
+.ca-pdf-zoom-group input:focus,
+.ca-pdf-zoom-group epdf-button::part(toolbar-button):focus {
+ outline:none;
+ box-shadow:none;
+}
+.ca-pdf-zoom-group input:focus-visible,
+.ca-pdf-zoom-group epdf-button::part(toolbar-button):focus-visible {
+ outline:2px solid var(--color-brand, #5b5bd6);
+ outline-offset:-2px;
+}

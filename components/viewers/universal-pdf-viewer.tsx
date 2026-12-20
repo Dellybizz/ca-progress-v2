@@ -73,11 +73,12 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
    const zoomField=document.createElement('form');
    const zoomGroup=document.createElement('div');
    zoomGroup.slot='item:ca-zoom-controls';
+   zoomGroup.className='ca-pdf-zoom-group';
    zoomGroup.setAttribute('role','group');
    zoomGroup.setAttribute('aria-label','PDF zoom controls');
    Object.assign(zoomGroup.style,{
     display:'flex',flexDirection:'column',alignItems:'center',width:'38px',
-    paddingBlock:'3px',borderRadius:'6px',
+    gap:'3px',paddingBlock:'4px',borderRadius:'6px',
     background:'var(--epdf-hover, var(--color-surface-muted, #f1f3f5))',
    });
    Object.assign(zoomField.style,{display:'flex',alignItems:'center',justifyContent:'center',width:'100%',fontSize:'11px'});
@@ -88,7 +89,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
    zoomInput.title='Type a zoom percentage and press Enter';
    zoomInput.value='100%';
    zoomInput.disabled=true;
-   Object.assign(zoomInput.style,{boxSizing:'border-box',width:'34px',minWidth:'0',height:'24px',padding:'0 1px',outlineOffset:'-1px',borderRadius:'4px',textAlign:'center',font:'inherit',fontVariantNumeric:'tabular-nums',color:'inherit',background:'transparent',border:'0'});
+   Object.assign(zoomInput.style,{boxSizing:'border-box',width:'32px',minWidth:'0',height:'24px',padding:'0 1px',borderRadius:'4px',textAlign:'center',font:'inherit',fontVariantNumeric:'tabular-nums',color:'inherit',background:'transparent',border:'0'});
    zoomField.append(zoomInput);
    zoomGroup.append(zoomField);
    for(const command of ['menu:zoom','zoom:out','zoom:in']){
