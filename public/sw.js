@@ -75,16 +75,17 @@ self.addEventListener("fetch", event => {
   const navigation = request.mode === "navigate" && (ROUTES.has(url.pathname) || /^\/notes\/[0-9a-f-]{36}$/i.test(url.pathname));
   const asset = url.pathname.startsWith("/_next/static/") && ["script", "style", "font"].includes(request.destination);
   const registeredAsset = STATIC_PUBLIC.has(url.pathname) && !url.search && !request.headers.has("authorization") && !request.headers.has("range");
-  if (!navigation && !asset && !registeredAsset) return;
+  const viewerAsset = /^\/viewers\/pdf\/3\.6\.0-cp-pointer1\/(?:[\w.-]+\/)*[\w.-]+\.(?:js|wasm|json)$/.test(url.pathname) && !url.search && !request.headers.has("authorization") && !request.headers.has("range");
+  if (!navigation && !asset && !registeredAsset && !viewerAsset) return;
   event.respondWith((async () => {
     const cache = await caches.open(BASE);
-    if (registeredAsset) {
+    if (registeredAsset || viewerAsset) {
       const saved = await cache.match(request);
       if (saved) return saved;
     }
     try {
       const response = await fetch(request);
-      if ((asset || (registeredAsset && /^(image\/|font\/)/i.test(response.headers.get("content-type") || ""))) && response.ok && response.type === "basic" && !response.redirected) event.waitUntil(cache.put(request, response.clone()));
+      if ((asset || viewerAsset || (registeredAsset && /^(image\/|font\/)/i.test(response.headers.get("content-type") || ""))) && response.ok && response.type === "basic" && !response.redirected) event.waitUntil(cache.put(request, response.clone()));
       return response;
     } catch {
       return (await cache.match(navigation ? "/offline" : request)) ?? new Response("Offline asset unavailable. Reconnect to load this page.", { status: 503, headers: { "Content-Type": "text/plain" } });

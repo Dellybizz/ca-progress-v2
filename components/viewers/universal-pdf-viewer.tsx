@@ -9,7 +9,7 @@ export type UniversalPdfProps={
  source:string;title:string;canManage?:boolean;filename?:string;close?:ReactNode;actions?:ReactNode;ownerActions?:ReactNode;searchKey?:string;
  initialPage?:number;onReadingPage?:(page:number)=>void;resourceAi?:{id:string;kind:'paper'|'answer'};
 };
-const viewerModule='/viewers/pdf/3.6.0/embedpdf.js';
+const viewerModule='/viewers/pdf/3.6.0-cp-pointer1/embedpdf.js';
 type Stage={getZoomLevel():number;zoomTo(options:{level:number}):void;getCurrentPageIndex():number;getPageCount():number;goToPage(index:number):void};
 type ViewerCommand='document:download'|'document:print'|'view:fullscreen'|'panel:search';
 type Viewer={
@@ -42,11 +42,12 @@ function brandTheme():Theme{
 
 // The original upstream element owns all PDF chrome and interactions. The
 // surrounding app owns the protected URL, navigation and academic actions.
-export function UniversalPdfViewer({source,title,filename,close,actions,ownerActions,initialPage=1,onReadingPage,resourceAi,canManage=false,onCompatibility}:UniversalPdfProps&{onCompatibility:(page:number)=>void}){
+export function UniversalPdfViewer({source,title,filename,close,actions,ownerActions,initialPage=1,onReadingPage,resourceAi,canManage=false}:UniversalPdfProps){
  const hasCloseControl=Boolean(close);
  const host=useRef<HTMLDivElement>(null);
  const currentViewer=useRef<Viewer|null>(null);
- const [startingPage]=useState(initialPage);
+ const [startingPage,setStartingPage]=useState(initialPage);
+ const [retry,setRetry]=useState(0);
  const [page,setPage]=useState(startingPage);
  const [ready,setReady]=useState(false);
  const [error,setError]=useState(false);
@@ -174,7 +175,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
    currentViewer.current=null;
    element?.remove();
   };
- },[source,filename,title,startingPage,canManage,hasCloseControl]);
+ },[source,filename,title,startingPage,canManage,hasCloseControl,retry]);
  function jump(next:number){
   const viewer=currentViewer.current;
   if(!viewer)return;
@@ -206,7 +207,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
   </header>}
   {asking&&originalActive&&resourceAi&&<PdfQuestion {...resourceAi} page={page} onPage={jump}/>}
   {!ready&&!error&&<p className="ca-universal-pdf-status" role="status">Loading PDF viewer…</p>}
-  {error&&<div className="ca-universal-pdf-status" role="alert">The PDF viewer could not start. <button type="button" onClick={()=>onCompatibility(page)}>Open compatibility viewer</button></div>}
+  {error&&<div className="ca-universal-pdf-status" role="alert">The PDF viewer could not start. <button type="button" onClick={()=>{setStartingPage(page);setError(false);setReady(false);setOriginalActive(false);setRetry(value=>value+1);}}>Retry PDF viewer</button></div>}
   <div ref={host} className="ca-universal-pdf-host" hidden={error}/>
  </section>;
 }

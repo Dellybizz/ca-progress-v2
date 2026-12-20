@@ -31,7 +31,7 @@ test('shared viewer permissions come from authenticated preview metadata and bot
 });
 
 test('PDF toolbars omit media controls while remaining owner actions stay gated',()=>{
- for(const path of ['components/viewers/universal-pdf-viewer.tsx','components/resources/pdf-preview.tsx'])assert.match(read(path),/\{canManage===true&&ownerActions\}/);
+ assert.match(read('components/viewers/universal-pdf-viewer.tsx'),/\{canManage===true&&ownerActions\}/);
  const preview=read('components/resources/resource-preview.tsx');
  assert.doesNotMatch(preview,/<FullscreenPdfPreview[^\n]*ownerActions=/);
  assert.match(preview,/const external=state\.canManage&&state\.source/);

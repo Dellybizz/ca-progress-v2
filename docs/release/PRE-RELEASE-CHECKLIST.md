@@ -67,3 +67,9 @@ The comprehensive authenticated security audit is deferred until final public re
 | ID | Affected service | Acceptance criteria | Status | Dependencies | Verification evidence |
 |---|---|---|---|---|---|
 | REL-NAV-001 | Shared student shell | Navigate Home, Today, Study, Progress, Planner, Resources, My Files, Community, Notes and PDF viewer repeatedly at desktop and mobile widths. Compare header bounding rects, assert the header DOM instance and top-level document remain unchanged for soft navigation; verify active indicator, reduced motion, note pointer alignment, and access restrictions. | Pending | Deployed candidate and authenticated browser fixtures | Focused source regression tests added; interactive release proof remains required. |
+
+## Universal PDF viewer
+
+| ID | Affected service | Acceptance criteria | Status | Dependencies | Verification evidence |
+|---|---|---|---|---|---|
+| REL-PDF-001 | PDF previews and fullscreen | No legacy fallback; same viewer for inline and offline blobs; correct pointer geometry across fullscreen, resize and zoom; owner permissions preserved. | Pending live acceptance | Release workflow, browser and pen/touch devices | Integrity-pinned patch and source regression tests; real-device pen/touch acceptance remains required. |

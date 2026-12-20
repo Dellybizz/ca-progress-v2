@@ -86,3 +86,7 @@ Extend the existing block allowlist and stored JSON with typed rich runs, table 
 ## Shared student navigation continuity (2026-12-20)
 
 Remove route-dependent document zoom because Notes requires native canvas coordinates, and changing root zoom alters the shared header and responsive breakpoints. Use explicit responsive navigation dimensions with the existing app layout. Animate active selection and routed content only; delay the loading bar for quick navigations, preserve Next.js prefetch and avoid global caching of private or timed data. Explicit standalone/fullscreen actions remain opt-in. No data model, session authorization, or migration changes. Browser acceptance is tracked under REL-NAV-001.
+
+## Single PDF viewer and live input geometry (2026-12-20)
+
+Remove the legacy PDF.js Reader runtime fallback; inline, fullscreen and offline blobs route to EmbedPDF only. Retry the same viewer on startup failure. Preserve protected resource authorization and non-viewer PDF processing. Patch the verified upstream stage narrowly to refresh its viewport before hit testing, normalize live client bounds without applying DPR twice, and version the patched public assets separately. Only public viewer code is eligible for service-worker caching, never private document bytes.

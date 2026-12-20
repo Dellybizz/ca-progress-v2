@@ -20,14 +20,10 @@
 .mobile-resource-viewer--fullscreen{position:fixed;inset:0;z-index:1000;width:auto;height:auto;border:0;border-radius:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box}
 .mobile-resource-viewer__bar .pdf-preview-close{font-size:24px;line-height:1;min-width:44px;min-height:44px;justify-content:center}
 .ca-pdf-reader{min-height:0;min-width:0;display:flex;flex-direction:column;background:var(--color-surface);color:var(--color-text)}
-.ca-pdf-toolbar,.ca-pdf-find{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px 10px;border-bottom:1px solid var(--color-border);flex:none}
-.ca-pdf-toolbar form{display:flex;align-items:center;gap:4px}.ca-pdf-toolbar input{width:3.5em;text-align:center}.ca-pdf-toolbar button,.ca-pdf-toolbar summary,.ca-pdf-find button,.ca-pdf-sidebar button{min-height:36px;padding:4px 8px;border:1px solid var(--color-border);border-radius:5px;background:var(--color-surface);color:inherit;cursor:pointer}.ca-pdf-toolbar button:disabled{opacity:.5}
+.ca-pdf-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px 10px;border-bottom:1px solid var(--color-border);flex:none}
+.ca-pdf-toolbar form{display:flex;align-items:center;gap:4px}.ca-pdf-toolbar input{width:3.5em;text-align:center}.ca-pdf-toolbar button,.ca-pdf-toolbar summary{min-height:36px;padding:4px 8px;border:1px solid var(--color-border);border-radius:5px;background:var(--color-surface);color:inherit;cursor:pointer}.ca-pdf-toolbar button:disabled{opacity:.5}
 .ca-pdf-toolbar details{position:relative}.ca-pdf-more{position:absolute;right:0;top:100%;display:grid;min-width:140px;z-index:4;background:var(--color-surface);padding:6px;box-shadow:0 4px 12px #0003}
-.ca-pdf-body{display:flex;position:relative;flex:1;min-height:0;min-width:0}.ca-pdf-scroll{flex:1;min-width:0;overflow:auto;overscroll-behavior:contain;background:var(--color-bg-subtle,#e8e8e8);padding:12px}
-.ca-pdf-page{flex:none;position:relative;background:white;margin:0 auto 12px;box-shadow:0 1px 5px #0003}.ca-pdf-page canvas{display:block;width:100%;height:100%}.ca-pdf-spread{display:grid;grid-template-columns:repeat(2,max-content);align-items:start;gap:12px;align-content:start}
-.ca-pdf-sidebar{width:180px;flex:none;overflow:auto;border-inline-end:1px solid var(--color-border);padding:8px;background:var(--color-surface)}.ca-pdf-thumbnail{display:block;margin:8px auto}.ca-pdf-thumbnail .ca-pdf-page{margin-bottom:4px}.ca-pdf-thumbnail[aria-current=page]{outline:2px solid var(--color-brand,#3876de)}.ca-pdf-sidebar ul{padding-inline-start:12px;list-style:none}
-.ca-pdf-page .textLayer{position:absolute;inset:0;overflow:hidden;line-height:1;opacity:1;text-size-adjust:none;forced-color-adjust:none;transform-origin:0 0;z-index:1}.ca-pdf-page .textLayer :is(span,br){color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0}.ca-pdf-page .textLayer span:not(.markedContent){font-size:calc(var(--total-scale-factor) * var(--font-height));transform:rotate(var(--rotate,0deg)) scaleX(var(--scale-x,1))}.ca-pdf-page .textLayer ::selection{background:#4385ff70}
-@media(max-width:600px){.ca-pdf-sidebar{position:absolute;inset:0 auto 0 0;z-index:3;box-shadow:3px 0 16px #0004}.ca-pdf-toolbar,.ca-pdf-find{gap:4px;padding:4px}.ca-pdf-toolbar button,.ca-pdf-toolbar summary{min-height:40px;padding-inline:5px;font-size:12px}}
+@media(max-width:600px){.ca-pdf-toolbar{gap:4px;padding:4px}.ca-pdf-toolbar button,.ca-pdf-toolbar summary{min-height:40px;padding-inline:5px;font-size:12px}}
 .ca-pdf-fullscreen{grid-template-rows:minmax(0,1fr)}
 .ca-pdf-reader{--reader-chrome:#303237;--reader-toolbar-text:#f2f3f5}
 .ca-pdf-toolbar{display:grid;grid-template-columns:minmax(110px,1fr) auto minmax(110px,1fr);gap:8px;padding:5px 12px;background:var(--reader-chrome);color:var(--reader-toolbar-text);border:0}
@@ -37,20 +33,11 @@
 .ca-pdf-toolbar-controls input,.ca-pdf-zoom{color:inherit;background:#202226;border:0;border-radius:4px;padding:4px 6px;font-variant-numeric:tabular-nums}
 .ca-pdf-toolbar-controls input{width:3em}.ca-pdf-toolbar button,.ca-pdf-toolbar summary,.ca-pdf-toolbar .pdf-preview-close{width:34px;height:34px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:0;color:inherit;border-radius:6px;padding:0;text-decoration:none;flex:none}
 .ca-pdf-toolbar-controls button>span{font-size:24px;line-height:1}.ca-pdf-toolbar :is(button,summary,a):hover,.ca-pdf-toolbar [aria-expanded=true]{background:#ffffff20}.ca-pdf-toolbar summary::-webkit-details-marker{display:none}
-.ca-pdf-toolbar :is(button,summary,a,input):focus-visible,.ca-pdf-sidebar button:focus-visible{outline:2px solid #82b7ff;outline-offset:1px}
+.ca-pdf-toolbar :is(button,summary,a,input):focus-visible{outline:2px solid #82b7ff;outline-offset:1px}
 .ca-pdf-toolbar .ca-pdf-more{position:absolute;right:0;z-index:5;min-width:194px;border-radius:8px;padding:5px;background:#303237;color:#fff}
 .ca-pdf-toolbar .ca-pdf-more :is(button,a){width:100%;height:auto;min-height:36px;padding:6px 9px;justify-content:flex-start;text-align:left;white-space:nowrap}
-.ca-pdf-scroll{background:#26282d}.ca-pdf-scroll>p{color:#f2f3f5}
-.ca-pdf-sidebar{background:#292b30;color:#f2f3f5;width:196px}.ca-pdf-sidebar-tabs{display:flex;gap:4px;position:sticky;top:0;background:#292b30;z-index:2;padding-bottom:5px}
-.ca-pdf-sidebar button{background:transparent;border-color:transparent;color:inherit}.ca-pdf-sidebar button:hover,.ca-pdf-sidebar button[aria-pressed=true]{background:#ffffff20}
-@media(max-width:680px){.ca-pdf-toolbar{grid-template-columns:minmax(0,1fr) auto;padding:4px 6px;gap:3px}.ca-pdf-toolbar-file{grid-column:1;grid-row:1}.ca-pdf-toolbar-actions{grid-column:2;grid-row:1}.ca-pdf-toolbar-controls{grid-column:1/-1;grid-row:2;justify-content:center;gap:2px}.ca-pdf-toolbar button,.ca-pdf-toolbar summary,.ca-pdf-toolbar .pdf-preview-close{width:36px;height:40px}.ca-pdf-scroll{padding:8px}}
+@media(max-width:680px){.ca-pdf-toolbar{grid-template-columns:minmax(0,1fr) auto;padding:4px 6px;gap:3px}.ca-pdf-toolbar-file{grid-column:1;grid-row:1}.ca-pdf-toolbar-actions{grid-column:2;grid-row:1}.ca-pdf-toolbar-controls{grid-column:1/-1;grid-row:2;justify-content:center;gap:2px}.ca-pdf-toolbar button,.ca-pdf-toolbar summary,.ca-pdf-toolbar .pdf-preview-close{width:36px;height:40px}}
 .ca-pdf-reader{position:relative}
-.ca-pdf-spread{justify-content:safe center}
-.ca-pdf-find{position:absolute;top:50px;inset-inline-end:12px;z-index:7;max-width:calc(100% - 24px);width:max-content;gap:4px;padding:5px;border:1px solid #ffffff26;border-radius:8px;background:#303237;color:#f2f3f5;box-shadow:0 4px 16px #0006}
-.ca-pdf-find input{min-width:0;width:clamp(95px,20vw,220px);padding:6px 8px;border:1px solid #ffffff30;border-radius:4px;background:#202226;color:inherit;font:inherit}
-.ca-pdf-find button{display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:30px;padding:3px;border:0;background:transparent;color:inherit}.ca-pdf-find button:hover{background:#ffffff20}.ca-pdf-find [role=status]{font-size:12px}
-.ca-pdf-match{position:absolute;pointer-events:none;background:#ffbf00;opacity:.48;border-radius:2px}
-@media(max-width:680px){.ca-pdf-find{top:92px;inset-inline-end:6px;max-width:calc(100% - 12px)}}
 .ca-other-fullscreen{background:#26282d;color:#f2f3f5}
 .ca-media-header .ca-pdf-toolbar{grid-template-columns:minmax(0,1fr) auto auto}
 .ca-media-content{min-width:0;min-height:0;overflow:auto;padding:12px}
@@ -59,7 +46,6 @@
 .ca-photo-controls{display:flex;align-items:center;justify-content:center;gap:6px;margin-block-end:8px}
 .ca-photo-controls button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;min-width:36px;border:1px solid #ffffff30;border-radius:5px;background:#303237;color:inherit;padding-inline:8px}
 @media(max-width:680px){.ca-media-header .ca-pdf-toolbar-controls{display:none}.ca-media-header .ca-pdf-toolbar{grid-template-columns:minmax(0,1fr) auto}}
-.ca-pdf-match[data-current-match]{background:#ff8500;opacity:.78;outline:1px solid #9b4200}
 
 .ca-pdf-question {
   flex: 0 0 auto;
