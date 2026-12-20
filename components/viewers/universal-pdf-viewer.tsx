@@ -7,6 +7,7 @@ import {Icon} from '@/components/ui/icon';
 
 export type UniversalPdfProps={
  source:string;title:string;canManage?:boolean;filename?:string;close?:ReactNode;actions?:ReactNode;ownerActions?:ReactNode;searchKey?:string;
+ sourceError?:string;onSourceRetry?:()=>void;sourceRecovery?:ReactNode;
  initialPage?:number;onReadingPage?:(page:number)=>void;resourceAi?:{id:string;kind:'paper'|'answer'};
 };
 const viewerModule='/viewers/pdf/3.6.0-cp-pointer1/embedpdf.js';
@@ -42,7 +43,7 @@ function brandTheme():Theme{
 
 // The original upstream element owns all PDF chrome and interactions. The
 // surrounding app owns the protected URL, navigation and academic actions.
-export function UniversalPdfViewer({source,title,filename,close,actions,ownerActions,initialPage=1,onReadingPage,resourceAi,canManage=false}:UniversalPdfProps){
+export function UniversalPdfViewer({source,title,filename,close,actions,ownerActions,initialPage=1,onReadingPage,resourceAi,canManage=false,sourceError,onSourceRetry,sourceRecovery}:UniversalPdfProps){
  const hasCloseControl=Boolean(close);
  const host=useRef<HTMLDivElement>(null);
  const currentViewer=useRef<Viewer|null>(null);
@@ -56,7 +57,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
  const report=useEffectEvent((next:number)=>onReadingPage?.(next));
  useEffect(()=>{
   const container=host.current;
-  if(!container)return;
+  if(!container||!source)return;
   let alive=true;
   let element:EmbedPdfElement|undefined;
   let observer:MutationObserver|undefined;
@@ -208,8 +209,9 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
    </div>
   </header>}
   {asking&&originalActive&&resourceAi&&<PdfQuestion {...resourceAi} page={page} onPage={jump}/>}
-  {!ready&&!error&&<p className="ca-universal-pdf-status" role="status">Loading PDF viewer…</p>}
+  {!ready&&!error&&!sourceError&&<p className="ca-universal-pdf-status" role="status">Loading PDF viewer…</p>}
+  {sourceError&&<div className="ca-universal-pdf-status" role="alert"><p>{sourceError}</p>{sourceRecovery}{onSourceRetry&&<button type="button" onClick={onSourceRetry}>Retry PDF viewer</button>}</div>}
   {error&&<div className="ca-universal-pdf-status" role="alert">The PDF viewer could not start. <button type="button" onClick={()=>{setStartingPage(page);setError(false);setReady(false);setOriginalActive(false);setRetry(value=>value+1);}}>Retry PDF viewer</button></div>}
-  <div ref={host} className="ca-universal-pdf-host" hidden={error}/>
+  <div ref={host} className="ca-universal-pdf-host" hidden={error||!!sourceError}/>
  </section>;
 }

@@ -98,3 +98,7 @@ Replace the student-specific content fade and click-timed infinite progress bar 
 ## Responsive dock motion under heavy route loading (2026-12-20)
 
 The live Notes route hid the primary indicator and reset its index to Home; Progress (4,302 descendants in the tested workspace) then made the left-position animation compete with large layout passes. Keep the previous primary slot while hidden, fade across More, and move between primary tabs using compositor transform/opacity only. Visual selection responds to plain click intent before route loading; committed route remains the source for aria-current and cancels stale intent. Defer global fade measurements until after a paint opportunity; retain reduced motion. Progress uses browser-native offscreen rendering containment with expanded-unit intrinsic estimates, preserving DOM controls and data. No database changes.
+
+## Single PDF surface from route entry (2026-12-20)
+
+The fullscreen resource preview previously showed the generic legacy-styled media shell before protected metadata resolved or when it failed. Route known PDFs (including filename hints while MIME is pending) directly into the existing EmbedPDF surface, show loading and recovery there, and initialize the engine only after the authorized source is available. Verified MIME and owner permissions still govern the actual document and actions. Rename generic media toolbar selectors and use site theme tokens; do not introduce another PDF renderer. No database changes.

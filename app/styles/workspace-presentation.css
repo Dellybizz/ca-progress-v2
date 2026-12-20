@@ -34,8 +34,7 @@ body:has(.environment-banner) .app-shell--floating:has(.workspace-mode-control) 
 }
 .app-shell--floating .content-wrap:has(>.workspace-mode-control) .ca-pdf-fullscreen{grid-template-rows:minmax(0,1fr)}
 .app-shell--floating .content-wrap:has(>.workspace-mode-control) .ca-universal-pdf,
-.app-shell--floating .content-wrap:has(>.workspace-mode-control) .ca-pdf-reader{min-height:0;max-height:100%}
-.app-shell--floating .content-wrap:has(>.workspace-mode-control) .ca-pdf-fullscreen>.ca-pdf-reader{height:100%!important}
+.app-shell--floating .content-wrap:has(>.workspace-mode-control) .ca-media-header{min-height:0;max-height:100%}
 .app-shell--floating .content-wrap:has(>.workspace-mode-control) .note-studio:has(.note-navigator){
  position:relative!important;inset:auto!important;z-index:auto!important;flex:1 1 0;height:100%!important;min-height:0!important;border:1px solid var(--color-border);border-radius:8px;
 }

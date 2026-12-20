@@ -37,17 +37,20 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
  const revisionQuery=state.revision?'&revision='+encodeURIComponent(state.revision):'';
  const external=state.canManage&&state.source?<a href={state.local&&!localOnly?state.source:access+'?external=1'+revisionQuery} target="_blank" rel="noopener noreferrer">Open in external viewer</a>:null;
  const download=state.canManage?<a href={state.local&&!localOnly?state.source:access+'?download=1'+revisionQuery} download={state.local&&!localOnly?filename:undefined} >Download original</a>:null;
- const close=<ViewerCloseLink fallback="/my-study-files" label={kind==='pdf'?'Close PDF':'Close preview'}/>;
- const pdf=kind==='pdf';
+ // Select the PDF surface before metadata arrives. The filename only hints at
+ // the pending UI; verified MIME and permission still control the actual file.
+ const pdf=kind==='pdf'||(!state.source&&!state.mime&&/\.pdf$/i.test(filename));
+ const close=<ViewerCloseLink fallback="/my-study-files" label={pdf?'Close PDF':'Close preview'}/>;
+ const retryPreview=()=>{setState({});setRetry(value=>value+1);};
  const searchKey=owner&&state.revision?JSON.stringify([owner,id,state.revision,!!state.local]):undefined;
- if(pdf&&state.source&&!state.error)return <FullscreenPdfPreview source={state.source} canManage={state.canManage===true} title={title} filename={filename} close={close} searchKey={searchKey}/>;
+ if(pdf)return <FullscreenPdfPreview source={state.error?'':state.source??''} canManage={state.canManage===true} title={title} filename={filename} close={close} searchKey={searchKey} sourceError={state.error} onSourceRetry={retryPreview} sourceRecovery={<>{state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}{download}</>}/>;
  return <section className="mobile-resource-viewer mobile-resource-viewer--fullscreen ca-other-fullscreen" aria-label={`Viewing ${title}`}>
- <header className="ca-pdf-reader ca-media-header"><div className="ca-pdf-toolbar">
-  <div className="ca-pdf-toolbar-file"><strong title={filename}>{filename}</strong></div>
-  <div className="ca-pdf-toolbar-controls"><span>{kind==='other'&&state.text?'Text preview':state.local?'Saved copy':''}</span></div>
-  <div className="ca-pdf-toolbar-actions">{(external||download)&&<details><summary aria-label="More options" title="More options"><Icon name="more" size={18}/></summary><div className="ca-pdf-more">{external}{download}</div></details>}{close}</div>
+ <header className="ca-media-header"><div className="ca-media-toolbar">
+  <div className="ca-media-toolbar-file"><strong title={filename}>{filename}</strong></div>
+  <div className="ca-media-toolbar-controls"><span>{kind==='other'&&state.text?'Text preview':state.local?'Saved copy':''}</span></div>
+  <div className="ca-media-toolbar-actions">{(external||download)&&<details><summary aria-label="More options" title="More options"><Icon name="more" size={18}/></summary><div className="ca-media-more">{external}{download}</div></details>}{close}</div>
  </div></header>
  <div className="ca-media-content">
- {state.error?<div role="alert"><p>{state.error}</p>{state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}<button type="button" onClick={()=>{setState({});setRetry(value=>value+1);}}>Retry preview</button></div>:!state.source?<p role="status">Opening preview…</p>:kind!=='other'?<MediaSurface source={state.source} canManage={state.canManage===true} title={title} mimeType={state.mime||mimeType}/>:state.text?<article className="fm-document-preview"><p style={{whiteSpace:'pre-wrap'}}>{state.text}</p></article>:<p>Preview is not available for this file type.</p>}
+ {state.error?<div role="alert"><p>{state.error}</p>{state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}<button type="button" onClick={retryPreview}>Retry preview</button></div>:!state.source?<p role="status">Opening preview…</p>:kind!=='other'?<MediaSurface source={state.source} canManage={state.canManage===true} title={title} mimeType={state.mime||mimeType}/>:state.text?<article className="fm-document-preview"><p style={{whiteSpace:'pre-wrap'}}>{state.text}</p></article>:<p>Preview is not available for this file type.</p>}
  </div></section>;
 }

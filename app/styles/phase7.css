@@ -19,33 +19,33 @@
 
 .mobile-resource-viewer--fullscreen{position:fixed;inset:0;z-index:1000;width:auto;height:auto;border:0;border-radius:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box}
 .mobile-resource-viewer__bar .pdf-preview-close{font-size:24px;line-height:1;min-width:44px;min-height:44px;justify-content:center}
-.ca-pdf-reader{min-height:0;min-width:0;display:flex;flex-direction:column;background:var(--color-surface);color:var(--color-text)}
-.ca-pdf-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px 10px;border-bottom:1px solid var(--color-border);flex:none}
-.ca-pdf-toolbar form{display:flex;align-items:center;gap:4px}.ca-pdf-toolbar input{width:3.5em;text-align:center}.ca-pdf-toolbar button,.ca-pdf-toolbar summary{min-height:36px;padding:4px 8px;border:1px solid var(--color-border);border-radius:5px;background:var(--color-surface);color:inherit;cursor:pointer}.ca-pdf-toolbar button:disabled{opacity:.5}
-.ca-pdf-toolbar details{position:relative}.ca-pdf-more{position:absolute;right:0;top:100%;display:grid;min-width:140px;z-index:4;background:var(--color-surface);padding:6px;box-shadow:0 4px 12px #0003}
-@media(max-width:600px){.ca-pdf-toolbar{gap:4px;padding:4px}.ca-pdf-toolbar button,.ca-pdf-toolbar summary{min-height:40px;padding-inline:5px;font-size:12px}}
+.ca-media-header{min-height:0;min-width:0;display:flex;flex-direction:column;background:var(--color-surface);color:var(--color-text)}
+.ca-media-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px 10px;border-bottom:1px solid var(--color-border);flex:none}
+.ca-media-toolbar form{display:flex;align-items:center;gap:4px}.ca-media-toolbar input{width:3.5em;text-align:center}.ca-media-toolbar button,.ca-media-toolbar summary{min-height:36px;padding:4px 8px;border:1px solid var(--color-border);border-radius:5px;background:var(--color-surface);color:inherit;cursor:pointer}.ca-media-toolbar button:disabled{opacity:.5}
+.ca-media-toolbar details{position:relative}.ca-media-more{position:absolute;right:0;top:100%;display:grid;min-width:140px;z-index:4;background:var(--color-surface);padding:6px;box-shadow:0 4px 12px #0003}
+@media(max-width:600px){.ca-media-toolbar{gap:4px;padding:4px}.ca-media-toolbar button,.ca-media-toolbar summary{min-height:40px;padding-inline:5px;font-size:12px}}
 .ca-pdf-fullscreen{grid-template-rows:minmax(0,1fr)}
-.ca-pdf-reader{--reader-chrome:#303237;--reader-toolbar-text:#f2f3f5}
-.ca-pdf-toolbar{display:grid;grid-template-columns:minmax(110px,1fr) auto minmax(110px,1fr);gap:8px;padding:5px 12px;background:var(--reader-chrome);color:var(--reader-toolbar-text);border:0}
-.ca-pdf-toolbar-file,.ca-pdf-toolbar-controls,.ca-pdf-toolbar-actions{display:flex;align-items:center;min-width:0;gap:4px}
-.ca-pdf-toolbar-file strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;margin-inline-start:4px}
-.ca-pdf-toolbar-actions{justify-content:flex-end}.ca-pdf-toolbar-controls form{white-space:nowrap;font-variant-numeric:tabular-nums}
-.ca-pdf-toolbar-controls input,.ca-pdf-zoom{color:inherit;background:#202226;border:0;border-radius:4px;padding:4px 6px;font-variant-numeric:tabular-nums}
-.ca-pdf-toolbar-controls input{width:3em}.ca-pdf-toolbar button,.ca-pdf-toolbar summary,.ca-pdf-toolbar .pdf-preview-close{width:34px;height:34px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:0;color:inherit;border-radius:6px;padding:0;text-decoration:none;flex:none}
-.ca-pdf-toolbar-controls button>span{font-size:24px;line-height:1}.ca-pdf-toolbar :is(button,summary,a):hover,.ca-pdf-toolbar [aria-expanded=true]{background:#ffffff20}.ca-pdf-toolbar summary::-webkit-details-marker{display:none}
-.ca-pdf-toolbar :is(button,summary,a,input):focus-visible{outline:2px solid #82b7ff;outline-offset:1px}
-.ca-pdf-toolbar .ca-pdf-more{position:absolute;right:0;z-index:5;min-width:194px;border-radius:8px;padding:5px;background:#303237;color:#fff}
-.ca-pdf-toolbar .ca-pdf-more :is(button,a){width:100%;height:auto;min-height:36px;padding:6px 9px;justify-content:flex-start;text-align:left;white-space:nowrap}
-@media(max-width:680px){.ca-pdf-toolbar{grid-template-columns:minmax(0,1fr) auto;padding:4px 6px;gap:3px}.ca-pdf-toolbar-file{grid-column:1;grid-row:1}.ca-pdf-toolbar-actions{grid-column:2;grid-row:1}.ca-pdf-toolbar-controls{grid-column:1/-1;grid-row:2;justify-content:center;gap:2px}.ca-pdf-toolbar button,.ca-pdf-toolbar summary,.ca-pdf-toolbar .pdf-preview-close{width:36px;height:40px}}
-.ca-pdf-reader{position:relative}
-.ca-other-fullscreen{background:#26282d;color:#f2f3f5}
-.ca-media-header .ca-pdf-toolbar{grid-template-columns:minmax(0,1fr) auto auto}
+.ca-media-header{--reader-chrome:var(--color-surface);--reader-toolbar-text:var(--color-text)}
+.ca-media-toolbar{display:grid;grid-template-columns:minmax(110px,1fr) auto minmax(110px,1fr);gap:8px;padding:5px 12px;background:var(--reader-chrome);color:var(--reader-toolbar-text);border:0}
+.ca-media-toolbar-file,.ca-media-toolbar-controls,.ca-media-toolbar-actions{display:flex;align-items:center;min-width:0;gap:4px}
+.ca-media-toolbar-file strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;margin-inline-start:4px}
+.ca-media-toolbar-actions{justify-content:flex-end}.ca-media-toolbar-controls form{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ca-media-toolbar-controls input{color:inherit;background:var(--color-bg-subtle);border:0;border-radius:4px;padding:4px 6px;font-variant-numeric:tabular-nums}
+.ca-media-toolbar-controls input{width:3em}.ca-media-toolbar button,.ca-media-toolbar summary,.ca-media-toolbar .pdf-preview-close{width:34px;height:34px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:0;color:inherit;border-radius:6px;padding:0;text-decoration:none;flex:none}
+.ca-media-toolbar-controls button>span{font-size:24px;line-height:1}.ca-media-toolbar :is(button,summary,a):hover,.ca-media-toolbar [aria-expanded=true]{background:var(--color-bg-subtle)}.ca-media-toolbar summary::-webkit-details-marker{display:none}
+.ca-media-toolbar :is(button,summary,a,input):focus-visible{outline:2px solid #82b7ff;outline-offset:1px}
+.ca-media-toolbar .ca-media-more{position:absolute;right:0;z-index:5;min-width:194px;border-radius:8px;padding:5px;background:var(--color-surface);color:var(--color-text)}
+.ca-media-toolbar .ca-media-more :is(button,a){width:100%;height:auto;min-height:36px;padding:6px 9px;justify-content:flex-start;text-align:left;white-space:nowrap}
+@media(max-width:680px){.ca-media-toolbar{grid-template-columns:minmax(0,1fr) auto;padding:4px 6px;gap:3px}.ca-media-toolbar-file{grid-column:1;grid-row:1}.ca-media-toolbar-actions{grid-column:2;grid-row:1}.ca-media-toolbar-controls{grid-column:1/-1;grid-row:2;justify-content:center;gap:2px}.ca-media-toolbar button,.ca-media-toolbar summary,.ca-media-toolbar .pdf-preview-close{width:36px;height:40px}}
+.ca-media-header{position:relative}
+.ca-other-fullscreen{background:var(--color-surface);color:var(--color-text)}
+.ca-media-header .ca-media-toolbar{grid-template-columns:minmax(0,1fr) auto auto}
 .ca-media-content{min-width:0;min-height:0;overflow:auto;padding:12px}
 .ca-media-content video{display:block;margin:auto}
 .ca-media-content .fm-document-preview{background:var(--color-surface);color:var(--color-text);max-width:850px;margin:auto;padding:16px}
 .ca-photo-controls{display:flex;align-items:center;justify-content:center;gap:6px;margin-block-end:8px}
 .ca-photo-controls button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;min-width:36px;border:1px solid #ffffff30;border-radius:5px;background:#303237;color:inherit;padding-inline:8px}
-@media(max-width:680px){.ca-media-header .ca-pdf-toolbar-controls{display:none}.ca-media-header .ca-pdf-toolbar{grid-template-columns:minmax(0,1fr) auto}}
+@media(max-width:680px){.ca-media-header .ca-media-toolbar-controls{display:none}.ca-media-header .ca-media-toolbar{grid-template-columns:minmax(0,1fr) auto}}
 
 .ca-pdf-question {
   flex: 0 0 auto;

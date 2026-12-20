@@ -25,3 +25,16 @@ test('deployment includes integrity checked upstream release, pointer patch and 
  assert.match(preparation,/copyFile\(join\(pkg,'LICENSE'\)/);
  assert.match(read('scripts/resources/prepare-preview-assets.mjs'),/prepare-embedpdf-assets/);
 });
+
+test('PDF uses the same surface during metadata loading, errors and ready state',()=>{
+ const preview=read('components/resources/resource-preview.tsx');
+ const viewer=read('components/viewers/universal-pdf-viewer.tsx');
+ assert.match(preview,/if\(pdf\)return <FullscreenPdfPreview source=\{state.error\?'':state.source\?\?''\}/);
+ assert.match(preview,/sourceError=\{state.error\}/);
+ assert.match(preview,/onSourceRetry=\{retryPreview\}/);
+ assert.match(viewer,/if\(!container\|\|!source\)return/);
+ assert.match(viewer,/!ready&&!error&&!sourceError/);
+ assert.match(viewer,/sourceError&&<div className="ca-universal-pdf-status"/);
+ assert.doesNotMatch(preview,/ca-pdf-reader|ca-pdf-toolbar|ca-pdf-more/);
+ assert.doesNotMatch(read('app/styles/phase7.css'),/\.ca-pdf-reader|\.ca-pdf-toolbar|\.ca-other-fullscreen\{background:#/);
+});
