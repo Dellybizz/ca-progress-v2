@@ -10,7 +10,7 @@ export type UniversalPdfProps={
  initialPage?:number;onReadingPage?:(page:number)=>void;resourceAi?:{id:string;kind:'paper'|'answer'};
 };
 const viewerModule='/viewers/pdf/3.6.0/embedpdf.js';
-type Stage={getCurrentPageIndex():number;getPageCount():number;goToPage(index:number):void};
+type Stage={getZoomLevel():number;zoomTo(options:{level:number}):void;getCurrentPageIndex():number;getPageCount():number;goToPage(index:number):void};
 type ViewerCommand='document:download'|'document:print'|'view:fullscreen';
 type Viewer={
  commands:{execute:(command:ViewerCommand)=>Promise<unknown>};
@@ -25,7 +25,7 @@ const modeIcons=[
  {id:'mode:shapes',icon:'polygon'},
  {id:'mode:insert',icon:'plus'},
 ];
-type ViewerLayoutData={bars:Record<string,{center?:unknown[]}>};
+type ViewerLayoutData={bars:Record<string,{start?:unknown[];center?:unknown[]}>};
 type ViewerLayout={
  toJSON:()=>ViewerLayoutData;
  place:(bar:'main',edge:'start')=>ViewerLayout;
@@ -61,6 +61,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
   let observer:MutationObserver|undefined;
   let stopOpened:(()=>void)|undefined;
   let stopWatch:(()=>void)|undefined;
+  let stopZoomWatch:(()=>void)|undefined;
   const fail=()=>{if(alive)setError(true);};
   const deadline=window.setTimeout(fail,30000);
   void(async()=>{
@@ -69,6 +70,31 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
    if(!alive)return;
    element=document.createElement('embedpdf-viewer') as unknown as EmbedPdfElement;
    Object.assign(element.style,{display:'block',width:'100%',height:'100%'});
+   const zoomField=document.createElement('form');
+   zoomField.slot='item:ca-zoom-level';
+   Object.assign(zoomField.style,{display:'flex',alignItems:'center',width:'38px',fontSize:'11px'});
+   const zoomInput=document.createElement('input');
+   zoomInput.type='text';
+   zoomInput.inputMode='numeric';
+   zoomInput.setAttribute('aria-label','Zoom level in percent');
+   zoomInput.title='Type a zoom percentage and press Enter';
+   zoomInput.value='100';
+   zoomInput.disabled=true;
+   Object.assign(zoomInput.style,{width:'100%',minWidth:'0',padding:'2px 0',textAlign:'end',font:'inherit',color:'inherit',background:'transparent',border:'0'});
+   zoomField.append(zoomInput,'%');
+   element.append(zoomField);
+   let zoomPercent=100;
+   zoomInput.addEventListener('blur',()=>{zoomInput.value=String(zoomPercent);});
+   zoomField.addEventListener('submit',event=>{
+    event.preventDefault();
+    const value=Number(zoomInput.value);
+    const viewer=currentViewer.current;
+    if(viewer&&viewer.documents.getActiveId()===source&&Number.isFinite(value)&&value>0){
+     viewer.forDocument(source).get('stage').zoomTo({level:value/100});
+    }else{
+     zoomInput.value=String(zoomPercent);
+    }
+   });
    element.config={
     documents:[{src:source,name:filename||title}],
     theme:brandTheme(),
@@ -79,7 +105,12 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
       ? sidebar.remove(['document:download','document:print','view:fullscreen'],{from:'document'})
       : sidebar).toJSON();
      const main=data.bars.main;
-     return {...data,bars:{...data.bars,main:{...main,center:canManage===true?[{
+     const start=main.start?.map(group=>
+      typeof group==='object'&&group!==null&&'id' in group&&group.id==='zoom'
+       ? {id:'zoom',importance:5,items:[{custom:'ca-zoom-level'},'menu:zoom','zoom:out','zoom:in']}
+       : group,
+     );
+     return {...data,bars:{...data.bars,main:{...main,start,center:canManage===true?[{
       id:'pdf-mode-icons',
       items:modeIcons.map(({id})=>({command:id,variants:['icon']})),
      }]:[]}}};
@@ -97,6 +128,16 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
       const target=Math.min(Math.max(0,startingPage-1),Math.max(0,stage.getPageCount()-1));
       if(target>0)stage.goToPage(target);
      });
+     stopZoomWatch=viewer.watch(
+      ()=>viewer.forDocument(source).get('stage').getZoomLevel(),
+      level=>{
+       if(!alive)return;
+       zoomPercent=Math.round(level*100);
+       zoomInput.value=String(zoomPercent);
+       zoomInput.disabled=false;
+      },
+      {immediate:true},
+     );
      stopWatch=viewer.watch(()=>{
       if(viewer.documents.getActiveId()!==source)return -1;
       return viewer.forDocument(source).get('stage').getCurrentPageIndex();
@@ -114,7 +155,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
    alive=false;
    window.clearTimeout(deadline);
    observer?.disconnect();
-   stopWatch?.();stopOpened?.();
+   stopWatch?.();stopOpened?.();stopZoomWatch?.();
    currentViewer.current=null;
    element?.remove();
   };
