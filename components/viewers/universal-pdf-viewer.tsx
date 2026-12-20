@@ -71,8 +71,16 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
    element=document.createElement('embedpdf-viewer') as unknown as EmbedPdfElement;
    Object.assign(element.style,{display:'block',width:'100%',height:'100%'});
    const zoomField=document.createElement('form');
-   zoomField.slot='item:ca-zoom-level';
-   Object.assign(zoomField.style,{display:'flex',alignItems:'center',width:'38px',fontSize:'11px'});
+   const zoomGroup=document.createElement('div');
+   zoomGroup.slot='item:ca-zoom-controls';
+   zoomGroup.setAttribute('role','group');
+   zoomGroup.setAttribute('aria-label','PDF zoom controls');
+   Object.assign(zoomGroup.style,{
+    display:'flex',flexDirection:'column',alignItems:'center',width:'38px',
+    paddingBlock:'3px',borderRadius:'6px',
+    background:'var(--epdf-hover, var(--color-surface-muted, #f1f3f5))',
+   });
+   Object.assign(zoomField.style,{display:'flex',alignItems:'center',justifyContent:'center',width:'100%',fontSize:'11px'});
    const zoomInput=document.createElement('input');
    zoomInput.type='text';
    zoomInput.inputMode='numeric';
@@ -80,9 +88,15 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
    zoomInput.title='Type a zoom percentage and press Enter';
    zoomInput.value='100';
    zoomInput.disabled=true;
-   Object.assign(zoomInput.style,{width:'100%',minWidth:'0',padding:'2px 0',textAlign:'end',font:'inherit',color:'inherit',background:'transparent',border:'0'});
+   Object.assign(zoomInput.style,{width:'24px',minWidth:'0',padding:'2px 0',outlineOffset:'-1px',textAlign:'end',font:'inherit',color:'inherit',background:'transparent',border:'0'});
    zoomField.append(zoomInput,'%');
-   element.append(zoomField);
+   zoomGroup.append(zoomField);
+   for(const command of ['menu:zoom','zoom:out','zoom:in']){
+    const button=document.createElement('epdf-button');
+    button.setAttribute('command',command);
+    zoomGroup.append(button);
+   }
+   element.append(zoomGroup);
    let zoomPercent=100;
    zoomInput.addEventListener('blur',()=>{zoomInput.value=String(zoomPercent);});
    zoomField.addEventListener('submit',event=>{
@@ -107,7 +121,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
      const main=data.bars.main;
      const start=main.start?.map(group=>
       typeof group==='object'&&group!==null&&'id' in group&&group.id==='zoom'
-       ? {id:'zoom',importance:5,items:[{custom:'ca-zoom-level'},'menu:zoom','zoom:out','zoom:in']}
+       ? {id:'zoom',importance:5,items:[{custom:'ca-zoom-controls'}]}
        : group,
      );
      return {...data,bars:{...data.bars,main:{...main,start,center:canManage===true?[{
