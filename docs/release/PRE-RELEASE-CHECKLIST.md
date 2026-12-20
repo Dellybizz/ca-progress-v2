@@ -61,3 +61,9 @@ The comprehensive authenticated security audit is deferred until final public re
 | ID | Affected service | Acceptance criteria | Status | Dependencies | Verification evidence |
 |---|---|---|---|---|---|
 | REL-UNIFIED-001 | Practice and strict Tests | Generate all three modes for Advanced Accounting using the applicable syllabus, verify valid choice routes, exact marks, pinned answers, concurrent Start retries, timer, submissions and History. Repeat on desktop and mobile in staging and production. | Pending | Verified full-paper blueprint, choice-normalized ledger, sufficient verified eligible questions, release workflow | See [Unified Practice](../academic-content/UNIFIED-PRACTICE.md). |
+
+## Student navigation continuity
+
+| ID | Affected service | Acceptance criteria | Status | Dependencies | Verification evidence |
+|---|---|---|---|---|---|
+| REL-NAV-001 | Shared student shell | Navigate Home, Today, Study, Progress, Planner, Resources, My Files, Community, Notes and PDF viewer repeatedly at desktop and mobile widths. Compare header bounding rects, assert the header DOM instance and top-level document remain unchanged for soft navigation; verify active indicator, reduced motion, note pointer alignment, and access restrictions. | Pending | Deployed candidate and authenticated browser fixtures | Focused source regression tests added; interactive release proof remains required. |

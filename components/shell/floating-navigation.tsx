@@ -1,7 +1,7 @@
 "use client";
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
-import {useCallback,useEffect,useId,useRef,useState,type ReactNode} from 'react';
+import {useCallback,useEffect,useId,useRef,useState,type ReactNode,type CSSProperties} from 'react';
 import {Icon} from '@/components/ui/icon';
 import {AttemptSwitcher} from './attempt-switcher';
 import {routeIsActive,shellNavigation,type ShellNavItem} from './navigation-contract';
@@ -88,11 +88,13 @@ export function FloatingNavigation({context,attempts=[]}:{context?:StudentContex
   });
   const peopleActive=floatingPeopleNavigation.some(item=>routeIsActive(item,pathname))||pathname.startsWith('/study-profile/');
   const moreActive=floatingMoreNavigation.some(section=>section.items.some(item=>routeIsActive(item,pathname)));
+  const dockItems=[...floatingPrimaryNavigation,...floatingShortcuts];
+  const activeIndex=dockItems.findIndex(item=>routeIsActive(item,pathname));
+  const dockIndex=activeIndex>=0?activeIndex:peopleActive?dockItems.length:-1;
   const renderLink=(item:ShellNavItem)=><Link key={item.href} href={item.href} prefetch onClick={close} aria-current={routeIsActive(item,pathname)?'page':undefined}><Icon name={item.icon} size={18}/><span>{item.label}</span></Link>;
   return <div className="floating-navigation">
-    <nav className="floating-primary" aria-label="Student main navigation" data-route-root-navigation>
-      {floatingPrimaryNavigation.map(renderLink)}
-      {floatingShortcuts.map(renderLink)}
+    <nav className="floating-primary" aria-label="Student main navigation" data-route-root-navigation data-active={dockIndex>=0} style={{"--dock-active-index":Math.max(0,dockIndex)} as CSSProperties}>
+      {dockItems.map(renderLink)}
       <DockDisclosure {...controls('people')} label="People" icon="community" active={peopleActive}>
         <div className="floating-link-list">{floatingPeopleNavigation.map(renderLink)}</div>
       </DockDisclosure>

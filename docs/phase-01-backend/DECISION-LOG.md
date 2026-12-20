@@ -82,3 +82,7 @@ New Test Centre attempts accept answer-sheet uploads only. A manual submission r
 ## Shared structured academic rendering
 
 Extend the existing block allowlist and stored JSON with typed rich runs, table cells, layout and standalone raster figures. Existing structured content keeps its current revision identity. Staff previews, Practice, Tests and solutions render the same block types. Repetition continues to derive searchable text from the stored blocks.
+
+## Shared student navigation continuity (2026-12-20)
+
+Remove route-dependent document zoom because Notes requires native canvas coordinates, and changing root zoom alters the shared header and responsive breakpoints. Use explicit responsive navigation dimensions with the existing app layout. Animate active selection and routed content only; delay the loading bar for quick navigations, preserve Next.js prefetch and avoid global caching of private or timed data. Explicit standalone/fullscreen actions remain opt-in. No data model, session authorization, or migration changes. Browser acceptance is tracked under REL-NAV-001.

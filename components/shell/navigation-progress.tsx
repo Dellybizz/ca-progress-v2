@@ -15,14 +15,22 @@ function NavigationProgressState() {
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
+    let delay: ReturnType<typeof setTimeout> | undefined;
+    let expiry: ReturnType<typeof setTimeout> | undefined;
+    const clear = () => { clearTimeout(delay); clearTimeout(expiry); };
     const handleClick = (event: MouseEvent) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
       const anchor = target.closest("a");
-      if (anchor instanceof HTMLAnchorElement && shouldTrackClick(event, anchor)) setPending(true);
+      if (anchor instanceof HTMLAnchorElement && shouldTrackClick(event, anchor)) {
+        clear();
+        // Cached and prefetched routes shouldn't flash a loading bar.
+        delay = setTimeout(() => setPending(true), 180);
+        expiry = setTimeout(() => setPending(false), 12000);
+      }
     };
     document.addEventListener("click", handleClick, true);
-    return () => document.removeEventListener("click", handleClick, true);
+    return () => { clear(); document.removeEventListener("click", handleClick, true); };
   }, []);
 
   return pending ? <div className="app-navigation-progress" role="status" aria-label="Loading next page" /> : null;

@@ -102,7 +102,7 @@ export function TopbarControls({ area, navigation, academicLabel }: { area: Shel
           <kbd>⌘K</kbd>
         </button>
         {navigation?<div className="floating-navigation-slot">{navigation}</div>:null}
-        {academicLabel?<a href="/settings/profile" className="floating-academic-context" aria-label={`Study profile: ${academicLabel}`}>{academicLabel}</a>:null}
+        {academicLabel?<Link href="/settings/profile" prefetch className="floating-academic-context" aria-label={`Study profile: ${academicLabel}`}>{academicLabel}</Link>:null}
         <button
           className="ui-icon-button notification-button"
           onClick={() => setSurface("notifications")}

@@ -125,3 +125,83 @@
 @media (prefers-reduced-motion: reduce) {
   .floating-navigation .dock-panel-bridge > .ui-popover { animation: none; }
 }
+
+
+/* Persistent student chrome — geometry never depends on the active page. */
+@media (min-width:900px) {
+  body:has(.app-shell--floating) { --topbar-height:92px; }
+  .app-shell--floating.app-shell--r3 .app-main > .topbar {
+    box-sizing:border-box;
+    height:var(--topbar-height);
+    min-height:var(--topbar-height);
+    max-height:var(--topbar-height);
+    flex:0 0 var(--topbar-height);
+    padding-block:12px;
+    grid-template-rows:minmax(0,1fr);
+    background:color-mix(in srgb,var(--color-bg) 94%,transparent);
+  }
+  .floating-primary {
+    --dock-item-width:64px;
+    --dock-padding:6px;
+    --dock-item-height:50px;
+    position:relative;
+    box-sizing:border-box;
+    padding:var(--dock-padding);
+    height:64px;
+    min-height:64px;
+  }
+  .floating-primary::before {
+    content:"";
+    position:absolute;
+    pointer-events:none;
+    z-index:0;
+    top:50%;
+    left:calc(1px + var(--dock-padding) + var(--dock-active-index,0) * (var(--dock-item-width) + 2px));
+    width:var(--dock-item-width);
+    height:var(--dock-item-height);
+    border-radius:19px;
+    background:color-mix(in srgb,#5057ff 12%,var(--color-surface));
+    opacity:0;
+    transform:translateY(-50%);
+    transition:left 220ms cubic-bezier(.22,.8,.25,1),opacity 140ms ease;
+  }
+  .floating-primary[data-active=true]::before {opacity:1;}
+  .floating-primary > a,.floating-primary > .ui-popover-root > div > button {
+    position:relative;
+    inline-size:var(--dock-item-width);
+    height:var(--dock-item-height);
+    min-height:var(--dock-item-height);
+    padding-block:5px;
+    flex-shrink:0;
+  }
+  .floating-primary[data-active=true] > a[aria-current=page],
+  .floating-primary[data-active=true] > .ui-popover-root > div > button.is-active {background:transparent;}
+  .floating-primary > .dock-disclosure {flex-shrink:0;}
+  .floating-more,.app-shell--floating .command-trigger {width:44px;height:44px;min-width:44px;}
+  .floating-brand .ca-brand-logo {max-height:29px;}
+}
+@media (900px <= width < 1200px) {
+  .floating-primary {--dock-item-width:55px;--dock-padding:4px;}
+}
+@media (1200px <= width < 1500px) {
+  .floating-primary {--dock-item-width:68px;}
+}
+@media (min-width:1500px) {
+  .floating-primary {--dock-item-width:74px;--dock-padding:8px;}
+}
+@media (max-width:899px) {
+  .app-shell--floating.app-shell--r3 .app-main > .topbar {
+    box-sizing:border-box;
+    height:calc(var(--topbar-height) + env(safe-area-inset-top));
+    min-height:calc(var(--topbar-height) + env(safe-area-inset-top));
+    max-height:calc(var(--topbar-height) + env(safe-area-inset-top));
+    flex-shrink:0;
+    background:var(--color-surface);
+  }
+  .app-shell--floating .mobile-app-bar strong {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mobile-bottom-nav a,.mobile-bottom-nav button {transition:color 160ms ease,background-color 160ms ease;}
+}
+@media (prefers-reduced-motion: reduce) {
+  .floating-primary::before,.mobile-bottom-nav a,.mobile-bottom-nav button {transition:none;}
+}
+[data-reduce-motion=true] .floating-primary::before {transition:none;}

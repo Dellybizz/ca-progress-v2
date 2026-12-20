@@ -1,21 +1,8 @@
-/* Approved smaller desktop interface. Scale layout, not a painted transform:
-   widths reflow naturally, browser zoom remains available, and touch layouts retain
-   their original size. Keep viewport-bound panes at their full visible height. */
+/* Keep the shell and canvas/viewer coordinate systems at native CSS scale.
+   Compact navigation uses explicit dimensions rather than route-dependent root zoom.
+   Retain the scale token for existing viewport and overlay helpers. */
 :root { --desktop-interface-scale: 1; --interface-viewport-height: 100dvh; }
 @media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
-  :root:has(.app-shell--floating) {
-    --desktop-interface-scale: .9;
-    --interface-viewport-height: calc(100dvh / var(--desktop-interface-scale));
-    zoom: var(--desktop-interface-scale);
-  }
-  /* The Notes iframe is a coordinate-sensitive canvas application. Ancestor
-     CSS zoom can mix visual and unscaled pointer positions in embedded browsers.
-     Keep the original standalone editor's native scale on this route only. */
-  :root:has(.app-shell--floating):has(.notes-v2-workspace) {
-    --desktop-interface-scale: 1;
-    --interface-viewport-height: 100dvh;
-    zoom: 1;
-  }
   :root:has(.app-shell--floating) body { min-height: var(--interface-viewport-height); }
   .app-shell--floating { min-height: var(--interface-viewport-height); }
   body:has(.environment-banner) .app-shell--floating { min-height: calc(var(--interface-viewport-height) - 28px); }
