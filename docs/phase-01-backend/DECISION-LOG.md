@@ -102,3 +102,7 @@ The live Notes route hid the primary indicator and reset its index to Home; Prog
 ## Single PDF surface from route entry (2026-12-20)
 
 The fullscreen resource preview previously showed the generic legacy-styled media shell before protected metadata resolved or when it failed. Route known PDFs (including filename hints while MIME is pending) directly into the existing EmbedPDF surface, show loading and recovery there, and initialize the engine only after the authorized source is available. Verified MIME and owner permissions still govern the actual document and actions. Rename generic media toolbar selectors and use site theme tokens; do not introduce another PDF renderer. No database changes.
+
+## Universal video playback (2026-12-20)
+
+Replace native video controls with the Video.js 10.10.0 upstream video preset in a shared lazy client surface for fullscreen, quick and owned offline video files. Self-host a versioned, integrity-checked bundle with the upstream license; remove only remote playback and external branding links, preserve the upstream control UI. Source URLs and access policy remain unchanged; only verified owners receive the original-file download action. The explicit player fullscreen action does not change the default persistent site header. No database or codec/inspection changes.

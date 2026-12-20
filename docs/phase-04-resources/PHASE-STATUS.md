@@ -68,3 +68,7 @@ The local follow-up adds top-level choose-N marks reconciliation and
 verifies priority coverage refresh after publication, correction and
 withdrawal. The owner deferred the new production academic submission.
 REL-028 remains pending on the remaining infrastructure and release gates.
+
+## Universal video viewer
+
+One Video.js 10 player replaces native video controls in web previews. The existing verified MP4/WebM format boundary, protected byte-range stream and ownership decisions remain unchanged. No schema changes. Production playback and device acceptance are tracked by REL-VIDEO-001.

@@ -62,3 +62,5 @@ apps/site-native/data/site-seed.db
 /public/notes-2/app/
 
 /public/viewers/pdf/
+
+/public/viewers/video/

@@ -18,7 +18,7 @@ body:has(.environment-banner) .app-shell--floating:has(.workspace-mode-control) 
 }
 .workspace-mode-control{flex:0 0 auto;display:flex;justify-content:flex-end;align-items:center;gap:6px;padding:3px 0;min-height:34px}
 /* PDF viewers provide their own presentation controls. Keep the workspace sizing without an empty toolbar row. */
-.content-wrap:has(.ca-pdf-fullscreen) > .workspace-mode-control {
+.content-wrap:has(.ca-pdf-fullscreen,.ca-video-fullscreen) > .workspace-mode-control {
  display:none;
 }
 .workspace-fullscreen-toggle{display:inline-flex;gap:6px;align-items:center;padding:5px 10px;border:1px solid var(--color-border);border-radius:7px;background:var(--color-surface);color:var(--color-text);font:inherit;font-size:12px;cursor:pointer}

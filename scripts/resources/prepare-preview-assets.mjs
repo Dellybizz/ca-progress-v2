@@ -6,3 +6,5 @@ await cp('node_modules/pdfjs-dist/wasm','public/resource-preview/wasm',{recursiv
 await copyFile('node_modules/pdfjs-dist/build/pdf.worker.min.mjs','public/resource-preview/pdf.worker.min.mjs');
 
 await import('./prepare-embedpdf-assets.mjs');
+
+await import('./prepare-videojs-assets.mjs').then(({prepareVideoAssets})=>prepareVideoAssets());

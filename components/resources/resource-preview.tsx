@@ -7,6 +7,7 @@ import {getOfflineFile} from '@/lib/offline/database';
 import {mediaKind} from '@/lib/resources/media-kind';
 import {MediaSurface} from './media-surface';
 import {FullscreenPdfPreview} from './pdf-preview';
+import {FullscreenVideoPreview} from '@/components/viewers/universal-video-viewer';
 import {Icon} from '@/components/ui/icon';
 export type ResourceViewerProps={id:string;title:string;filename:string;mimeType:string;canManage?:boolean};
 const savedFile=async(owner:string,id:string)=>(await getOfflineFile(owner,id))?.file||null;
@@ -40,10 +41,12 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
  // Select the PDF surface before metadata arrives. The filename only hints at
  // the pending UI; verified MIME and permission still control the actual file.
  const pdf=kind==='pdf'||(!state.source&&!state.mime&&/\.pdf$/i.test(filename));
- const close=<ViewerCloseLink fallback="/my-study-files" label={pdf?'Close PDF':'Close preview'}/>;
+ const video=kind==='video'||(!state.source&&!state.mime&&/\.(mp4|webm)$/i.test(filename));
+ const close=<ViewerCloseLink fallback="/my-study-files" label={pdf?'Close PDF':video?'Close video':'Close preview'}/>;
  const retryPreview=()=>{setState({});setRetry(value=>value+1);};
  const searchKey=owner&&state.revision?JSON.stringify([owner,id,state.revision,!!state.local]):undefined;
  if(pdf)return <FullscreenPdfPreview source={state.error?'':state.source??''} canManage={state.canManage===true} title={title} filename={filename} close={close} searchKey={searchKey} sourceError={state.error} onSourceRetry={retryPreview} sourceRecovery={<>{state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}{download}</>}/>;
+ if(video)return <FullscreenVideoPreview source={state.error?'':state.source??''} canManage={state.canManage===true} title={title} filename={filename} close={close} ownerActions={download} sourceError={state.error} onSourceRetry={retryPreview} sourceRecovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}/>;
  return <section className="mobile-resource-viewer mobile-resource-viewer--fullscreen ca-other-fullscreen" aria-label={`Viewing ${title}`}>
  <header className="ca-media-header"><div className="ca-media-toolbar">
   <div className="ca-media-toolbar-file"><strong title={filename}>{filename}</strong></div>

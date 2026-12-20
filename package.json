@@ -79,8 +79,9 @@
     "resources:preview-assets": "node scripts/resources/prepare-preview-assets.mjs",
     "pretest": "node scripts/mobile/build-native-shell.mjs",
     "viewers:pdf:prepare": "node scripts/resources/prepare-embedpdf-assets.mjs",
-    "predev": "npm run viewers:pdf:prepare",
-    "prebuild": "npm run viewers:pdf:prepare"
+    "viewers:video:prepare": "node scripts/resources/prepare-videojs-assets.mjs",
+    "predev": "npm run viewers:pdf:prepare && npm run viewers:video:prepare",
+    "prebuild": "npm run viewers:pdf:prepare && npm run viewers:video:prepare"
   },
   "dependencies": {
     "@ca-progress/capacitor-file-vault": "file:packages/capacitor-file-vault",
