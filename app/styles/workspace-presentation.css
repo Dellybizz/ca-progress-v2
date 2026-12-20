@@ -97,7 +97,6 @@ body:has(.workspace-mode-control[data-expanded=true]) .mobile-bottom-nav{opacity
  box-shadow:none;
  border-color:transparent;
 }
-.ca-pdf-zoom-value:focus-within { background:var(--color-surface, #fff); }
 .ca-pdf-zoom-value input:focus,
 .ca-pdf-zoom-value input:hover { outline:none; box-shadow:none; }
 .ca-pdf-zoom-group epdf-button::part(toolbar-button):hover,
