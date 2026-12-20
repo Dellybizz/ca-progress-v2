@@ -86,10 +86,10 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
    zoomInput.inputMode='numeric';
    zoomInput.setAttribute('aria-label','Zoom level in percent');
    zoomInput.title='Type a zoom percentage and press Enter';
-   zoomInput.value='100';
+   zoomInput.value='100%';
    zoomInput.disabled=true;
-   Object.assign(zoomInput.style,{width:'24px',minWidth:'0',padding:'2px 0',outlineOffset:'-1px',textAlign:'end',font:'inherit',color:'inherit',background:'transparent',border:'0'});
-   zoomField.append(zoomInput,'%');
+   Object.assign(zoomInput.style,{boxSizing:'border-box',width:'34px',minWidth:'0',height:'24px',padding:'0 1px',outlineOffset:'-1px',borderRadius:'4px',textAlign:'center',font:'inherit',fontVariantNumeric:'tabular-nums',color:'inherit',background:'transparent',border:'0'});
+   zoomField.append(zoomInput);
    zoomGroup.append(zoomField);
    for(const command of ['menu:zoom','zoom:out','zoom:in']){
     const button=document.createElement('epdf-button');
@@ -98,16 +98,16 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
    }
    element.append(zoomGroup);
    let zoomPercent=100;
-   zoomInput.addEventListener('blur',()=>{zoomInput.value=String(zoomPercent);});
+   zoomInput.addEventListener('focus',()=>zoomInput.select());
+   zoomInput.addEventListener('blur',()=>{zoomInput.value=zoomPercent+'%';});
    zoomField.addEventListener('submit',event=>{
     event.preventDefault();
-    const value=Number(zoomInput.value);
+    const value=Number(zoomInput.value.trim().replace(/%$/,''));
     const viewer=currentViewer.current;
     if(viewer&&viewer.documents.getActiveId()===source&&Number.isFinite(value)&&value>0){
      viewer.forDocument(source).get('stage').zoomTo({level:value/100});
-    }else{
-     zoomInput.value=String(zoomPercent);
     }
+    zoomInput.value=zoomPercent+'%';
    });
    element.config={
     documents:[{src:source,name:filename||title}],
@@ -147,7 +147,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
       level=>{
        if(!alive)return;
        zoomPercent=Math.round(level*100);
-       zoomInput.value=String(zoomPercent);
+       zoomInput.value=zoomPercent+'%';
        zoomInput.disabled=false;
       },
       {immediate:true},
