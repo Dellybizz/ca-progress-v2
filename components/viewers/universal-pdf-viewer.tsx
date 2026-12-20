@@ -11,7 +11,7 @@ export type UniversalPdfProps={
 };
 const viewerModule='/viewers/pdf/3.6.0/embedpdf.js';
 type Stage={getZoomLevel():number;zoomTo(options:{level:number}):void;getCurrentPageIndex():number;getPageCount():number;goToPage(index:number):void};
-type ViewerCommand='document:download'|'document:print'|'view:fullscreen';
+type ViewerCommand='document:download'|'document:print'|'view:fullscreen'|'panel:search';
 type Viewer={
  commands:{execute:(command:ViewerCommand)=>Promise<unknown>};
  documents:{getActiveId():string|null;setActive(id:string):void;onOpened(cb:(event:{documentId:string})=>void):()=>void};
@@ -29,7 +29,7 @@ type ViewerLayoutData={bars:Record<string,{start?:unknown[];center?:unknown[]}>}
 type ViewerLayout={
  toJSON:()=>ViewerLayoutData;
  place:(bar:'main',edge:'start')=>ViewerLayout;
- remove:(commands:ViewerCommand[],options:{from:'document'})=>ViewerLayout;
+ remove:(commands:ViewerCommand[],options:{from:'document'|'main'})=>ViewerLayout;
 };
 type EmbedPdfElement=HTMLElement&{
  config:{documents:{src:string;name:string}[];theme:Theme;commands:typeof modeIcons;layout:(layout:ViewerLayout)=>ViewerLayoutData;readOnly:boolean;features:Record<string,boolean>;scope?:string[];notAllowed:'hide';onReady:(viewer:Viewer)=>void;onDocumentChange:(id:string|null)=>void};
@@ -98,11 +98,11 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
    element.config={
     documents:[{src:source,name:filename||title}],
     theme:brandTheme(),
-    commands:modeIcons,
+    commands:[...modeIcons,{id:'menu:zoom',icon:'chevronDown'}],
     layout:layout=>{
      const sidebar=layout.place('main','start');
      const data=(hasCloseControl
-      ? sidebar.remove(['document:download','document:print','view:fullscreen'],{from:'document'})
+      ? sidebar.remove(['document:download','document:print','view:fullscreen'],{from:'document'}).remove(['panel:search'],{from:'main'})
       : sidebar).toJSON();
      const main=data.bars.main;
      const start=main.start?.map(group=>
@@ -177,6 +177,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
     {actions}
     {canManage===true&&ownerActions}
     {close&&<>
+     <button type="button" aria-label="Search PDF" title="Search PDF" disabled={!ready||!originalActive||error} onClick={()=>void currentViewer.current?.commands.execute('panel:search')}><Icon name="search" size={18}/></button>
      {canManage===true&&<>
       <button type="button" aria-label="Download PDF" title="Download" disabled={!ready||!originalActive||error} onClick={()=>void currentViewer.current?.commands.execute('document:download')}><Icon name="download" size={18}/></button>
       <button type="button" aria-label="Print PDF" title="Print" disabled={!ready||!originalActive||error} onClick={()=>void currentViewer.current?.commands.execute('document:print')}>
