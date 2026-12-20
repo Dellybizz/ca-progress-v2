@@ -90,3 +90,7 @@ Remove route-dependent document zoom because Notes requires native canvas coordi
 ## Single PDF viewer and live input geometry (2026-12-20)
 
 Remove the legacy PDF.js Reader runtime fallback; inline, fullscreen and offline blobs route to EmbedPDF only. Retry the same viewer on startup failure. Preserve protected resource authorization and non-viewer PDF processing. Patch the verified upstream stage narrowly to refresh its viewport before hit testing, normalize live client bounds without applying DPR twice, and version the patched public assets separately. Only public viewer code is eligible for service-worker caching, never private document bytes.
+
+## Universal page switching (2026-12-20)
+
+Replace the student-specific content fade and click-timed infinite progress bar with one root route-commit transition. Animate a short-lived non-interactive overlay clipped to the routed content; never alter the persistent header, scroll container, Notes canvas or PDF pointer geometry. Recognize URL-backed page tabs separately from ordinary search/filter changes, honor reduced motion, clean up on interruption and use a bounded timeout independent of network loads. Existing loading boundaries provide real loading feedback. No data, authentication or migration changes.

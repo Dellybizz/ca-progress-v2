@@ -13,18 +13,6 @@ function WorkspaceRouteControls(){
  const routeKey=pathname+(search.size?'?'+search.toString():'');
  const eligible=isFullSizeWorkspace(pathname,search.get('attempt'));
  const previous=useRef<string|null>(null);
- const previousPath=useRef<string|null>(null);
- // Animate only the routed content; do not remount or transform the shell,
- // viewer, or coordinate-sensitive Notes canvas.
- useEffect(()=>{
-  const old=previousPath.current;
-  previousPath.current=pathname;
-  if(old===null||old===pathname||window.matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.reduceMotion==='true')return;
-  const content=document.querySelector<HTMLElement>('.app-shell--floating .app-main > .content-wrap');
-  if(!content||typeof content.animate!=='function')return;
-  const animation=content.animate([{opacity:.82},{opacity:1}],{duration:180,easing:'ease-out'});
-  return()=>animation.cancel();
- },[pathname]);
  useEffect(()=>{
   const current=window.location.pathname+window.location.search+window.location.hash;
   if(previous.current&&previous.current!==current&&isViewerRoute(pathname))rememberViewerOrigin(previous.current,current);

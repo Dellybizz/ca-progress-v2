@@ -73,3 +73,5 @@ The comprehensive authenticated security audit is deferred until final public re
 | ID | Affected service | Acceptance criteria | Status | Dependencies | Verification evidence |
 |---|---|---|---|---|---|
 | REL-PDF-001 | PDF previews and fullscreen | No legacy fallback; same viewer for inline and offline blobs; correct pointer geometry across fullscreen, resize and zoom; owner permissions preserved. | Pending live acceptance | Release workflow, browser and pen/touch devices | Integrity-pinned patch and source regression tests; real-device pen/touch acceptance remains required. |
+
+| REL-NAV-002 | Universal page transition | One route-commit transition for student/admin/public routes and URL-backed page tabs; rapid switches/back/forward never leave an overlay; header and editor geometry unchanged; reduced motion respected. | Pending live acceptance | Release workflow and authenticated browser fixtures | Source and runtime regression tests added. |

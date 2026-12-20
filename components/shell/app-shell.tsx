@@ -6,7 +6,6 @@ import { MobileNavigation } from "./mobile-navigation";
 import { MobileOverscrollGuard } from "./mobile-overscroll-guard";
 import { DesktopNavigation } from "./navigation";
 import { TopbarControls } from "./topbar-controls";
-import { NavigationProgress } from "./navigation-progress";
 import { AppearanceRuntime } from "@/components/preferences/appearance-runtime";
 import { ViewerProvider, type ViewerSnapshot } from "./viewer-client";
 import { Avatar } from "@/components/ui/avatar";
@@ -26,7 +25,7 @@ export function AppShell({ children, area = "student", viewer, studentContext, a
   const attemptLabel=selection?attempts.find(attempt=>attempt.key===selection.attemptKey)?.label||'Attempt not set':'';
   const academicLabel=selection?`${selection.level} · ${attemptLabel}`:undefined;
   return <ViewerProvider viewer={viewer}>
-    <AppearanceRuntime/><AdaptiveShellRuntime/><NavigationProgress/><MobileOverscrollGuard/><EnvironmentBanner/>
+    <AppearanceRuntime/><AdaptiveShellRuntime/><MobileOverscrollGuard/><EnvironmentBanner/>
     <div className={`app-shell app-shell--r3${area==='student'?' app-shell--floating':''}`}>
       {area==='admin'?<aside className="desktop-sidebar" aria-label={`${area} workspace`}>
         <Link href={homeHref} className="sidebar-brand"><span className="sidebar-brand__mark brand-mark"><BrandLogo placement="adminNavigation" decorative/></span><span><strong>CA Progress</strong><small>{workspaceLabel}</small></span></Link>

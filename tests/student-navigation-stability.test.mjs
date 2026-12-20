@@ -13,13 +13,16 @@ test('student navigation stays outside routed content and uses a fixed responsiv
 });
 test('route transitions do not key or transform the shared shell or editor',()=>{
  const workspace=read('components/shell/workspace-presentation.tsx');
- assert.match(workspace,/previousPath\.current=pathname/);
- assert.match(workspace,/content\.animate\(\[\{opacity:\.82\},\{opacity:1\}\]/);
- assert.match(workspace,/dataset\.reduceMotion==='true'/);
- assert.doesNotMatch(workspace,/key=\{pathname\}[^\n]*\{children\}/);
- const progress=read('components/shell/navigation-progress.tsx');
- assert.match(progress,/setTimeout\(\(\) => setPending\(true\), 180\)/);
- assert.match(progress,/setTimeout\(\(\) => setPending\(false\), 12000\)/);
+ const runtime=read('components/shell/navigation-progress.tsx');
+ const css=read('app/styles/navigation-progress.css');
+ assert.doesNotMatch(workspace,/\.animate\(/);
+ assert.match(read('app/layout.tsx'),/<PageTransitionRuntime\/>/);
+ assert.match(runtime,/previous\.current=key/);
+ assert.match(runtime,/dataset\.reduceMotion==='true'/);
+ assert.match(runtime,/playPageTransition\(document,window,content\)/);
+ assert.doesNotMatch(runtime,/addEventListener\("click"|setPending/);
+ assert.match(css,/pointer-events:none/);
+ assert.doesNotMatch(css,/infinite|transform:/);
 });
 test('the dock and profile shortcut use prefetched client links',()=>{
  assert.match(read('components/shell/floating-navigation.tsx'),/<Link key=\{item.href\} href=\{item.href\} prefetch/);

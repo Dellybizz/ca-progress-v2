@@ -1,5 +1,7 @@
 import { assetUrl } from "@/lib/assets/catalog";
 import type { Metadata, Viewport } from "next";
+import {Suspense} from "react";
+import {PageTransitionRuntime} from "@/components/shell/navigation-progress";
 import "./globals.css";
 import { PwaRuntime } from "@/components/pwa/pwa-runtime";
 import { APP_RELEASE_CONTRACT } from "@/config/app-release";
@@ -36,5 +38,5 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" data-accent="indigo" data-density="comfortable" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: appearanceBootScript }}/></head><body>{children}<SetupSyncRuntime ownerId={null}/><NativeRuntime/><NativeUpdateGate/><PwaRuntime releaseVersion={APP_RELEASE_CONTRACT.web.version}/></body></html>;
+  return <html lang="en" data-accent="indigo" data-density="comfortable" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: appearanceBootScript }}/></head><body><Suspense fallback={null}><PageTransitionRuntime/></Suspense>{children}<SetupSyncRuntime ownerId={null}/><NativeRuntime/><NativeUpdateGate/><PwaRuntime releaseVersion={APP_RELEASE_CONTRACT.web.version}/></body></html>;
 }
