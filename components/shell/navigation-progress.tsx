@@ -1,6 +1,6 @@
 'use client';
 
-import {useLayoutEffect,useRef} from 'react';
+import {useEffect,useRef} from 'react';
 import {usePathname,useSearchParams} from 'next/navigation';
 import {pageTransitionKey,playPageTransition} from '@/lib/shell/page-transition';
 
@@ -11,13 +11,18 @@ export function PageTransitionRuntime(){
  const search=useSearchParams();
  const key=pageTransitionKey(pathname,search);
  const previous=useRef<string|null>(null);
- useLayoutEffect(()=>{
+ useEffect(()=>{
   const old=previous.current;
   previous.current=key;
   if(old===null||old===key||window.matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.reduceMotion==='true')return;
   const content=document.querySelector<HTMLElement>('.app-main > .content-wrap, .public-content')??document.querySelector<HTMLElement>('main');
   if(!content)return;
-  return playPageTransition(document,window,content);
+  // Let the route paint before measuring a potentially large new DOM tree.
+  let stop:(()=>void)|undefined;
+  let frame=window.requestAnimationFrame(()=>{
+   frame=window.requestAnimationFrame(()=>{if(content.isConnected)stop=playPageTransition(document,window,content);});
+  });
+  return()=>{window.cancelAnimationFrame(frame);stop?.();};
  },[key]);
  return null;
 }

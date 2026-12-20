@@ -429,3 +429,13 @@
   .overview { grid-template-columns:minmax(0,1fr); gap:9px; padding:10px; }
   .overview dl { padding-left:0; border-left:0; }
 }
+
+/* Heavy syllabus lists retain all controls and accessibility; skip layout and
+   paint of groups outside the scrolling viewport. The intrinsic fallback
+   includes expanded units and the browser remembers measured sizes. */
+@supports (content-visibility:auto) {
+ .workspace .chapterGroup {
+  content-visibility:auto;
+  contain-intrinsic-block-size:auto calc(60px + var(--progress-expanded-units,0) * 54px);
+ }
+}

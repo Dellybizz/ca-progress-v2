@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { dependentStages, applyStageToggle } from "@/lib/progress/stage-toggle.mjs";
 import { trackableRows, summarizeTrackedRows } from "@/lib/progress/tracked-rows.mjs";
 import { orderAccountingRows } from "@/lib/progress/accounting-order.mjs";
@@ -395,7 +395,7 @@ export function ProgressTracker({
       </section>}
       {message ? <div className={`progress-save-error${saveState==="saved"?" progress-save-state--saved":""}`} role="status"><span><Icon name="bell" size={15}/>{message}</span></div> : null}
 
-      {filtered.length ? <div className="progress-subject-sections">{grouped.map((subjectSection) => <section className="progress-subject-section" key={subjectSection.title} data-progress-subject><h2 data-progress-subject-heading>{shortSubjectTitle(subjectSection.title)}</h2>{subjectSection.sections.map((section) => <div className="progress-syllabus-section" key={section.title ?? "chapters"}>{section.title ? <h3>{section.title}</h3> : null}<div className="progress-chapter-list">{visibleRows(section.chapters,visibleUnitsByParent).map(chapter=>{const children=visibleUnitsByParent.get(chapter.id)??[];const open=expanded.has(chapter.id);return <div key={chapter.id} className={styles.chapterGroup} data-expandable={children.length>0} data-expanded={children.length>0&&open}>{renderRow(chapter,Boolean(chapter.parentChapterId),children)}{children.length>0&&<div className={styles.unitList} id={`units-${chapter.id}`} hidden={!open}>{children.map(unit=>renderRow(unit,true))}</div>}</div>;})}</div></div>)}</section>)}</div> : <div className="progress-empty"><Icon name="search"/><h3>No chapters match these filters</h3><p>{redesign ? "Try a different search or filter." : "Clear the search or broaden the subject/group selection."}</p></div>}
+      {filtered.length ? <div className="progress-subject-sections">{grouped.map((subjectSection) => <section className="progress-subject-section" key={subjectSection.title} data-progress-subject><h2 data-progress-subject-heading>{shortSubjectTitle(subjectSection.title)}</h2>{subjectSection.sections.map((section) => <div className="progress-syllabus-section" key={section.title ?? "chapters"}>{section.title ? <h3>{section.title}</h3> : null}<div className="progress-chapter-list">{visibleRows(section.chapters,visibleUnitsByParent).map(chapter=>{const children=visibleUnitsByParent.get(chapter.id)??[];const open=expanded.has(chapter.id);return <div key={chapter.id} className={styles.chapterGroup} style={{"--progress-expanded-units":open?children.length:0} as CSSProperties} data-expandable={children.length>0} data-expanded={children.length>0&&open}>{renderRow(chapter,Boolean(chapter.parentChapterId),children)}{children.length>0&&<div className={styles.unitList} id={`units-${chapter.id}`} hidden={!open}>{children.map(unit=>renderRow(unit,true))}</div>}</div>;})}</div></div>)}</section>)}</div> : <div className="progress-empty"><Icon name="search"/><h3>No chapters match these filters</h3><p>{redesign ? "Try a different search or filter." : "Clear the search or broaden the subject/group selection."}</p></div>}
 
       {redesign&&!subjectLocked&&<Link className={styles.performanceLink} href="/practice/performance">View Practice Performance <Icon name="arrow" size={12}/></Link>}
       </div>

@@ -94,3 +94,7 @@ Remove the legacy PDF.js Reader runtime fallback; inline, fullscreen and offline
 ## Universal page switching (2026-12-20)
 
 Replace the student-specific content fade and click-timed infinite progress bar with one root route-commit transition. Animate a short-lived non-interactive overlay clipped to the routed content; never alter the persistent header, scroll container, Notes canvas or PDF pointer geometry. Recognize URL-backed page tabs separately from ordinary search/filter changes, honor reduced motion, clean up on interruption and use a bounded timeout independent of network loads. Existing loading boundaries provide real loading feedback. No data, authentication or migration changes.
+
+## Responsive dock motion under heavy route loading (2026-12-20)
+
+The live Notes route hid the primary indicator and reset its index to Home; Progress (4,302 descendants in the tested workspace) then made the left-position animation compete with large layout passes. Keep the previous primary slot while hidden, fade across More, and move between primary tabs using compositor transform/opacity only. Visual selection responds to plain click intent before route loading; committed route remains the source for aria-current and cancels stale intent. Defer global fade measurements until after a paint opportunity; retain reduced motion. Progress uses browser-native offscreen rendering containment with expanded-unit intrinsic estimates, preserving DOM controls and data. No database changes.

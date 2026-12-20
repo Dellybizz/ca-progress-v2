@@ -1,8 +1,9 @@
 "use client";
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
-import {useCallback,useEffect,useId,useRef,useState,type ReactNode,type CSSProperties} from 'react';
+import {useCallback,useEffect,useId,useRef,useState,type ReactNode,type CSSProperties,type MouseEvent} from 'react';
 import {Icon} from '@/components/ui/icon';
+import {nextDockIndicator,visualDockPath,isPlainDockClick,DOCK_INTENT_TIMEOUT,type DockIntent,type DockIndicator} from '@/lib/shell/dock-motion';
 import {AttemptSwitcher} from './attempt-switcher';
 import {routeIsActive,shellNavigation,type ShellNavItem} from './navigation-contract';
 import type {StudentContextContract} from '@/lib/academic/student-context';
@@ -76,6 +77,15 @@ function DockDisclosure({open,pinned,label,active,icon,compact=false,onOpen,onTo
 
 export function FloatingNavigation({context,attempts=[]}:{context?:StudentContextContract;attempts?:AttemptOption[]}) {
   const pathname=usePathname();
+  const [intent,setIntent]=useState<DockIntent|null>(null);
+  // A committed route (including redirect/back) supersedes any pending click.
+  if(intent&&intent.from!==pathname)setIntent(null);
+  const visualPath=visualDockPath(pathname,intent);
+  useEffect(()=>{
+    if(!intent)return;
+    const expiry=window.setTimeout(()=>setIntent(current=>current===intent?null:current),DOCK_INTENT_TIMEOUT);
+    return()=>window.clearTimeout(expiry);
+  },[intent]);
   const [expanded,setExpanded]=useState<{pathname:string;surface:string;pinned:boolean}|null>(null);
   const current=expanded?.pathname===pathname?expanded:null;
   const close=useCallback(()=>setExpanded(null),[]);
@@ -86,14 +96,22 @@ export function FloatingNavigation({context,attempts=[]}:{context?:StudentContex
     onToggle:()=>setExpanded(current?.surface===surface&&current.pinned?null:{pathname,surface,pinned:true}),
     onClose:()=>setExpanded(previous=>previous?.surface===surface?null:previous),
   });
-  const peopleActive=floatingPeopleNavigation.some(item=>routeIsActive(item,pathname))||pathname.startsWith('/study-profile/');
-  const moreActive=floatingMoreNavigation.some(section=>section.items.some(item=>routeIsActive(item,pathname)));
+  const peopleActive=floatingPeopleNavigation.some(item=>routeIsActive(item,visualPath))||visualPath.startsWith('/study-profile/');
+  const moreActive=floatingMoreNavigation.some(section=>section.items.some(item=>routeIsActive(item,visualPath)));
   const dockItems=[...floatingPrimaryNavigation,...floatingShortcuts];
-  const activeIndex=dockItems.findIndex(item=>routeIsActive(item,pathname));
+  const activeIndex=dockItems.findIndex(item=>routeIsActive(item,visualPath));
   const dockIndex=activeIndex>=0?activeIndex:peopleActive?dockItems.length:-1;
-  const renderLink=(item:ShellNavItem)=><Link key={item.href} href={item.href} prefetch onClick={close} aria-current={routeIsActive(item,pathname)?'page':undefined}><Icon name={item.icon} size={18}/><span>{item.label}</span></Link>;
+  const [indicator,setIndicator]=useState<DockIndicator>(()=>({requested:dockIndex,index:Math.max(0,dockIndex),slide:false}));
+  if(indicator.requested!==dockIndex)setIndicator(nextDockIndicator(indicator,dockIndex));
+  const onNavigate=(event:MouseEvent<HTMLAnchorElement>,item:ShellNavItem)=>{
+    if(!isPlainDockClick(event))return;
+    // Urgent click feedback, before Next starts the route-loading transition.
+    setIntent(item.href===pathname?null:{from:pathname,to:item.href});
+    close();
+  };
+  const renderLink=(item:ShellNavItem)=><Link key={item.href} href={item.href} prefetch onClick={event=>onNavigate(event,item)} data-selected={routeIsActive(item,visualPath)} aria-current={routeIsActive(item,pathname)?'page':undefined}><Icon name={item.icon} size={18}/><span>{item.label}</span></Link>;
   return <div className="floating-navigation">
-    <nav className="floating-primary" aria-label="Student main navigation" data-route-root-navigation data-active={dockIndex>=0} style={{"--dock-active-index":Math.max(0,dockIndex)} as CSSProperties}>
+    <nav className="floating-primary" aria-label="Student main navigation" data-route-root-navigation data-active={dockIndex>=0} data-slide={indicator.slide} style={{"--dock-active-index":indicator.index} as CSSProperties}>
       {dockItems.map(renderLink)}
       <DockDisclosure {...controls('people')} label="People" icon="community" active={peopleActive}>
         <div className="floating-link-list">{floatingPeopleNavigation.map(renderLink)}</div>
