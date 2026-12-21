@@ -5,7 +5,7 @@ import {optionalUser} from '@/lib/auth/server';
 import {LoginRequired} from '@/components/auth/login-required';
 import {listPublishedVideoLibrary,listVideoLibraryFacets,listVideoLibrarySubjects,listPublishedVideoPlaylists,type VideoLibraryCard,type VideoPlaylist} from '@/lib/resources/published-videos';
 import {viewerHref} from '@/lib/resources/preview-navigation';
-import {videoCatalogueHref,normalizeVideoLibraryFilters,normalizeVideoSearch,type VideoLibraryFilters} from '@/lib/resources/video-catalogue';
+import {videoCatalogueHref,normalizeVideoLibraryFilters,normalizeVideoSearch} from '@/lib/resources/video-catalogue';
 import {Icon} from '@/components/ui/icon';
 import {VideoCatalogueSearch} from '@/components/resources/video-catalogue-search';
 export const dynamic='force-dynamic';
