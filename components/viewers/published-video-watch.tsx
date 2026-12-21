@@ -9,7 +9,7 @@ export function PublishedVideoWatch({id,revision,userId,title,description,author
  const key='ca:published-video:'+JSON.stringify([userId,id,revision]);
  const [theater,setTheater]=useState(false),[study,setStudy]=useState<Study>(empty),[available,setAvailable]=useState(false);
  const media=useRef<HTMLVideoElement|null>(null),cleanup=useRef<(()=>void)|null>(null);
- useEffect(()=>{setStudy(read(key));},[key]);
+ useEffect(()=>{const frame=requestAnimationFrame(()=>setStudy(read(key)));return ()=>cancelAnimationFrame(frame);},[key]);
  const onMedia=useCallback((video:HTMLVideoElement|null)=>{
   cleanup.current?.();cleanup.current=null;media.current=video;setAvailable(Boolean(video&&video.readyState>=1));
   if(!video)return;
