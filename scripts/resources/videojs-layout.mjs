@@ -51,6 +51,18 @@ const compactCss=String.raw`
 @media(prefers-reduced-motion:reduce){.media-skin[data-preset=video] .media-buffering-indicator[data-visible]::after{animation:none}}
 .media-skin[data-preset=video]:has(.media-buffering-indicator[data-visible]) .video-controls-content{visibility:visible;opacity:1;pointer-events:auto;translate:none;scale:1;filter:none}
 :host([data-ca-loading]) .media-skin[data-preset=video] :is(.media-buffering-indicator,.video-controls-center){visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+/* File preview: pinned, neutral control dock; published watch keeps the
+   more immersive accent and gesture-driven overlay controls. */
+:host([data-ca-mode=file]) .media-skin[data-preset=video] .video-controls-content{
+ inset:auto 10px 8px;grid-template-rows:16px 38px;padding:4px 10px 3px;
+ border:1px solid #ffffff16;border-radius:9px;background:#24272c;
+ visibility:visible;opacity:1;pointer-events:auto;translate:none;scale:1;filter:none;
+}
+:host([data-ca-mode=file]) .media-skin[data-preset=video] :is(.video-controls-primary,.video-controls-secondary){background:transparent;border-radius:4px;padding:0}
+:host([data-ca-mode=file]) .media-skin[data-preset=video] .ca-video-timeline .media-slider-fill{background:#dce1e6}
+:host([data-ca-mode=file]) .media-skin[data-preset=video] .ca-video-timeline .media-time-slider-thumb{background:#fff}
+:host([data-ca-mode=file]) .media-skin[data-preset=video] .video-controls-center-play{border-radius:50%!important;background:#262b30dc!important}
+:host([data-ca-mode=file]) .media-skin[data-preset=video] .video-controls-backdrop{background-image:none}
 @container (max-width:440px){
  .media-skin[data-preset=video] .video-controls-content{inset:auto 5px 5px;gap:1px 3px;padding-inline:0}
  .media-skin[data-preset=video] :is(.video-controls-primary,.video-controls-secondary) .media-button{width:32px;height:36px}

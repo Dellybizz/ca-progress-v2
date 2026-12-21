@@ -1,7 +1,7 @@
 const RETURN_KEY='ca-viewer-origin';
 const INTERNAL_ORIGIN='https://ca-progress.invalid';
 export function isViewerRoute(pathname:string){
- return /^\/resources\/(?:library\/[^/]+|[^/]+\/view)\/?$/.test(pathname);
+ return /^\/resources\/(?:library\/[^/]+|videos\/[^/]+\/view|[^/]+\/view)\/?$/.test(pathname);
 }
 /** Accept only a local page, never an external URL, API, auth route or another viewer. */
 export function safeViewerOrigin(value:string|null|undefined){

@@ -29,7 +29,7 @@ function Media({source,mimeType,title,canManage=false,restoreHref}:{source:strin
   return()=>target.removeEventListener('wheel',pinch);
  },[kind]);
  if(kind==='pdf')return <PdfPreview source={source} canManage={canManage} title={title}/>;
- if(kind==='video')return <UniversalVideoViewer source={source} canManage={canManage} title={title} restoreHref={restoreHref}/>;
+ if(kind==='video')return <UniversalVideoViewer mode="file" source={source} canManage={canManage} title={title} restoreHref={restoreHref}/>;
  return <div>{error?<p role="alert">{error}{canManage?' Download the original to open it in another app.':''}</p>:null}{!loaded&&!error?<p role="status">Loading photo…</p>:null}
  {kind==='image'?<><nav className="ca-photo-controls" aria-label="Photo zoom"><button type="button" onClick={()=>{setFitPhoto(false);setZoom(value=>Math.max(0.5,value-0.25));}} aria-label="Zoom out" title="Zoom out" disabled={zoom<=0.5}>−</button><span>{Math.round(zoom*100)}%</span><button type="button" onClick={()=>{setFitPhoto(false);setZoom(value=>Math.min(4,value+0.25));}} aria-label="Zoom in" title="Zoom in" disabled={zoom>=4}><Icon name="plus" size={16}/></button><button type="button" onClick={()=>{setFitPhoto(true);setZoom(1);}}>Fit photo</button></nav><div ref={photo} style={{overflow:'auto',maxHeight:'75dvh'}}><img src={source} alt={title} onLoad={()=>setLoaded(true)} onError={()=>setError('This photo could not be decoded.')} style={{display:error?'none':'block',width:fitPhoto?'auto':`${zoom*100}%`,maxWidth:fitPhoto?'100%':'none',maxHeight:fitPhoto?'65dvh':undefined,height:'auto',objectFit:'contain',margin:'auto'}}/></div></>:null}
  </div>;

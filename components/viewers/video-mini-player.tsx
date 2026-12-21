@@ -7,7 +7,7 @@ import {retainVideoSource} from '@/lib/resources/video-presentation';
 
 export type VideoSession={
  source:string;key:string;title:string;player:HTMLElement;video:HTMLVideoElement;miniButton?:HTMLButtonElement;
- attachment:symbol|null;minimized:boolean;restoreHref:string;dispose:()=>void;moveTo:(target:HTMLElement)=>void;
+ attachment:symbol|null;minimized:boolean;restoreHref:string;exitHref:string;dispose:()=>void;moveTo:(target:HTMLElement)=>void;
 };
 type MiniApi={minimize:(session:VideoSession,full:boolean)=>boolean;claim:(key:string,host:HTMLElement,attachment:symbol)=>VideoSession|null;discardOther:(key:string)=>void};
 const MiniContext=createContext<MiniApi|null>(null);
@@ -35,7 +35,7 @@ export function VideoMiniPlayerProvider({children}:{children:ReactNode}){
      const explicit=safeViewerOrigin(new URL(window.location.href).searchParams.get('from'));
      let referrer:string|null=null;
      try{const url=new URL(document.referrer);if(url.origin===location.origin)referrer=safeViewerOrigin(url.pathname+url.search+url.hash);}catch{/* Direct entry. */}
-     router.replace(resourceReturn(explicit||trackedViewerOrigin(current)||referrer,'/my-study-files'));
+     router.replace(resourceReturn(explicit||trackedViewerOrigin(current)||referrer,session.exitHref));
     }
     return true;
    },

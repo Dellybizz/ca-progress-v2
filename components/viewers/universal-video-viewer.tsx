@@ -1,23 +1,25 @@
 'use client';
+import {bindVideoResume} from '@/lib/resources/video-study';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {isVideoInPictureInPicture,releaseVideoSource} from '@/lib/resources/video-presentation';
 import {useVideoMiniPlayer,type VideoSession} from './video-mini-player';
 
-type VideoProps={source:string;title:string;filename?:string;canManage?:boolean;close?:ReactNode;ownerActions?:ReactNode;sourceError?:string;onSourceRetry?:()=>void;sourceRecovery?:ReactNode;resourceKey?:string;restoreHref?:string};
-const moduleUrl='/viewers/video/10.10.0-cp4/player.js';
+export type VideoMode='file'|'published';
+type VideoProps={mode?:VideoMode;onMedia?:(video:HTMLVideoElement|null)=>void;exitHref?:string;resumeKey?:string;source:string;title:string;filename?:string;canManage?:boolean;close?:ReactNode;ownerActions?:ReactNode;sourceError?:string;onSourceRetry?:()=>void;sourceRecovery?:ReactNode;resourceKey?:string;restoreHref?:string};
+const moduleUrl='/viewers/video/10.10.0-cp5/player.js';
 let playerModule:Promise<unknown>|undefined;
 function loadPlayer(){
  return playerModule??=import(/* webpackIgnore: true */ moduleUrl).catch(error=>{playerModule=undefined;throw error;});
 }
 export function FullscreenVideoPreview(props:VideoProps){
  return <section className="mobile-resource-viewer mobile-resource-viewer--fullscreen ca-video-fullscreen" aria-label={'Viewing '+props.title}>
-  <UniversalVideoViewer {...props}/>
+  <UniversalVideoViewer {...props} mode="file"/>
  </section>;
 }
 export function UniversalVideoViewer(props:VideoProps){
- return <Video key={JSON.stringify([props.source,props.canManage===true])} {...props}/>;
+ return <Video key={JSON.stringify([props.source,props.canManage===true,props.mode??'published'])} {...props}/>;
 }
-async function createSession(source:string,key:string,title:string,canManage:boolean,restoreHref:string):Promise<VideoSession>{
+async function createSession(source:string,key:string,title:string,canManage:boolean,restoreHref:string,mode:VideoMode,exitHref:string,resumeKey?:string):Promise<VideoSession>{
  await loadPlayer();
  await Promise.all([customElements.whenDefined('video-player'),customElements.whenDefined('video-skin')]);
  const player=document.createElement('video-player'),skin=document.createElement('video-skin'),video=document.createElement('video');
@@ -25,7 +27,7 @@ async function createSession(source:string,key:string,title:string,canManage:boo
  video.disableRemotePlayback=true;video.setAttribute('controlslist','nodownload noremoteplayback');
  const stopNativeMenu=(event:Event)=>{event.preventDefault();};
  if(!canManage)video.addEventListener('contextmenu',stopNativeMenu);
- skin.setAttribute('data-ca-loading','');skin.append(video);player.append(skin);
+ skin.setAttribute('data-ca-mode',mode);skin.setAttribute('data-ca-loading','');skin.append(video);player.append(skin);
  const pause=()=>{
   if(isVideoInPictureInPicture(video,document))return;
   if(document.visibilityState!=='visible'||player.closest('.native-tab-view[hidden]'))video.pause();
@@ -34,8 +36,9 @@ async function createSession(source:string,key:string,title:string,canManage:boo
  document.addEventListener('visibilitychange',pause);window.addEventListener('ca-tab-visible',pause);
  const pipEvents=['enterpictureinpicture','leavepictureinpicture','webkitpresentationmodechanged'];
  for(const event of pipEvents)video.addEventListener(event,syncPictureInPicture);
+ const stopResume=mode==='published'&&resumeKey?bindVideoResume(video,resumeKey):undefined;
  let disposed=false;
- const session:VideoSession={source,key,title,player,video,attachment:null,minimized:false,restoreHref,
+ const session:VideoSession={source,key,title,player,video,attachment:null,minimized:false,restoreHref,exitHref,
   moveTo(target){
    const wasPlaying=!video.paused&&!video.ended;
    // Atomic DOM move preserves the media element and custom-element state.
@@ -45,7 +48,7 @@ async function createSession(source:string,key:string,title:string,canManage:boo
    if(wasPlaying&&video.paused)void video.play().catch(()=>{});
   },
   dispose(){
-   if(disposed)return;disposed=true;
+   if(disposed)return;disposed=true;stopResume?.();
    document.removeEventListener('visibilitychange',pause);window.removeEventListener('ca-tab-visible',pause);
    for(const event of pipEvents)video.removeEventListener(event,syncPictureInPicture);
    video.removeEventListener('contextmenu',stopNativeMenu);
@@ -55,13 +58,13 @@ async function createSession(source:string,key:string,title:string,canManage:boo
  };
  return session;
 }
-function Video({source,title,filename,canManage=false,close,ownerActions,sourceError,onSourceRetry,sourceRecovery,resourceKey,restoreHref}:VideoProps){
- const host=useRef<HTMLDivElement>(null),mini=useVideoMiniPlayer(),full=Boolean(close);
+function Video({source,title,filename,canManage=false,close,ownerActions,sourceError,onSourceRetry,sourceRecovery,resourceKey,restoreHref,mode='published',onMedia,exitHref,resumeKey}:VideoProps){
+ const host=useRef<HTMLDivElement>(null),mini=useVideoMiniPlayer(),full=Boolean(close||exitHref);
  const [engineMounted,setEngineMounted]=useState(false),[ready,setReady]=useState(false),[error,setError]=useState(''),[retry,setRetry]=useState(0),[minimized,setMinimized]=useState(false);
  useEffect(()=>{
   const container=host.current;
   if(!container||!source||sourceError||minimized)return;
-  const key=JSON.stringify([source.startsWith('blob:')?resourceKey||source:source,canManage===true]);
+  const key=JSON.stringify([source.startsWith('blob:')?resourceKey||source:source,canManage===true,mode]);
   const attachment=Symbol('video-view');
   let active=true,session:VideoSession|undefined;
   const timer=window.setTimeout(()=>{if(active)setError('The video player could not start.');},30000);
@@ -70,13 +73,13 @@ function Video({source,title,filename,canManage=false,close,ownerActions,sourceE
   void(async()=>{
    const current=location.pathname+location.search+location.hash;
    const resume=restoreHref||(full?current:'');
-   session=mini?.claim(key,container,attachment)||await createSession(source,key,title,canManage,resume);
+   session=mini?.claim(key,container,attachment)||await createSession(source,key,title,canManage,resume,mode,exitHref??(mode==='file'?'/my-study-files':'/resources/videos'),resumeKey);
    if(!active){if(!session.minimized)session.dispose();return;}
    mini?.discardOther(key);
    session.attachment=attachment;session.minimized=false;
    session.video.addEventListener('error',onError);session.video.addEventListener('loadedmetadata',onMetadata);
    if(!session.player.isConnected){session.moveTo(container);session.video.src=source;}
-   setEngineMounted(true);
+   setEngineMounted(true);onMedia?.(session.video);
    if(session.video.readyState>=1)onMetadata();
    const skin=session.player.querySelector('video-skin');
    const button=skin?.shadowRoot?.querySelector<HTMLButtonElement>('.ca-video-mini-button');
@@ -91,15 +94,15 @@ function Video({source,title,filename,canManage=false,close,ownerActions,sourceE
    }
   })().catch(()=>{if(active){window.clearTimeout(timer);setError('The video player could not start.');}});
   return()=>{
-   active=false;window.clearTimeout(timer);
+   active=false;window.clearTimeout(timer);onMedia?.(null);
    if(session){
     session.video.removeEventListener('loadedmetadata',onMetadata);session.video.removeEventListener('error',onError);
     if(session.attachment===attachment&&!session.minimized)session.dispose();
    }
   };
- },[source,title,canManage,retry,sourceError,mini,full,resourceKey,restoreHref,minimized]);
+ },[source,title,canManage,retry,sourceError,mini,full,resourceKey,restoreHref,minimized,mode,exitHref,onMedia,resumeKey]);
  const failure=sourceError||error;
- return <section className={'ca-universal-video'+(close?'':' ca-universal-video--inline')+(minimized?' ca-universal-video--minimized':'')} aria-label={'Video player: '+title}>
+ return <section className={'ca-universal-video ca-universal-video--'+mode+(close?'':' ca-universal-video--inline')+(minimized?' ca-universal-video--minimized':'')} aria-label={'Video player: '+title}>
   {close&&<header className="ca-universal-video-header"><strong title={filename||title}>{filename||title}</strong><div>{canManage===true&&ownerActions}{close}</div></header>}
   <div className="ca-universal-video-stage">
    {!ready&&!failure&&!minimized&&<div className="ca-video-loader" role="status"><span className="ca-video-loading-ring" aria-hidden="true"/><span className="ca-video-sr-only">Loading video…</span></div>}

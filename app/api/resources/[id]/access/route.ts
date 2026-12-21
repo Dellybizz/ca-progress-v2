@@ -1,3 +1,4 @@
+import {getPublishedVideo} from '@/lib/resources/published-videos';
 import {isFileOwner} from '@/lib/resources/viewer-permissions';
 import {fileDisposition} from '@/lib/resources/file-disposition';
 import {getResourceR2Bucket} from '@/lib/resources/r2';
@@ -27,19 +28,21 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     .eq("id", id).maybeSingle();
   if (response.error || !response.data) return NextResponse.json({ error: "Resource not found or access denied." }, { status: 404 });
   const row = response.data;
+  const query=new URL(request.url).searchParams;
+  const publication=query.get('publication')==='1'?await getPublishedVideo(id):null;
+  if(query.get('publication')==='1'&&(!publication||query.get('preview')!=='1'||query.get('revision')!==publication.source_hash||query.has('download')||query.has('external')))return NextResponse.json({error:'Published video unavailable.'},{status:404,headers:{'Cache-Control':'private, no-store'}});
   const allowed = row.owner_user_id === identity.id || (row.visibility === "shared" && row.moderation_status === "approved");
   if (!allowed) return NextResponse.json({ error: "Resource not found or access denied." }, { status: 404 });
-  if(row.owner_user_id===identity.id){const version=await versionStorage(id,identity.id);if(version)Object.assign(row,version);}
+  if(!publication&&row.owner_user_id===identity.id){const version=await versionStorage(id,identity.id);if(version)Object.assign(row,version);}
   const inspected=await getHotD1Database().prepare('SELECT state,source_etag,content_sha256 FROM resource_inspections WHERE source_key=?1 AND owner_user_id=?2 LIMIT 1').bind(row.storage_path,row.owner_user_id).first<{state:string;source_etag?:string;content_sha256?:string}>();
   if(inspected&&['quarantined','failed'].includes(inspected.state))return NextResponse.json({error:'This file did not pass inspection.'},{status:423,headers:{'Cache-Control':'private, no-store'}});
   if((!inspected&&(String(row.storage_path).startsWith('files/')||String(row.storage_path).includes('/copies/')))||inspected&&['queued','processing'].includes(inspected.state))return NextResponse.json({error:'This file is still being checked. Retry shortly.'},{status:425,headers:{'Cache-Control':'private, no-store','Retry-After':'5'}});
   if (row.storage_bucket !== RESOURCE_R2_STORAGE_BUCKET) return NextResponse.json({ error: "This legacy resource is not stored in Cloudflare R2." }, { status: 409 });
   try {
-    const query=new URL(request.url).searchParams;
     // Viewing uses the authenticated inline stream; only owners may obtain a signed original or external download.
     if(!isFileOwner(row.owner_user_id,identity.id)&&(query.get('preview')!=='1'||query.has('download')||query.has('external')))return NextResponse.json({error:'Only the file owner can download or open the original externally.'},{status:403,headers:{'Cache-Control':'private, no-store'}});
     const revision=query.get('revision');
-    if(revision&&revision!==inspected?.content_sha256)return NextResponse.json({error:'This file changed. Reopen it to view the current revision.'},{status:409,headers:{'Cache-Control':'private, no-store'}});
+    if(publication&&(publication.source_key!==row.storage_path||publication.source_etag!==inspected?.source_etag)||revision&&revision!==inspected?.content_sha256)return NextResponse.json({error:'This file changed. Reopen it to view the current revision.'},{status:409,headers:{'Cache-Control':'private, no-store'}});
     if(revision&&query.get('preview')!=='1'){
       const head=await getResourceR2Bucket().head?.(row.storage_path);
       if(!head||head.httpEtag!==inspected?.source_etag)return NextResponse.json({error:'This file changed. Reopen it to view the current revision.'},{status:409,headers:{'Cache-Control':'private, no-store'}});

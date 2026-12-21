@@ -123,3 +123,45 @@
 .ca-video-mini-slot video-player,.ca-video-mini-slot video-skin,.ca-video-mini-slot video{display:block;width:100%;height:100%;object-fit:contain}
 .ca-video-mini-slot video-skin{--media-accent-color:var(--color-brand);--media-default-accent-color:var(--color-brand);--media-object-fit:contain;--media-border-radius:0px;--media-controls-before-start:visible}
 @media(max-width:719px){.ca-video-mini{right:10px;bottom:calc(var(--bottom-nav-height,54px) + env(safe-area-inset-bottom) + 10px);width:min(340px,calc(100vw - 20px))}}
+
+/* Personal file preview and published watch are two presentations of one player. */
+.ca-universal-video--file .ca-universal-video-stage{background:#17191d}
+.ca-universal-video--file .ca-video-loading-chrome{background:#24272c;border:1px solid #ffffff16;border-radius:9px;padding:4px 10px 3px;inset:auto 10px 8px;grid-template-rows:16px 38px}
+.ca-universal-video--file .ca-video-loading-controls{background:transparent}
+.ca-universal-video--file .ca-universal-video-header{min-height:44px;padding:7px 14px}
+.ca-universal-video--file .ca-universal-video-header a{border:0;background:var(--color-bg-subtle);border-radius:7px}
+.ca-watch-page{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);align-items:start;gap:20px;width:100%;max-width:1600px;margin:0 auto;padding:12px}
+.ca-watch-main{min-width:0}
+.ca-watch-player{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.ca-watch-player .ca-universal-video{height:100%;aspect-ratio:auto}
+.ca-watch-title{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:14px 0 10px}
+.ca-watch-title h1{font-size:clamp(18px,2.2vw,25px);line-height:1.3;margin:0;overflow-wrap:anywhere}
+.ca-watch-title p{margin:5px 0;color:var(--color-text-soft);font-size:13px}
+.ca-watch-actions{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 14px}
+.ca-watch-actions button,.ca-watch-study button{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-size:13px;cursor:pointer;background:var(--color-bg-subtle);color:var(--color-text);border:1px solid var(--color-border);padding:8px 12px;border-radius:8px}
+.ca-watch-actions button[aria-pressed=true]{border-color:var(--color-brand);color:var(--color-brand)}
+.ca-watch-actions button:disabled,.ca-watch-study button:disabled{opacity:.5;cursor:default}
+.ca-watch-description,.ca-watch-study{border:1px solid var(--color-border);border-radius:12px;padding:16px;background:var(--color-surface);overflow-wrap:anywhere}
+.ca-watch-description{white-space:pre-wrap;font-size:14px}
+.ca-watch-study h2{margin:0 0 12px;font-size:16px}
+.ca-watch-study p,.ca-watch-study small{color:var(--color-text-soft);font-size:13px}
+.ca-watch-study ul{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:6px}
+.ca-watch-study li{display:flex;gap:6px}
+.ca-watch-study li button:first-child{flex:1;justify-content:flex-start;font-variant-numeric:tabular-nums}
+.ca-watch-page--theater{grid-template-columns:1fr;max-width:100%}
+.ca-watch-page--theater .ca-watch-player{max-height:calc(100dvh - 115px)}
+.ca-video-catalogue{padding:16px;max-width:1440px;margin:0 auto}
+.ca-video-catalogue>a{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.ca-video-catalogue h1{font-size:25px;margin:12px 0}
+.ca-video-catalogue-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.ca-video-catalogue-card{display:grid;gap:5px;color:var(--color-text);text-decoration:none}
+.ca-video-catalogue-thumb{aspect-ratio:16/9;border-radius:10px;display:grid;place-items:center;background:var(--color-bg-subtle);color:var(--color-text-soft);border:1px solid var(--color-border)}
+.ca-video-catalogue-card strong{font-size:15px;overflow-wrap:anywhere}
+.ca-video-catalogue-card span{font-size:13px;color:var(--color-text-soft)}
+.ca-published-admin{border:1px solid var(--color-border);border-radius:9px;padding:12px;margin:12px 0;background:var(--color-surface)}
+.ca-published-admin summary{cursor:pointer;font-weight:600}
+.ca-published-admin form{display:grid;gap:10px;padding-top:12px}
+.ca-published-admin label{display:grid;gap:4px;font-size:13px}
+.ca-published-admin :is(input,select){font:inherit;color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-border);border-radius:7px;padding:8px;max-width:560px}
+@media(max-width:900px){.ca-watch-page{grid-template-columns:1fr;gap:14px;padding:8px}.ca-watch-page--theater .ca-watch-player{max-height:none}}
+@media(max-width:440px){.ca-watch-page{padding:4px}.ca-watch-player{border-radius:8px}.ca-watch-actions button{padding:7px 9px;font-size:12px}}

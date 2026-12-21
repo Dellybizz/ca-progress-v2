@@ -7,7 +7,7 @@ import {isVideoInPictureInPicture} from '../lib/resources/video-presentation.ts'
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 test('full and quick video preview use one player without native fallback',()=>{
  const media=read('components/resources/media-surface.tsx'),route=read('components/resources/resource-preview.tsx'),quick=read('components/resources/quick-file-preview.tsx');
- assert.match(media,/kind==='video'\)return <UniversalVideoViewer/);
+ assert.match(media,/kind==='video'\)return <UniversalVideoViewer mode="file"/);
  assert.doesNotMatch(media,/<video\b/);
  assert.match(route,/if\(video\)return <FullscreenVideoPreview/);
  assert.match(route,/sourceError=\{state.error\}/);
@@ -39,7 +39,7 @@ test('pinned published player uses only public hashed assets, not media content'
  assert.match(prep,/actual!==integrity/);
  assert.match(prep,/copyFile\(join\(pkg,'LICENSE'\)/);
  assert.match(read('scripts/resources/prepare-preview-assets.mjs'),/prepareVideoAssets/);
- assert.match(read('public/sw.js'),/url.pathname === "\/viewers\/video\/10\.10\.0-cp4\/player\.js"/);
+ assert.match(read('public/sw.js'),/url.pathname === "\/viewers\/video\/10\.10\.0-cp5\/player\.js"/);
  assert.match(read('app/api/resources/[id]/access/route.ts'),/Cache-Control':'private, no-store'/);
 });
 
@@ -101,4 +101,27 @@ test('startup and buffering keep the video stage and controls stable without dup
  assert.match(skin,/:host\(\[data-ca-loading\]\)/);
  assert.match(skin,/\.media-buffering-indicator::before\{display:none\}/);
  assert.match(skin,/:has\(\.media-buffering-indicator\[data-visible\]\) \.video-controls-content\{visibility:visible;opacity:1;pointer-events:auto/);
+});
+
+test('file and published player modes share an engine but route independently',()=>{
+ const viewer=read('components/viewers/universal-video-viewer.tsx'),watch=read('components/viewers/published-video-watch.tsx'),skin=read('scripts/resources/videojs-layout.mjs');
+ assert.match(viewer,/<UniversalVideoViewer \{\.\.\.props\} mode="file"/);
+ assert.match(viewer,/skin.setAttribute\('data-ca-mode',mode\)/);
+ assert.match(viewer,/mode==='published'&&resumeKey\?bindVideoResume/);
+ assert.match(watch,/<UniversalVideoViewer mode="published"/);
+ assert.match(watch,/resumeKey=\{key\}/);
+ assert.match(skin,/:host\(\[data-ca-mode=file\]\)/);
+ assert.match(read('lib/resources/preview-navigation.ts'),/videos\\\/\[\^\/\]\+\\\/view/);
+});
+test('publication is explicit, rights recorded, revocable and pinned to the verified approved upload',()=>{
+ const model=read('lib/resources/published-videos.ts'),api=read('app/api/admin/published-videos/route.ts'),access=read('app/api/resources/[id]/access/route.ts');
+ assert.match(model,/u.visibility='shared' AND u.moderation_status='approved'/);
+ assert.match(model,/i.state='ready'/);
+ assert.match(model,/w.trashed_at IS NOT NULL/);
+ assert.match(model,/p.source_hash=v.source_hash AND p.source_key=v.source_key/);
+ assert.match(model,/p.state='published'/);
+ assert.match(api,/requireAdminCapability\('resources.configure'\)/);
+ assert.match(api,/recordAdminAuditEvent/);
+ assert.match(access,/query.get\('revision'\)!==publication.source_hash/);
+ assert.match(access,/!publication&&row.owner_user_id===identity.id/);
 });

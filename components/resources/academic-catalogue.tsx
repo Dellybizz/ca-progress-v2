@@ -59,6 +59,7 @@ export function AcademicCatalogue({materials,params,defaultLevel,unavailable=fal
     <Link aria-label="Academic Weightage" href={libraryHref({view:'weightage',level:filters.level,subject:filters.subject})}><Icon name="chart" size={15}/> <span className={styles.weightageLabel}>Academic Weightage</span></Link>
    </nav>
    <nav className={styles.categories} aria-label="Material categories">
+    <Link href="/resources/videos"><Icon name="image" size={15}/> Videos</Link>
     {categories.filter(([code])=>!['mcq','notes','reference'].includes(code)||levelRows.some(row=>row.category===code)).map(([code,label])=>
     <Link key={code} aria-current={filters.category===code?'page':undefined} href={libraryHref(filters,{category:code,series:''})}>{label}</Link>)}
    </nav>
