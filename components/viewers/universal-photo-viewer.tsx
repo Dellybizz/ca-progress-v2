@@ -5,6 +5,9 @@ import {useEffect,useRef,useState} from 'react';
 import type PhotoSwipe from 'photoswipe';
 import {Icon} from '@/components/ui/icon';
 
+const inlineModule='/viewers/photo/viewerjs-1.11.7.js';
+const fullscreenModule='/viewers/photo/photoswipe-5.4.4.js';
+
 export function UniversalPhotoViewer({source,title}:{source:string;title:string}){
  return <PhotoPreview key={source} source={source} title={title}/>;
 }
@@ -32,7 +35,7 @@ function PhotoPreview({source,title}:{source:string;title:string}){
   if(!target)return;
   let active=true;
   let viewer:InstanceType<typeof import('viewerjs')['default']>|undefined;
-  void import('viewerjs').then(({default:Viewer})=>{
+  void (import(/* webpackIgnore: true */ inlineModule) as Promise<typeof import('viewerjs')>).then(({default:Viewer})=>{
    if(!active)return;
    viewer=new Viewer(target,{
     inline:true,
@@ -55,7 +58,7 @@ function PhotoPreview({source,title}:{source:string;title:string}){
   opening.current=true;
   setFullscreenError(false);
   try{
-   const {default:PhotoSwipe}=await import('photoswipe');
+   const {default:PhotoSwipe}=await import(/* webpackIgnore: true */ fullscreenModule) as typeof import('photoswipe');
    if(!mounted.current)return;
    const gallery=new PhotoSwipe({
     dataSource:[{src:source,width:target.naturalWidth,height:target.naturalHeight,alt:title}],
