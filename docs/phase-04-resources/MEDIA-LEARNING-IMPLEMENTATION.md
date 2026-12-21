@@ -1,0 +1,7 @@
+# MediaCMS and Marsha adaptation — learning metadata
+Independent implementation; no MediaCMS AGPL source or assets imported. Marsha MIT design reference.
+- Staff with resources.configure can edit the precise, currently published video revision. Rights, sharing, inspection and withdrawal gates remain in force. Staff-authored chapter times and titles; up to four plain WebVTT languages, normalized cues; searchable timestamped transcript and actual native caption tracks. Captions are privately served, revision checked and no-store. Use the existing personal/published video engine.
+- Staff may set an ordered position within a recorded chapter. The ordered list contains only eligible current published revisions from that chapter and subject; deterministic ties, up to 200 entries. No automatic publication or fabricated transcripts.
+- Add migration 0140. Lesson edit bounded to 95 KB of normalized text and audited. Student study positions, timestamps and metrics remain unchanged. No imported or modified student files.
+- Local tests: five passed (chapter timestamps; WebVTT roundtrip and invalid input; language limits; SQLite write/withdrawal/revision sequence; endpoint permission checks). Authenticated playback, caption selection, chapter navigation and mobile checks pending.
+- Separate next package: real adaptive streaming, automatic poster/scrubbing/hover derivatives, processing retry lifecycle and larger upload. Provider choice requires owner decision before billable infrastructure. No fake resolution switch.

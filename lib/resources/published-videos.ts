@@ -1,5 +1,6 @@
 import 'server-only';
 import {getHotD1Database} from '@/lib/data/d1/runtime';
+import {EMPTY_VIDEO_LESSON,type VideoLesson} from './video-lesson';
 import {getResourceR2Bucket} from './r2';
 import {videoCatalogueQuery,relatedVideoQuery,videoCursor,VIDEO_PAGE_SIZE} from './video-catalogue';
 export type PublishedVideo={id:string;title:string;description:string|null;owner_label:string;published_at:string;source_hash:string;source_key:string;source_etag:string;mime_type:string;size_bytes:number;subject_id:string|null;chapter_id:string|null};
@@ -39,4 +40,18 @@ export async function withdrawVideo(id:string){await getHotD1Database().prepare(
 
 export async function listContinueWatching(userId:string){
  return (await getHotD1Database().prepare("SELECT v.id,v.title,v.owner_label,s.position_seconds,s.duration_seconds,s.watched_seconds FROM ("+liveQuery+") v JOIN published_video_study s ON s.upload_id=v.id AND s.source_hash=v.source_hash WHERE s.user_id=? AND s.position_seconds>1 AND s.watched_seconds>0 AND s.watched_seconds<s.duration_seconds*.95 ORDER BY s.captured_at DESC,v.id DESC LIMIT 6").bind(userId).all<{id:string;title:string;owner_label:string;position_seconds:number;duration_seconds:number;watched_seconds:number}>()).results??[];
+}
+
+export async function getPublishedVideoLesson(video:PublishedVideo):Promise<VideoLesson>{
+ const row=await getHotD1Database().prepare('SELECT details_json FROM published_video_lesson_details WHERE upload_id=? AND source_hash=?').bind(video.id,video.source_hash).first<{details_json:string}>();
+ if(!row)return EMPTY_VIDEO_LESSON;return JSON.parse(row.details_json) as VideoLesson;
+}
+export async function savePublishedVideoLesson(id:string,hash:string,actor:string,details:VideoLesson){
+ const result=await getHotD1Database().prepare("INSERT INTO published_video_lesson_details(upload_id,source_hash,sequence_order,details_json,updated_by) SELECT v.id,v.source_hash,?,?,? FROM ("+liveQuery+") v WHERE v.id=? AND v.source_hash=? AND (? IS NULL OR v.chapter_id IS NOT NULL) ON CONFLICT(upload_id,source_hash) DO UPDATE SET sequence_order=excluded.sequence_order,details_json=excluded.details_json,updated_by=excluded.updated_by,updated_at=CURRENT_TIMESTAMP RETURNING source_hash").bind(details.sequence,JSON.stringify(details),actor,id,hash,details.sequence).first<{source_hash:string}>();
+ if(!result)throw Error('The published revision changed, or the video has no assigned chapter for ordering.');
+ return result.source_hash;
+}
+export async function listPublishedChapterSequence(video:PublishedVideo,lesson:VideoLesson){
+ if(!video.chapter_id||lesson.sequence===null)return [];
+ return (await getHotD1Database().prepare("SELECT v.id,v.title,d.sequence_order FROM ("+liveQuery+") v JOIN published_video_lesson_details d ON d.upload_id=v.id AND d.source_hash=v.source_hash WHERE v.chapter_id=? AND v.subject_id IS ? AND d.sequence_order IS NOT NULL ORDER BY d.sequence_order,v.id LIMIT 200").bind(video.chapter_id,video.subject_id).all<{id:string;title:string;sequence_order:number}>()).results??[];
 }

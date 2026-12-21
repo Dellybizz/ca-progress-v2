@@ -126,3 +126,7 @@ Independently implement search and count-free cursor pagination over revision-pi
 ## Media repository reviews 02 and 03 — Vidya and Marsha
 
 Store unique browser-reported played ranges and resume snapshots in a private, revision-specific row (0139). Merge overlapping ranges without counting skipped time, use optimistic version checks and preserve newer position across devices. Add continue watching only for eligible current published revisions. Include in account export and deletion; no academic metrics, XP, study timer or verified completion derived from these observations. Keep manual completion and timestamps device-local; no GPL or MIT upstream code/assets imported. Defer transcoding infrastructure and course-ordered playback.
+
+## MediaCMS and Marsha educational metadata
+
+Use revision-pinned lesson details, staff-authored chapters, bounded plain WebVTT tracks and a searchable transcript; private caption access and existing learner permissions. Sequence within the recorded academic chapter, no auto-publication. Retain original source/engine; real transcode processing and derivative generation remain separate until the owner chooses infrastructure. Additive migration 0140.

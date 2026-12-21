@@ -90,3 +90,7 @@ Independent D1 catalogue discovery adds bounded multiword search, stable count-f
 ## Media repository reviews 02 and 03 — Vidya and Marsha
 
 Independent adaptation: unique played coverage, private account/revision-scoped resume snapshots, Continue watching, bounded optimistic merge, export and deletion handling. Additive migration 0139; no changes to existing media or academic progress. Manual completion/timestamps stay device-local. Five focused tests passed. [Vidya](MEDIA-REPOSITORY-REVIEW-02.md) and [Marsha](MEDIA-REPOSITORY-REVIEW-03.md) inventory; hosted acceptance tracked under REL-VIDEO-007.
+
+## MediaCMS and Marsha learning metadata
+
+Additive migration 0140 supports staff-authored chapters, multilingual caption tracks, searchable transcript and explicit ordering within the assigned chapter. All reads and writes are current-publication/revision scoped; no private video changes. Five local focused tests passed, production and authenticated acceptance tracked by REL-VIDEO-008. [Implementation notes](MEDIA-LEARNING-IMPLEMENTATION.md).
