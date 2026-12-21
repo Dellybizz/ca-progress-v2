@@ -30,10 +30,11 @@ export function createAdaptivePlayback(video:HTMLVideoElement,source:string,adap
    const {default:Hls}=await (modulePromise??=import(/* webpackIgnore: true */ moduleUrl).catch(e=>{modulePromise=undefined;throw e;}));
    if(disposed)return;
    if(!Hls.isSupported()){fallback();return;}
-   hls=new Hls({enableWorker:true,workerPath:'/viewers/hls/1.6.13/hls.worker.js',maxBufferLength:30,maxMaxBufferLength:60,backBufferLength:30,capLevelToPlayerSize:true});
-   hls.on(Hls.Events.MANIFEST_PARSED,publish);hls.on(Hls.Events.LEVEL_SWITCHED,publish);
-   hls.on(Hls.Events.ERROR,(_event,data)=>{if(data.fatal)fallback();});
-   hls.loadSource(adaptiveSource);hls.attachMedia(video);
+   const instance:HlsInstance=new Hls({enableWorker:true,workerPath:'/viewers/hls/1.6.13/hls.worker.js',maxBufferLength:30,maxMaxBufferLength:60,backBufferLength:30,capLevelToPlayerSize:true});
+   hls=instance;
+   instance.on(Hls.Events.MANIFEST_PARSED,publish);instance.on(Hls.Events.LEVEL_SWITCHED,publish);
+   instance.on(Hls.Events.ERROR,(_event,data)=>{if(data.fatal)fallback();});
+   instance.loadSource(adaptiveSource);instance.attachMedia(video);
   }catch{fallback();}
  }
  return {start,subscribe(listener:(value:VideoQuality|null)=>void){listeners.add(listener);listener(quality);return ()=>{listeners.delete(listener);};},dispose(){disposed=true;listeners.clear();video.removeEventListener('error',fallback);hls?.destroy();hls=undefined;}};
