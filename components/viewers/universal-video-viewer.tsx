@@ -1,8 +1,9 @@
 'use client';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {isVideoInPictureInPicture} from '@/lib/resources/video-presentation';
 
 type VideoProps={source:string;title:string;filename?:string;canManage?:boolean;close?:ReactNode;ownerActions?:ReactNode;sourceError?:string;onSourceRetry?:()=>void;sourceRecovery?:ReactNode};
-const moduleUrl='/viewers/video/10.10.0-cp1/player.js';
+const moduleUrl='/viewers/video/10.10.0-cp2/player.js';
 let playerModule:Promise<unknown>|undefined;
 function loadPlayer(){
  return playerModule??=import(/* webpackIgnore: true */ moduleUrl).catch(error=>{playerModule=undefined;throw error;});
@@ -22,7 +23,12 @@ function Video({source,title,filename,canManage=false,close,ownerActions,sourceE
   const container=host.current;
   if(!container||!source||sourceError)return;
   let active=true,player:HTMLElement|undefined,video:HTMLVideoElement|undefined;
-  const pause=()=>{if(document.visibilityState!=='visible'||container.closest('.native-tab-view[hidden]'))video?.pause();};
+  const pause=()=>{
+   if(!video)return;
+   if(isVideoInPictureInPicture(video,document))return;
+   if(document.visibilityState!=='visible'||container.closest('.native-tab-view[hidden]'))video.pause();
+  };
+  const syncPictureInPicture=()=>{if(!video)return;container.dataset.pictureInPicture=String(isVideoInPictureInPicture(video,document));pause();};
   const timer=window.setTimeout(()=>{if(active)setError('The video player could not start.');},30000);
   const stopNativeMenu=(event:Event)=>{event.preventDefault();};
   const onError=()=>{if(active){window.clearTimeout(timer);setError('This video could not play. Its format or codec may be unsupported on this device.');}};
@@ -42,12 +48,15 @@ function Video({source,title,filename,canManage=false,close,ownerActions,sourceE
    if(!canManage)video.addEventListener('contextmenu',stopNativeMenu);
    video.addEventListener('error',onError);
    video.addEventListener('loadedmetadata',onMetadata);
+   video.addEventListener('enterpictureinpicture',syncPictureInPicture);
+   video.addEventListener('leavepictureinpicture',syncPictureInPicture);
+   video.addEventListener('webkitpresentationmodechanged',syncPictureInPicture);
    skin.append(video);player.append(skin);container.replaceChildren(player);
    // Source is the existing authorized inline stream or an owned offline blob.
    video.src=source;
    document.addEventListener('visibilitychange',pause);
    window.addEventListener('ca-tab-visible',pause);
-   pause();
+   syncPictureInPicture();
   })().catch(()=>{if(active){window.clearTimeout(timer);setError('The video player could not start.');}});
   return()=>{
    active=false;window.clearTimeout(timer);
@@ -57,6 +66,10 @@ function Video({source,title,filename,canManage=false,close,ownerActions,sourceE
     video.removeEventListener('contextmenu',stopNativeMenu);
     video.removeEventListener('loadedmetadata',onMetadata);
     video.removeEventListener('error',onError);
+    video.removeEventListener('enterpictureinpicture',syncPictureInPicture);
+    video.removeEventListener('leavepictureinpicture',syncPictureInPicture);
+    video.removeEventListener('webkitpresentationmodechanged',syncPictureInPicture);
+    if(document.pictureInPictureElement===video)void document.exitPictureInPicture().catch(()=>{});
     video.pause();video.removeAttribute('src');video.load();
    }
    player?.remove();

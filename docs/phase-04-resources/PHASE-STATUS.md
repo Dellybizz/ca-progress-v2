@@ -72,3 +72,7 @@ REL-028 remains pending on the remaining infrastructure and release gates.
 ## Universal video viewer
 
 One Video.js 10 player replaces native video controls in web previews. The existing verified MP4/WebM format boundary, protected byte-range stream and ownership decisions remain unchanged. No schema changes. Production playback and device acceptance are tracked by REL-VIDEO-001.
+
+## Video player interface refinement
+
+The universal Video.js skin now has a full-width timeline, elapsed/total time and separate control groups. Real local Chromium picture-in-picture entry and hidden-tab playback passed. Changing routes or closing the source still follows normal disposal rules. Live acceptance is tracked under REL-VIDEO-002.

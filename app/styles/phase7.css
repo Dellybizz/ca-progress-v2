@@ -91,7 +91,7 @@
 .ca-universal-video-host{width:100%;height:100%;min-width:0;min-height:0}
 .ca-universal-video-host[hidden]{display:none}
 .ca-universal-video-host video-player,.ca-universal-video-host video-skin{display:block;width:100%;height:100%;min-height:0}
-.ca-universal-video-host video-skin{--media-accent-color:var(--color-brand);--media-object-fit:contain;--media-border-radius:0px}
+.ca-universal-video-host video-skin{--media-accent-color:var(--color-brand);--media-default-accent-color:var(--color-brand);--media-object-fit:contain;--media-border-radius:0px;--media-controls-before-start:visible}
 .ca-universal-video-host video{width:100%;height:100%;object-fit:contain}
 .ca-universal-video-status{position:absolute;z-index:2;inset:auto;max-width:90%;padding:10px 14px;border-radius:8px;background:#111d;color:#fff;text-align:center}
 .ca-universal-video-status a{color:inherit;text-decoration:underline}

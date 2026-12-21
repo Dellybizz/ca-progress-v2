@@ -3,10 +3,11 @@ import {execFileSync} from 'node:child_process';
 import {copyFile,mkdir,mkdtemp,readFile,rename,rm,stat,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
+import {applyCompactVideoLayout} from './videojs-layout.mjs';
 
 const version='10.10.0';
 const integrity='sha512-X7He9lrQ/La4CFkuI77h3OXW3kF39UZIwWTpRH8jcN2ay+9CMgtxPms1kBZJvExtBDL2IiBpMYCgX0f7QY0z3Q==';
-const build=version+'-cp1';
+const build=version+'-cp2';
 const destination=resolve('public/viewers/video',build);
 const marker=integrity+'\n'+build;
 const ready=join(destination,'.release-integrity');
@@ -45,7 +46,7 @@ export async function prepareVideoAssets(){
   const pkg=join(temp,'package'),manifest=JSON.parse(await readFile(join(pkg,'package.json'),'utf8'));
   if(manifest.name!=='@videojs/cdn'||manifest.version!==version||manifest.license!=='Apache-2.0')throw Error('Unexpected Video.js release');
   const entry=join(pkg,'video.js');
-  await writeFile(entry,configureVideoSkin(await readFile(entry,'utf8')));
+  await writeFile(entry,applyCompactVideoLayout(configureVideoSkin(await readFile(entry,'utf8'))));
   await mkdir(join(destination,'..'),{recursive:true});
   await rm(staging,{recursive:true,force:true});
   await mkdir(staging,{recursive:true});

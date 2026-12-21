@@ -106,3 +106,7 @@ The fullscreen resource preview previously showed the generic legacy-styled medi
 ## Universal video playback (2026-12-20)
 
 Replace native video controls with the Video.js 10.10.0 upstream video preset in a shared lazy client surface for fullscreen, quick and owned offline video files. Self-host a versioned, integrity-checked bundle with the upstream license; remove only remote playback and external branding links, preserve the upstream control UI. Source URLs and access policy remain unchanged; only verified owners receive the original-file download action. The explicit player fullscreen action does not change the default persistent site header. No database or codec/inspection changes.
+
+## Video player compact controls and PiP lifecycle (2026-12-21)
+
+Keep Video.js's original semantic controls, menu wiring and protected stream; adapt the pinned skin to a full-width timeline above separate playback/time and settings/PiP/fullscreen groups, with CA Progress accent and compact responsive sizing. Version the public asset independently. Native PiP must bypass visibility-driven pause while its own source video is actually presented, including WebKit presentation mode, then resume ordinary hidden-tab pause rules on exit. Closing the file still disposes playback and exits PiP; no authorization or database changes.

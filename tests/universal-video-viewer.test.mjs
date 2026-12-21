@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {configureVideoSkin} from '../scripts/resources/prepare-videojs-assets.mjs';
+import {applyCompactVideoLayout} from '../scripts/resources/videojs-layout.mjs';
+import {isVideoInPictureInPicture} from '../lib/resources/video-presentation.ts';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 test('full and quick video preview use one player without native fallback',()=>{
  const media=read('components/resources/media-surface.tsx'),route=read('components/resources/resource-preview.tsx'),quick=read('components/resources/quick-file-preview.tsx');
@@ -37,6 +39,36 @@ test('pinned published player uses only public hashed assets, not media content'
  assert.match(prep,/actual!==integrity/);
  assert.match(prep,/copyFile\(join\(pkg,'LICENSE'\)/);
  assert.match(read('scripts/resources/prepare-preview-assets.mjs'),/prepareVideoAssets/);
- assert.match(read('public/sw.js'),/url.pathname === "\/viewers\/video\/10\.10\.0-cp1\/player\.js"/);
+ assert.match(read('public/sw.js'),/url.pathname === "\/viewers\/video\/10\.10\.0-cp2\/player\.js"/);
  assert.match(read('app/api/resources/[id]/access/route.ts'),/Cache-Control':'private, no-store'/);
+});
+
+test('compact skin uses the original seek and settings components in two distinct rows',()=>{
+ const primary='<media-controls-group class="video-controls-primary video-controls-compact-primary">';
+ const secondary='<media-controls-group class="video-controls-secondary video-controls-top-controls">';
+ const slider='<media-time-slider class="media-slider media-time-slider video-controls-time-slider">seek</media-time-slider>';
+ const time='<media-controls-group class="video-time-slider-group"><media-time type="current"></media-time>'+slider+'<media-time type="remaining" toggle></media-time></media-controls-group>';
+ const captions='<media-captions-button class="media-button media-captions-button video-controls-captions-button"></media-captions-button><media-menu>Settings</media-menu>';
+ const input=primary+time+captions+'</media-controls-group>\n'+secondary+'<media-pip-button></media-pip-button></media-controls-group>`,N=class extends e';
+ const result=applyCompactVideoLayout(input);
+ assert.ok(result.indexOf('class="ca-video-timeline"')<result.indexOf(primary));
+ assert.equal(result.split(slider).length,2);
+ assert.ok(result.indexOf(secondary)<result.indexOf(captions));
+ assert.match(result,/type="duration"/);
+ assert.match(result,/grid-column:1\/-1;grid-row:1/);
+ assert.throws(()=>applyCompactVideoLayout('unexpected'),/Unexpected/);
+});
+test('a native PiP video is never paused solely because its source tab is hidden',()=>{
+ const video={},other={};
+ assert.equal(isVideoInPictureInPicture(video,{pictureInPictureElement:video}),true);
+ assert.equal(isVideoInPictureInPicture(video,{pictureInPictureElement:other}),false);
+ assert.equal(isVideoInPictureInPicture(video,{pictureInPictureElement:null}),false);
+ assert.equal(isVideoInPictureInPicture({webkitPresentationMode:'picture-in-picture'},{pictureInPictureElement:null}),true);
+ const player=read('components/viewers/universal-video-viewer.tsx');
+ assert.ok(player.indexOf('if(isVideoInPictureInPicture(video,document))return;')<player.indexOf("document.visibilityState!=='visible'"));
+ for(const event of ['enterpictureinpicture','leavepictureinpicture','webkitpresentationmodechanged']){
+  assert.ok(player.includes("addEventListener('"+event+"'"));
+  assert.ok(player.includes("removeEventListener('"+event+"'"));
+ }
+ assert.match(player,/document.exitPictureInPicture\(\)/);
 });
