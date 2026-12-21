@@ -7,8 +7,10 @@ import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {packageVideo} from './package-video-hls.mjs';
 
-const [id,revision]=process.argv.slice(2);
-if(!/^[a-f0-9-]{36}$/.test(id||'')||!/^[a-f0-9]{64}$/.test(revision||''))throw Error('Usage: node scripts/resources/publish-video-hls.mjs RESOURCE_UUID SOURCE_SHA256');
+const [id,revision,scope]=process.argv.slice(2);
+const fileMode=scope==='--file';
+if(scope!==undefined&&!fileMode)throw Error('Invalid processing scope');
+if(!/^[a-f0-9-]{36}$/.test(id||'')||!/^[a-f0-9]{64}$/.test(revision||''))throw Error('Usage: node scripts/resources/publish-video-hls.mjs RESOURCE_UUID SOURCE_SHA256 [--file]');
 const {CLOUDFLARE_ACCOUNT_ID:account,CLOUDFLARE_API_TOKEN:token,VIDEO_D1_DATABASE_ID:database,VIDEO_R2_BUCKET:bucket}=process.env;
 if(!account||!token||!database||!bucket)throw Error('Set CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN, VIDEO_D1_DATABASE_ID, VIDEO_R2_BUCKET');
 const root='https://api.cloudflare.com/client/v4/accounts/'+encodeURIComponent(account);
@@ -18,10 +20,12 @@ async function request(path,options={}){
  return response;
 }
 async function eligible(){
- const sql=`SELECT i.source_key,u.size_bytes FROM uploaded_resources u JOIN resource_inspections i ON i.resource_id=u.id AND i.owner_user_id=u.owner_user_id AND i.source_key=u.storage_path JOIN published_videos p ON p.upload_id=u.id AND p.source_hash=i.content_sha256 AND p.source_key=i.source_key WHERE u.id=? AND p.source_hash=? AND p.state='published' AND i.state='ready' AND u.visibility='shared' AND u.moderation_status='approved' AND u.mime_type IN ('video/mp4','video/webm') AND u.storage_bucket=? AND NOT EXISTS(SELECT 1 FROM resource_workspace_entries w WHERE w.entity_kind='upload' AND w.entity_id=u.id AND w.trashed_at IS NOT NULL)`;
+ const publicationJoin=fileMode?'':" JOIN published_videos p ON p.upload_id=u.id AND p.source_hash=i.content_sha256 AND p.source_key=i.source_key";
+ const visibility=fileMode?"(u.visibility='private' OR (u.visibility='shared' AND u.moderation_status='approved'))":"p.state='published' AND u.visibility='shared' AND u.moderation_status='approved'";
+ const sql=`SELECT i.source_key,u.size_bytes FROM uploaded_resources u JOIN resource_inspections i ON i.resource_id=u.id AND i.owner_user_id=u.owner_user_id AND i.source_key=u.storage_path${publicationJoin} WHERE u.id=? AND i.content_sha256=? AND ${visibility} AND i.state='ready' AND u.mime_type IN ('video/mp4','video/webm') AND u.storage_bucket=? AND NOT EXISTS(SELECT 1 FROM resource_workspace_entries w WHERE w.entity_kind='upload' AND w.entity_id=u.id AND w.trashed_at IS NOT NULL) AND NOT EXISTS(SELECT 1 FROM storage_cleanup_deletions d WHERE d.file_kind='resource' AND d.file_id=u.id AND d.state IN ('deleting','deleted','review'))`;
  const response=await request('/d1/database/'+encodeURIComponent(database)+'/query',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sql,params:[id,revision,'r2:'+bucket]})});
  const body=await response.json(),row=body.result?.[0]?.results?.[0];
- if(!body.success||!row||row.size_bytes<=0||row.size_bytes>1024**3)throw Error('Eligible published revision not found or exceeds 1 GiB processing limit');
+ if(!body.success||!row||row.size_bytes<=0||row.size_bytes>1024**3)throw Error('Eligible verified video revision not found or exceeds 1 GiB processing limit');
  return row;
 }
 const object=key=>'/r2/buckets/'+encodeURIComponent(bucket)+'/objects/'+encodeURIComponent(key);
@@ -50,7 +54,7 @@ try{
  const paths=await files(join(output,descriptor.generation),descriptor.generation+'/');
  for(let i=0;i<paths.length;i+=4)await Promise.all(paths.slice(i,i+4).map(path=>put(prefix+path,join(output,path),path.endsWith('.m3u8')?'application/vnd.apple.mpegurl':path.endsWith('.jpg')?'image/jpeg':'video/mp2t')));
  const current=await eligible();
- if(current.source_key!==row.source_key||current.size_bytes!==row.size_bytes)throw Error('Publication changed during processing');
+ if(current.source_key!==row.source_key||current.size_bytes!==row.size_bytes)throw Error('Video eligibility changed during processing');
  // The readiness pointer is committed last; incomplete jobs cannot be played.
  await put(prefix+'ready.json',join(output,'ready.json'),'application/json');
  console.log(JSON.stringify({id,revision,descriptor}));

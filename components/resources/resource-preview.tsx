@@ -5,6 +5,7 @@ import {ViewerCloseLink} from './viewer-close-link';
 import {useStudentContext} from '@/components/academic/student-context-provider';
 import {getOfflineFile} from '@/lib/offline/database';
 import {revokePreviewSource} from '@/lib/resources/video-presentation';
+import {fileHlsPlayback,type FileHlsPlayback} from '@/lib/resources/file-hls-client';
 import {mediaKind} from '@/lib/resources/media-kind';
 import {MediaSurface} from './media-surface';
 import {FullscreenPdfPreview} from './pdf-preview';
@@ -18,7 +19,7 @@ export function ResourcePreview(props:ResourceViewerProps&{loadFile?:(owner:stri
  const context=useStudentContext();return <Preview key={JSON.stringify([context.userId,props.id,props.mimeType])} {...props} owner={context.userId||''}/>;
 }
 function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=savedFile,localOnly=false}:ResourceViewerProps&{owner:string;loadFile?:(owner:string,id:string)=>Promise<Blob|null>;localOnly?:boolean}){
- const [state,setState]=useState<{source?:string;canManage?:boolean;text?:string;local?:boolean;mime?:string;revision?:string;signIn?:boolean;error?:string}>({}),[retry,setRetry]=useState(0);
+ const [state,setState]=useState<FileHlsPlayback&{source?:string;canManage?:boolean;text?:string;local?:boolean;mime?:string;revision?:string;signIn?:boolean;error?:string}>({}),[retry,setRetry]=useState(0);
  const access='/api/resources/'+encodeURIComponent(id)+'/access',kind=mediaKind(state.mime||mimeType);
  useEffect(()=>{let active=true,url='';const controller=new AbortController();
   void(async()=>{
@@ -33,7 +34,7 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
    if(info.state==='unavailable')throw Error('A verified preview is unavailable. If you own the file, download or upload the original again.');
    if(['queued','processing'].includes(info.state))throw Error('The file check has not finished. Try again later. If this persists, upload the original again if you own it.');
    if(info.downloadOnly)throw Error(info.message||'This file currently supports download only.');
-   if(active)setState({canManage:info.canManage===true,source:access+'?preview=1'+(info.revision?'&revision='+encodeURIComponent(info.revision):''),revision:info.revision,text:info.text||'',mime:info.mimeType||mimeType});
+   if(active)setState({...fileHlsPlayback(id,info),canManage:info.canManage===true,source:access+'?preview=1'+(info.revision?'&revision='+encodeURIComponent(info.revision):''),revision:info.revision,text:info.text||'',mime:info.mimeType||mimeType});
   })().catch(cause=>{if(active)setState(previous=>({...previous,error:cause instanceof Error?cause.message:'Preview could not load.'}));});
   return()=>{active=false;controller.abort();if(url)revokePreviewSource(url);};
  },[owner,id,access,loadFile,localOnly,mimeType,retry,canManage]);
@@ -49,7 +50,7 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
  const retryPreview=()=>{setState({});setRetry(value=>value+1);};
  const searchKey=owner&&state.revision?JSON.stringify([owner,id,state.revision,!!state.local]):undefined;
  if(pdf)return <FullscreenPdfPreview source={state.error?'':state.source??''} canManage={state.canManage===true} title={title} filename={filename} close={close} searchKey={searchKey} sourceError={state.error} onSourceRetry={retryPreview} sourceRecovery={<>{state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}{download}</>}/>;
- if(video)return <FullscreenVideoPreview resourceKey={JSON.stringify([id,state.revision||''])} source={state.error?'':state.source??''} canManage={state.canManage===true} title={title} filename={filename} close={close} ownerActions={download} sourceError={state.error} onSourceRetry={retryPreview} sourceRecovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}/>;
+ if(video)return <FullscreenVideoPreview adaptiveSource={state.adaptiveSource} adaptiveHeights={state.adaptiveHeights} poster={state.poster} resourceKey={JSON.stringify([id,state.revision||''])} source={state.error?'':state.source??''} canManage={state.canManage===true} title={title} filename={filename} close={close} ownerActions={download} sourceError={state.error} onSourceRetry={retryPreview} sourceRecovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}/>;
  if(photo)return <UniversalPhotoViewer source={state.error?'':state.source??''} title={title} filename={filename} close={close}
   ownerActions={download} sourceError={state.error} onRetry={retryPreview}
   recovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}/>;
@@ -60,6 +61,7 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
   <div className="ca-media-toolbar-actions">{(external||download)&&<details><summary aria-label="More options" title="More options"><Icon name="more" size={18}/></summary><div className="ca-media-more">{external}{download}</div></details>}{close}</div>
  </div></header>
  <div className="ca-media-content">
- {state.error?<div role="alert"><p>{state.error}</p>{state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}<button type="button" onClick={retryPreview}>Retry preview</button></div>:!state.source?<p role="status">Opening preview…</p>:kind!=='other'?<MediaSurface source={state.source} canManage={state.canManage===true} title={title} mimeType={state.mime||mimeType}/>:state.text?<article className="fm-document-preview"><p style={{whiteSpace:'pre-wrap'}}>{state.text}</p></article>:<p>Preview is not available for this file type.</p>}
+ {state.error?<div role="alert"><p>{state.error}</p>{state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}<button type="button" onClick={retryPreview}>Retry preview</button></div>:!state.source?<p role="status">Opening preview…</p>:kind!=='other'?<MediaSurface adaptiveSource={state.adaptiveSource} adaptiveHeights={state.adaptiveHeights} poster={state.poster} source={state.source} canManage={state.canManage===true} title={title} mimeType={state.mime||mimeType}/>:state.text?<article className="fm-document-preview"><p style={{whiteSpace:'pre-wrap'}}>{state.text}</p></article>:<p>Preview is not available for this file type.</p>}
  </div></section>;
 }
+

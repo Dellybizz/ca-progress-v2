@@ -20,13 +20,13 @@ test('HLS remains publication and revision gated with no public caching',()=>{
  assert.ok(cli.indexOf('await Promise.all(paths.slice')<cli.indexOf("await put(prefix+'ready.json'"));
  assert.match(cli,/p.state='published'/);
 });
-test('published playback has adaptive selection and progressive fallback; file playback is unaffected',()=>{
+test('published and file playback share adaptive selection and progressive fallback',()=>{
  const viewer=read('components/viewers/universal-video-viewer.tsx'),adaptive=read('lib/resources/video-adaptive.ts');
- assert.match(viewer,/mode==='published'&&adaptiveSource\?createAdaptivePlayback/);
+ assert.match(viewer,/adaptiveSource\?createAdaptivePlayback/);
  assert.match(viewer,/adaptive\?\.dispose\(\)/);
  assert.match(adaptive,/hls.nextLevel=index/);
  assert.match(adaptive,/data.fatal&&hls===instance\)recover/);
- assert.match(viewer,/bindPlayerQuality\(skin,adaptive.subscribe\)/);
+ assert.match(viewer,/bindPlayerQuality\(skin,adaptive.subscribe,mode==='file'\)/);
  assert.match(read('lib/resources/video-quality-control.ts'),/Playback quality/);
  assert.match(read('app/(student)/resources/videos/[id]/view/page.tsx'),/adaptiveHeights=\{hls\?\.renditions\.map/);
  assert.match(adaptive,/video.src=source/);

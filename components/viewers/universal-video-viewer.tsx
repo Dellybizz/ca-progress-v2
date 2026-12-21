@@ -41,7 +41,7 @@ async function createSession(source:string,key:string,title:string,canManage:boo
  for(const event of pipEvents)video.addEventListener(event,syncPictureInPicture);
  const stopResume=mode==='published'&&resumeKey?bindVideoResume(video,resumeKey):undefined;
  let disposed=false,stopQuality:(()=>void)|undefined;
- const adaptive=mode==='published'&&adaptiveSource?createAdaptivePlayback(video,source,adaptiveSource,adaptiveHeights):undefined;
+ const adaptive=adaptiveSource?createAdaptivePlayback(video,source,adaptiveSource,adaptiveHeights):undefined;
  const session:VideoSession={adaptive,source,key,title,player,video,attachment:null,minimized:false,restoreHref,exitHref,
   moveTo(target){
    const wasPlaying=!video.paused&&!video.ended;
@@ -49,7 +49,7 @@ async function createSession(source:string,key:string,title:string,canManage:boo
    const destination=target as HTMLElement&{moveBefore?:(node:Node,before:Node|null)=>void};
    if(player.isConnected&&destination.isConnected&&destination.moveBefore){try{destination.moveBefore(player,null);}catch{destination.append(player);}}
    else destination.append(player);
-   if(adaptive&&!stopQuality)stopQuality=bindPlayerQuality(skin,adaptive.subscribe);
+   if(!stopQuality){if(adaptive)stopQuality=bindPlayerQuality(skin,adaptive.subscribe,mode==='file');else if(mode==='file')stopQuality=bindPlayerQuality(skin,listener=>{listener(null);return ()=>{};},true);}
    if(wasPlaying&&video.paused)void video.play().catch(()=>{});
   },
   dispose(){

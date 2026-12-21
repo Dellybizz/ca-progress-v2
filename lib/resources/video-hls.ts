@@ -1,6 +1,5 @@
 import 'server-only';
 import {getResourceR2Bucket} from './r2';
-import type {PublishedVideo} from './published-videos';
 export type HlsDescriptor={version:1;revision:string;generation:string;duration:number;renditions:{height:number;width:number;segments:number}[]};
 export const hlsPrefix=(id:string,revision:string)=>'video-hls/'+id+'/'+revision;
 export function validHlsIdentity(id:string,revision:string){return /^[a-f0-9-]{36}$/.test(id)&&/^[a-f0-9]{64}$/.test(revision);}
@@ -13,7 +12,7 @@ export function allowedHlsAsset(asset:string[],descriptor:HlsDescriptor){
  const match=/^seg(\d{5})\.ts$/.exec(asset[1]);
  return !!match&&Number(match[1])<level.segments;
 }
-export async function getVideoHls(video:PublishedVideo):Promise<HlsDescriptor|null>{
+export async function getVideoHls(video:{id:string;source_hash:string}):Promise<HlsDescriptor|null>{
  if(!validHlsIdentity(video.id,video.source_hash))return null;
  const bucket=getResourceR2Bucket();
  const object=await bucket.get(hlsPrefix(video.id,video.source_hash)+'/ready.json');

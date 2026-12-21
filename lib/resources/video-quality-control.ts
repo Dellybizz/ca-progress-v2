@@ -1,7 +1,7 @@
 import type {VideoQuality} from './video-adaptive';
 
 // Attach the control to the persistent skin, including fullscreen and mini-player.
-export function bindPlayerQuality(skin:HTMLElement,subscribe:(listener:(quality:VideoQuality|null)=>void)=>()=>void){
+export function bindPlayerQuality(skin:HTMLElement,subscribe:(listener:(quality:VideoQuality|null)=>void)=>()=>void,showOriginal=false){
  const select=document.createElement('select');
  select.className='ca-video-quality-control';select.setAttribute('aria-label','Playback quality');
  select.hidden=true;
@@ -19,9 +19,12 @@ export function bindPlayerQuality(skin:HTMLElement,subscribe:(listener:(quality:
   if(!observer){observer=new MutationObserver(attach);observer.observe(root,{childList:true,subtree:true});}
  }
  const unsubscribe=subscribe(value=>{
-  quality=value;select.hidden=!value||value.levels.length<2;
+  quality=value;select.hidden=!showOriginal&&(!value||value.levels.length<2);
   select.style.display=select.hidden?'none':'';
-  if(!value)return;
+  if(!value||value.levels.length<2){
+   if(showOriginal){const label=value?.levels[0]?value.levels[0].height+'p':'Original';const item=document.createElement('option');item.value='-1';item.textContent=label;select.replaceChildren(item);select.value='-1';select.disabled=true;select.title=value?'Only one encoded quality is available':'Original quality — additional resolutions have not been encoded';signature='';}
+   return;
+  }
   const next=value.levels.map(level=>level.index+':'+level.height).join(',');
   if(next!==signature){
    signature=next;select.replaceChildren();
