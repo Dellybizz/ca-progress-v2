@@ -201,3 +201,5 @@
 .ca-watch-related-cover .ca-video-cover-play:after{border-top-width:5px;border-bottom-width:5px;border-left-width:7px}
 @media(max-width:600px){.ca-video-catalogue{padding:12px}.ca-video-catalogue-header{gap:12px;margin:12px 0 20px}.ca-video-search{flex-basis:100%}.ca-video-catalogue-grid{grid-template-columns:1fr;gap:20px}.ca-video-catalogue-pagination{justify-content:center}}
 @media(prefers-reduced-motion:reduce){.ca-video-catalogue-thumb{transition:none}}
+
+.ca-video-continue{margin-bottom:28px}.ca-video-continue h2{font-size:17px;margin:0 0 12px}.ca-video-continue progress,.ca-watch-coverage progress{display:block;width:100%;height:7px;accent-color:var(--color-brand)}.ca-watch-coverage{margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--color-border)}.ca-watch-coverage-label{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:13px}.ca-watch-coverage-label span{color:var(--color-text-soft)}.ca-watch-coverage small{display:block;margin-top:7px;line-height:1.5}

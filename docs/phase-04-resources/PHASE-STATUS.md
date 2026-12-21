@@ -86,3 +86,7 @@ Two video presentations now share the same engine: student file preview and expl
 ## Media repository review 01 — MediaCMS
 
 Independent D1 catalogue discovery adds bounded multiword search, stable count-free pagination and permission-filtered related lessons ranked by chapter/subject. Publication revalidates eligibility and exact inspected revision in the conditional write. Five local SQLite regression tests passed. No migrations, dependencies or existing media modifications. See [adaptation inventory](MEDIA-REPOSITORY-REVIEW-01.md). Full release and authenticated UI acceptance tracked by REL-VIDEO-006.
+
+## Media repository reviews 02 and 03 — Vidya and Marsha
+
+Independent adaptation: unique played coverage, private account/revision-scoped resume snapshots, Continue watching, bounded optimistic merge, export and deletion handling. Additive migration 0139; no changes to existing media or academic progress. Manual completion/timestamps stay device-local. Five focused tests passed. [Vidya](MEDIA-REPOSITORY-REVIEW-02.md) and [Marsha](MEDIA-REPOSITORY-REVIEW-03.md) inventory; hosted acceptance tracked under REL-VIDEO-007.

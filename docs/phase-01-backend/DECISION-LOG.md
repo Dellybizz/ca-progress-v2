@@ -122,3 +122,7 @@ Retain one versioned Video.js native engine and one account-scoped mini-player. 
 ## Media repository review 01 — MediaCMS
 
 Independently implement search and count-free cursor pagination over revision-pinned and permission-filtered publications. Related lesson ranking uses recorded chapter then subject, not fabricated popularity. Revalidate inspected revision and eligibility inside the publication write after R2 HEAD. Retain existing Cloudflare stack and direct-range player, defer adaptive packaging and derivative generation until isolated FFmpeg compute is available. No upstream AGPL code/assets incorporated. No schema changes.
+
+## Media repository reviews 02 and 03 — Vidya and Marsha
+
+Store unique browser-reported played ranges and resume snapshots in a private, revision-specific row (0139). Merge overlapping ranges without counting skipped time, use optimistic version checks and preserve newer position across devices. Add continue watching only for eligible current published revisions. Include in account export and deletion; no academic metrics, XP, study timer or verified completion derived from these observations. Keep manual completion and timestamps device-local; no GPL or MIT upstream code/assets imported. Defer transcoding infrastructure and course-ordered playback.

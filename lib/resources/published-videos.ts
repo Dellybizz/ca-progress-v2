@@ -36,3 +36,7 @@ export async function publishVideo(id:string,actor:string,rights:string){
  return saved.source_hash;
 }
 export async function withdrawVideo(id:string){await getHotD1Database().prepare("UPDATE published_videos SET state='withdrawn' WHERE upload_id=?1").bind(id).run();}
+
+export async function listContinueWatching(userId:string){
+ return (await getHotD1Database().prepare("SELECT v.id,v.title,v.owner_label,s.position_seconds,s.duration_seconds,s.watched_seconds FROM ("+liveQuery+") v JOIN published_video_study s ON s.upload_id=v.id AND s.source_hash=v.source_hash WHERE s.user_id=? AND s.position_seconds>1 AND s.watched_seconds>0 AND s.watched_seconds<s.duration_seconds*.95 ORDER BY s.captured_at DESC,v.id DESC LIMIT 6").bind(userId).all<{id:string;title:string;owner_label:string;position_seconds:number;duration_seconds:number;watched_seconds:number}>()).results??[];
+}
