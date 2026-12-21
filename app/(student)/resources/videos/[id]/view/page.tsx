@@ -14,6 +14,6 @@ export default async function WatchPage({params}:{params:Promise<{id:string}>}){
  const source='/api/resources/'+encodeURIComponent(id)+'/access?preview=1&publication=1&revision='+encodeURIComponent(video.source_hash);
  const hls=await getVideoHls(video).catch(()=>null);
  const root=hls?'/api/resources/'+encodeURIComponent(id)+'/hls/'+encodeURIComponent(video.source_hash)+'/'+hls.generation+'/':undefined;
- return <PublishedVideoWatch key={user.id+':'+id+':'+video.source_hash} id={id} revision={video.source_hash} userId={user.id} title={video.title} author={video.owner_label} description={video.description} source={source} adaptiveSource={root?root+'master.m3u8':undefined} poster={root?root+'poster.jpg':undefined} related={related} lesson={lesson} sequence={sequence}/>;
+ return <PublishedVideoWatch key={user.id+':'+id+':'+video.source_hash} id={id} revision={video.source_hash} userId={user.id} title={video.title} author={video.owner_label} description={video.description} source={source} adaptiveSource={root?root+'master.m3u8':undefined} adaptiveHeights={hls?.renditions.map(r=>r.height)} poster={root?root+'poster.jpg':undefined} related={related} lesson={lesson} sequence={sequence}/>;
 }
 

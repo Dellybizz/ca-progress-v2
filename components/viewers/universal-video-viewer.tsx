@@ -1,12 +1,13 @@
 'use client';
 import {createAdaptivePlayback,type VideoQuality} from '@/lib/resources/video-adaptive';
+import {bindPlayerQuality} from '@/lib/resources/video-quality-control';
 import {bindVideoResume} from '@/lib/resources/video-study';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {isVideoInPictureInPicture,releaseVideoSource} from '@/lib/resources/video-presentation';
 import {useVideoMiniPlayer,type VideoSession} from './video-mini-player';
 
 export type VideoMode='file'|'published';
-type VideoProps={adaptiveSource?:string;poster?:string;onQuality?:(quality:VideoQuality|null)=>void;mode?:VideoMode;onMedia?:(video:HTMLVideoElement|null)=>void;exitHref?:string;resumeKey?:string;source:string;title:string;filename?:string;canManage?:boolean;close?:ReactNode;ownerActions?:ReactNode;sourceError?:string;onSourceRetry?:()=>void;sourceRecovery?:ReactNode;resourceKey?:string;restoreHref?:string};
+type VideoProps={adaptiveSource?:string;adaptiveHeights?:readonly number[];poster?:string;onQuality?:(quality:VideoQuality|null)=>void;mode?:VideoMode;onMedia?:(video:HTMLVideoElement|null)=>void;exitHref?:string;resumeKey?:string;source:string;title:string;filename?:string;canManage?:boolean;close?:ReactNode;ownerActions?:ReactNode;sourceError?:string;onSourceRetry?:()=>void;sourceRecovery?:ReactNode;resourceKey?:string;restoreHref?:string};
 const moduleUrl='/viewers/video/10.10.0-cp5/player.js';
 let playerModule:Promise<unknown>|undefined;
 function loadPlayer(){
@@ -20,7 +21,7 @@ export function FullscreenVideoPreview(props:VideoProps){
 export function UniversalVideoViewer(props:VideoProps){
  return <Video key={JSON.stringify([props.source,props.canManage===true,props.mode??'published',props.adaptiveSource])} {...props}/>;
 }
-async function createSession(source:string,key:string,title:string,canManage:boolean,restoreHref:string,mode:VideoMode,exitHref:string,resumeKey?:string,adaptiveSource?:string,poster?:string):Promise<VideoSession>{
+async function createSession(source:string,key:string,title:string,canManage:boolean,restoreHref:string,mode:VideoMode,exitHref:string,resumeKey?:string,adaptiveSource?:string,poster?:string,adaptiveHeights?:readonly number[]):Promise<VideoSession>{
  await loadPlayer();
  await Promise.all([customElements.whenDefined('video-player'),customElements.whenDefined('video-skin')]);
  const player=document.createElement('video-player'),skin=document.createElement('video-skin'),video=document.createElement('video');
@@ -39,8 +40,8 @@ async function createSession(source:string,key:string,title:string,canManage:boo
  const pipEvents=['enterpictureinpicture','leavepictureinpicture','webkitpresentationmodechanged'];
  for(const event of pipEvents)video.addEventListener(event,syncPictureInPicture);
  const stopResume=mode==='published'&&resumeKey?bindVideoResume(video,resumeKey):undefined;
- let disposed=false;
- const adaptive=mode==='published'&&adaptiveSource?createAdaptivePlayback(video,source,adaptiveSource):undefined;
+ let disposed=false,stopQuality:(()=>void)|undefined;
+ const adaptive=mode==='published'&&adaptiveSource?createAdaptivePlayback(video,source,adaptiveSource,adaptiveHeights):undefined;
  const session:VideoSession={adaptive,source,key,title,player,video,attachment:null,minimized:false,restoreHref,exitHref,
   moveTo(target){
    const wasPlaying=!video.paused&&!video.ended;
@@ -48,10 +49,11 @@ async function createSession(source:string,key:string,title:string,canManage:boo
    const destination=target as HTMLElement&{moveBefore?:(node:Node,before:Node|null)=>void};
    if(player.isConnected&&destination.isConnected&&destination.moveBefore){try{destination.moveBefore(player,null);}catch{destination.append(player);}}
    else destination.append(player);
+   if(adaptive&&!stopQuality)stopQuality=bindPlayerQuality(skin,adaptive.subscribe);
    if(wasPlaying&&video.paused)void video.play().catch(()=>{});
   },
   dispose(){
-   if(disposed)return;disposed=true;adaptive?.dispose();stopResume?.();
+   if(disposed)return;disposed=true;stopQuality?.();adaptive?.dispose();stopResume?.();
    document.removeEventListener('visibilitychange',pause);window.removeEventListener('ca-tab-visible',pause);
    for(const event of pipEvents)video.removeEventListener(event,syncPictureInPicture);
    video.removeEventListener('contextmenu',stopNativeMenu);
@@ -61,7 +63,7 @@ async function createSession(source:string,key:string,title:string,canManage:boo
  };
  return session;
 }
-function Video({source,title,filename,canManage=false,close,ownerActions,sourceError,onSourceRetry,sourceRecovery,resourceKey,restoreHref,mode='published',onMedia,exitHref,resumeKey,adaptiveSource,poster,onQuality}:VideoProps){
+function Video({source,title,filename,canManage=false,close,ownerActions,sourceError,onSourceRetry,sourceRecovery,resourceKey,restoreHref,mode='published',onMedia,exitHref,resumeKey,adaptiveSource,adaptiveHeights,poster,onQuality}:VideoProps){
  const host=useRef<HTMLDivElement>(null),mini=useVideoMiniPlayer(),full=Boolean(close||exitHref);
  const [engineMounted,setEngineMounted]=useState(false),[ready,setReady]=useState(false),[error,setError]=useState(''),[retry,setRetry]=useState(0),[minimized,setMinimized]=useState(false);
  useEffect(()=>{
@@ -76,7 +78,7 @@ function Video({source,title,filename,canManage=false,close,ownerActions,sourceE
   void(async()=>{
    const current=location.pathname+location.search+location.hash;
    const resume=restoreHref||(full?current:'');
-   session=mini?.claim(key,container,attachment)||await createSession(source,key,title,canManage,resume,mode,exitHref??(mode==='file'?'/my-study-files':'/resources/videos'),resumeKey,adaptiveSource,poster);
+   session=mini?.claim(key,container,attachment)||await createSession(source,key,title,canManage,resume,mode,exitHref??(mode==='file'?'/my-study-files':'/resources/videos'),resumeKey,adaptiveSource,poster,adaptiveHeights);
    if(!active){if(!session.minimized)session.dispose();return;}
    mini?.discardOther(key);
    session.attachment=attachment;session.minimized=false;
@@ -104,7 +106,7 @@ function Video({source,title,filename,canManage=false,close,ownerActions,sourceE
     if(session.attachment===attachment&&!session.minimized)session.dispose();
    }
   };
- },[source,title,canManage,retry,sourceError,mini,full,resourceKey,restoreHref,minimized,mode,exitHref,onMedia,resumeKey,adaptiveSource,poster,onQuality]);
+ },[source,title,canManage,retry,sourceError,mini,full,resourceKey,restoreHref,minimized,mode,exitHref,onMedia,resumeKey,adaptiveSource,adaptiveHeights,poster,onQuality]);
  const failure=sourceError||error;
  return <section className={'ca-universal-video ca-universal-video--'+mode+(close?'':' ca-universal-video--inline')+(minimized?' ca-universal-video--minimized':'')} aria-label={'Video player: '+title}>
   {close&&<header className="ca-universal-video-header"><strong title={filename||title}>{filename||title}</strong><div>{canManage===true&&ownerActions}{close}</div></header>}
