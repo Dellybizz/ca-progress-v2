@@ -26,7 +26,13 @@ test('published playback has adaptive selection and progressive fallback; file p
  assert.match(adaptive,/hls.nextLevel=index/);
  assert.match(adaptive,/data.fatal\)fallback/);
  assert.match(adaptive,/video.src=source/);
- assert.match(read('components/viewers/published-video-watch.tsx'),/aria-label="Video quality"/);
+ const watch=read('components/viewers/published-video-watch.tsx');
+ assert.match(watch,/aria-label="Video quality"/);
+ assert.match(watch,/track.kind='captions'/);
+ assert.match(watch,/<VideoLessonTools lesson=/);
+ assert.match(watch,/ca-watch-sequence/);
+ assert.match(watch,/ca-watch-coverage/);
+ assert.match(read('app/styles/phase7.css'),/\.ca-video-library-grid/);
 });
 let hasFfmpeg=true;
 try{execFileSync('ffmpeg',['-version'],{stdio:'ignore'});execFileSync('ffprobe',['-version'],{stdio:'ignore'});}catch{hasFfmpeg=false;}
