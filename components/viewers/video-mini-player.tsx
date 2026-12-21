@@ -3,10 +3,11 @@ import {createContext,useContext,useEffect,useMemo,useRef,useState,type ReactNod
 import {useRouter} from 'next/navigation';
 import {Icon} from '@/components/ui/icon';
 import {isViewerRoute,resourceReturn,safeViewerOrigin,trackedViewerOrigin} from '@/lib/resources/preview-navigation';
+import type {createAdaptivePlayback} from '@/lib/resources/video-adaptive';
 import {retainVideoSource} from '@/lib/resources/video-presentation';
 
 export type VideoSession={
- source:string;key:string;title:string;player:HTMLElement;video:HTMLVideoElement;miniButton?:HTMLButtonElement;
+ source:string;key:string;title:string;player:HTMLElement;video:HTMLVideoElement;miniButton?:HTMLButtonElement;adaptive?:ReturnType<typeof createAdaptivePlayback>;
  attachment:symbol|null;minimized:boolean;restoreHref:string;exitHref:string;dispose:()=>void;moveTo:(target:HTMLElement)=>void;
 };
 type MiniApi={minimize:(session:VideoSession,full:boolean)=>boolean;claim:(key:string,host:HTMLElement,attachment:symbol)=>VideoSession|null;discardOther:(key:string)=>void};

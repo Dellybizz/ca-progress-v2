@@ -64,3 +64,5 @@ apps/site-native/data/site-seed.db
 /public/viewers/pdf/
 
 /public/viewers/video/
+
+/public/viewers/hls/

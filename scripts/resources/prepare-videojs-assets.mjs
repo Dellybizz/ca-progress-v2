@@ -3,6 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {copyFile,mkdir,mkdtemp,readFile,rename,rm,stat,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
+import {prepareHlsAssets} from './prepare-hls-assets.mjs';
 import {applyCompactVideoLayout} from './videojs-layout.mjs';
 
 const version='10.10.0';
@@ -30,6 +31,7 @@ export function configureVideoSkin(source){
  return source;
 }
 export async function prepareVideoAssets(){
+ await prepareHlsAssets();
  const installed=await readFile(ready,'utf8').catch(()=>null);
  if(installed===marker&&(await Promise.all(['player.js','LICENSE'].map(name=>stat(join(destination,name)).then(s=>s.isFile()).catch(()=>false)))).every(Boolean))return;
  const temp=await mkdtemp(join(tmpdir(),'ca-videojs-'));
