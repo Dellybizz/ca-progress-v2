@@ -130,3 +130,7 @@ Store unique browser-reported played ranges and resume snapshots in a private, r
 ## MediaCMS and Marsha educational metadata
 
 Use revision-pinned lesson details, staff-authored chapters, bounded plain WebVTT tracks and a searchable transcript; private caption access and existing learner permissions. Sequence within the recorded academic chapter, no auto-publication. Retain original source/engine; real transcode processing and derivative generation remain separate until the owner chooses infrastructure. Additive migration 0140.
+
+
+### Web Worker bundle budget (2026-12-21)
+Cloudflare's September 4, 2026 limit change replaces compressed upload limits with a 64 MiB uncompressed limit for Free and Paid plans ([official changelog](https://developers.cloudflare.com/changelog/post/2026-09-04-increased-worker-size-limit/)). Owner approved a 32 MiB uncompressed internal web Worker ceiling; check Wrangler's Total Upload rather than gzip. This preserves 32 MiB of platform headroom and does not change other service-specific regression budgets or require a plan upgrade. Prior deployment was blocked at 16.11 MiB total / 3.774 MiB gzip solely by the obsolete 3.75 MiB compressed ceiling. Startup and smoke checks remain mandatory.
