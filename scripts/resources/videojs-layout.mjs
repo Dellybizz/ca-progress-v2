@@ -42,6 +42,15 @@ const compactCss=String.raw`
 .media-skin[data-preset=video] .video-controls-center-play{background:rgba(15,25,22,.76)!important;color:#fff!important;border:1px solid #ffffff38!important;border-radius:18px!important;padding:18px!important}
 .media-skin[data-preset=video] .video-controls-center-play:hover{background:var(--media-accent-color,#16845b)!important}
 .media-skin[data-preset=video][data-paused] .video-controls-center-play[data-started]:not(:focus-visible){pointer-events:auto!important;opacity:1!important}
+/* Preserve the last rendered frame and toolbar during actual media buffering. */
+.media-skin[data-preset=video] .media-buffering-indicator[data-visible]{display:grid;place-items:center;place-content:center;z-index:29}
+.media-skin[data-preset=video] .media-buffering-indicator::before{display:none}
+.media-skin[data-preset=video] .media-buffering-indicator .media-buffering-indicator-spinner-icon{display:none}
+.media-skin[data-preset=video] .media-buffering-indicator[data-visible]::after{content:"";display:block;box-sizing:border-box;width:clamp(32px,9cqi,56px);aspect-ratio:1;border-radius:50%;border:3px solid #ffffff40;border-top-color:#fff;border-right-color:#fff;filter:drop-shadow(0 1px 3px #0008);animation:ca-buffer-spin .85s linear infinite}
+@keyframes ca-buffer-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.media-skin[data-preset=video] .media-buffering-indicator[data-visible]::after{animation:none}}
+.media-skin[data-preset=video]:has(.media-buffering-indicator[data-visible]) .video-controls-content{visibility:visible;opacity:1;pointer-events:auto;translate:none;scale:1;filter:none}
+:host([data-ca-loading]) .media-skin[data-preset=video] :is(.media-buffering-indicator,.video-controls-center){visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 @container (max-width:440px){
  .media-skin[data-preset=video] .video-controls-content{inset:auto 5px 5px;gap:1px 3px;padding-inline:0}
  .media-skin[data-preset=video] :is(.video-controls-primary,.video-controls-secondary) .media-button{width:32px;height:36px}

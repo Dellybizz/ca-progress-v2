@@ -93,6 +93,19 @@
 .ca-universal-video-host video-player,.ca-universal-video-host video-skin{display:block;width:100%;height:100%;min-height:0}
 .ca-universal-video-host video-skin{--media-accent-color:var(--color-brand);--media-default-accent-color:var(--color-brand);--media-object-fit:contain;--media-border-radius:0px;--media-controls-before-start:visible}
 .ca-universal-video-host video{width:100%;height:100%;object-fit:contain}
+/* The startup shell and the media skin share the same unobtrusive loading treatment. */
+.ca-video-loader{position:absolute;inset:0;display:grid;place-items:center;z-index:3;pointer-events:none;container-type:size}
+.ca-video-loading-ring{width:clamp(32px,9cqi,56px);aspect-ratio:1;box-sizing:border-box;border-radius:50%;border:3px solid #ffffff40;border-top-color:#fff;border-right-color:#fff;animation:ca-video-loading-spin .85s linear infinite}
+@keyframes ca-video-loading-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.ca-video-loading-ring{animation:none}}
+.ca-video-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ca-video-loading-chrome{position:absolute;inset:auto 16px 14px;z-index:2;pointer-events:none;display:grid;grid-template-rows:20px 40px;gap:2px;align-items:center;color:#ffffffa0;font-size:12px;font-variant-numeric:tabular-nums}
+.ca-video-loading-track{height:4px;align-self:center;background:#ffffff28;border-radius:4px}
+.ca-video-loading-row{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.ca-video-loading-controls{display:flex;align-items:center;gap:3px;padding:2px;border-radius:9px;background:#121618ad;white-space:nowrap}
+.ca-video-loading-controls i{display:grid;place-items:center;width:36px;height:36px}
+.ca-video-loading-controls i::before{content:"";width:15px;height:15px;border:1px solid #ffffff42;border-radius:4px}
+@media(max-width:440px){.ca-video-loading-chrome{inset:auto 5px 5px;font-size:11px}.ca-video-loading-controls i{width:32px}}
 .ca-universal-video-status{position:absolute;z-index:2;inset:auto;max-width:90%;padding:10px 14px;border-radius:8px;background:#111d;color:#fff;text-align:center}
 .ca-universal-video-status a{color:inherit;text-decoration:underline}
 .ca-universal-video--inline{height:auto;aspect-ratio:16/9}

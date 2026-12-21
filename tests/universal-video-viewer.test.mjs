@@ -39,7 +39,7 @@ test('pinned published player uses only public hashed assets, not media content'
  assert.match(prep,/actual!==integrity/);
  assert.match(prep,/copyFile\(join\(pkg,'LICENSE'\)/);
  assert.match(read('scripts/resources/prepare-preview-assets.mjs'),/prepareVideoAssets/);
- assert.match(read('public/sw.js'),/url.pathname === "\/viewers\/video\/10\.10\.0-cp3\/player\.js"/);
+ assert.match(read('public/sw.js'),/url.pathname === "\/viewers\/video\/10\.10\.0-cp4\/player\.js"/);
  assert.match(read('app/api/resources/[id]/access/route.ts'),/Cache-Control':'private, no-store'/);
 });
 
@@ -87,4 +87,18 @@ test('toolbar mini-player moves the same authorized video across student routes'
  assert.match(viewer,/session.video.src=source/);
  assert.match(provider,/active.current\?\.dispose\(\)/);
  assert.match(read('scripts/resources/videojs-layout.mjs'),/ca-video-mini-button/);
+});
+
+test('startup and buffering keep the video stage and controls stable without duplicate indicators',()=>{
+ const viewer=read('components/viewers/universal-video-viewer.tsx'),css=read('app/styles/phase7.css'),skin=read('scripts/resources/videojs-layout.mjs');
+ assert.match(viewer,/!ready&&!failure&&!minimized&&<div className="ca-video-loader" role="status"/);
+ assert.match(viewer,/!engineMounted&&!failure&&!minimized&&<div className="ca-video-loading-chrome" aria-hidden="true"/);
+ assert.match(viewer,/skin.setAttribute\('data-ca-loading',''\)/);
+ assert.match(viewer,/removeAttribute\('data-ca-loading'\);setReady\(true\)/);
+ assert.match(viewer,/setEngineMounted\(false\);setRetry/);
+ assert.match(css,/\.ca-video-loader\{position:absolute;inset:0;display:grid;place-items:center/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
+ assert.match(skin,/:host\(\[data-ca-loading\]\)/);
+ assert.match(skin,/\.media-buffering-indicator::before\{display:none\}/);
+ assert.match(skin,/:has\(\.media-buffering-indicator\[data-visible\]\) \.video-controls-content\{visibility:visible;opacity:1;pointer-events:auto/);
 });
