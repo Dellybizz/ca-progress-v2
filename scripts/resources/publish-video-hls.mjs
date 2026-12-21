@@ -54,6 +54,11 @@ try{
  const paths=await files(join(output,descriptor.generation),descriptor.generation+'/');
  for(let i=0;i<paths.length;i+=4)await Promise.all(paths.slice(i,i+4).map(path=>put(prefix+path,join(output,path),path.endsWith('.m3u8')?'application/vnd.apple.mpegurl':path.endsWith('.jpg')?'image/jpeg':'video/mp2t')));
  const current=await eligible();
+ if(process.env.VIDEO_JOB_LEASE){
+  const sql="SELECT 1 FROM video_transcode_jobs WHERE resource_id=? AND source_hash=? AND lease_id=? AND state='processing' AND lease_until>unixepoch()";
+  const response=await request('/d1/database/'+encodeURIComponent(database)+'/query',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sql,params:[id,revision,process.env.VIDEO_JOB_LEASE]})});
+  const body=await response.json();if(!body.success||!body.result?.[0]?.results?.length)throw Error('Processing lease expired');
+ }
  if(current.source_key!==row.source_key||current.size_bytes!==row.size_bytes)throw Error('Video eligibility changed during processing');
  // The readiness pointer is committed last; incomplete jobs cannot be played.
  await put(prefix+'ready.json',join(output,'ready.json'),'application/json');

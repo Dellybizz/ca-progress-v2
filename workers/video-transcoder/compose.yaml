@@ -1,0 +1,22 @@
+services:
+  transcoder:
+    build:
+      context: ../..
+      dockerfile: workers/video-transcoder/Dockerfile
+    env_file:
+      - transcoder.env
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - scratch:/tmp
+    cpus: 2
+    mem_limit: 6g
+    pids_limit: 256
+
+volumes:
+  scratch:
