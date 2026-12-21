@@ -76,3 +76,5 @@ One Video.js 10 player replaces native video controls in web previews. The exist
 ## Video player interface refinement
 
 The universal Video.js skin now has a full-width timeline, elapsed/total time and separate control groups. Real local Chromium picture-in-picture entry and hidden-tab playback passed. Changing routes or closing the source still follows normal disposal rules. Live acceptance is tracked under REL-VIDEO-002.
+
+The primary PiP action now opens the student workspace mini-player rather than a browser floating window. Local Chromium route fixture validates the same media element across minimize, navigation, restore and close. Native browser PiP remains separate in the context menu. REL-VIDEO-003 tracks live acceptance.

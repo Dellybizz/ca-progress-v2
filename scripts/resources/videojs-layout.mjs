@@ -71,6 +71,13 @@ export function applyCompactVideoLayout(source){
  const right=source.slice(start,end);
  source=source.slice(0,start)+source.slice(end);
  source=source.replace(secondary,secondary+right);
+ // Toolbar PiP minimizes into the site. Native PiP remains in the context menu.
+ const toolbarPip=/<media-pip-button class="media-button media-pip-button" id="([^"]+)">[\s\S]*?<\/media-pip-button>/g;
+ const pip=[...source.matchAll(toolbarPip)];
+ if(pip.length!==1)throw Error('Unexpected Video.js PiP control');
+ source=source.replace(toolbarPip,'<button type="button" class="media-button ca-video-mini-button" aria-label="Minimize player" title="Minimize player"><media-icon name="pip-enter" class="media-button-icon"></media-icon></button>');
+ const tooltip=new RegExp('<media-tooltip trigger="'+pip[0][1]+'"[^>]*>[\\s\\S]*?<\\/media-tooltip>','g');
+ source=source.replace(tooltip,'');
  const marker='`,N=class extends e';
  if(source.split(marker).length!==2)throw Error('Unexpected Video.js stylesheet layout');
  return source.replace(marker,compactCss+marker);

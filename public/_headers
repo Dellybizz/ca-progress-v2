@@ -34,7 +34,7 @@
   Cache-Control: public, max-age=31536000, immutable
   X-Content-Type-Options: nosniff
 
-/viewers/video/10.10.0-cp2/*
+/viewers/video/10.10.0-cp3/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
   X-Content-Type-Options: nosniff

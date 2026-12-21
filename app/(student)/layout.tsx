@@ -1,3 +1,4 @@
+import {VideoMiniPlayerProvider} from "@/components/viewers/video-mini-player";
 import {TransferProvider} from "@/components/resources/transfer-provider";
 import { AppShell } from "@/components/shell/app-shell";
 import { TimezoneSync } from "@/components/study/timezone-sync";
@@ -17,5 +18,5 @@ export default async function StudentLayout({ children }: { children: React.Reac
   const profile = authenticated && context.userId ? await getProfileForUser(context.userId) : null;
   const avatarUrl = profile && context.userId ? await getProfileAvatarAccessUrl(context.userId, profile.avatar_url) : null;
   const viewer = { authenticated, avatarUrl, label: context.displayName, initial: context.displayName.charAt(0).toUpperCase() || "S", role: context.role };
-  return <StudentContextProvider value={context}><TransferProvider><AppShell area="student" viewer={viewer} studentContext={context} attempts={attempts}><SessionRuntime authenticated={viewer.authenticated}/><TimezoneSync/><OfflineRuntime/>{children}</AppShell></TransferProvider></StudentContextProvider>;
+  return <StudentContextProvider value={context}><TransferProvider><VideoMiniPlayerProvider key={context.userId||'guest'}><AppShell area="student" viewer={viewer} studentContext={context} attempts={attempts}><SessionRuntime authenticated={viewer.authenticated}/><TimezoneSync/><OfflineRuntime/>{children}</AppShell></VideoMiniPlayerProvider></TransferProvider></StudentContextProvider>;
 }

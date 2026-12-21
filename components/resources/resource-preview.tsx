@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {ViewerCloseLink} from './viewer-close-link';
 import {useStudentContext} from '@/components/academic/student-context-provider';
 import {getOfflineFile} from '@/lib/offline/database';
+import {revokePreviewSource} from '@/lib/resources/video-presentation';
 import {mediaKind} from '@/lib/resources/media-kind';
 import {MediaSurface} from './media-surface';
 import {FullscreenPdfPreview} from './pdf-preview';
@@ -33,7 +34,7 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
    if(info.downloadOnly)throw Error(info.message||'This file currently supports download only.');
    if(active)setState({canManage:info.canManage===true,source:access+'?preview=1'+(info.revision?'&revision='+encodeURIComponent(info.revision):''),revision:info.revision,text:info.text||'',mime:info.mimeType||mimeType});
   })().catch(cause=>{if(active)setState(previous=>({...previous,error:cause instanceof Error?cause.message:'Preview could not load.'}));});
-  return()=>{active=false;controller.abort();if(url)URL.revokeObjectURL(url);};
+  return()=>{active=false;controller.abort();if(url)revokePreviewSource(url);};
  },[owner,id,access,loadFile,localOnly,mimeType,retry,canManage]);
  const revisionQuery=state.revision?'&revision='+encodeURIComponent(state.revision):'';
  const external=state.canManage&&state.source?<a href={state.local&&!localOnly?state.source:access+'?external=1'+revisionQuery} target="_blank" rel="noopener noreferrer">Open in external viewer</a>:null;
@@ -46,7 +47,7 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
  const retryPreview=()=>{setState({});setRetry(value=>value+1);};
  const searchKey=owner&&state.revision?JSON.stringify([owner,id,state.revision,!!state.local]):undefined;
  if(pdf)return <FullscreenPdfPreview source={state.error?'':state.source??''} canManage={state.canManage===true} title={title} filename={filename} close={close} searchKey={searchKey} sourceError={state.error} onSourceRetry={retryPreview} sourceRecovery={<>{state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}{download}</>}/>;
- if(video)return <FullscreenVideoPreview source={state.error?'':state.source??''} canManage={state.canManage===true} title={title} filename={filename} close={close} ownerActions={download} sourceError={state.error} onSourceRetry={retryPreview} sourceRecovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}/>;
+ if(video)return <FullscreenVideoPreview resourceKey={JSON.stringify([id,state.revision||''])} source={state.error?'':state.source??''} canManage={state.canManage===true} title={title} filename={filename} close={close} ownerActions={download} sourceError={state.error} onSourceRetry={retryPreview} sourceRecovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}/>;
  return <section className="mobile-resource-viewer mobile-resource-viewer--fullscreen ca-other-fullscreen" aria-label={`Viewing ${title}`}>
  <header className="ca-media-header"><div className="ca-media-toolbar">
   <div className="ca-media-toolbar-file"><strong title={filename}>{filename}</strong></div>

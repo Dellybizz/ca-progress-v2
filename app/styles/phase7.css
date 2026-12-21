@@ -97,3 +97,16 @@
 .ca-universal-video-status a{color:inherit;text-decoration:underline}
 .ca-universal-video--inline{height:auto;aspect-ratio:16/9}
 .ca-universal-video--inline .ca-universal-video-stage{min-height:0}
+
+/* The same player is moved into the persistent student workspace on request. */
+.ca-universal-video--minimized{display:none}
+.ca-video-mini{position:fixed;z-index:1100;right:18px;bottom:18px;width:min(370px,calc(100vw - 24px));border:1px solid var(--color-border);border-radius:12px;overflow:hidden;background:var(--color-surface);color:var(--color-text);box-shadow:0 9px 30px #0005}
+.ca-video-mini[hidden]{display:none}
+.ca-video-mini header{display:flex;align-items:center;gap:6px;padding:7px 9px}
+.ca-video-mini header strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.ca-video-mini header button{display:grid;place-items:center;width:30px;height:30px;flex:none;border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer}
+.ca-video-mini header button:hover{background:var(--color-bg-subtle)}
+.ca-video-mini-slot{aspect-ratio:16/9;background:#000;overflow:hidden}
+.ca-video-mini-slot video-player,.ca-video-mini-slot video-skin,.ca-video-mini-slot video{display:block;width:100%;height:100%;object-fit:contain}
+.ca-video-mini-slot video-skin{--media-accent-color:var(--color-brand);--media-default-accent-color:var(--color-brand);--media-object-fit:contain;--media-border-radius:0px;--media-controls-before-start:visible}
+@media(max-width:719px){.ca-video-mini{right:10px;bottom:calc(var(--bottom-nav-height,54px) + env(safe-area-inset-bottom) + 10px);width:min(340px,calc(100vw - 20px))}}

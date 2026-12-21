@@ -75,7 +75,7 @@ self.addEventListener("fetch", event => {
   const navigation = request.mode === "navigate" && (ROUTES.has(url.pathname) || /^\/notes\/[0-9a-f-]{36}$/i.test(url.pathname));
   const asset = url.pathname.startsWith("/_next/static/") && ["script", "style", "font"].includes(request.destination);
   const registeredAsset = STATIC_PUBLIC.has(url.pathname) && !url.search && !request.headers.has("authorization") && !request.headers.has("range");
-  const viewerAsset = (/^\/viewers\/pdf\/3\.6\.0-cp-pointer1\/(?:[\w.-]+\/)*[\w.-]+\.(?:js|wasm|json)$/.test(url.pathname) || url.pathname === "/viewers/video/10.10.0-cp2/player.js") && !url.search && !request.headers.has("authorization") && !request.headers.has("range");
+  const viewerAsset = (/^\/viewers\/pdf\/3\.6\.0-cp-pointer1\/(?:[\w.-]+\/)*[\w.-]+\.(?:js|wasm|json)$/.test(url.pathname) || url.pathname === "/viewers/video/10.10.0-cp3/player.js") && !url.search && !request.headers.has("authorization") && !request.headers.has("range");
   if (!navigation && !asset && !registeredAsset && !viewerAsset) return;
   event.respondWith((async () => {
     const cache = await caches.open(BASE);

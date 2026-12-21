@@ -16,7 +16,7 @@ test('full and quick video preview use one player without native fallback',()=>{
 });
 test('video playback is lazy, permission-aware and releases resources on removal',()=>{
  const player=read('components/viewers/universal-video-viewer.tsx');
- assert.match(player,/if\(!container\|\|!source\|\|sourceError\)return/);
+ assert.match(player,/if\(!container\|\|!source\|\|sourceError\|\|minimized\)return/);
  assert.match(player,/createElement\('video-player'\)/);
  assert.match(player,/createElement\('video-skin'\)/);
  assert.match(player,/canManage===true&&ownerActions/);
@@ -39,7 +39,7 @@ test('pinned published player uses only public hashed assets, not media content'
  assert.match(prep,/actual!==integrity/);
  assert.match(prep,/copyFile\(join\(pkg,'LICENSE'\)/);
  assert.match(read('scripts/resources/prepare-preview-assets.mjs'),/prepareVideoAssets/);
- assert.match(read('public/sw.js'),/url.pathname === "\/viewers\/video\/10\.10\.0-cp2\/player\.js"/);
+ assert.match(read('public/sw.js'),/url.pathname === "\/viewers\/video\/10\.10\.0-cp3\/player\.js"/);
  assert.match(read('app/api/resources/[id]/access/route.ts'),/Cache-Control':'private, no-store'/);
 });
 
@@ -49,7 +49,7 @@ test('compact skin uses the original seek and settings components in two distinc
  const slider='<media-time-slider class="media-slider media-time-slider video-controls-time-slider">seek</media-time-slider>';
  const time='<media-controls-group class="video-time-slider-group"><media-time type="current"></media-time>'+slider+'<media-time type="remaining" toggle></media-time></media-controls-group>';
  const captions='<media-captions-button class="media-button media-captions-button video-controls-captions-button"></media-captions-button><media-menu>Settings</media-menu>';
- const input=primary+time+captions+'</media-controls-group>\n'+secondary+'<media-pip-button></media-pip-button></media-controls-group>`,N=class extends e';
+ const input=primary+time+captions+'</media-controls-group>\n'+secondary+'<media-pip-button class="media-button media-pip-button" id="pip"></media-pip-button></media-controls-group>`,N=class extends e';
  const result=applyCompactVideoLayout(input);
  assert.ok(result.indexOf('class="ca-video-timeline"')<result.indexOf(primary));
  assert.equal(result.split(slider).length,2);
@@ -67,8 +67,24 @@ test('a native PiP video is never paused solely because its source tab is hidden
  const player=read('components/viewers/universal-video-viewer.tsx');
  assert.ok(player.indexOf('if(isVideoInPictureInPicture(video,document))return;')<player.indexOf("document.visibilityState!=='visible'"));
  for(const event of ['enterpictureinpicture','leavepictureinpicture','webkitpresentationmodechanged']){
-  assert.ok(player.includes("addEventListener('"+event+"'"));
-  assert.ok(player.includes("removeEventListener('"+event+"'"));
+  assert.ok(player.includes("'"+event+"'"));
  }
+ assert.match(player,/video.addEventListener\(event,syncPictureInPicture\)/);
+ assert.match(player,/video.removeEventListener\(event,syncPictureInPicture\)/);
  assert.match(player,/document.exitPictureInPicture\(\)/);
+});
+
+test('toolbar mini-player moves the same authorized video across student routes',()=>{
+ const provider=read('components/viewers/video-mini-player.tsx'),viewer=read('components/viewers/universal-video-viewer.tsx'),layout=read('app/(student)/layout.tsx');
+ assert.match(layout,/<VideoMiniPlayerProvider key=\{context.userId/);
+ assert.match(provider,/session.moveTo\(slot.current\);setMini\(session\)/);
+ assert.match(provider,/router.replace\(resourceReturn/);
+ assert.match(provider,/session.moveTo\(host\);setMini\(null\)/);
+ assert.match(provider,/session.attachment=null/);
+ assert.match(viewer,/session.attachment===attachment&&!session.minimized/);
+ assert.match(viewer,/destination.moveBefore\(player,null\)/);
+ assert.match(viewer,/mini\?\.claim\(key,container,attachment\)/);
+ assert.match(viewer,/session.video.src=source/);
+ assert.match(provider,/active.current\?\.dispose\(\)/);
+ assert.match(read('scripts/resources/videojs-layout.mjs'),/ca-video-mini-button/);
 });

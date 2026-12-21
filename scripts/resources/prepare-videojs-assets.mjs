@@ -7,7 +7,7 @@ import {applyCompactVideoLayout} from './videojs-layout.mjs';
 
 const version='10.10.0';
 const integrity='sha512-X7He9lrQ/La4CFkuI77h3OXW3kF39UZIwWTpRH8jcN2ay+9CMgtxPms1kBZJvExtBDL2IiBpMYCgX0f7QY0z3Q==';
-const build=version+'-cp2';
+const build=version+'-cp3';
 const destination=resolve('public/viewers/video',build);
 const marker=integrity+'\n'+build;
 const ready=join(destination,'.release-integrity');

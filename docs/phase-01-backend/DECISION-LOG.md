@@ -110,3 +110,7 @@ Replace native video controls with the Video.js 10.10.0 upstream video preset in
 ## Video player compact controls and PiP lifecycle (2026-12-21)
 
 Keep Video.js's original semantic controls, menu wiring and protected stream; adapt the pinned skin to a full-width timeline above separate playback/time and settings/PiP/fullscreen groups, with CA Progress accent and compact responsive sizing. Version the public asset independently. Native PiP must bypass visibility-driven pause while its own source video is actually presented, including WebKit presentation mode, then resume ordinary hidden-tab pause rules on exit. Closing the file still disposes playback and exits PiP; no authorization or database changes.
+
+## In-site persistent video mini-player (2026-12-21)
+
+Owner clarified that the primary PiP icon must minimize the entire viewer and return to the originating site page. The authenticated student layout now owns one mini-player slot scoped to the active account. Move the existing Video.js element and its authorized video into that slot, preserving playback and returning to the original route; restoring claims the same session after fresh resource authorization. A close action disposes it, new unrelated playback replaces it, and offline blob release is deferred until the session is closed. Native browser PiP remains available from the original context menu. No schema, access endpoint, or ownership changes.
