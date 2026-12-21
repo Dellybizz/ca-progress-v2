@@ -85,12 +85,12 @@ test('native HLS exposes real manual renditions, returns to Auto and retains pla
  player.dispose();
 });
 test('MSE is preferred over native HLS and selects levels without changing the source',async()=>{
- let instance;
+ const instances=[];
  class TestHls{
   static Events={MANIFEST_PARSED:'manifest',LEVEL_SWITCHED:'level',ERROR:'error'};
   static isSupported(){return true;}
   levels=[{height:144},{height:180}];manualLevel=-1;currentLevel=0;callbacks=new Map();
-  constructor(){instance=this;}
+  constructor(){instances.push(this);}
   on(event,callback){this.callbacks.set(event,callback);}
   set nextLevel(index){this.manualLevel=index;if(index>=0)this.currentLevel=index;}
   attachMedia(video){this.video=video;}
@@ -100,6 +100,7 @@ test('MSE is preferred over native HLS and selects levels without changing the s
  const video=new TestVideo();let quality;
  const player=createAdaptivePlayback(video,original,master,[144,180],async()=>({default:TestHls}));
  player.subscribe(q=>{quality=q;});await player.start();
+ const instance=instances[0];
  assert.equal(instance.source,master);assert.equal(video.src,'');
  quality.choose(1);assert.equal(instance.manualLevel,1);assert.equal(quality.selected,1);
  quality.choose(-1);assert.equal(instance.manualLevel,-1);
