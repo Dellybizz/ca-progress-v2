@@ -165,3 +165,39 @@
 .ca-published-admin :is(input,select){font:inherit;color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-border);border-radius:7px;padding:8px;max-width:560px}
 @media(max-width:900px){.ca-watch-page{grid-template-columns:1fr;gap:14px;padding:8px}.ca-watch-page--theater .ca-watch-player{max-height:none}}
 @media(max-width:440px){.ca-watch-page{padding:4px}.ca-watch-player{border-radius:8px}.ca-watch-actions button{padding:7px 9px;font-size:12px}}
+
+/* Published catalogue discovery: preserve the shared site shell and theme tokens. */
+.ca-video-catalogue-header{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin:12px 0 26px}
+.ca-video-catalogue-header h1{margin:0}
+.ca-video-search{display:flex;gap:8px;align-items:stretch;max-width:540px;flex:1 1 340px}
+.ca-video-search-field{display:flex;align-items:center;gap:10px;min-width:0;flex:1;border:1px solid var(--color-border);background:var(--color-surface);padding:0 12px;border-radius:10px;color:var(--color-text-soft)}
+.ca-video-search-field:focus-within{outline:2px solid var(--color-brand);outline-offset:1px}
+.ca-video-search-field input{min-width:0;width:100%;font:inherit;color:var(--color-text);border:0;background:transparent;outline:0;padding:10px 0}
+.ca-video-search button,.ca-video-catalogue-pagination a{font:inherit;font-size:13px;font-weight:600;border-radius:9px;padding:10px 16px;background:var(--color-brand);color:white;border:0;cursor:pointer;text-decoration:none}
+.ca-video-search button:disabled{opacity:.65;cursor:wait}
+.ca-video-catalogue-heading{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px;gap:8px}
+.ca-video-catalogue-heading h2{margin:0;font-size:16px}
+.ca-video-catalogue-heading a{color:var(--color-brand);font-size:13px}
+.ca-video-catalogue-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr));gap:24px 16px}
+.ca-video-catalogue-card{align-content:start;min-width:0;gap:7px;border-radius:12px}
+.ca-video-catalogue-card:hover .ca-video-catalogue-thumb{border-color:var(--color-brand)}
+.ca-video-catalogue-card:focus-visible{outline:2px solid var(--color-brand);outline-offset:4px}
+.ca-video-catalogue-thumb{background:var(--color-bg-subtle);transition:border-color .15s ease}
+.ca-video-cover-play{display:grid;place-items:center;width:46px;height:46px;border:1px solid var(--color-border);border-radius:50%;background:var(--color-surface);color:var(--color-brand)}
+.ca-video-cover-play:after{content:'';display:block;margin-left:3px;border-top:8px solid transparent;border-bottom:8px solid transparent;border-left:12px solid currentColor}
+.ca-video-catalogue-card p{font-size:12px;line-height:1.45;color:var(--color-text-soft);margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.ca-video-catalogue-empty{display:grid;justify-items:center;gap:8px;margin:12px 0;padding:42px 16px;border:1px dashed var(--color-border);border-radius:12px;color:var(--color-text-soft);text-align:center}
+.ca-video-catalogue-empty p{margin:0}
+.ca-video-catalogue-pagination{display:flex;justify-content:flex-end;gap:8px;margin-top:24px}
+.ca-video-catalogue-pagination a{display:flex;align-items:center;gap:6px}
+.ca-watch-related{border-top:1px solid var(--color-border);margin-top:18px;padding-top:16px;display:grid;gap:10px}
+.ca-watch-related h2{margin:0 0 2px}
+.ca-watch-related a{display:grid;grid-template-columns:82px minmax(0,1fr);align-items:center;gap:9px;color:var(--color-text);text-decoration:none}
+.ca-watch-related a:hover strong{color:var(--color-brand)}
+.ca-watch-related a strong{display:block;font-size:13px;line-height:1.35}
+.ca-watch-related a small{display:block;margin-top:3px;font-size:11px}
+.ca-watch-related-cover{aspect-ratio:16/9;display:grid;place-items:center;border-radius:6px;background:var(--color-bg-subtle);border:1px solid var(--color-border)}
+.ca-watch-related-cover .ca-video-cover-play{width:28px;height:28px}
+.ca-watch-related-cover .ca-video-cover-play:after{border-top-width:5px;border-bottom-width:5px;border-left-width:7px}
+@media(max-width:600px){.ca-video-catalogue{padding:12px}.ca-video-catalogue-header{gap:12px;margin:12px 0 20px}.ca-video-search{flex-basis:100%}.ca-video-catalogue-grid{grid-template-columns:1fr;gap:20px}.ca-video-catalogue-pagination{justify-content:center}}
+@media(prefers-reduced-motion:reduce){.ca-video-catalogue-thumb{transition:none}}

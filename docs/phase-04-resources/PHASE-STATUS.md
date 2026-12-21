@@ -82,3 +82,7 @@ The primary PiP action now opens the student workspace mini-player rather than a
 Startup shows a centered, accessible loading indicator and stable dark stage with reserved toolbar geometry before the player engine mounts; native buffering uses the same ring, preserves the existing video frame and keeps actual controls visible. The versioned public player asset is cp4. REL-VIDEO-004 tracks release acceptance.
 
 Two video presentations now share the same engine: student file preview and explicitly published learning videos. The separate Resources → Videos catalogue and Resources Manager publishing control use a revision-pinned publication registry (migration 0138); original personal/shared files remain file previews. Study actions are device-local. Focused tests, SQLite access filtering, desktop/mobile Chromium fixtures passed; production verification tracked by REL-VIDEO-005.
+
+## Media repository review 01 — MediaCMS
+
+Independent D1 catalogue discovery adds bounded multiword search, stable count-free pagination and permission-filtered related lessons ranked by chapter/subject. Publication revalidates eligibility and exact inspected revision in the conditional write. Five local SQLite regression tests passed. No migrations, dependencies or existing media modifications. See [adaptation inventory](MEDIA-REPOSITORY-REVIEW-01.md). Full release and authenticated UI acceptance tracked by REL-VIDEO-006.
