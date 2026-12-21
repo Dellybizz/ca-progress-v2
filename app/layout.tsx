@@ -2,6 +2,8 @@ import { assetUrl } from "@/lib/assets/catalog";
 import type { Metadata, Viewport } from "next";
 import {Suspense} from "react";
 import {PageTransitionRuntime} from "@/components/shell/navigation-progress";
+import 'photoswipe/style.css';
+import 'viewerjs/dist/viewer.css';
 import "./globals.css";
 import { PwaRuntime } from "@/components/pwa/pwa-runtime";
 import { APP_RELEASE_CONTRACT } from "@/config/app-release";

@@ -3,8 +3,6 @@
 /* eslint-disable @next/next/no-img-element */
 import {useEffect,useRef,useState} from 'react';
 import type PhotoSwipe from 'photoswipe';
-import 'photoswipe/style.css';
-import 'viewerjs/dist/viewer.css';
 import {Icon} from '@/components/ui/icon';
 
 export function UniversalPhotoViewer({source,title}:{source:string;title:string}){
