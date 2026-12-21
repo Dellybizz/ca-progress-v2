@@ -58,7 +58,7 @@
     "d1:hot-indexes:validate": "node scripts/validate-d1-hot-indexes.mjs",
     "ci": "npm run verify:retirement && npm run typecheck && npm run lint && npm run test && npm run build",
     "notes:v2:build": "node scripts/build-notes-v2.mjs",
-    "cf:build": "npm run notes:v2:build && npm run resources:preview-assets && node scripts/build-cloudflare.mjs",
+    "cf:build": "npm run notes:v2:build && npm run resources:preview-assets && npm run viewers:photo:prepare && node scripts/build-cloudflare.mjs",
     "cf:ensure-build": "node scripts/ensure-opennext-build.mjs",
     "cf:preview": "npm run cf:build && opennextjs-cloudflare preview --config=wrangler.jsonc",
     "cf:preview:multi": "npm run cf:build && wrangler dev -c wrangler.jsonc -c workers/icai-sync/wrangler.jsonc -c workers/billing/wrangler.jsonc",
