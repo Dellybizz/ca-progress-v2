@@ -33,7 +33,8 @@ test("deployment self-bootstraps target Worker before deploying bound web Worker
   assert.equal(pkg.scripts.deploy, "npm run cf:deploy");
   assert.match(pkg.scripts["cf:deploy"], /cf:deploy:icai[\s\S]*cf:deploy:web/);
   assert.match(pkg.scripts["cf:deploy:icai"], /workers\/icai-sync\/wrangler\.jsonc/);
-  assert.match(pkg.scripts["cf:deploy:web"], /opennextjs-cloudflare deploy --config=wrangler\.jsonc/);
+  assert.match(pkg.scripts["cf:deploy:web"], /cf:deploy:resources-preview[\s\S]*opennextjs-cloudflare deploy --config=wrangler\.jsonc/);
+  assert.match(pkg.scripts["cf:deploy:resources-preview"], /workers\/resources-preview\/wrangler\.jsonc/);
   assert.match(pkg.scripts["cf:preview:multi"], /wrangler dev -c wrangler\.jsonc -c workers\/icai-sync\/wrangler\.jsonc/);
 });
 
