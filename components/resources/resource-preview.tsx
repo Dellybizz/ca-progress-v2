@@ -7,6 +7,7 @@ import {getOfflineFile} from '@/lib/offline/database';
 import {revokePreviewSource} from '@/lib/resources/video-presentation';
 import {fileHlsPlayback,type FileHlsPlayback} from '@/lib/resources/file-hls-client';
 import {mediaKind} from '@/lib/resources/media-kind';
+import {photoPreviewCache} from '@/lib/resources/photo-preview-cache';
 import {MediaSurface} from './media-surface';
 import {FullscreenPdfPreview} from './pdf-preview';
 import {UniversalPhotoViewer} from '@/components/viewers/universal-photo-viewer';
@@ -21,21 +22,41 @@ export function ResourcePreview(props:ResourceViewerProps&{loadFile?:(owner:stri
 function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=savedFile,localOnly=false,photoOverlay=false,onClosePhoto}:ResourceViewerProps&{owner:string;loadFile?:(owner:string,id:string)=>Promise<Blob|null>;localOnly?:boolean}){
  const [state,setState]=useState<FileHlsPlayback&{source?:string;canManage?:boolean;text?:string;local?:boolean;mime?:string;revision?:string;signIn?:boolean;error?:string}>({}),[retry,setRetry]=useState(0);
  const access='/api/resources/'+encodeURIComponent(id)+'/access',kind=mediaKind(state.mime||mimeType);
- useEffect(()=>{let active=true,url='';const controller=new AbortController();
+ useEffect(()=>{let active=true,url='';const controller=new AbortController();photoPreviewCache.selectAccount(owner);
   void(async()=>{
    const file=owner&&(localOnly||!navigator.onLine)?await loadFile(owner,id):null;if(!active)return;
    if(file){url=URL.createObjectURL(file);let text='';if(mediaKind(file.type||mimeType)==='other'){try{const response=await fetch('/api/resources/'+encodeURIComponent(id)+'/preview?text=1',{signal:controller.signal});if(response.ok)text=(await response.json()).text||'';}catch{/* Original remains available even without extracted text. */}}if(active)setState({source:url,canManage:canManage===true,local:true,mime:file.type||mimeType,text,revision:(file as Blob & {previewRevision?:string}).previewRevision});return;}
    if(localOnly)throw Error('This file is not saved on this device. Download it before opening offline.');
    const response=await fetch('/api/resources/'+encodeURIComponent(id)+'/preview?text=1',{signal:controller.signal,cache:'no-store'});
-   if(response.status===401){if(active)setState({signIn:true,error:'Sign in again to open this file.'});return;}
+   if(!active)return;
+   if(response.status===401){photoPreviewCache.clear();if(active)setState({signIn:true,error:'Sign in again to open this file.'});return;}
    const info=await response.json().catch(()=>({}));if(!response.ok)throw Error(info.error||'This preview is unavailable.');
    if(active)setState(previous=>({...previous,canManage:info.canManage===true}));
    if(['quarantined','failed'].includes(info.state))throw Error(info.message||'This file did not pass inspection.');
    if(info.state==='unavailable')throw Error('A verified preview is unavailable. If you own the file, download or upload the original again.');
    if(['queued','processing'].includes(info.state))throw Error('The file check has not finished. Try again later. If this persists, upload the original again if you own it.');
    if(info.downloadOnly)throw Error(info.message||'This file currently supports download only.');
-   if(active)setState({...fileHlsPlayback(id,info),canManage:info.canManage===true,source:access+'?preview=1'+(info.revision?'&revision='+encodeURIComponent(info.revision):''),revision:info.revision,text:info.text||'',mime:info.mimeType||mimeType});
-  })().catch(cause=>{if(active)setState(previous=>({...previous,error:cause instanceof Error?cause.message:'Preview could not load.'}));});
+   // Each open still obtains fresh authorization, inspection and the current R2 revision.
+   // Only verified image bytes are retained in the current account's browser memory.
+   if(!active)return;
+   const verifiedMime=info.mimeType||mimeType;
+   let source=access+'?preview=1'+(info.revision?'&revision='+encodeURIComponent(info.revision):'');
+   if(owner&&info.state==='ready'&&mediaKind(verifiedMime)==='image'&&typeof info.revision==='string'&&/^[0-9a-f]{64}$/.test(info.revision)){
+    if(retry>0)photoPreviewCache.invalidate(owner,id);
+    let blob=photoPreviewCache.get(owner,id,info.revision);
+    if(!blob){
+     const imageResponse=await fetch(source,{signal:controller.signal,cache:'no-store'});
+     if(!imageResponse.ok)throw Error('Unable to load this photo. Retry the preview.');
+     blob=await imageResponse.blob();
+     if(!active)return;
+     if(!blob.type.startsWith('image/')||!blob.size)throw Error('The verified photo could not be displayed.');
+     photoPreviewCache.put(owner,id,info.revision,blob);
+    }
+    if(!active)return;
+    url=URL.createObjectURL(blob);source=url;
+   }
+   if(active)setState({...fileHlsPlayback(id,info),canManage:info.canManage===true,source,revision:info.revision,text:info.text||'',mime:verifiedMime});
+  })().catch(cause=>{if(active){photoPreviewCache.invalidate(owner,id);setState(previous=>({...previous,error:cause instanceof Error?cause.message:'Preview could not load.'}));}});
   return()=>{active=false;controller.abort();if(url)revokePreviewSource(url);};
  },[owner,id,access,loadFile,localOnly,mimeType,retry,canManage]);
  const revisionQuery=state.revision?'&revision='+encodeURIComponent(state.revision):'';

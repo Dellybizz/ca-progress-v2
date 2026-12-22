@@ -167,7 +167,7 @@ function PhotoPreview({source,title,filename,close,ownerActions,sourceError,onRe
     const next={width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight};imageSize.current=next;setSize(next);setLoaded(true);setFailed(false);update(fitPhoto(initialPhotoPose,next,stageSize.current));
    }} onError={()=>{imageSize.current=emptySize;setLoaded(false);setFailed(true);}}/>}
    {!ready&&<div className="ca-photo-v2-state" onPointerDown={event=>event.stopPropagation()}>
-    {sourceError||failed?<div role="alert"><Icon name="alert" size={26}/><p>{sourceError||'Unable to display this photo.'}</p>{(onRetry||source)&&<button type="button" onClick={retry}>Retry preview</button>}{recovery}</div>:<div role="status"><span className="ca-photo-v2-spinner" aria-hidden="true"/><p>Opening photo…</p></div>}
+    {sourceError||failed?<div role="alert"><Icon name="alert" size={26}/><p>{sourceError||'Unable to display this photo.'}</p>{(onRetry||source)&&<button type="button" onClick={retry}>Retry preview</button>}{recovery}</div>:<div role="status" aria-label="Loading photo"><span className="ca-photo-v2-spinner" aria-hidden="true"/></div>}
    </div>}
   </div>
   {!contextual&&toolbar}

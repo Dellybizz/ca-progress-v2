@@ -147,8 +147,9 @@ body:has(.workspace-mode-control[data-expanded=true]) .mobile-bottom-nav{opacity
 .ca-photo-v2-state>div {display:flex;flex-direction:column;align-items:center;gap:10px;max-width:420px;}
 .ca-photo-v2-state p {margin:0;line-height:1.5;font-size:13px;}
 .ca-photo-v2-state button {padding:7px 14px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:7px;color:var(--color-text);cursor:pointer;}
-.ca-photo-v2-spinner {width:30px;height:30px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:ca-photo-spin .85s linear infinite;opacity:.6;}
+.ca-photo-v2-spinner {width:30px;height:30px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:ca-photo-spin .85s linear infinite,ca-photo-spinner-reveal .12s ease-out .35s both;opacity:.6;}
 @keyframes ca-photo-spin {to {transform:rotate(360deg);}}
+@keyframes ca-photo-spinner-reveal {from{opacity:0;}to{opacity:.6;}}
 .ca-photo-v2--compact {height:clamp(280px,45dvh,420px);flex:none;}
 .ca-photo-v2--compact .ca-photo-v2-header {padding:3px 6px;}
 .ca-photo-v2--compact .ca-photo-v2-toolbar {gap:3px;padding:5px 3px;}
@@ -169,8 +170,8 @@ body:has(.ca-photo-v2[data-expanded=true]) .mobile-bottom-nav {visibility:hidden
  .ca-photo-v2-toolbar .ca-photo-v2-percentage {min-width:44px;}
  .ca-photo-v2-toolbar button span {display:none;}
 }
-@media(prefers-reduced-motion:reduce){.ca-photo-v2-spinner{animation:none;}}
-[data-reduce-motion=true] .ca-photo-v2-spinner {animation:none;}
+@media(prefers-reduced-motion:reduce){.ca-photo-v2-spinner{animation:ca-photo-spinner-reveal 0s linear .35s both;}}
+[data-reduce-motion=true] .ca-photo-v2-spinner {animation:ca-photo-spinner-reveal 0s linear .35s both;}
 
 /* Photos are a contextual preview over the file workspace, not a new page. */
 /* The contextual viewer fills the viewport, with an opaque command area and
