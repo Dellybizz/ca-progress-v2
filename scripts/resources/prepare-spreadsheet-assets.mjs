@@ -28,11 +28,19 @@ export async function prepareSpreadsheetAssets(){
    if('sha512-'+createHash('sha512').update(await readFile(archive)).digest('base64')!==packed.integrity)throw Error('Spreadsheet archive integrity mismatch');
    execFileSync('tar',['-xzf',archive,'-C',dir]);
    const pkg=join(dir,'package'),manifest=JSON.parse(await readFile(join(pkg,'package.json'),'utf8'));
-   if(manifest.name!==p.name||manifest.version!==p.version||!(Array.isArray(p.license)?p.license:[p.license]).includes(manifest.license))throw Error('Unexpected upstream spreadsheet package: '+p.name);
-   for(const [from,to] of Object.entries(p.files))await copyFile(join(pkg,from),join(staging,to));
+   if(packed.name!==p.name||packed.version!==p.version||manifest.name!==p.name||manifest.version!==p.version)throw Error('Unexpected upstream spreadsheet package: '+JSON.stringify({requested:p.name,version:p.version,packed:packed.name,packedVersion:packed.version,manifest:manifest.name,manifestVersion:manifest.version,license:manifest.license}));
    const notices=(await readdir(pkg)).filter(f=>/^(license|notice|copying)(\.|$)/i.test(f));
    if(!notices.some(f=>/^license|^copying/i.test(f)))throw Error('Missing upstream license: '+p.name);
+   const licenseText=(await Promise.all(notices.map(file=>readFile(join(pkg,file),'utf8')))).join('\n');
+   const allowed=Array.isArray(p.license)?p.license:[p.license];
+   const detected=/Permission is hereby granted, free of charge/i.test(licenseText)?'MIT':/Apache License[\s\S]*Version 2\.0/i.test(licenseText)?'Apache-2.0':null;
+   if(!allowed.includes(detected))throw Error('Unexpected upstream spreadsheet license: '+p.name+' ('+JSON.stringify(manifest.license)+')');
+   for(const [from,to] of Object.entries(p.files)){
+    const normal=join(pkg,from),min=join(pkg,from.replace(/\.(js|css)$/i,'.min.$1'));
+    await copyFile(await stat(normal).then(s=>s.isFile()).catch(()=>false)?normal:min,join(staging,to));
+   }
    for(const file of notices)await copyFile(join(pkg,file),join(staging,p.name.replace(/[^a-z0-9-]/gi,'_')+'-'+file));
+   console.log('Prepared '+p.name+' '+p.version+' ('+detected+')');
   }
   await writeFile(join(staging,'.release'),release);
   await rm(destination,{recursive:true,force:true});await rename(staging,destination);
