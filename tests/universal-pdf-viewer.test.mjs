@@ -38,3 +38,38 @@ test('PDF uses the same surface during metadata loading, errors and ready state'
  assert.doesNotMatch(preview,/ca-pdf-reader|ca-pdf-toolbar|ca-pdf-more/);
  assert.doesNotMatch(read('app/styles/phase7.css'),/\.ca-pdf-reader|\.ca-pdf-toolbar|\.ca-other-fullscreen\{background:#/);
 });
+
+test('PDF file previews retain the file workspace and use a single contextual PDF engine',()=>{
+ const manager=read('components/resources/file-manager.tsx'),dialog=read('components/resources/pdf-file-dialog.tsx'),preview=read('components/resources/resource-preview.tsx');
+ assert.match(manager,/file.kind==='pdf'&&file.key.startsWith\('upload:'\).*?setPdfFile\(file\);return;/);
+ assert.match(manager,/if\(pdfFile\)return;/);
+ assert.match(dialog,/<PdfPreviewDialog/);
+ assert.match(dialog,/pdfOverlay pdfWindowAction=\{windowAction\} pdfClose=\{close\}/);
+ assert.match(preview,/if\(pdfOverlay\)return <PdfPreview source=\{state.error\|\|pdfMismatch\?'':state.source\?\?''\}/);
+ assert.ok(preview.indexOf('if(pdfOverlay)')<preview.indexOf('if(photoOverlay||photo)'));
+ assert.match(preview,/canManage=\{state.canManage===true\}/);
+});
+test('PDF preview sizing is independent of engine fullscreen and preserves the mounted reader',()=>{
+ const shell=read('components/resources/pdf-preview-dialog.tsx'),css=read('app/styles/workspace-presentation.css'),viewer=read('components/viewers/universal-pdf-viewer.tsx');
+ assert.match(shell,/\[windowed,setWindowed\]=useState\(true\)/);
+ assert.match(shell,/setWindowed\(value=>!value\)/);
+ assert.match(shell,/element.showModal\(\)/);
+ assert.match(shell,/if\(!document.fullscreenElement\)requestClose\(\)/);
+ assert.doesNotMatch(shell,/key=\{windowed\}|ArrowLeft|ArrowRight/);
+ assert.match(css,/\.ca-pdf-dialog\[data-windowed=true\]\{width:min\(1200px/);
+ assert.match(css,/\.ca-pdf-dialog\s*\{[^}]*background:var\(--color-surface\)/);
+ assert.match(css,/\.ca-pdf-dialog\[open\]\{display:flex;animation:ca-pdf-dialog-in/);
+ assert.match(viewer,/\{windowAction\}\s*<button[^>]*aria-label="Toggle full screen"/);
+ const effect=viewer.match(/\},\[source,filename,title,startingPage,canManage,hasCloseControl,retry\]\);/);
+ assert.ok(effect,'window state never participates in the PDF engine effect');
+ assert.match(viewer,/aria-label="Loading PDF"/);
+});
+test('official resource reading retains paper/answer switching and history in the shared preview shell',()=>{
+ const reader=read('components/resources/curated-library.tsx');
+ assert.match(reader,/<PdfPreviewDialog title=\{active.title\} onClose=\{closeReader\}/);
+ assert.match(reader,/close=\{close\} windowAction=\{windowAction\}/);
+ assert.match(reader,/window.history.pushState/);
+ assert.match(reader,/window.history.replaceState/);
+ assert.match(reader,/window.history.back\(\)/);
+ assert.match(reader,/documentPages.current.set/);
+});

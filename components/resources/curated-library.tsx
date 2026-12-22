@@ -6,6 +6,7 @@ import {useStudentContext} from '@/components/academic/student-context-provider'
 import {Icon} from '@/components/ui/icon';
 import {resourceCategories,resourceLevels,type CuratedResource} from '@/lib/resources/curated-types';
 import {PdfPreview} from './pdf-preview';
+import {PdfPreviewDialog} from './pdf-preview-dialog';
 import styles from './curated-library.module.css';
 
 const categories = Object.entries(resourceCategories);
@@ -61,7 +62,6 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
   const [visible,setVisible] = useState(24);
   const [reader,setReader] = useState<Reading>();
   const resultsPanel = useRef<HTMLElement>(null);
-  const readerDialog = useRef<HTMLDialogElement>(null);
   const documentPages = useRef(new Map<string, number>());
   const readerAnchor = useRef<{id: string; top: number} | null>(null);
   const term = useDeferredValue(query.trim().toLowerCase());
@@ -99,15 +99,6 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
     window.addEventListener('popstate', restoreReader);
     return () => window.removeEventListener('popstate', restoreReader);
   }, []);
-
-  const readerReady = Boolean(reader && rows?.some(item => item.id === reader.id));
-  useEffect(() => {
-    if (!readerReady) return;
-    const dialog = readerDialog.current;
-    if (!dialog) return;
-    dialog.showModal();
-    return () => dialog.close();
-  }, [readerReady]);
 
   function openReader(reading: Reading, trigger: HTMLElement) {
     const position = saved.history?.find(item => item.id === reading.id && item.kind === reading.kind);
@@ -223,18 +214,18 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
       </div>)}
       {results.length > visible && <button type="button" onClick={() => setVisible(visible+24)}>Show more resources</button>}
     </section>
-    {active && reader && <dialog ref={readerDialog} aria-label={active.title} className={styles.reader} onCancel={event => {event.preventDefault();closeReader();}}>
+    {active && reader && <PdfPreviewDialog title={active.title} onClose={closeReader} closeLabel="Close reader">{({windowAction,close})=>
       <PdfPreview source={source} title={active.title} resourceAi={apiBase ? undefined : {id: active.id, kind: reader.kind}} initialPage={reader.page}
         onReadingPage={page => {
           documentPages.current.set(reader.id + ':' + reader.kind,page);
           recordReading({...reader,page});
         }}
-        close={<button type="button" autoFocus onClick={closeReader}>Close reader</button>}
+        close={close} windowAction={windowAction}
         actions={<>
           {Boolean(active.has_answer) && <button type="button" onClick={() => switchDocument(active.id,reader.kind === 'paper' ? 'answer' : 'paper')}>{reader.kind === 'paper' ? 'Suggested answer' : 'Question paper'}</button>}
           {reader.kind === 'paper' && <button type="button" aria-pressed={saved.completed?.includes(active.id) ?? false} onClick={() => toggleCompletion(active.id)}>{saved.completed?.includes(active.id) ? 'Mark incomplete' : 'Mark complete'}</button>}
         </>}/>
-    </dialog>}
+    }</PdfPreviewDialog>}
   </section>;
 }
 

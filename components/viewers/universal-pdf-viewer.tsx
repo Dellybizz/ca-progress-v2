@@ -6,7 +6,7 @@ import {PdfQuestion} from '@/components/resources/pdf-question';
 import {Icon} from '@/components/ui/icon';
 
 export type UniversalPdfProps={
- source:string;title:string;canManage?:boolean;filename?:string;close?:ReactNode;actions?:ReactNode;ownerActions?:ReactNode;searchKey?:string;
+ source:string;title:string;canManage?:boolean;filename?:string;close?:ReactNode;actions?:ReactNode;ownerActions?:ReactNode;windowAction?:ReactNode;searchKey?:string;
  sourceError?:string;onSourceRetry?:()=>void;sourceRecovery?:ReactNode;
  initialPage?:number;onReadingPage?:(page:number)=>void;resourceAi?:{id:string;kind:'paper'|'answer'};
 };
@@ -43,7 +43,7 @@ function brandTheme():Theme{
 
 // The original upstream element owns all PDF chrome and interactions. The
 // surrounding app owns the protected URL, navigation and academic actions.
-export function UniversalPdfViewer({source,title,filename,close,actions,ownerActions,initialPage=1,onReadingPage,resourceAi,canManage=false,sourceError,onSourceRetry,sourceRecovery}:UniversalPdfProps){
+export function UniversalPdfViewer({source,title,filename,close,actions,ownerActions,windowAction,initialPage=1,onReadingPage,resourceAi,canManage=false,sourceError,onSourceRetry,sourceRecovery}:UniversalPdfProps){
  const hasCloseControl=Boolean(close);
  const host=useRef<HTMLDivElement>(null);
  const currentViewer=useRef<Viewer|null>(null);
@@ -203,13 +203,14 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM6 12h.01"/></svg>
       </button>
      </>}
+     {windowAction}
      <button type="button" aria-label="Toggle full screen" title="Full Screen" disabled={!ready||error} onClick={()=>void currentViewer.current?.commands.execute('view:fullscreen')}><Icon name="expand" size={18}/></button>
     </>}
     {close}
    </div>
   </header>}
   {asking&&originalActive&&resourceAi&&<PdfQuestion {...resourceAi} page={page} onPage={jump}/>}
-  {!ready&&!error&&!sourceError&&<p className="ca-universal-pdf-status" role="status">Loading PDF viewer…</p>}
+  {!ready&&!error&&!sourceError&&<div className="ca-pdf-loading" role="status" aria-label="Loading PDF"><span className="ca-photo-v2-spinner" aria-hidden="true"/></div>}
   {sourceError&&<div className="ca-universal-pdf-status" role="alert"><p>{sourceError}</p>{sourceRecovery}{onSourceRetry&&<button type="button" onClick={onSourceRetry}>Retry PDF viewer</button>}</div>}
   {error&&<div className="ca-universal-pdf-status" role="alert">The PDF viewer could not start. <button type="button" onClick={()=>{setStartingPage(page);setError(false);setReady(false);setOriginalActive(false);setRetry(value=>value+1);}}>Retry PDF viewer</button></div>}
   <div ref={host} className="ca-universal-pdf-host" hidden={error||!!sourceError}/>

@@ -253,3 +253,30 @@ body:has(.ca-photo-v2[data-expanded=true]) .mobile-bottom-nav {visibility:hidden
 .ca-photo-window-toggle[aria-pressed=true] .ca-photo-window-glyph::after {content:"";position:absolute;left:3px;top:-5px;width:12px;height:10px;border:1.5px solid currentColor;border-radius:2px;background:#171a1f;z-index:-1;}
 @media(prefers-reduced-motion:reduce){.ca-photo-dialog,.ca-photo-dialog::backdrop{transition:none;}}
 [data-reduce-motion=true] .ca-photo-dialog,[data-reduce-motion=true] .ca-photo-dialog::backdrop{transition:none;}
+
+/* PDFs need a larger, opaque reading canvas; only the surrounding preview
+   shell adopts the photo viewer's contextual presentation. No geometry animation
+   on a live PDF: resizing the viewport once avoids repeated page reflow. */
+.ca-pdf-dialog {
+ position:fixed;inset:0;margin:auto;padding:0;max-width:none;max-height:none;
+ width:100%;height:100dvh;overflow:hidden;border:0;border-radius:0;
+ background:var(--color-surface);color:var(--color-text);
+}
+.ca-pdf-dialog[open]{display:flex;animation:ca-pdf-dialog-in .20s ease-out;}
+.ca-pdf-dialog[data-windowed=true]{width:min(1200px,calc(100% - 64px));height:min(860px,calc(100dvh - 80px));border-radius:12px;box-shadow:0 16px 48px #0003;}
+.ca-pdf-dialog::backdrop{background:rgb(0 0 0 / .72);animation:ca-pdf-dialog-in .20s ease-out;}
+.ca-pdf-dialog[data-closing=true],.ca-pdf-dialog[data-closing=true]::backdrop{animation:ca-pdf-dialog-out .16s ease-in both;pointer-events:none;}
+@keyframes ca-pdf-dialog-in{from{opacity:0;}to{opacity:1;}}
+@keyframes ca-pdf-dialog-out{from{opacity:1;}to{opacity:0;}}
+.ca-pdf-dialog>.ca-universal-pdf{flex:1;min-height:0;min-width:0;height:100%;overflow:hidden;}
+.ca-pdf-dialog .ca-universal-pdf-header,.ca-pdf-fullscreen .ca-universal-pdf-header{background:#171a1f;color:#f4f5f7;padding:8px 14px;min-height:52px;border:0;gap:8px;}
+.ca-pdf-dialog .ca-universal-pdf-header strong,.ca-pdf-fullscreen .ca-universal-pdf-header strong{font-size:13px;}
+.ca-pdf-dialog .ca-universal-pdf-actions button,.ca-pdf-dialog .ca-universal-pdf-actions a,.ca-pdf-fullscreen .ca-universal-pdf-actions button,.ca-pdf-fullscreen .ca-universal-pdf-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:34px;min-width:34px;padding:5px 8px;border:0;background:transparent;color:#f4f5f7;}
+.ca-pdf-dialog .ca-universal-pdf-actions button:hover:not(:disabled),.ca-pdf-fullscreen .ca-universal-pdf-actions button:hover:not(:disabled){background:#ffffff1a;}
+.ca-pdf-window-toggle[aria-pressed=true] .ca-photo-window-glyph{width:13px;height:11px;margin:3px 3px 0 0;}
+.ca-pdf-window-toggle[aria-pressed=true] .ca-photo-window-glyph::after{content:"";position:absolute;left:3px;top:-5px;width:12px;height:10px;border:1.5px solid currentColor;border-radius:2px;background:#171a1f;z-index:-1;}
+.ca-pdf-loading{position:absolute;inset:52px 0 0;display:grid;place-items:center;pointer-events:none;z-index:1;color:var(--color-text-muted);}
+.ca-pdf-dialog .ca-universal-pdf-status{overflow:auto;}
+@media(max-width:650px){.ca-pdf-dialog[data-windowed=true]{width:calc(100% - 16px);height:calc(100dvh - 32px);border-radius:8px;}.ca-pdf-dialog .ca-universal-pdf-header{padding:6px 8px;}.ca-pdf-dialog .ca-universal-pdf-actions{gap:4px;}}
+@media(prefers-reduced-motion:reduce){.ca-pdf-dialog[open],.ca-pdf-dialog::backdrop,.ca-pdf-dialog[data-closing=true],.ca-pdf-dialog[data-closing=true]::backdrop{animation:none;}}
+[data-reduce-motion=true] .ca-pdf-dialog,[data-reduce-motion=true] .ca-pdf-dialog::backdrop{animation:none;}

@@ -10,6 +10,7 @@ import {Icon} from '@/components/ui/icon';
 import {Modal} from '@/components/ui/overlay';
 import {QuickFilePreview} from './quick-file-preview';
 import {PhotoFileDialog} from './photo-file-dialog';
+import {PdfFileDialog} from './pdf-file-dialog';
 import {FileInspector} from './file-inspector';
 import {FileHistory} from './file-history';
 import {FileOrganization} from './file-organization';
@@ -29,6 +30,7 @@ export function FileManager({filesOnly=false,loading=false,files,title,actions,l
   const [searchOpen,setSearchOpen]=useState(false);
   const [tag,setTag]=useState(initialQuery?.tag??''),[status,setStatus]=useState(initialQuery?.status??''),[owner,setOwner]=useState(initialQuery?.owner??''),[after,setAfter]=useState(initialQuery?.after??''),[before,setBefore]=useState(initialQuery?.before??'');
   const [quickPreview,setQuickPreview]=useState(false);
+  const [pdfFile,setPdfFile]=useState<ManagedFile|null>(null);
   const [photoFile,setPhotoFile]=useState<ManagedFile|null>(null);const [photoGallery,setPhotoGallery]=useState<ManagedFile[]>([]);
   const [detailDirty,setDetailDirty]=useState(false),[organizationBusy,setOrganizationBusy]=useState(false);const [pendingDetails,setPendingDetails]=useState<{key:string|null;selection?:SelectionState & {scope:string}}|null>(null);
   const requestDetails=useCallback((key:string|null)=>{if(organizationBusy)return;if(detailDirty){setPendingDetails({key});return;}setDetails(key===null?null:'__selection__');},[detailDirty,organizationBusy,setPendingDetails,setDetails]);
@@ -66,7 +68,7 @@ export function FileManager({filesOnly=false,loading=false,files,title,actions,l
   function commitSelection(next:SelectionState & {scope:string}){if(organizationBusy)return;if(detailDirty&&JSON.stringify(next.keys)!==JSON.stringify(selected)){setPendingDetails({key:'__selection__',selection:next});return;}setSelection(next);if(details)setDetails('__selection__');}
   function setSelected(value:string[]|((keys:string[])=>string[])){const keys=typeof value==='function'?value(selected):value;commitSelection({scope:selectionScope,keys,anchor:keys[0]??null,rangeBase:keys.slice(1)});}
   const selectedFiles=(remote?files:filtered).filter(file=>selected.includes(file.key));
-  const {rectangle,dragPreview}=useFileGestures({canvas:canvasRef,selected,blocked:preview||detailDirty||organizationBusy||Boolean(photoFile),onSelection:setSelected,onTouchDrag:onTouchDragFiles});
+  const {rectangle,dragPreview}=useFileGestures({canvas:canvasRef,selected,blocked:preview||detailDirty||organizationBusy||Boolean(photoFile||pdfFile),onSelection:setSelected,onTouchDrag:onTouchDragFiles});
   const selectionDetails=details==='__selection__';
   const detail=selectionDetails?(selectedFiles.length===1?selectedFiles[0]:undefined):files.find(file=>file.key===details);
   const detailKey=detail?.key;
@@ -75,7 +77,7 @@ export function FileManager({filesOnly=false,loading=false,files,title,actions,l
   const menuId=useId();
   const [menu,setMenu]=useState<{origin:string;scope:string;keys:string[];x:number;y:number;trigger:HTMLElement}|null>(null);
   const closeMenu=useCallback((restore:boolean)=>{if(restore&&menu?.trigger.isConnected)menu.trigger.focus();setMenu(null);},[menu]);
-  function openFile(file:ManagedFile){if(detailDirty||organizationBusy){closeDetails();return;}if(!actionEligibility('open',[file],{collection:'my',online:true}).allowed||preview)return;onOpenFile?.(file);if(file.kind==='image'&&file.key.startsWith('upload:')&&!file.sourceUrl&&!file.trashedAt){const gallery=[...groups.values()].flat().filter(item=>item.kind==='image'&&item.key.startsWith('upload:')&&!item.sourceUrl&&!item.trashedAt&&actionEligibility('open',[item],{collection:'my',online:true}).allowed);setPhotoGallery(gallery.some(item=>item.key===file.key)?gallery:[file,...gallery]);setPhotoFile(file);return;}if(file.sourceUrl)window.open(file.href,'_blank','noopener,noreferrer');else router.push(file.kind==='note'?file.href:resourceViewHref(file.id,title));}
+  function openFile(file:ManagedFile){if(detailDirty||organizationBusy){closeDetails();return;}if(!actionEligibility('open',[file],{collection:'my',online:true}).allowed||preview)return;onOpenFile?.(file);if(file.kind==='pdf'&&file.key.startsWith('upload:')&&!file.sourceUrl&&!file.trashedAt){setPdfFile(file);return;}if(file.kind==='image'&&file.key.startsWith('upload:')&&!file.sourceUrl&&!file.trashedAt){const gallery=[...groups.values()].flat().filter(item=>item.kind==='image'&&item.key.startsWith('upload:')&&!item.sourceUrl&&!item.trashedAt&&actionEligibility('open',[item],{collection:'my',online:true}).allowed);setPhotoGallery(gallery.some(item=>item.key===file.key)?gallery:[file,...gallery]);setPhotoFile(file);return;}if(file.sourceUrl)window.open(file.href,'_blank','noopener,noreferrer');else router.push(file.kind==='note'?file.href:resourceViewHref(file.id,title));}
   function openQuickPreview(file:ManagedFile){if(preview||file.trashedAt||detailDirty||organizationBusy)return;setQuickPreview(true);requestDetails(file.key);}
   function showMenu(file:ManagedFile,trigger:HTMLElement,x:number,y:number){const keys=selected.includes(file.key)?selected:[file.key];if(!selected.includes(file.key)){setSelected(keys);if(detailDirty||organizationBusy)return;}setMenu({origin:file.key,scope:selectionScope,keys,x,y,trigger});}
   function availableActions(items:ManagedFile[]):FileAction[]{const one=items.length===1?items[0]:null;return [...(one?[{id:'open',label:'Open',disabled:preview||Boolean(one.trashedAt),reason:one.trashedAt?'Restore this file first.':undefined,execute:()=>openFile(one)},...(!preview&&!one.trashedAt&&one.canManage&&one.key.startsWith('upload:')?[{id:'external',label:'Open in external viewer',execute:()=>{const link=document.createElement('a');link.href='/api/resources/'+encodeURIComponent(one.id)+'/access?external=1';link.target='_blank';link.rel='noopener noreferrer';document.body.append(link);link.click();link.remove();}}]:[]),...(!preview&&!one.trashedAt?[{id:'quick-preview',label:'Quick preview',execute:()=>openQuickPreview(one)}]:[]),{id:'details',label:'File details',execute:()=>{if(!detailDirty&&!organizationBusy)setQuickPreview(false);requestDetails(one.key);}}]:items.length?[{id:'details',label:'File details',execute:()=>{if(!detailDirty&&!organizationBusy)setQuickPreview(false);requestDetails('__selection__');}}]:[]),...(fileActions?.(items)??[])].map(action=>({...action,shortcut:action.id==='open'?'Enter' as const:action.id==='rename'?'F2' as const:action.id==='trash'?'Delete' as const:action.id==='cut'?'Ctrl+X' as const:action.id==='copy'?'Ctrl+C' as const:undefined}));}
@@ -87,6 +89,7 @@ export function FileManager({filesOnly=false,loading=false,files,title,actions,l
   function applyDraft(){if(!draft||invalidDates)return;setFiltersOpen(false);const {view:nextView,folder:nextFolder,...next}=draft;applyQuery(next);filterView?.onApply(nextView,next,nextFolder);}
   function keyboard(event:KeyboardEvent<HTMLElement>){
     if(photoFile)return;
+    if(pdfFile)return;
     const target=event.target as HTMLElement;if(target.matches('input:not([type="checkbox"]),textarea,select,[contenteditable="true"]'))return;
     if(event.key==='/'&&!event.ctrlKey&&!event.metaKey){event.preventDefault();setSearchOpen(true);const search=event.currentTarget.querySelector<HTMLInputElement>('[aria-label="Search files"]');setSelected([]);window.requestAnimationFrame(()=>search?.isConnected&&search.focus());}
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='a'){event.preventDefault();setSelected(displayed.map(file=>file.key));}
@@ -134,6 +137,7 @@ export function FileManager({filesOnly=false,loading=false,files,title,actions,l
       </div><div className="fm-filter-actions">{invalidDates?<p className="fm-filter-error" role="alert" id={`${menuId}-dates`}>After must be on or before Before.</p>:null}<button type="button" onClick={()=>setDraft({...draft,types:[],sort:'modified',secondary:'name',direction:'desc',group:'none',view:'all',subjectId:'',chapterId:'',important:false,tag:'',owner:'',status:'',after:'',before:''})}>Reset</button><button type="button" disabled={invalidDates} onClick={applyDraft}>Apply</button></div>
     </div>:null}</Modal>
     <Modal open={Boolean(pendingDetails)} onClose={()=>setPendingDetails(null)} title="Unsaved file changes"><p>Keep editing to save your changes, or discard them before leaving these details.</p><button type="button" onClick={()=>setPendingDetails(null)}>Keep editing</button><button type="button" onClick={()=>{setDetailDirty(false);if(pendingDetails?.selection)setSelection(pendingDetails.selection);setDetails(pendingDetails?.key??null);setPendingDetails(null);}}>Discard changes</button></Modal>
+    {pdfFile?<PdfFileDialog key={pdfFile.key} file={pdfFile} onClose={()=>setPdfFile(null)}/>:null}
     {photoFile?<PhotoFileDialog key={photoFile.key} file={photoFile} files={photoGallery} onNavigate={onOpenFile} onClose={()=>setPhotoFile(null)}/>:null}
   </section>;
 }
