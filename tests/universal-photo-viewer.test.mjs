@@ -61,3 +61,19 @@ test('file workspace opens photos in a contextual dialog without changing the ro
  assert.match(read('components/resources/resource-preview.tsx'),/photoMismatch\?'':state.source/);
  assert.match(read('app/styles/workspace-presentation.css'),/\.ca-photo-dialog::backdrop/);
 });
+
+test('photo browsing stays inside the current filtered order and uses one animated dialog',()=>{
+ const manager=read('components/resources/file-manager.tsx'),dialog=read('components/resources/photo-file-dialog.tsx'),css=read('app/styles/workspace-presentation.css');
+ assert.match(manager,/const gallery=\[...groups.values\(\)\].flat\(\).filter/);
+ assert.match(manager,/files=\{photoGallery\}/);
+ assert.match(dialog,/key=\{current.key\}/);
+ assert.match(dialog,/onKeyDownCapture=\{keyboard\}/);
+ assert.match(dialog,/ca-photo-v2-stage\[data-pan=true\]/);
+ assert.match(dialog,/next<0\|\|next>=files.length/);
+ assert.match(dialog,/onAnimationEnd=/);
+ assert.match(dialog,/closingRef.current/);
+ assert.match(dialog,/prefers-reduced-motion/);
+ assert.match(css,/ca-photo-dialog-in .24s/);
+ assert.match(css,/ca-photo-dialog-out .18s/);
+ assert.match(css,/ca-photo-backdrop-out .18s/);
+});
