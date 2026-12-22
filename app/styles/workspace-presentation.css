@@ -173,69 +173,67 @@ body:has(.ca-photo-v2[data-expanded=true]) .mobile-bottom-nav {visibility:hidden
 [data-reduce-motion=true] .ca-photo-v2-spinner {animation:none;}
 
 /* Photos are a contextual preview over the file workspace, not a new page. */
+/* The contextual viewer fills the viewport, with an opaque command area and
+   a deeply dimmed canvas. The file workspace remains mounted behind it. */
 .ca-photo-dialog {
- width:min(1050px,calc(100% - 64px));height:min(760px,calc(100dvh - 100px));
- max-width:none;max-height:none;margin:auto;padding:0;overflow:visible;
- /* The preview itself is fully opaque; only the workspace outside it is dimmed. */
- --color-surface:#30343b;--color-surface-muted:#3e434c;
- --color-text:#f4f5f7;--color-text-muted:#b9c0ca;--color-border:#ffffff29;
- border:0;border-radius:12px;background:#20242b;color:var(--color-text);box-shadow:0 16px 48px #0003;
- color-scheme:dark;
+ position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;overflow:hidden;
+ --color-surface:#282d34;--color-surface-muted:#3b424b;
+ --color-text:#f4f5f7;--color-text-muted:#bac2cc;--color-border:#ffffff20;
+ border:0;border-radius:0;background:transparent;color:var(--color-text);box-shadow:none;color-scheme:dark;
 }
 .ca-photo-dialog[open] {display:flex;animation:ca-photo-dialog-in .24s cubic-bezier(.16,1,.3,1);}
-.ca-photo-dialog::backdrop {background:rgb(17 21 27 / .48);animation:ca-photo-backdrop-in .24s ease-out;}
-.ca-photo-dialog > .ca-photo-v2 {border:0;border-radius:inherit;min-height:0;background:#20242b;}
+.ca-photo-dialog::backdrop {background:rgb(0 0 0 / .91);animation:ca-photo-backdrop-in .24s ease-out;}
+.ca-photo-dialog > .ca-photo-v2 {border:0;border-radius:0;min-height:0;background:transparent;}
 .ca-photo-v2-header {border-bottom:0;padding:8px 12px;}
 .ca-photo-v2-file-icon {flex-basis:28px;height:28px;background:transparent;color:var(--color-text-muted);}
 .ca-photo-v2-stage {background:color-mix(in srgb,var(--color-surface) 92%,var(--color-text) 8%);}
 [data-theme=dark] .ca-photo-v2-stage {background:color-mix(in srgb,var(--color-surface) 92%,var(--color-text) 8%);}
 .ca-photo-v2:not(.ca-photo-v2--compact) .ca-photo-v2-stage {margin:0 8px;border-radius:8px;}
 .ca-photo-v2-toolbar {width:max-content;max-width:calc(100% - 12px);justify-self:center;margin:7px auto 9px;padding:3px 7px;min-height:0;border:1px solid var(--color-border);border-radius:999px;gap:6px;}
-/* The overlay has its own contrast tokens, independent of the workspace theme. */
-.ca-photo-dialog .ca-photo-v2:not(.ca-photo-v2--compact) .ca-photo-v2-stage {background:#20242b;border-radius:0;}
-.ca-photo-dialog .ca-photo-v2-header {background:#20242b;}
+.ca-photo-dialog .ca-photo-v2--contextual {grid-template-rows:56px 48px minmax(0,1fr);}
+.ca-photo-dialog .ca-photo-v2--contextual .ca-photo-v2-header {background:#171a1f;padding:8px 20px;border:0;gap:12px;}
+.ca-photo-dialog .ca-photo-v2--contextual .ca-photo-v2-toolbar {width:100%;max-width:none;justify-self:stretch;justify-content:flex-start;margin:0;min-height:48px;padding:4px 20px;gap:8px;border:0;border-radius:0;background:#252a31;}
+.ca-photo-dialog .ca-photo-v2--contextual .ca-photo-v2-stage {margin:0;border-radius:0;background:transparent;}
 .ca-photo-dialog .ca-photo-v2-actions>a,.ca-photo-dialog .ca-photo-v2-state a {color:var(--color-text);}
-.ca-photo-dialog .ca-photo-v2-toolbar {background:var(--color-surface);border-color:var(--color-border);}
 .ca-photo-dialog .ca-photo-v2-actions button:hover:not(:disabled) {background:#ffffff1a;}
 .ca-photo-dialog .ca-photo-v2-toolbar button:focus-visible,.ca-photo-dialog .ca-photo-v2-actions button:focus-visible,.ca-photo-dialog .ca-photo-gallery button:focus-visible,.ca-photo-dialog .ca-photo-v2-state button:focus-visible {outline-color:#d4dce7;}
-.ca-photo-dialog > .ca-photo-v2:fullscreen,.ca-photo-dialog > .ca-photo-v2[data-expanded=true] {background:#20242b;}
-
+.ca-photo-dialog > .ca-photo-v2:fullscreen,.ca-photo-dialog > .ca-photo-v2[data-expanded=true] {background:#171a1f;}
 .ca-photo-dialog:has(.ca-photo-v2[data-expanded=true]) {width:100vw;height:100dvh;border:0;border-radius:0;}
 .ca-photo-v2:fullscreen .ca-photo-v2-stage,.ca-photo-v2[data-expanded=true] .ca-photo-v2-stage {margin:0;border-radius:0;}
-@keyframes ca-photo-dialog-in {from{opacity:0;transform:translateY(10px) scale(.975);}to{opacity:1;transform:none;}}
-@keyframes ca-photo-dialog-out {from{opacity:1;transform:none;}to{opacity:0;transform:translateY(8px) scale(.98);}}
+@keyframes ca-photo-dialog-in {from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+@keyframes ca-photo-dialog-out {from{opacity:1;transform:none;}to{opacity:0;transform:translateY(5px);}}
 @keyframes ca-photo-backdrop-out {from{opacity:1;}to{opacity:0;}}
 .ca-photo-dialog[open][data-closing=true] {animation:ca-photo-dialog-out .18s ease-in both;pointer-events:none;}
 .ca-photo-dialog[data-closing=true]::backdrop {animation:ca-photo-backdrop-out .18s ease-in both;}
 /* A decoded image fades in without animating its pan/zoom transform. */
 .ca-photo-dialog .ca-photo-v2-image[data-loaded=true] {animation:ca-photo-image-in .16s ease-out;}
 @keyframes ca-photo-image-in {from{opacity:0;}to{opacity:1;}}
-.ca-photo-dialog-tools-placeholder {height:58px;}
+.ca-photo-dialog-tools-placeholder {height:48px;background:#252a31;}
 /* The gallery is deliberately separate from the image transform and stays in the same dialog. */
 .ca-photo-gallery {position:absolute;inset:0;pointer-events:none;z-index:2;}
-.ca-photo-gallery button {position:absolute;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid var(--color-border);border-radius:50%;background:var(--color-surface);color:var(--color-text);box-shadow:0 2px 8px #0001;pointer-events:auto;cursor:pointer;transition:opacity .16s,background .16s;}
-.ca-photo-gallery-prev {left:17px;}
+.ca-photo-gallery button {position:absolute;top:calc(50% + 52px);transform:translateY(-50%);display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid var(--color-border);border-radius:50%;background:var(--color-surface);color:var(--color-text);box-shadow:0 2px 8px #0001;pointer-events:auto;cursor:pointer;transition:opacity .16s,background .16s;}
+.ca-photo-gallery-prev {left:24px;}
 .ca-photo-gallery-prev svg {transform:rotate(180deg);}
-.ca-photo-gallery-next {right:17px;}
+.ca-photo-gallery-next {right:24px;}
 .ca-photo-gallery button:disabled {visibility:hidden;pointer-events:none;}
 .ca-photo-gallery button:not(:disabled):hover {background:var(--color-surface-muted);}
 .ca-photo-gallery button:focus-visible {outline:2px solid var(--color-brand);outline-offset:2px;}
-.ca-photo-gallery-count {position:absolute;right:20px;bottom:18px;color:var(--color-text-muted);font-size:12px;font-variant-numeric:tabular-nums;}
+.ca-photo-gallery-count {position:absolute;right:24px;top:73px;color:var(--color-text-muted);font-size:12px;font-variant-numeric:tabular-nums;}
 .ca-photo-dialog:has(.ca-photo-v2[data-expanded=true]) .ca-photo-gallery {display:none;}
 @media(hover:hover) and (pointer:fine){
  .ca-photo-gallery button {opacity:.68;}
  .ca-photo-dialog:hover .ca-photo-gallery button,.ca-photo-gallery button:focus-visible {opacity:1;}
 }
 @media(max-width:650px){
- .ca-photo-dialog-tools-placeholder {height:64px;}
- .ca-photo-gallery-count {bottom:61px;right:17px;padding:4px 8px;border-radius:12px;background:var(--color-surface);}
+ .ca-photo-gallery-count {top:auto;bottom:16px;right:17px;padding:4px 8px;border-radius:12px;background:var(--color-surface);}
  .ca-photo-gallery button {width:36px;height:36px;}
  .ca-photo-gallery-prev {left:13px;}
  .ca-photo-gallery-next {right:13px;}
 }
 @keyframes ca-photo-backdrop-in {from{opacity:0;}to{opacity:1;}}
 @media(max-width:550px){
- .ca-photo-dialog {width:calc(100% - 20px);height:min(76dvh,680px);}
+ .ca-photo-dialog .ca-photo-v2--contextual .ca-photo-v2-header {padding:6px 10px;}
+ .ca-photo-dialog .ca-photo-v2--contextual .ca-photo-v2-toolbar {gap:3px;padding:3px 8px;}
  .ca-photo-v2-header {padding:6px 8px;}
  .ca-photo-v2-toolbar {gap:3px;padding:3px;}
 }

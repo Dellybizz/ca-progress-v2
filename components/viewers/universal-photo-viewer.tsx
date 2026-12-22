@@ -7,7 +7,7 @@ import {canPan,clampPose,fitPhoto,fitScale,initialPhotoPose,rotatePhoto,zoomPhot
 
 type PhotoProps={
  source:string;title:string;filename?:string;close?:ReactNode;ownerActions?:ReactNode;
- sourceError?:string;onRetry?:()=>void;recovery?:ReactNode;compact?:boolean;
+ sourceError?:string;onRetry?:()=>void;recovery?:ReactNode;compact?:boolean;contextual?:boolean;
 };
 const emptySize:Size={width:0,height:0};
 const midpoint=(a:Point,b:Point)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
@@ -17,7 +17,7 @@ export function UniversalPhotoViewer(props:PhotoProps){
  return <PhotoPreview key={props.source} {...props}/>;
 }
 
-function PhotoPreview({source,title,filename,close,ownerActions,sourceError,onRetry,recovery,compact=false}:PhotoProps){
+function PhotoPreview({source,title,filename,close,ownerActions,sourceError,onRetry,recovery,compact=false,contextual=false}:PhotoProps){
  const host=useRef<HTMLElement>(null),stage=useRef<HTMLDivElement>(null);
  const imageSize=useRef<Size>(emptySize),stageSize=useRef<Size>(emptySize),pose=useRef<PhotoPose>(initialPhotoPose);
  const pointers=useRef(new Map<number,Point>());
@@ -139,20 +139,7 @@ function PhotoPreview({source,title,filename,close,ownerActions,sourceError,onRe
   imageSize.current=emptySize;setSize(emptySize);setLoaded(false);setFailed(false);update(initialPhotoPose);setAttempt(n=>n+1);
  }
  const minimum=fitScale(size,viewport,view.rotation),percent=Math.round(view.scale*100),pannable=canPan(view,size,viewport);
- return <section ref={host} className={`ca-universal-photo ca-photo-v2${compact?' ca-photo-v2--compact':''}`} data-expanded={expanded} aria-label={`Photo viewer: ${title}`}>
-  <header className="ca-photo-v2-header">
-   {!compact&&<div className="ca-photo-v2-file"><span className="ca-photo-v2-file-icon"><Icon name="image" size={20}/></span><div><strong title={filename||title}>{filename||title}</strong>{ready&&<small>{size.width} × {size.height} px</small>}</div></div>}
-   <div className="ca-photo-v2-actions">{ownerActions}<button type="button" aria-label={fullscreen||expanded?'Exit full screen':'Enter full screen'} title={fullscreen||expanded?'Exit full screen':'Enter full screen'} onClick={()=>void toggleFullscreen()}><Icon name="expand" size={19}/></button>{close}</div>
-  </header>
-  <div ref={stage} className="ca-photo-v2-stage" tabIndex={0} aria-label="Image area. Scroll or pinch to zoom, drag to pan. Keyboard: plus, minus, zero to fit, one for actual size, R to rotate." data-pan={pannable} data-dragging={dragging} onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop} onDoubleClick={doubleClick} onKeyDown={keyboard}>
-   {source&&!failed&&!sourceError&&<img key={attempt} src={source} alt={title} draggable={false} className="ca-photo-v2-image" data-loaded={loaded} style={{width:size.width||undefined,height:size.height||undefined,visibility:loaded?'visible':'hidden',transform:`translate(-50%, -50%) translate(${view.x}px, ${view.y}px) rotate(${view.rotation}deg) scale(${view.scale})`}} onLoad={event=>{
-    const next={width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight};imageSize.current=next;setSize(next);setLoaded(true);setFailed(false);update(fitPhoto(initialPhotoPose,next,stageSize.current));
-   }} onError={()=>{imageSize.current=emptySize;setLoaded(false);setFailed(true);}}/>}
-   {!ready&&<div className="ca-photo-v2-state" onPointerDown={event=>event.stopPropagation()}>
-    {sourceError||failed?<div role="alert"><Icon name="alert" size={26}/><p>{sourceError||'Unable to display this photo.'}</p>{(onRetry||source)&&<button type="button" onClick={retry}>Retry preview</button>}{recovery}</div>:<div role="status"><span className="ca-photo-v2-spinner" aria-hidden="true"/><p>Opening photo…</p></div>}
-   </div>}
-  </div>
-  <footer className="ca-photo-v2-toolbar" aria-label="Photo tools">
+ const toolbar=<footer className="ca-photo-v2-toolbar" aria-label="Photo tools">
    <div className="ca-photo-v2-tool-group">
     <button type="button" aria-label="Zoom out" title="Zoom out (−)" disabled={!ready||view.scale<=minimum+.0001} onClick={()=>zoom(.8)}>−</button>
     <button type="button" className="ca-photo-v2-percentage" aria-label="Fit photo" title="Fit photo (0)" disabled={!ready} onClick={fit}>{ready?percent+'%':'—'}</button>
@@ -168,6 +155,21 @@ function PhotoPreview({source,title,filename,close,ownerActions,sourceError,onRe
     <button type="button" title="Rotate left (Shift+R)" aria-label="Rotate left" disabled={!ready} onClick={()=>rotate(-90)}><Icon name="undo" size={19}/></button>
     <button type="button" title="Rotate right (R)" aria-label="Rotate right" disabled={!ready} onClick={()=>rotate(90)}><Icon name="redo" size={19}/></button>
    </div>
-  </footer>
+  </footer>;
+ return <section ref={host} className={`ca-universal-photo ca-photo-v2${compact?' ca-photo-v2--compact':''}${contextual?' ca-photo-v2--contextual':''}`} data-expanded={expanded} aria-label={`Photo viewer: ${title}`}>
+  <header className="ca-photo-v2-header">
+   {!compact&&<div className="ca-photo-v2-file"><span className="ca-photo-v2-file-icon"><Icon name="image" size={20}/></span><div><strong title={filename||title}>{filename||title}</strong>{ready&&<small>{size.width} × {size.height} px</small>}</div></div>}
+   <div className="ca-photo-v2-actions">{ownerActions}<button type="button" aria-label={fullscreen||expanded?'Exit full screen':'Enter full screen'} title={fullscreen||expanded?'Exit full screen':'Enter full screen'} onClick={()=>void toggleFullscreen()}><Icon name="expand" size={19}/></button>{close}</div>
+  </header>
+  {contextual&&toolbar}
+  <div ref={stage} className="ca-photo-v2-stage" tabIndex={0} aria-label="Image area. Scroll or pinch to zoom, drag to pan. Keyboard: plus, minus, zero to fit, one for actual size, R to rotate." data-pan={pannable} data-dragging={dragging} onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop} onDoubleClick={doubleClick} onKeyDown={keyboard}>
+   {source&&!failed&&!sourceError&&<img key={attempt} src={source} alt={title} draggable={false} className="ca-photo-v2-image" data-loaded={loaded} style={{width:size.width||undefined,height:size.height||undefined,visibility:loaded?'visible':'hidden',transform:`translate(-50%, -50%) translate(${view.x}px, ${view.y}px) rotate(${view.rotation}deg) scale(${view.scale})`}} onLoad={event=>{
+    const next={width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight};imageSize.current=next;setSize(next);setLoaded(true);setFailed(false);update(fitPhoto(initialPhotoPose,next,stageSize.current));
+   }} onError={()=>{imageSize.current=emptySize;setLoaded(false);setFailed(true);}}/>}
+   {!ready&&<div className="ca-photo-v2-state" onPointerDown={event=>event.stopPropagation()}>
+    {sourceError||failed?<div role="alert"><Icon name="alert" size={26}/><p>{sourceError||'Unable to display this photo.'}</p>{(onRetry||source)&&<button type="button" onClick={retry}>Retry preview</button>}{recovery}</div>:<div role="status"><span className="ca-photo-v2-spinner" aria-hidden="true"/><p>Opening photo…</p></div>}
+   </div>}
+  </div>
+  {!contextual&&toolbar}
  </section>;
 }

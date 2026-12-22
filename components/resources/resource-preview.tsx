@@ -50,7 +50,7 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
  const retryPreview=()=>{setState({});setRetry(value=>value+1);};
  const searchKey=owner&&state.revision?JSON.stringify([owner,id,state.revision,!!state.local]):undefined;
  const photoMismatch=photoOverlay&&Boolean(state.mime)&&kind!=='image';
- if(photoOverlay||photo)return <UniversalPhotoViewer source={state.error||photoMismatch?'':state.source??''} title={title} filename={filename}
+ if(photoOverlay||photo)return <UniversalPhotoViewer contextual={photoOverlay} source={state.error||photoMismatch?'':state.source??''} title={title} filename={filename}
   close={photoOverlay?<button type="button" aria-label="Close photo preview" title="Close photo preview" onClick={onClosePhoto}><Icon name="close" size={18}/></button>:close}
   ownerActions={download} sourceError={state.error||(photoMismatch?'This file is not a supported photo.':undefined)} onRetry={retryPreview}
   recovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}/>;

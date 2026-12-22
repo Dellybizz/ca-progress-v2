@@ -78,11 +78,14 @@ test('photo browsing stays inside the current filtered order and uses one animat
  assert.match(css,/ca-photo-backdrop-out .18s/);
 });
 
-test('contextual photo preview has a fully opaque shell and matching image stage',()=>{
- const css=read('app/styles/workspace-presentation.css');
- assert.match(css,/\.ca-photo-dialog \{[^}]*background:#20242b/);
- assert.match(css,/\.ca-photo-dialog::backdrop \{background:rgb\(17 21 27 \/ \.48\)/);
- assert.match(css,/\.ca-photo-dialog > \.ca-photo-v2 \{[^}]*background:#20242b/);
- assert.match(css,/\.ca-photo-dialog \.ca-photo-v2:not\(\.ca-photo-v2--compact\) \.ca-photo-v2-stage \{background:#20242b/);
- assert.match(css,/\.ca-photo-dialog > \.ca-photo-v2:fullscreen[^}]*background:#20242b/);
+test('contextual photo preview anchors opaque controls above the deeply dimmed canvas',()=>{
+ const css=read('app/styles/workspace-presentation.css'),viewer=read('components/viewers/universal-photo-viewer.tsx');
+ assert.match(css,/\.ca-photo-dialog \{[^}]*inset:0[^}]*height:100dvh/);
+ assert.match(css,/\.ca-photo-dialog::backdrop \{background:rgb\(0 0 0 \/ \.91\)/);
+ assert.match(css,/\.ca-photo-v2--contextual \.ca-photo-v2-header \{background:#171a1f/);
+ assert.match(css,/\.ca-photo-v2--contextual \.ca-photo-v2-toolbar \{[^}]*background:#252a31/);
+ assert.match(css,/\.ca-photo-v2--contextual \.ca-photo-v2-stage \{[^}]*background:transparent/);
+ assert.match(viewer,/\{contextual&&toolbar\}\s*<div ref=\{stage\}/);
+ assert.match(viewer,/\{!contextual&&toolbar\}/);
+ assert.match(read('components/resources/resource-preview.tsx'),/contextual=\{photoOverlay\}/);
 });
