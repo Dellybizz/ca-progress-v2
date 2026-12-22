@@ -2,7 +2,7 @@ import {getPublishedVideo} from '@/lib/resources/published-videos';
 import {isFileOwner} from '@/lib/resources/viewer-permissions';
 import {fileDisposition} from '@/lib/resources/file-disposition';
 import {getResourceR2Bucket} from '@/lib/resources/r2';
-import {mediaKind,mediaRange} from '@/lib/resources/media-kind';
+import {isSpreadsheetMime,mediaKind,mediaRange} from '@/lib/resources/media-kind';
 import {getHotD1Database} from '@/lib/data/d1/runtime';
 import {versionStorage} from '@/lib/resources/lifecycle';
 import {isWorkspaceTrashed} from '@/lib/resources/workspace';
@@ -49,7 +49,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     }
     if(query.get('preview')==='1'){
       const kind=mediaKind(String(row.mime_type)),size=Number(row.size_bytes);
-      if(kind==='other'||kind==='pdf'&&size>50*1024*1024||kind==='image'&&size>10*1024*1024)return NextResponse.json({error:'Download this original to open it.'},{status:413});
+      const spreadsheet=isSpreadsheetMime(String(row.mime_type));
+      if(spreadsheet&&(!inspected||!['ready','unsupported'].includes(inspected.state)||!revision||!inspected.source_etag||size>10*1024*1024))return NextResponse.json({error:'A verified spreadsheet preview is unavailable.'},{status:413,headers:{'Cache-Control':'private, no-store'}});
+      if(kind==='other'&&!spreadsheet||kind==='pdf'&&size>50*1024*1024||kind==='image'&&size>10*1024*1024)return NextResponse.json({error:'Download this original to open it.'},{status:413});
       const range=mediaRange(request.headers.get('Range'),size);
       const headers={'Content-Type':String(row.mime_type),'Content-Disposition':fileDisposition('inline', row.original_filename),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Accept-Ranges':'bytes','Cross-Origin-Resource-Policy':'same-origin'};
       if(range===false)return new Response(null,{status:416,headers:{...headers,'Content-Range':`bytes */${size}`}});

@@ -1,0 +1,55 @@
+'use client';
+import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {ViewerHeader,ViewerSidebar,ViewerZoomControls,ViewerState} from './viewer-chrome';
+import {ViewerFullscreenButton} from './viewer-fullscreen-button';
+import {useViewerFullscreen} from './use-viewer-fullscreen';
+
+type Props={source:string;title:string;filename?:string;canManage?:boolean;sourceError?:string;onRetry?:()=>void;recovery?:ReactNode;ownerActions?:ReactNode;close?:ReactNode;compact?:boolean};
+const MAX_BYTES=10*1024*1024;
+const engine='/viewers/spreadsheet/index.html';
+const theme=()=>document.documentElement.dataset.theme==='dark'?'dark':'light';
+export function UniversalSpreadsheetViewer({source,title,filename,canManage=false,sourceError,onRetry,recovery,ownerActions,close,compact}:Props){
+ const host=useRef<HTMLElement>(null),frame=useRef<HTMLIFrameElement>(null);
+ const {fullscreen,expanded,toggleFullscreen}=useViewerFullscreen(host);
+ const [ready,setReady]=useState(false),[error,setError]=useState(''),[limited,setLimited]=useState(false),[attempt,setAttempt]=useState(0),[percent,setPercent]=useState(100),[frameLoaded,setFrameLoaded]=useState(false);
+ useEffect(()=>{
+  if(!source||sourceError||!frameLoaded)return;
+  const target=frame.current?.contentWindow;if(!target)return;
+  const controller=new AbortController();let active=true;
+  const timer=window.setTimeout(()=>{if(active){controller.abort();setError('Spreadsheet preview timed out.');}},30000);
+  const onMessage=(event:MessageEvent)=>{
+   if(!active||event.source!==target||event.origin!=='null')return;
+   if(event.data?.type==='ca-sheet-ready'){window.clearTimeout(timer);setLimited(event.data.limited===true);setReady(true);}
+   if(event.data?.type==='ca-sheet-error'){window.clearTimeout(timer);setError(typeof event.data.message==='string'?event.data.message:'Spreadsheet could not load.');}
+  };
+  window.addEventListener('message',onMessage);
+  void(async()=>{
+   const response=await fetch(source,{signal:controller.signal,cache:'no-store'});
+   if(!response.ok)throw Error('Unable to open the verified spreadsheet.');
+   if(Number(response.headers.get('Content-Length'))>MAX_BYTES)throw Error('Spreadsheet exceeds the 10 MB preview limit.');
+   const buffer=await response.arrayBuffer();
+   if(!buffer.byteLength||buffer.byteLength>MAX_BYTES)throw Error('Spreadsheet exceeds the preview byte limit or is empty.');
+   if(active)target.postMessage({type:'ca-sheet-open',buffer,owner:canManage===true,theme:theme()},'*',[buffer]);
+  })().catch(cause=>{if(active&&!controller.signal.aborted){window.clearTimeout(timer);setError(cause instanceof Error?cause.message:'Spreadsheet could not load.');}});
+  return()=>{active=false;controller.abort();window.clearTimeout(timer);window.removeEventListener('message',onMessage);};
+ },[source,sourceError,frameLoaded,canManage,attempt]);
+ useEffect(()=>{
+  if(!ready)return;
+  const update=()=>frame.current?.contentWindow?.postMessage({type:'ca-sheet-theme',theme:theme(),zoom:percent},'*');
+  update();const observer=new MutationObserver(update);observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  return()=>observer.disconnect();
+ },[ready,percent]);
+ const retry=()=>{setReady(false);setError('');setLimited(false);setFrameLoaded(false);setAttempt(value=>value+1);onRetry?.();};
+ const zoom=(value:number)=>setPercent(Math.max(50,Math.min(200,Math.round(value))));
+ const failure=sourceError||error;
+ return <section ref={host} className={'ca-viewer-shell ca-universal-spreadsheet'+(compact?' ca-universal-spreadsheet--compact':'')} data-viewer-expanded={expanded} aria-label={'Spreadsheet preview: '+title}>
+  <ViewerHeader title={filename||title} detail={limited?'Preview limited · read only':undefined} close={close} actions={<>{canManage===true&&ownerActions}<ViewerFullscreenButton active={fullscreen||expanded} disabled={!ready||Boolean(failure)} onToggle={toggleFullscreen}/></>}/>
+  <div className="ca-viewer-body">
+   <ViewerSidebar label="Spreadsheet tools"><ViewerZoomControls percent={percent} disabled={!ready||Boolean(failure)} canZoomIn={percent<200} canZoomOut={percent>50} onZoom={zoom} onZoomIn={()=>zoom(percent+25)} onZoomOut={()=>zoom(percent-25)} onFit={()=>zoom(100)} fitLabel="Reset spreadsheet zoom"/></ViewerSidebar>
+   <div className="ca-spreadsheet-stage">
+    {source&&!failure&&<iframe key={source+':'+attempt} ref={frame} src={engine} title="Spreadsheet workbook" sandbox="allow-scripts" referrerPolicy="origin" onLoad={()=>setFrameLoaded(true)} style={{visibility:ready?'visible':'hidden'}}/>}
+    {(!ready||failure)&&<ViewerState loadingLabel="Loading spreadsheet" error={failure} retry={retry} recovery={recovery}/>}
+   </div>
+  </div>
+ </section>;
+}

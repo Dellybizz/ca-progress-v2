@@ -38,3 +38,8 @@
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
   X-Content-Type-Options: nosniff
+
+/viewers/spreadsheet/5.0.4-0.20.3-cp1/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+  X-Content-Type-Options: nosniff

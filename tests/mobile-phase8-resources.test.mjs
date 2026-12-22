@@ -8,10 +8,13 @@ test("Phase 8 opens supported private resources inside the adaptive app shell", 
   const page = read("app/(student)/resources/[id]/view/page.tsx");
   const viewer = read("components/resources/resource-preview.tsx");
   assert.match(page, /getResourceDetailModel/);
-  assert.match(viewer, /MediaSurface/);
+  assert.match(viewer, /<UniversalPhotoViewer/);
+  assert.match(viewer, /<FullscreenPdfPreview/);
+  assert.match(viewer, /<UniversalSpreadsheetViewer/);
   assert.match(read("lib/resources/media-kind.ts"), /application\/pdf/);
   assert.match(read("lib/resources/media-kind.ts"), /image/);
-  assert.match(viewer, /Preview is not available for this file/);
+  assert.match(viewer, /<UniversalDocumentViewer/);
+  assert.match(read("components/viewers/universal-document-viewer.tsx"), /Preview is not available for this file/);
 });
 
 test("Phase 8 keeps document access signed, authorized and disposition-safe", () => {
@@ -53,3 +56,4 @@ test("Phase 8 routes official resources through verification and publishes its b
   assert.match(capabilities, /offline: "partial"/);
   assert.match(status, /Phase 9/);
 });
+

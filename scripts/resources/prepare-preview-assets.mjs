@@ -8,3 +8,5 @@ await copyFile('node_modules/pdfjs-dist/build/pdf.worker.min.mjs','public/resour
 await import('./prepare-embedpdf-assets.mjs');
 
 await import('./prepare-videojs-assets.mjs').then(({prepareVideoAssets})=>prepareVideoAssets());
+
+await import('./prepare-spreadsheet-assets.mjs').then(({prepareSpreadsheetAssets})=>prepareSpreadsheetAssets());

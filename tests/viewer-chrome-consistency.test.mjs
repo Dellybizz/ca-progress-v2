@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 test('non-video viewers share canonical header and fullscreen with exactly one fullscreen action',()=>{
- for(const name of ['pdf','photo','document']){
+ for(const name of ['pdf','photo','document','spreadsheet']){
   const viewer=read('components/viewers/universal-'+name+'-viewer.tsx');
   assert.match(viewer,/<ViewerHeader /);
   assert.match(viewer,/useViewerFullscreen\(/);

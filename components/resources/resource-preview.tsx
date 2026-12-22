@@ -6,11 +6,12 @@ import {useStudentContext} from '@/components/academic/student-context-provider'
 import {getOfflineFile} from '@/lib/offline/database';
 import {revokePreviewSource} from '@/lib/resources/video-presentation';
 import {fileHlsPlayback,type FileHlsPlayback} from '@/lib/resources/file-hls-client';
-import {mediaKind} from '@/lib/resources/media-kind';
+import {isSpreadsheetMime,mediaKind} from '@/lib/resources/media-kind';
 import {photoPreviewCache} from '@/lib/resources/photo-preview-cache';
 import {FullscreenPdfPreview,PdfPreview} from './pdf-preview';
 import {UniversalPhotoViewer} from '@/components/viewers/universal-photo-viewer';
 import {FullscreenVideoPreview,UniversalVideoViewer} from '@/components/viewers/universal-video-viewer';
+import {UniversalSpreadsheetViewer} from '@/components/viewers/universal-spreadsheet-viewer';
 import {UniversalDocumentViewer} from '@/components/viewers/universal-document-viewer';
 import {ViewerIcon} from '@/components/viewers/viewer-icon';
 export type ResourceViewerProps={id:string;title:string;filename:string;mimeType:string;canManage?:boolean;photoOverlay?:boolean;onClosePhoto?:()=>void;pdfOverlay?:boolean;pdfClose?:ReactNode;compact?:boolean;restoreHref?:string};
@@ -25,7 +26,7 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
  useEffect(()=>{let active=true,url='';const controller=new AbortController();photoPreviewCache.selectAccount(owner);
   void(async()=>{
    const file=owner&&(localOnly||!navigator.onLine)?await loadFile(owner,id):null;if(!active)return;
-   if(file){url=URL.createObjectURL(file);let text='';if(mediaKind(file.type||mimeType)==='other'){try{const response=await fetch('/api/resources/'+encodeURIComponent(id)+'/preview?text=1',{signal:controller.signal});if(response.ok)text=(await response.json()).text||'';}catch{/* Original remains available even without extracted text. */}}if(active)setState({source:url,canManage:canManage===true,local:true,mime:file.type||mimeType,text,revision:(file as Blob & {previewRevision?:string}).previewRevision});return;}
+   if(file){url=URL.createObjectURL(file);let text='';if(mediaKind(file.type||mimeType)==='other'&&!isSpreadsheetMime(file.type||mimeType)){try{const response=await fetch('/api/resources/'+encodeURIComponent(id)+'/preview?text=1',{signal:controller.signal});if(response.ok)text=(await response.json()).text||'';}catch{/* Original remains available even without extracted text. */}}if(active)setState({source:url,canManage:canManage===true,local:true,mime:file.type||mimeType,text,revision:(file as Blob & {previewRevision?:string}).previewRevision});return;}
    if(localOnly)throw Error('This file is not saved on this device. Download it before opening offline.');
    const response=await fetch('/api/resources/'+encodeURIComponent(id)+'/preview?text=1',{signal:controller.signal,cache:'no-store'});
    if(!active)return;
@@ -67,6 +68,7 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
  const pdf=kind==='pdf'||(!state.source&&!state.mime&&/\.pdf$/i.test(filename));
  const video=kind==='video'||(!state.source&&!state.mime&&/\.(mp4|webm)$/i.test(filename));
  const photo=kind==='image'||(!state.source&&!state.mime&&/\.(png|jpe?g|webp|gif|avif|bmp|svg)$/i.test(filename));
+ const spreadsheet=isSpreadsheetMime(state.mime||mimeType)||(!state.source&&!state.mime&&/\.xlsx$/i.test(filename));
  const close=compact?undefined:<ViewerCloseLink fallback="/my-study-files" label={pdf?'Close PDF':video?'Close video':'Close preview'}/>;
  const retryPreview=()=>{setState({});setRetry(value=>value+1);};
  const searchKey=owner&&state.revision?JSON.stringify([owner,id,state.revision,!!state.local]):undefined;
@@ -82,5 +84,6 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
  if(video&&compact)return <UniversalVideoViewer mode="file" adaptiveSource={state.adaptiveSource} adaptiveHeights={state.adaptiveHeights} poster={state.poster} source={state.error?'':state.source??''} canManage={state.canManage===true} title={title} filename={filename} ownerActions={download} sourceError={state.error} onSourceRetry={retryPreview} restoreHref={restoreHref} resourceKey={JSON.stringify([id,state.revision||''])} sourceRecovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}/>;
  if(video)return <FullscreenVideoPreview adaptiveSource={state.adaptiveSource} adaptiveHeights={state.adaptiveHeights} poster={state.poster} resourceKey={JSON.stringify([id,state.revision||''])} source={state.error?'':state.source??''} canManage={state.canManage===true} title={title} filename={filename} close={close} ownerActions={download} sourceError={state.error} onSourceRetry={retryPreview} sourceRecovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}/>;
 
+ if(spreadsheet)return <UniversalSpreadsheetViewer key={state.source||'pending'} source={state.error?'':state.source??''} title={title} filename={filename} canManage={state.canManage===true} ownerActions={download} compact={compact} close={close} sourceError={state.error} onRetry={retryPreview} recovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}/>;
  return <UniversalDocumentViewer title={title} filename={filename} text={state.text} loaded={Boolean(state.source)} sourceError={state.error} onRetry={retryPreview} recovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null} ownerActions={<>{external}{download}</>} close={close} compact={compact}/>;
 }
