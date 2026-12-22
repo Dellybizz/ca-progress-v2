@@ -41,10 +41,23 @@ test('full and compact photo surfaces share one image and one same-element fulls
  assert.match(viewer,/setExpanded\(true\)/);assert.match(viewer,/ResizeObserver/);assert.match(viewer,/setPointerCapture/);assert.match(viewer,/pointerId/);
  assert.doesNotMatch(viewer,/photoswipe|viewerjs|dynamic import|createPortal/i);
  const page=read('components/resources/resource-preview.tsx');
- assert.match(page,/if\(photo\)return <UniversalPhotoViewer/);assert.match(page,/ownerActions=\{download\}/);assert.match(page,/state\.canManage\?<a/);
+ assert.match(page,/if\(photoOverlay\|\|photo\)return <UniversalPhotoViewer/);assert.match(page,/ownerActions=\{download\}/);assert.match(page,/state\.canManage\?<a/);
  assert.match(read('components/resources/media-surface.tsx'),/UniversalPhotoViewer source=\{source\} title=\{title\} compact/);
  const css=read('app/styles/workspace-presentation.css');
  assert.match(css,/\.ca-photo-v2:fullscreen/);assert.doesNotMatch(css,/viewer-container|ca-photo-viewer-stage/);
  const layout=read('app/layout.tsx'),pkg=read('package.json');
  assert.doesNotMatch(layout,/photoswipe|viewerjs/);assert.doesNotMatch(pkg,/photoswipe|viewerjs|viewers:photo:prepare/);
+});
+
+test('file workspace opens photos in a contextual dialog without changing the route',()=>{
+ const manager=read('components/resources/file-manager.tsx');
+ assert.match(manager,/file.kind==='image'&&file.key.startsWith\('upload:'\).*?setPhotoFile\(file\);return;/);
+ assert.match(manager,/if\(photoFile\)return;/);
+ assert.match(manager,/<PhotoFileDialog .*?onClose=\{\(\)=>setPhotoFile\(null\)\}/);
+ const dialog=read('components/resources/photo-file-dialog.tsx');
+ assert.match(dialog,/element.showModal\(\)/);
+ assert.match(dialog,/onCancel=/);assert.match(dialog,/photoOverlay onClosePhoto=/);
+ assert.doesNotMatch(dialog,/router\.|location\.href/);
+ assert.match(read('components/resources/resource-preview.tsx'),/photoMismatch\?'':state.source/);
+ assert.match(read('app/styles/workspace-presentation.css'),/\.ca-photo-dialog::backdrop/);
 });
