@@ -8,7 +8,7 @@ import {UniversalVideoViewer} from '@/components/viewers/universal-video-viewer'
 
 export function MediaSurface({source,mimeType,title,canManage=false,restoreHref,adaptiveSource,adaptiveHeights,poster}:FileHlsPlayback&{source:string;mimeType:string;title:string;canManage?:boolean;restoreHref?:string}){
  const kind=mediaKind(mimeType);
- if(kind==='image')return <UniversalPhotoViewer source={source} title={title}/>;
+ if(kind==='image')return <UniversalPhotoViewer source={source} title={title} compact/>;
  if(kind==='pdf')return <PdfPreview source={source} canManage={canManage} title={title}/>;
  if(kind==='video')return <UniversalVideoViewer mode="file" adaptiveSource={adaptiveSource} adaptiveHeights={adaptiveHeights} poster={poster} source={source} canManage={canManage} title={title} restoreHref={restoreHref}/>;
  return null;

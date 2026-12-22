@@ -67,7 +67,7 @@ async function main(){
     activeChild=child;
     const timer=setTimeout(()=>{if(child.pid)try{process.kill(-child.pid,'SIGKILL');}catch{/* exited */}},timeoutSeconds*1000);
     child.once('error',reject);
-    child.once('close',code=>{clearTimeout(timer);activeChild=null;code===0?resolvePromise():reject(Error('Encoding failed'));});
+    child.once('close',code=>{clearTimeout(timer);activeChild=null;if(code===0)resolvePromise();else reject(Error('Encoding failed'));});
    });
   }finally{await rm(scratch,{recursive:true,force:true});}
  };
