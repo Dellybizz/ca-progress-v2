@@ -10,7 +10,6 @@ const destination=resolve('public/viewers/spreadsheet',release);
 const packages=[
  {name:'jspreadsheet-ce',version:'5.0.4',license:'MIT',files:{'dist/index.js':'jspreadsheet.js','dist/jspreadsheet.css':'jspreadsheet.css'}},
  {name:'jsuites',version:'5.12.0',license:'MIT',files:{'dist/jsuites.js':'jsuites.js','dist/jsuites.css':'jsuites.css'}},
- {name:'@jspreadsheet/formula',version:'2.0.2',license:['MIT','Apache-2.0'],files:{'dist/index.js':'formula.js'}},
  {name:'xlsx',version:'0.20.3',license:'Apache-2.0',url:'https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz',files:{'dist/xlsx.full.min.js':'xlsx.js'}}
 ];
 export async function prepareSpreadsheetAssets(){
@@ -33,7 +32,7 @@ export async function prepareSpreadsheetAssets(){
    if(!notices.some(f=>/^license|^copying/i.test(f)))throw Error('Missing upstream license: '+p.name);
    const licenseText=(await Promise.all(notices.map(file=>readFile(join(pkg,file),'utf8')))).join('\n');
    const allowed=Array.isArray(p.license)?p.license:[p.license];
-   const detected=/Permission is hereby granted, free of charge/i.test(licenseText)?'MIT':/Apache License[\s\S]*Version 2\.0/i.test(licenseText)?'Apache-2.0':null;
+   const detected=allowed.includes('Apache-2.0')&&/Apache License[\s\S]*Version 2\.0/i.test(licenseText)?'Apache-2.0':allowed.includes('MIT')&&/Permission is hereby granted, free of charge/i.test(licenseText)?'MIT':null;
    if(!allowed.includes(detected))throw Error('Unexpected upstream spreadsheet license: '+p.name+' ('+JSON.stringify(manifest.license)+')');
    for(const [from,to] of Object.entries(p.files)){
     const normal=join(pkg,from),min=join(pkg,from.replace(/\.(js|css)$/i,'.min.$1'));
