@@ -77,3 +77,12 @@ test('photo browsing stays inside the current filtered order and uses one animat
  assert.match(css,/ca-photo-dialog-out .18s/);
  assert.match(css,/ca-photo-backdrop-out .18s/);
 });
+
+test('contextual photo preview has one dimmed backdrop with transparent shell and image stage',()=>{
+ const css=read('app/styles/workspace-presentation.css');
+ assert.match(css,/\.ca-photo-dialog \{[^}]*background:transparent[^}]*box-shadow:none/);
+ assert.match(css,/\.ca-photo-dialog::backdrop \{background:rgb\(17 21 27 \/ \.88\)/);
+ assert.match(css,/\.ca-photo-dialog > \.ca-photo-v2 \{[^}]*background:transparent/);
+ assert.match(css,/\.ca-photo-dialog \.ca-photo-v2:not\(\.ca-photo-v2--compact\) \.ca-photo-v2-stage \{background:transparent/);
+ assert.match(css,/\.ca-photo-dialog > \.ca-photo-v2:fullscreen[^}]*background:#171b21/);
+});
