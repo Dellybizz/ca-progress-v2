@@ -1,13 +1,74 @@
 // Adapt SheetJS data to native Jspreadsheet worksheet options. No executable
-// formulas, HTML, external links, macros or arbitrary imported styles.
+// formulas, HTML, external links, macros or arbitrary imported CSS.
+// SheetJS retains raw OOXML parts; presentation metadata supplements its values.
 const MAX_ROWS=2000, MAX_COLUMNS=120, MAX_CELLS=120000, MAX_SHEETS=30;
 const escapeName=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function workbookOptions(XLSX,buffer){
- const book=XLSX.read(buffer,{type:'array',sheetRows:MAX_ROWS+1,cellDates:false,cellHTML:false,cellFormula:false,cellStyles:true,bookVBA:false});
+const bounded=(value,min,max)=>Math.max(min,Math.min(max,value));
+const hex=value=>typeof value==='string'&&/^(?:[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value)?'#'+value.slice(-6):'';
+const children=(node,name)=>Array.from(node?.children||[]).filter(child=>child.localName===name);
+const child=(node,name)=>children(node,name)[0];
+const attr=(node,name)=>node?.getAttribute(name)||'';
+function xmlPart(book,path){
+ const bytes=book.files?.[path]?.content;
+ if(!bytes||typeof DOMParser==='undefined'||bytes.length>8*1024*1024)return null;
+ const xml=typeof bytes==='string'?bytes:new TextDecoder().decode(bytes instanceof Uint8Array?bytes:Uint8Array.from(bytes));
+ if(/<!DOCTYPE|<!ENTITY/i.test(xml))return null;
+ const doc=new DOMParser().parseFromString(xml,'application/xml');
+ return doc.getElementsByTagName('parsererror').length?null:doc.documentElement;
+}
+function presentation(book){
+ const styles=xmlPart(book,'xl/styles.xml'),workbook=xmlPart(book,'xl/workbook.xml'),rels=xmlPart(book,'xl/_rels/workbook.xml.rels');
+ const fonts=children(child(styles,'fonts'),'font'),fills=children(child(styles,'fills'),'fill'),borders=children(child(styles,'borders'),'border');
+ const theme=xmlPart(book,'xl/theme/theme1.xml');
+ const scheme=Array.from(theme?.getElementsByTagNameNS('*','clrScheme')||[])[0];
+ const themeNames=['lt1','dk1','lt2','dk2','accent1','accent2','accent3','accent4','accent5','accent6','hlink','folHlink'];
+ function color(node){
+  let result=hex(attr(node,'rgb'));const t=attr(node,'theme');
+  if(!result&&/^\d+$/.test(t)){const c=child(scheme,themeNames[Number(t)])?.children?.[0];result=hex(attr(c,'lastClr')||attr(c,'val'));}
+  const tint=Number(attr(node,'tint'));if(result&&Number.isFinite(tint)&&tint!==0&&Math.abs(tint)<=1){result='#'+[1,3,5].map(i=>{const n=parseInt(result.slice(i,i+2),16);return Math.round(tint<0?n*(1+tint):n+(255-n)*tint).toString(16).padStart(2,'0');}).join('');}
+  return result;
+ }
+ const css=children(child(styles,'cellXfs'),'xf').map(xf=>{
+  const rules=[];const add=(key,value)=>{if(value)rules.push(key+':'+value);};
+  const font=fonts[Number(attr(xf,'fontId'))],fill=child(fills[Number(attr(xf,'fillId'))],'patternFill'),border=borders[Number(attr(xf,'borderId'))],align=child(xf,'alignment');
+  const flag=name=>{const n=child(font,name);return n&&!['0','false'].includes(attr(n,'val'));};
+  if(flag('b'))add('font-weight','bold');if(flag('i'))add('font-style','italic');
+  const decoration=[flag('u')?'underline':'',flag('strike')?'line-through':''].filter(Boolean).join(' ');add('text-decoration',decoration);
+  const size=Number(attr(child(font,'sz'),'val'));if(size>0)add('font-size',bounded(size,6,48)+'pt');
+  const family=attr(child(font,'name'),'val');if(/^[a-z0-9 -]{1,40}$/i.test(family))add('font-family','"'+family+'",sans-serif');
+  add('color',color(child(font,'color')));
+  if(attr(fill,'patternType')==='solid')add('background-color',color(child(fill,'fgColor')));
+  for(const side of ['top','right','bottom','left']){const line=child(border,side),kind=attr(line,'style');const lineType=({thin:'1px solid',hair:'1px solid',medium:'2px solid',thick:'3px solid',double:'3px double',dashed:'1px dashed',dotted:'1px dotted',mediumDashed:'2px dashed'})[kind];if(typeof lineType==='string')add('border-'+side,lineType+' '+(color(child(line,'color'))||'#777777'));}
+  const h=attr(align,'horizontal'),v=attr(align,'vertical');if(['left','center','right','justify'].includes(h))add('text-align',h);if(['top','center','bottom'].includes(v))add('vertical-align',v==='center'?'middle':v);
+  if(['1','true'].includes(attr(align,'wrapText')))add('white-space','pre-wrap');
+  return rules.join(';');
+ });
+ const targets=new Map(children(rels,'Relationship').filter(r=>attr(r,'TargetMode')!=='External'&&/\/worksheet$/.test(attr(r,'Type'))).map(r=>[attr(r,'Id'),attr(r,'Target')]));
+ const sheets=new Map(children(child(workbook,'sheets'),'sheet').map(sheet=>[attr(sheet,'name'),targets.get(attr(sheet,'r:id')||sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id'))]));
+ return name=>{
+  const target=sheets.get(name)||'',path=target.startsWith('/')?target.slice(1):'xl/'+target;
+  if(!/^xl\/worksheets\/[a-z0-9_.-]+\.xml$/i.test(path))return {};
+  const root=xmlPart(book,path);if(!root)return {};
+  const cellStyles={},rowHeights={};
+  for(const row of children(child(root,'sheetData'),'row')){
+   const r=Number(attr(row,'r'))-1,h=Number(attr(row,'ht'));if(r>=0&&r<MAX_ROWS&&h>0)rowHeights[r]=bounded(Math.round(h*4/3),12,400);
+   if(r>=MAX_ROWS)continue;
+   for(const cell of children(row,'c')){const address=attr(cell,'r'),style=attr(cell,'s')?css[Number(attr(cell,'s'))]:'';if(style&&/^[A-Z]{1,3}[1-9]\d{0,6}$/.test(address))cellStyles[address]=style;}
+  }
+  const pane=child(child(child(root,'sheetViews'),'sheetView'),'pane');
+  const frozen=attr(pane,'state').startsWith('frozen');
+  return {cellStyles,rowHeights,freezeColumns:frozen?Math.floor(Number(attr(pane,'xSplit')))||0:0,freezeRows:frozen?Math.floor(Number(attr(pane,'ySplit')))||0:0};
+ };
+}
+function workbookOptions(XLSX,buffer,format){
+ const csv=format==='csv';
+ const input=csv?new TextDecoder('utf-8',{fatal:true}).decode(buffer):buffer;
+ const book=XLSX.read(input,{raw:csv,...(csv?{FS:','}:{}),type:csv?'string':'array',sheetRows:MAX_ROWS+1,cellDates:false,cellHTML:false,cellFormula:true,cellStyles:true,bookVBA:false,bookFiles:true});
  const visible=book.SheetNames.filter((_,i)=>!book.Workbook?.Sheets?.[i]?.Hidden);
  if(!visible.length)throw Error('This workbook has no visible worksheets.');
  if(visible.length>MAX_SHEETS)throw Error('This workbook has too many worksheets for preview.');
  let cells=0,limited=false;
+ const getPresentation=presentation(book),details=[];
  const worksheets=visible.map(name=>{
   const sheet=book.Sheets[name],range=XLSX.utils.decode_range(sheet['!fullref']||sheet['!ref']||'A1');
   const rows=Math.min(MAX_ROWS,range.e.r+1),cols=Math.min(MAX_COLUMNS,range.e.c+1);
@@ -15,8 +76,13 @@ function workbookOptions(XLSX,buffer){
   if(range.e.r>=MAX_ROWS||range.e.c>=MAX_COLUMNS)limited=true;
   cells+=rows*cols;
   if(cells>MAX_CELLS)throw Error('This workbook exceeds the spreadsheet preview cell budget.');
+  const meta=getPresentation(name),style={},formulas={},rowOptions={};
   const data=Array.from({length:rows},(_,r)=>Array.from({length:cols},(_,c)=>{
-   const cell=sheet[XLSX.utils.encode_cell({r,c})];
+   const address=XLSX.utils.encode_cell({r,c}),cell=sheet[address];
+   const css=meta.cellStyles?.[address]||'',fill=cell?.s?.patternType==='solid'?hex(cell.s.fgColor?.rgb):'';
+   const numeric=cell?.t==='n'?'text-align:right':'';
+   const rules=[numeric,fill?'background-color:'+fill:'',css].filter(Boolean).join(';');if(rules)style[address]=rules;
+   if(typeof cell?.f==='string')formulas[address]='='+cell.f.slice(0,4096);
    return cell?String(cell.w??cell.v??'').slice(0,4096):'';
   }));
   const mergeCells={};
@@ -25,10 +91,12 @@ function workbookOptions(XLSX,buffer){
     mergeCells[XLSX.utils.encode_cell(merge.s)]=[merge.e.c-merge.s.c+1,merge.e.r-merge.s.r+1];
    }
   }
+  for(let r=0;r<rows;r++){const h=meta.rowHeights?.[r]||sheet['!rows']?.[r]?.hpx||(sheet['!rows']?.[r]?.hpt||0)*4/3;if(h>0)rowOptions[r]={height:bounded(Math.round(h),12,400)};}
+  details.push({formulas,freezeRows:bounded(meta.freezeRows||0,0,rows-1)});
   const columns=Array.from({length:cols},(_,c)=>({type:'text',width:Math.max(50,Math.min(480,Number(sheet['!cols']?.[c]?.wpx)||Math.round((Number(sheet['!cols']?.[c]?.wch)||16)*7))),align:'left'}));
-  return {worksheetName:escapeName(name),data,columns,mergeCells,editable:false,allowComments:false,allowInsertRow:false,allowInsertColumn:false,allowManualInsertRow:false,allowManualInsertColumn:false,allowDeleteRow:false,allowDeleteColumn:false,allowRenameColumn:false,columnDrag:false,rowDrag:false,columnSorting:false,selectionCopy:false,tableOverflow:true,tableWidth:'100%',tableHeight:'calc(100dvh - 54px)',lazyLoading:true};
+  return {worksheetName:escapeName(name),data,columns,mergeCells,style,rows:rowOptions,freezeColumns:bounded(meta.freezeColumns||0,0,cols-1),editable:false,rowResize:false,columnResize:false,allowComments:false,allowInsertRow:false,allowInsertColumn:false,allowManualInsertRow:false,allowManualInsertColumn:false,allowDeleteRow:false,allowDeleteColumn:false,allowRenameColumn:false,columnDrag:false,rowDrag:false,columnSorting:false,selectionCopy:false,tableOverflow:true,tableWidth:'100%',tableHeight:Object.keys(mergeCells).length?'calc(100dvh - 90px)':'calc(100dvh - 118px)',lazyLoading:true,search:!Object.keys(mergeCells).length};
  });
- return {worksheets,limited};
+ return {worksheets,limited,details};
 }
 
 if(typeof window!=='undefined')window.caSpreadsheetWorkbookOptions=workbookOptions;

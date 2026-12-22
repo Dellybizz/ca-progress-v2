@@ -12,9 +12,18 @@ window.addEventListener('message',event=>{
  document.documentElement.dataset.theme=message.theme==='dark'?'dark':'light';
  try{
   if(!window.XLSX||!window.jspreadsheet)throw Error('Spreadsheet engine could not load.');
-  const {worksheets,limited}=window.caSpreadsheetWorkbookOptions(window.XLSX,message.buffer);
+  const {worksheets,limited,details}=window.caSpreadsheetWorkbookOptions(window.XLSX,message.buffer,message.format);
   const host=document.getElementById('grid');
-  window.jspreadsheet(host,{worksheets,tabs:true,toolbar:false,about:false,allowExport:false,autoIncrement:false,parseFormulas:false,parseHTML:false,contextMenu:()=>[],onbeforepaste:()=>false,onload:()=>{
+  const formula=document.getElementById('formula-value'),address=document.getElementById('formula-address');
+  let instances=[];
+  host.addEventListener('click',event=>{if(event.target.closest('.jtabs-headers')){address.textContent='—';formula.textContent='';}});
+  instances=window.jspreadsheet(host,{worksheets,tabs:true,toolbar:false,about:false,allowExport:false,autoIncrement:false,parseFormulas:false,parseHTML:false,contextMenu:()=>[],onbeforepaste:()=>false,onselection:(instance,x,y)=>{
+   const index=instances.indexOf(instance);
+   if(index<0||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0)return;
+   const key=window.XLSX.utils.encode_cell({r:y,c:x});
+   address.textContent=key;
+   formula.textContent=details[index]?.formulas[key]??worksheets[index]?.data[y]?.[x]??'';
+  },onload:()=>{
    // CE's native tabs normally include an add button. Disable creation in its
    // native tab instance rather than rebuilding tabs or spreadsheet selection.
    if(host.tabs?.options)host.tabs.options.allowCreate=false;

@@ -1,8 +1,14 @@
 :root {color-scheme:light; background:#fff; color:#1f2937;font:13px system-ui,sans-serif}
 :root[data-theme=dark] {color-scheme:dark;background:#16202a;color:#e5e7eb}
-html,body,#grid{margin:0;width:100%;height:100%;overflow:hidden}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{display:flex;flex-direction:column}
+#grid{min-height:0;flex:1;width:100%;overflow:hidden}
+#formula-bar{flex:none;display:flex;align-items:center;gap:8px;padding:0 8px;height:32px;box-sizing:border-box;border-bottom:1px solid #d1d5db}
+#formula-address{min-width:52px;max-width:80px;font-variant-numeric:tabular-nums}
+#formula-value{white-space:nowrap;overflow:auto;min-width:0;flex:1;user-select:none}
+[data-theme=dark] #formula-bar{border-color:#394552}
 .jss_container{max-width:100%}
 .jtabs-add,.jtabs-create,.jtabs-add-button{display:none!important}
 .jss_worksheet td{font-family:inherit}
-[data-theme=dark] .jss_worksheet,[data-theme=dark] .jss_worksheet>tbody>tr>td{background:#1b2530;color:#e5e7eb;border-color:#394552}
+[data-theme=dark] .jss_worksheet,[data-theme=dark] .jss_worksheet>tbody>tr>td{background:#fff;color:#1f2937;border-color:#d1d5db}
 [data-theme=dark] .jss_worksheet>thead>tr>td,[data-theme=dark] .jss_worksheet>tbody>tr>td:first-child,[data-theme=dark] .jtabs-headers{background:#263442;color:#e5e7eb;border-color:#394552}

@@ -111,7 +111,7 @@ export async function POST(request: Request) {
     return fail(access.upgradeMessage || "Your storage allowance has changed.", 403, "STORAGE_LIMIT_REACHED");
   }
 
-  const officeDownloadOnly=/\.(xlsx|pptx)$/i.test(String(intent.filename));
+  const officeDownloadOnly=/\.(xlsx|pptx|csv|ods)$/i.test(String(intent.filename));
   let committedId:string|null=null;
   try {
     const inserted = await createResourceMetadataWithinQuota({

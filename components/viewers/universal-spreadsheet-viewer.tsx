@@ -4,11 +4,11 @@ import {ViewerHeader,ViewerSidebar,ViewerZoomControls,ViewerState} from './viewe
 import {ViewerFullscreenButton} from './viewer-fullscreen-button';
 import {useViewerFullscreen} from './use-viewer-fullscreen';
 
-type Props={source:string;title:string;filename?:string;canManage?:boolean;sourceError?:string;onRetry?:()=>void;recovery?:ReactNode;ownerActions?:ReactNode;close?:ReactNode;compact?:boolean};
+type Props={source:string;title:string;mimeType?:string;filename?:string;canManage?:boolean;sourceError?:string;onRetry?:()=>void;recovery?:ReactNode;ownerActions?:ReactNode;close?:ReactNode;compact?:boolean};
 const MAX_BYTES=10*1024*1024;
 const engine='/viewers/spreadsheet/index.html';
 const theme=()=>document.documentElement.dataset.theme==='dark'?'dark':'light';
-export function UniversalSpreadsheetViewer({source,title,filename,canManage=false,sourceError,onRetry,recovery,ownerActions,close,compact}:Props){
+export function UniversalSpreadsheetViewer({source,title,mimeType,filename,canManage=false,sourceError,onRetry,recovery,ownerActions,close,compact}:Props){
  const host=useRef<HTMLElement>(null),frame=useRef<HTMLIFrameElement>(null);
  const {fullscreen,expanded,toggleFullscreen}=useViewerFullscreen(host);
  const [ready,setReady]=useState(false),[error,setError]=useState(''),[limited,setLimited]=useState(false),[attempt,setAttempt]=useState(0),[percent,setPercent]=useState(100),[frameLoaded,setFrameLoaded]=useState(false);
@@ -29,10 +29,10 @@ export function UniversalSpreadsheetViewer({source,title,filename,canManage=fals
    if(Number(response.headers.get('Content-Length'))>MAX_BYTES)throw Error('Spreadsheet exceeds the 10 MB preview limit.');
    const buffer=await response.arrayBuffer();
    if(!buffer.byteLength||buffer.byteLength>MAX_BYTES)throw Error('Spreadsheet exceeds the preview byte limit or is empty.');
-   if(active)target.postMessage({type:'ca-sheet-open',buffer,owner:canManage===true,theme:theme()},'*',[buffer]);
+   if(active)target.postMessage({type:'ca-sheet-open',buffer,format:mimeType?.split(';')[0].trim().toLowerCase()==='text/csv'?'csv':'workbook',owner:canManage===true,theme:theme()},'*',[buffer]);
   })().catch(cause=>{if(active&&!controller.signal.aborted){window.clearTimeout(timer);setError(cause instanceof Error?cause.message:'Spreadsheet could not load.');}});
   return()=>{active=false;controller.abort();window.clearTimeout(timer);window.removeEventListener('message',onMessage);};
- },[source,sourceError,frameLoaded,canManage,attempt]);
+ },[source,sourceError,frameLoaded,canManage,attempt,mimeType]);
  useEffect(()=>{
   if(!ready)return;
   const update=()=>frame.current?.contentWindow?.postMessage({type:'ca-sheet-theme',theme:theme(),zoom:percent},'*');

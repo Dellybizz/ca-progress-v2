@@ -13,7 +13,7 @@ export function MediaSurface({source,mimeType,title,canManage=false,restoreHref,
  if(kind==='image')return <UniversalPhotoViewer source={source} title={title} compact/>;
  if(kind==='pdf')return <PdfPreview source={source} canManage={canManage} title={title}/>;
  if(kind==='video')return <UniversalVideoViewer mode="file" adaptiveSource={adaptiveSource} adaptiveHeights={adaptiveHeights} poster={poster} source={source} canManage={canManage} title={title} restoreHref={restoreHref}/>;
- if(isSpreadsheetMime(mimeType))return <UniversalSpreadsheetViewer source={source} title={title} canManage={canManage} compact/>;
+ if(isSpreadsheetMime(mimeType))return <UniversalSpreadsheetViewer mimeType={mimeType} source={source} title={title} canManage={canManage} compact/>;
  return <UniversalDocumentViewer title={title} loaded={Boolean(source)} compact/>;
 }
 

@@ -68,7 +68,7 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
  const pdf=kind==='pdf'||(!state.source&&!state.mime&&/\.pdf$/i.test(filename));
  const video=kind==='video'||(!state.source&&!state.mime&&/\.(mp4|webm)$/i.test(filename));
  const photo=kind==='image'||(!state.source&&!state.mime&&/\.(png|jpe?g|webp|gif|avif|bmp|svg)$/i.test(filename));
- const spreadsheet=isSpreadsheetMime(state.mime||mimeType)||(!state.source&&!state.mime&&/\.xlsx$/i.test(filename));
+ const spreadsheet=isSpreadsheetMime(state.mime||mimeType)||(!state.source&&!state.mime&&/\.(xlsx|csv|ods)$/i.test(filename));
  const close=compact?undefined:<ViewerCloseLink fallback="/my-study-files" label={pdf?'Close PDF':video?'Close video':'Close preview'}/>;
  const retryPreview=()=>{setState({});setRetry(value=>value+1);};
  const searchKey=owner&&state.revision?JSON.stringify([owner,id,state.revision,!!state.local]):undefined;
@@ -84,6 +84,6 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
  if(video&&compact)return <UniversalVideoViewer mode="file" adaptiveSource={state.adaptiveSource} adaptiveHeights={state.adaptiveHeights} poster={state.poster} source={state.error?'':state.source??''} canManage={state.canManage===true} title={title} filename={filename} ownerActions={download} sourceError={state.error} onSourceRetry={retryPreview} restoreHref={restoreHref} resourceKey={JSON.stringify([id,state.revision||''])} sourceRecovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}/>;
  if(video)return <FullscreenVideoPreview adaptiveSource={state.adaptiveSource} adaptiveHeights={state.adaptiveHeights} poster={state.poster} resourceKey={JSON.stringify([id,state.revision||''])} source={state.error?'':state.source??''} canManage={state.canManage===true} title={title} filename={filename} close={close} ownerActions={download} sourceError={state.error} onSourceRetry={retryPreview} sourceRecovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}/>;
 
- if(spreadsheet)return <UniversalSpreadsheetViewer key={state.source||'pending'} source={state.error?'':state.source??''} title={title} filename={filename} canManage={state.canManage===true} ownerActions={download} compact={compact} close={close} sourceError={state.error} onRetry={retryPreview} recovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}/>;
+ if(spreadsheet)return <UniversalSpreadsheetViewer mimeType={state.mime||mimeType} key={state.source||'pending'} source={state.error?'':state.source??''} title={title} filename={filename} canManage={state.canManage===true} ownerActions={download} compact={compact} close={close} sourceError={state.error} onRetry={retryPreview} recovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}/>;
  return <UniversalDocumentViewer title={title} filename={filename} text={state.text} loaded={Boolean(state.source)} sourceError={state.error} onRetry={retryPreview} recovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null} ownerActions={<>{external}{download}</>} close={close} compact={compact}/>;
 }

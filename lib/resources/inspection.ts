@@ -27,7 +27,7 @@ export function inspectImage(bytes:Uint8Array,extension:string){
  }
  throw Error('Unsupported image format.');
 }
-export const officeMainPart={docx:'word/document.xml',xlsx:'xl/workbook.xml',pptx:'ppt/presentation.xml'} as const;
+export const officeMainPart={docx:'word/document.xml',xlsx:'xl/workbook.xml',pptx:'ppt/presentation.xml',ods:'content.xml'} as const;
 export function docxText(bytes:Uint8Array,extension:keyof typeof officeMainPart='docx'){
  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);let end=-1;
  for(let at=bytes.length-22;at>=Math.max(0,bytes.length-65557);at--)if(view.getUint32(at,true)===0x06054b50){end=at;break;}
@@ -38,13 +38,18 @@ export function docxText(bytes:Uint8Array,extension:keyof typeof officeMainPart=
   const flags=view.getUint16(at+8,true),method=view.getUint16(at+10,true),compressed=view.getUint32(at+20,true),uncompressed=view.getUint32(at+24,true),length=view.getUint16(at+28,true),extra=view.getUint16(at+30,true),comment=view.getUint16(at+32,true),offset=view.getUint32(at+42,true);
   if(at+46+length+extra+comment>bytes.length)throw Error('DOCX directory is truncated.');const name=new TextDecoder().decode(bytes.subarray(at+46,at+46+length));at+=46+length+extra+comment;
   total+=uncompressed;if(total>32*1024*1024||uncompressed>8*1024*1024||compressed&&uncompressed/compressed>100||flags&1||![0,8].includes(method))throw Error('DOCX decompression exceeds its safe budget.');
-  if(/vbaProject|\.exe$|\.js$/i.test(name)||name.includes('..')||name.startsWith('/'))throw Error('Active or unsafe DOCX content is not allowed.');
-  if(name==='[Content_Types].xml')contentTypes=true;if(name!==officeMainPart[extension])continue;document=true;
+  if(/vbaProject|\.exe$|\.js$/i.test(name)||extension==='ods'&&/^(?:Scripts|Basic|ObjectReplacements|Object [0-9]+)\//i.test(name)||name.includes('..')||name.startsWith('/'))throw Error('Active or unsafe DOCX content is not allowed.');
+  if(extension!=='ods'&&name==='[Content_Types].xml')contentTypes=true;const isOdsMime=extension==='ods'&&name==='mimetype';if(name!==officeMainPart[extension]&&!isOdsMime)continue;if(!isOdsMime)document=true;
   if(offset+30>bytes.length||view.getUint32(offset,true)!==0x04034b50)throw Error('DOCX entry is invalid.');const start=offset+30+view.getUint16(offset+26,true)+view.getUint16(offset+28,true);if(start+compressed>bytes.length)throw Error('DOCX is truncated.');
-  const data=bytes.subarray(start,start+compressed);const expanded=method===0?data:inflateRawSync(data,{maxOutputLength:Math.min(uncompressed+1,8*1024*1024)});if(expanded.length!==uncompressed||crc32(expanded)!==view.getUint32(at-46-length-extra-comment+16,true))throw Error('DOCX entry checksum is invalid.');if(extension!=='docx')continue;const xml=new TextDecoder().decode(expanded);
+  const data=bytes.subarray(start,start+compressed);const expanded=method===0?data:inflateRawSync(data,{maxOutputLength:Math.min(uncompressed+1,8*1024*1024)});if(expanded.length!==uncompressed||crc32(expanded)!==view.getUint32(at-46-length-extra-comment+16,true))throw Error('DOCX entry checksum is invalid.');if(isOdsMime){contentTypes=new TextDecoder().decode(expanded)==='application/vnd.oasis.opendocument.spreadsheet';continue;}if(extension==='ods'){const xml=new TextDecoder().decode(expanded);if(/<!DOCTYPE|<!ENTITY/i.test(xml)||!/<(?:[\w.-]+:)?spreadsheet(?:\s|>)/.test(xml))throw Error('ODS spreadsheet content is invalid.');let cellCount=0,rowRepeat=1;for(const match of xml.matchAll(/<(?:[\w.-]+:)?(table-row|table-cell|covered-table-cell)(?=\s|\/?>)([^>]*)>/g)){const repeated=match[2].match(/(?:number-rows-repeated|number-columns-repeated)\s*=\s*["']([^"']+)["']/);const count=repeated?Number(repeated[1]):1;if(!Number.isSafeInteger(count)||count<1||count>10000)throw Error('ODS repeated cell or row exceeds the preview budget.');if(match[1]==='table-row')rowRepeat=count;else cellCount+=rowRepeat*count;if(cellCount>120000)throw Error('ODS expanded cell budget exceeded.');}continue;}if(extension!=='docx')continue;const xml=new TextDecoder().decode(expanded);
   if(xml.length>512000||/<!DOCTYPE|<!ENTITY/i.test(xml))throw Error('DOCX text exceeds its safe budget.');text=xml.replace(/<\/w:p>/g,'\n').replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").trim();
  }
  if(!document||!contentTypes)throw Error('ZIP does not match the declared Office format.');return text.slice(0,128000);
+}
+export function inspectCsv(bytes:Uint8Array){
+ const value=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+ if(!value.trim()||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value)||/^\s*</.test(value))throw Error('CSV must contain plain UTF-8 text.');
+ return value;
 }
 export function inspectBytes(bytes:Uint8Array,extension:string){
  if(!bytes.length||bytes.length>INSPECTION_MAX_BYTES)throw Error('File size exceeds the inspection budget.');
@@ -52,8 +57,10 @@ export function inspectBytes(bytes:Uint8Array,extension:string){
  if(['png','jpg','jpeg','webp'].includes(extension))return {...inspectImage(bytes,extension),text:''};
  if(extension==='pdf'){if(!prefix(bytes,[37,80,68,70,45])||!ascii(bytes.subarray(Math.max(0,bytes.length-2048))).includes('%%EOF'))throw Error('PDF is truncated or has an invalid signature.');return {text:''};}
  if(extension==='docx')return {text:docxText(bytes)};
- if(extension==='xlsx'||extension==='pptx'){docxText(bytes,extension);return {text:'',unsupported:true};}
+ if(extension==='csv'){inspectCsv(bytes);return {text:'',unsupported:true};}
+ if(extension==='xlsx'||extension==='pptx'||extension==='ods'){docxText(bytes,extension);return {text:'',unsupported:true};}
  if(extension==='doc'){if(bytes.length<512||!prefix(bytes,[208,207,17,224,161,177,26,225]))throw Error('DOC structure is invalid.');return {text:'',unsupported:true};}
  throw Error('This file type is unsupported.');
 }
 export async function boundedBytes(stream:ReadableStream<Uint8Array>,limit:number){const reader=stream.getReader();const chunks:Uint8Array[]=[];let size=0;try{for(;;){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>limit)throw Error('File exceeds the permitted size.');chunks.push(value);}const result=new Uint8Array(size);let offset=0;for(const chunk of chunks){result.set(chunk,offset);offset+=chunk.length;}return result;}finally{await reader.cancel().catch(()=>undefined);reader.releaseLock();}}
+
