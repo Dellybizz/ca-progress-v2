@@ -38,7 +38,7 @@ test('full and compact photo surfaces share one image and one same-element fulls
  const viewer=read('components/viewers/universal-photo-viewer.tsx');
  assert.equal((viewer.match(/<img\b/g)||[]).length,1);
  assert.match(viewer,/host\.current\.requestFullscreen\(\)/);
- assert.match(viewer,/ResizeObserver/);assert.match(viewer,/setPointerCapture/);assert.match(viewer,/pointerId/);
+ assert.match(viewer,/setExpanded\(true\)/);assert.match(viewer,/ResizeObserver/);assert.match(viewer,/setPointerCapture/);assert.match(viewer,/pointerId/);
  assert.doesNotMatch(viewer,/photoswipe|viewerjs|dynamic import|createPortal/i);
  const page=read('components/resources/resource-preview.tsx');
  assert.match(page,/if\(photo\)return <UniversalPhotoViewer/);assert.match(page,/ownerActions=\{download\}/);assert.match(page,/state\.canManage\?<a/);

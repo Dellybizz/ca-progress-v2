@@ -23,7 +23,7 @@ function PhotoPreview({source,title,filename,close,ownerActions,sourceError,onRe
  const pointers=useRef(new Map<number,Point>());
  const [view,setView]=useState<PhotoPose>(initialPhotoPose),[size,setSize]=useState<Size>(emptySize),[viewport,setViewport]=useState<Size>(emptySize);
  const [loaded,setLoaded]=useState(false),[failed,setFailed]=useState(false),[attempt,setAttempt]=useState(0);
- const [dragging,setDragging]=useState(false),[fullscreen,setFullscreen]=useState(false),[fullscreenError,setFullscreenError]=useState('');
+ const [dragging,setDragging]=useState(false),[fullscreen,setFullscreen]=useState(false),[expanded,setExpanded]=useState(false);
  const ready=loaded&&!failed&&!sourceError;
  const update=useCallback((next:PhotoPose)=>{
   pose.current=next;setView(next);
@@ -65,13 +65,25 @@ function PhotoPreview({source,title,filename,close,ownerActions,sourceError,onRe
    if(document.fullscreenElement===element)void document.exitFullscreen().catch(()=>{});
   };
  },[]);
+ // Mobile browsers and embedded browser surfaces may deny native fullscreen.
+ // Expand this same section rather than creating a second image or overlay viewer.
+ useEffect(()=>{
+  if(!expanded)return;
+  const previous=document.body.style.overflow;document.body.style.overflow='hidden';
+  const escape=(event:globalThis.KeyboardEvent)=>{if(event.key==='Escape'){event.preventDefault();setExpanded(false);}};
+  document.addEventListener('keydown',escape);
+  return()=>{document.removeEventListener('keydown',escape);document.body.style.overflow=previous;};
+ },[expanded]);
  async function toggleFullscreen(){
-  setFullscreenError('');
-  try{
-   if(document.fullscreenElement===host.current)await document.exitFullscreen();
-   else if(host.current?.requestFullscreen)await host.current.requestFullscreen();
-   else setFullscreenError('Full screen is not supported by this browser.');
-  }catch{setFullscreenError('Full screen could not be opened.');}
+  if(expanded){setExpanded(false);return;}
+  if(document.fullscreenElement===host.current){
+   try{await document.exitFullscreen();}catch{/* Native browser controls can exit. */}
+   return;
+  }
+  if(host.current?.requestFullscreen){
+   try{await host.current.requestFullscreen();return;}catch{/* Use the same in-page viewport. */}
+  }
+  setExpanded(true);
  }
  const point=(event:PointerEvent<HTMLDivElement>)=>{
   const rect=event.currentTarget.getBoundingClientRect();
@@ -127,10 +139,10 @@ function PhotoPreview({source,title,filename,close,ownerActions,sourceError,onRe
   imageSize.current=emptySize;setSize(emptySize);setLoaded(false);setFailed(false);update(initialPhotoPose);setAttempt(n=>n+1);
  }
  const minimum=fitScale(size,viewport,view.rotation),percent=Math.round(view.scale*100),pannable=canPan(view,size,viewport);
- return <section ref={host} className={`ca-universal-photo ca-photo-v2${compact?' ca-photo-v2--compact':''}`} aria-label={`Photo viewer: ${title}`}>
+ return <section ref={host} className={`ca-universal-photo ca-photo-v2${compact?' ca-photo-v2--compact':''}`} data-expanded={expanded} aria-label={`Photo viewer: ${title}`}>
   <header className="ca-photo-v2-header">
    {!compact&&<div className="ca-photo-v2-file"><span className="ca-photo-v2-file-icon"><Icon name="image" size={20}/></span><div><strong title={filename||title}>{filename||title}</strong>{ready&&<small>{size.width} × {size.height} px</small>}</div></div>}
-   <div className="ca-photo-v2-actions">{ownerActions}<button type="button" aria-label={fullscreen?'Exit full screen':'Enter full screen'} title={fullscreen?'Exit full screen':'Enter full screen'} onClick={()=>void toggleFullscreen()}><Icon name="expand" size={19}/></button>{close}</div>
+   <div className="ca-photo-v2-actions">{ownerActions}<button type="button" aria-label={fullscreen||expanded?'Exit full screen':'Enter full screen'} title={fullscreen||expanded?'Exit full screen':'Enter full screen'} onClick={()=>void toggleFullscreen()}><Icon name="expand" size={19}/></button>{close}</div>
   </header>
   <div ref={stage} className="ca-photo-v2-stage" tabIndex={0} aria-label="Image area. Scroll or pinch to zoom, drag to pan. Keyboard: plus, minus, zero to fit, one for actual size, R to rotate." data-pan={pannable} data-dragging={dragging} onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop} onDoubleClick={doubleClick} onKeyDown={keyboard}>
    {source&&!failed&&!sourceError&&<img key={attempt} src={source} alt={title} draggable={false} className="ca-photo-v2-image" style={{width:size.width||undefined,height:size.height||undefined,visibility:loaded?'visible':'hidden',transform:`translate(-50%, -50%) translate(${view.x}px, ${view.y}px) rotate(${view.rotation}deg) scale(${view.scale})`}} onLoad={event=>{
@@ -139,7 +151,6 @@ function PhotoPreview({source,title,filename,close,ownerActions,sourceError,onRe
    {!ready&&<div className="ca-photo-v2-state" onPointerDown={event=>event.stopPropagation()}>
     {sourceError||failed?<div role="alert"><Icon name="alert" size={26}/><p>{sourceError||'Unable to display this photo.'}</p>{(onRetry||source)&&<button type="button" onClick={retry}>Retry preview</button>}{recovery}</div>:<div role="status"><span className="ca-photo-v2-spinner" aria-hidden="true"/><p>Opening photo…</p></div>}
    </div>}
-   {fullscreenError&&<div className="ca-photo-v2-notice" role="status">{fullscreenError}<button type="button" aria-label="Dismiss message" onClick={()=>setFullscreenError('')}>×</button></div>}
   </div>
   <footer className="ca-photo-v2-toolbar" aria-label="Photo tools">
    <div className="ca-photo-v2-tool-group">
