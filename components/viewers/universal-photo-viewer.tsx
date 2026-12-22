@@ -3,10 +3,11 @@
 /* eslint-disable @next/next/no-img-element */
 import {useCallback,useEffect,useRef,useState,type KeyboardEvent,type MouseEvent,type PointerEvent,type ReactNode} from 'react';
 import {Icon} from '@/components/ui/icon';
+import {ViewerIcon} from './viewer-icon';
 import {canPan,clampPose,fitPhoto,fitScale,initialPhotoPose,rotatePhoto,zoomPhoto,type PhotoPose,type Point,type Size} from '@/lib/resources/photo-geometry';
 
 type PhotoProps={
- source:string;title:string;filename?:string;close?:ReactNode;ownerActions?:ReactNode;windowAction?:ReactNode;
+ source:string;title:string;filename?:string;close?:ReactNode;ownerActions?:ReactNode;
  sourceError?:string;onRetry?:()=>void;recovery?:ReactNode;compact?:boolean;contextual?:boolean;
 };
 const emptySize:Size={width:0,height:0};
@@ -17,7 +18,7 @@ export function UniversalPhotoViewer(props:PhotoProps){
  return <PhotoPreview key={props.source} {...props}/>;
 }
 
-function PhotoPreview({source,title,filename,close,ownerActions,windowAction,sourceError,onRetry,recovery,compact=false,contextual=false}:PhotoProps){
+function PhotoPreview({source,title,filename,close,ownerActions,sourceError,onRetry,recovery,compact=false,contextual=false}:PhotoProps){
  const host=useRef<HTMLElement>(null),stage=useRef<HTMLDivElement>(null);
  const imageSize=useRef<Size>(emptySize),stageSize=useRef<Size>(emptySize),pose=useRef<PhotoPose>(initialPhotoPose);
  const pointers=useRef(new Map<number,Point>());
@@ -141,25 +142,25 @@ function PhotoPreview({source,title,filename,close,ownerActions,windowAction,sou
  const minimum=fitScale(size,viewport,view.rotation),percent=Math.round(view.scale*100),pannable=canPan(view,size,viewport);
  const toolbar=<footer className="ca-photo-v2-toolbar" aria-label="Photo tools">
    <div className="ca-photo-v2-tool-group">
-    <button type="button" aria-label="Zoom out" title="Zoom out (−)" disabled={!ready||view.scale<=minimum+.0001} onClick={()=>zoom(.8)}>−</button>
+    <button type="button" aria-label="Zoom out" title="Zoom out (−)" disabled={!ready||view.scale<=minimum+.0001} onClick={()=>zoom(.8)}><ViewerIcon name="zoomOut" size={20}/></button>
     <button type="button" className="ca-photo-v2-percentage" aria-label="Fit photo" title="Fit photo (0)" disabled={!ready} onClick={fit}>{ready?percent+'%':'—'}</button>
-    <button type="button" aria-label="Zoom in" title="Zoom in (+)" disabled={!ready||view.scale>=4} onClick={()=>zoom(1.25)}><Icon name="plus" size={19}/></button>
+    <button type="button" aria-label="Zoom in" title="Zoom in (+)" disabled={!ready||view.scale>=4} onClick={()=>zoom(1.25)}><ViewerIcon name="zoomIn" size={20}/></button>
    </div>
    <span className="ca-photo-v2-divider" aria-hidden="true"/>
    <div className="ca-photo-v2-tool-group">
-    <button type="button" title="Fit to screen (0)" aria-label="Fit to screen" disabled={!ready} aria-pressed={ready&&view.fit} onClick={fit}><Icon name="expand" size={18}/><span>Fit</span></button>
+    <button type="button" title="Fit to screen (0)" aria-label="Fit to screen" disabled={!ready} aria-pressed={ready&&view.fit} onClick={fit}><ViewerIcon name="fitToPage" size={20}/><span>Fit</span></button>
     <button type="button" title="Actual size (1)" aria-label="Actual size" disabled={!ready} aria-pressed={ready&&!view.fit&&Math.abs(view.scale-1)<.001} onClick={actual}>1:1</button>
    </div>
    <span className="ca-photo-v2-divider" aria-hidden="true"/>
    <div className="ca-photo-v2-tool-group">
-    <button type="button" title="Rotate left (Shift+R)" aria-label="Rotate left" disabled={!ready} onClick={()=>rotate(-90)}><Icon name="undo" size={19}/></button>
-    <button type="button" title="Rotate right (R)" aria-label="Rotate right" disabled={!ready} onClick={()=>rotate(90)}><Icon name="redo" size={19}/></button>
+    <button type="button" title="Rotate left (Shift+R)" aria-label="Rotate left" disabled={!ready} onClick={()=>rotate(-90)}><ViewerIcon name="rotateCounterClockwise" size={20}/></button>
+    <button type="button" title="Rotate right (R)" aria-label="Rotate right" disabled={!ready} onClick={()=>rotate(90)}><ViewerIcon name="rotateClockwise" size={20}/></button>
    </div>
   </footer>;
  return <section ref={host} className={`ca-universal-photo ca-photo-v2${compact?' ca-photo-v2--compact':''}${contextual?' ca-photo-v2--contextual':''}`} data-expanded={expanded} aria-label={`Photo viewer: ${title}`}>
   <header className="ca-photo-v2-header">
-   {!compact&&<div className="ca-photo-v2-file"><span className="ca-photo-v2-file-icon"><Icon name="image" size={20}/></span><div><strong title={filename||title}>{filename||title}</strong>{ready&&<small>{size.width} × {size.height} px</small>}</div></div>}
-   <div className="ca-photo-v2-actions">{ownerActions}{!fullscreen&&!expanded&&windowAction}<button type="button" aria-label={fullscreen||expanded?'Exit full screen':'Enter full screen'} title={fullscreen||expanded?'Exit full screen':'Enter full screen'} onClick={()=>void toggleFullscreen()}><Icon name="expand" size={19}/></button>{close}</div>
+   {!compact&&<div className="ca-photo-v2-file"><span className="ca-photo-v2-file-icon"><ViewerIcon name="photo" size={20}/></span><div><strong title={filename||title}>{filename||title}</strong>{ready&&<small>{size.width} × {size.height} px</small>}</div></div>}
+   <div className="ca-photo-v2-actions">{ownerActions}<button type="button" aria-label={fullscreen||expanded?'Exit full screen':'Enter full screen'} title={fullscreen||expanded?'Exit full screen':'Enter full screen'} disabled={!ready&&!fullscreen&&!expanded} onClick={()=>void toggleFullscreen()}><ViewerIcon name={fullscreen||expanded?"fullscreenExit":"fullscreen"} size={20}/></button>{close}</div>
   </header>
   {contextual&&toolbar}
   <div ref={stage} className="ca-photo-v2-stage" tabIndex={0} aria-label="Image area. Scroll or pinch to zoom, drag to pan. Keyboard: plus, minus, zero to fit, one for actual size, R to rotate." data-pan={pannable} data-dragging={dragging} onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop} onDoubleClick={doubleClick} onKeyDown={keyboard}>

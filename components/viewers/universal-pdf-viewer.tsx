@@ -3,14 +3,15 @@
 import {useEffect,useEffectEvent,useRef,useState,type ReactNode} from 'react';
 import {pdfViewerRestrictions} from '@/lib/resources/viewer-permissions';
 import {PdfQuestion} from '@/components/resources/pdf-question';
-import {Icon} from '@/components/ui/icon';
+import {ViewerIcon} from './viewer-icon';
+import {PdfLoadingStage} from './pdf-loading-stage';
+import {loadPdfViewer,warmPdfViewer} from '@/lib/resources/pdf-viewer-loader';
 
 export type UniversalPdfProps={
- source:string;title:string;canManage?:boolean;filename?:string;close?:ReactNode;actions?:ReactNode;ownerActions?:ReactNode;windowAction?:ReactNode;searchKey?:string;
+ source:string;title:string;canManage?:boolean;filename?:string;close?:ReactNode;actions?:ReactNode;ownerActions?:ReactNode;searchKey?:string;
  sourceError?:string;onSourceRetry?:()=>void;sourceRecovery?:ReactNode;
  initialPage?:number;onReadingPage?:(page:number)=>void;resourceAi?:{id:string;kind:'paper'|'answer'};
 };
-const viewerModule='/viewers/pdf/3.6.0-cp-pointer1/embedpdf.js';
 type Stage={getZoomLevel():number;zoomTo(options:{level:number}):void;getCurrentPageIndex():number;getPageCount():number;goToPage(index:number):void};
 type ViewerCommand='document:download'|'document:print'|'view:fullscreen'|'panel:search';
 type Viewer={
@@ -43,9 +44,11 @@ function brandTheme():Theme{
 
 // The original upstream element owns all PDF chrome and interactions. The
 // surrounding app owns the protected URL, navigation and academic actions.
-export function UniversalPdfViewer({source,title,filename,close,actions,ownerActions,windowAction,initialPage=1,onReadingPage,resourceAi,canManage=false,sourceError,onSourceRetry,sourceRecovery}:UniversalPdfProps){
+export function UniversalPdfViewer({source,title,filename,close,actions,ownerActions,initialPage=1,onReadingPage,resourceAi,canManage=false,sourceError,onSourceRetry,sourceRecovery}:UniversalPdfProps){
  const hasCloseControl=Boolean(close);
  const host=useRef<HTMLDivElement>(null);
+ const presentation=useRef<HTMLElement>(null);
+ const [fullscreen,setFullscreen]=useState(false),[expanded,setExpanded]=useState(false);
  const currentViewer=useRef<Viewer|null>(null);
  const [startingPage,setStartingPage]=useState(initialPage);
  const [retry,setRetry]=useState(0);
@@ -54,6 +57,26 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
  const [error,setError]=useState(false);
  const [originalActive,setOriginalActive]=useState(false);
  const [asking,setAsking]=useState(false);
+ // Engine code may start loading before any protected document URL is returned.
+ useEffect(()=>{warmPdfViewer();},[]);
+ useEffect(()=>{
+  const element=presentation.current;
+  const sync=()=>setFullscreen(document.fullscreenElement===element);
+  document.addEventListener('fullscreenchange',sync);
+  return()=>{document.removeEventListener('fullscreenchange',sync);if(document.fullscreenElement===element&&element)void document.exitFullscreen().catch(()=>{});};
+ },[]);
+ useEffect(()=>{
+  if(!expanded)return;
+  const escape=(event:globalThis.KeyboardEvent)=>{if(event.key==='Escape'){event.preventDefault();setExpanded(false);}};
+  document.addEventListener('keydown',escape);
+  return()=>document.removeEventListener('keydown',escape);
+ },[expanded]);
+ async function toggleFullscreen(){
+  if(expanded){setExpanded(false);return;}
+  if(document.fullscreenElement===presentation.current){try{await document.exitFullscreen();}catch{}return;}
+  if(presentation.current?.requestFullscreen){try{await presentation.current.requestFullscreen();return;}catch{/* Responsive in-app fallback. */}}
+  setExpanded(true);
+ }
  const report=useEffectEvent((next:number)=>onReadingPage?.(next));
  useEffect(()=>{
   const container=host.current;
@@ -67,8 +90,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
   const fail=()=>{if(alive)setError(true);};
   const deadline=window.setTimeout(fail,30000);
   void(async()=>{
-   await import(/* webpackIgnore: true */ viewerModule);
-   await customElements.whenDefined('embedpdf-viewer');
+   await loadPdfViewer();
    if(!alive)return;
    element=document.createElement('embedpdf-viewer') as unknown as EmbedPdfElement;
    Object.assign(element.style,{display:'block',width:'100%',height:'100%'});
@@ -188,7 +210,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
    stage.goToPage(Math.min(Math.max(0,next-1),Math.max(0,stage.getPageCount()-1)));
   }catch{/* The document is no longer open. */}
  }
- return <section className={'ca-universal-pdf'+(close?'':' ca-universal-pdf--inline')} aria-label={'PDF viewer: '+title}>
+ return <section ref={presentation} data-pdf-expanded={expanded} className={'ca-universal-pdf'+(close?'':' ca-universal-pdf--inline')} aria-label={'PDF viewer: '+title}>
   {(close||actions||(canManage===true&&ownerActions)||resourceAi)&&<header className="ca-universal-pdf-header">
    <strong title={filename||title}>{filename||title}</strong>
    <div className="ca-universal-pdf-actions">
@@ -196,23 +218,24 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
     {actions}
     {canManage===true&&ownerActions}
     {close&&<>
-     <button type="button" aria-label="Search PDF" title="Search PDF" disabled={!ready||!originalActive||error} onClick={()=>void currentViewer.current?.commands.execute('panel:search')}><Icon name="search" size={18}/></button>
+     <button type="button" aria-label="Search PDF" title="Search PDF" disabled={!ready||!originalActive||error} onClick={()=>void currentViewer.current?.commands.execute('panel:search')}><ViewerIcon name="search" size={20}/></button>
      {canManage===true&&<>
-      <button type="button" aria-label="Download PDF" title="Download" disabled={!ready||!originalActive||error} onClick={()=>void currentViewer.current?.commands.execute('document:download')}><Icon name="download" size={18}/></button>
+      <button type="button" aria-label="Download PDF" title="Download" disabled={!ready||!originalActive||error} onClick={()=>void currentViewer.current?.commands.execute('document:download')}><ViewerIcon name="download" size={20}/></button>
       <button type="button" aria-label="Print PDF" title="Print" disabled={!ready||!originalActive||error} onClick={()=>void currentViewer.current?.commands.execute('document:print')}>
-       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM6 12h.01"/></svg>
+       <ViewerIcon name="print" size={20}/>
       </button>
      </>}
-     {windowAction}
-     <button type="button" aria-label="Toggle full screen" title="Full Screen" disabled={!ready||error} onClick={()=>void currentViewer.current?.commands.execute('view:fullscreen')}><Icon name="expand" size={18}/></button>
+     <button type="button" aria-label={fullscreen||expanded?"Exit full screen":"Enter full screen"} title={fullscreen||expanded?"Exit full screen":"Enter full screen"} disabled={!ready||!!error||!!sourceError} onClick={()=>void toggleFullscreen()}><ViewerIcon name={fullscreen||expanded?"fullscreenExit":"fullscreen"} size={20}/></button>
     </>}
     {close}
    </div>
   </header>}
   {asking&&originalActive&&resourceAi&&<PdfQuestion {...resourceAi} page={page} onPage={jump}/>}
-  {!ready&&!error&&!sourceError&&<div className="ca-pdf-loading" role="status" aria-label="Loading PDF"><span className="ca-photo-v2-spinner" aria-hidden="true"/></div>}
   {sourceError&&<div className="ca-universal-pdf-status" role="alert"><p>{sourceError}</p>{sourceRecovery}{onSourceRetry&&<button type="button" onClick={onSourceRetry}>Retry PDF viewer</button>}</div>}
   {error&&<div className="ca-universal-pdf-status" role="alert">The PDF viewer could not start. <button type="button" onClick={()=>{setStartingPage(page);setError(false);setReady(false);setOriginalActive(false);setRetry(value=>value+1);}}>Retry PDF viewer</button></div>}
-  <div ref={host} className="ca-universal-pdf-host" hidden={error||!!sourceError}/>
+  <div className="ca-pdf-stage-frame" hidden={error||!!sourceError}>
+   <div ref={host} className="ca-universal-pdf-host" hidden={error||!!sourceError}/>
+   {!ready&&!error&&!sourceError&&<PdfLoadingStage/>}
+  </div>
  </section>;
 }

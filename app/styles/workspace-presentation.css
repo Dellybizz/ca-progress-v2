@@ -247,10 +247,6 @@ body:has(.ca-photo-v2[data-expanded=true]) .mobile-bottom-nav {visibility:hidden
 
 [data-reduce-motion=true] .ca-photo-dialog .ca-photo-v2-image[data-loaded=true]{animation:none;}
 
-/* Separate in-app sizing from true browser fullscreen. */
-.ca-photo-window-glyph {display:block;width:17px;height:14px;border:1.7px solid currentColor;border-radius:2px;position:relative;}
-.ca-photo-window-toggle[aria-pressed=true] .ca-photo-window-glyph {width:13px;height:11px;margin:3px 3px 0 0;}
-.ca-photo-window-toggle[aria-pressed=true] .ca-photo-window-glyph::after {content:"";position:absolute;left:3px;top:-5px;width:12px;height:10px;border:1.5px solid currentColor;border-radius:2px;background:#171a1f;z-index:-1;}
 @media(prefers-reduced-motion:reduce){.ca-photo-dialog,.ca-photo-dialog::backdrop{transition:none;}}
 [data-reduce-motion=true] .ca-photo-dialog,[data-reduce-motion=true] .ca-photo-dialog::backdrop{transition:none;}
 
@@ -273,9 +269,20 @@ body:has(.ca-photo-v2[data-expanded=true]) .mobile-bottom-nav {visibility:hidden
 .ca-pdf-dialog .ca-universal-pdf-header strong,.ca-pdf-fullscreen .ca-universal-pdf-header strong{font-size:13px;}
 .ca-pdf-dialog .ca-universal-pdf-actions button,.ca-pdf-dialog .ca-universal-pdf-actions a,.ca-pdf-fullscreen .ca-universal-pdf-actions button,.ca-pdf-fullscreen .ca-universal-pdf-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:34px;min-width:34px;padding:5px 8px;border:0;background:transparent;color:#f4f5f7;}
 .ca-pdf-dialog .ca-universal-pdf-actions button:hover:not(:disabled),.ca-pdf-fullscreen .ca-universal-pdf-actions button:hover:not(:disabled){background:#ffffff1a;}
-.ca-pdf-window-toggle[aria-pressed=true] .ca-photo-window-glyph{width:13px;height:11px;margin:3px 3px 0 0;}
-.ca-pdf-window-toggle[aria-pressed=true] .ca-photo-window-glyph::after{content:"";position:absolute;left:3px;top:-5px;width:12px;height:10px;border:1.5px solid currentColor;border-radius:2px;background:#171a1f;z-index:-1;}
-.ca-pdf-loading{position:absolute;inset:52px 0 0;display:grid;place-items:center;pointer-events:none;z-index:1;color:var(--color-text-muted);}
+/* The inactive toolbar reserves the engine's real sidebar width until ready. */
+.ca-pdf-stage-frame{position:relative;display:flex;flex:1;min-height:0;min-width:0;overflow:hidden;}
+.ca-pdf-stage-frame[hidden]{display:none;}
+.ca-pdf-loading{position:absolute;inset:0;display:flex;pointer-events:none;z-index:1;color:var(--color-text-muted);background:var(--color-surface);}
+.ca-pdf-loading-sidebar{width:44px;flex:0 0 44px;display:flex;flex-direction:column;align-items:center;gap:15px;padding:10px 2px;border-inline-end:1px solid var(--color-border);background:var(--color-surface);}
+.ca-pdf-loading-sidebar>svg,.ca-pdf-loading-zoom>svg{opacity:.58;}
+.ca-pdf-loading-divider{height:1px;width:28px;background:var(--color-border);}
+.ca-pdf-loading-zoom{display:flex;flex-direction:column;align-items:center;gap:13px;padding:8px 0;width:38px;background:var(--color-surface-muted);border-radius:6px;font-size:11px;}
+.ca-pdf-loading-canvas{flex:1;display:grid;place-items:center;background:var(--color-bg-subtle,var(--color-surface-muted));}
+.ca-universal-pdf:fullscreen,.ca-universal-pdf[data-pdf-expanded=true]{width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;}
+.ca-universal-pdf[data-pdf-expanded=true]{position:fixed!important;inset:0!important;z-index:2147483000;width:100vw;height:100dvh;}
+.ca-pdf-dialog:has(.ca-universal-pdf[data-pdf-expanded=true]){width:100vw;height:100dvh;border-radius:0;}
+.ca-photo-v2-actions>a{display:inline-flex;align-items:center;gap:6px;}
+
 .ca-pdf-dialog .ca-universal-pdf-status{overflow:auto;}
 @media(max-width:650px){.ca-pdf-dialog[data-windowed=true]{width:calc(100% - 16px);height:calc(100dvh - 32px);border-radius:8px;}.ca-pdf-dialog .ca-universal-pdf-header{padding:6px 8px;}.ca-pdf-dialog .ca-universal-pdf-actions{gap:4px;}}
 @media(prefers-reduced-motion:reduce){.ca-pdf-dialog[open],.ca-pdf-dialog::backdrop,.ca-pdf-dialog[data-closing=true],.ca-pdf-dialog[data-closing=true]::backdrop{animation:none;}}

@@ -13,13 +13,14 @@ import {FullscreenPdfPreview,PdfPreview} from './pdf-preview';
 import {UniversalPhotoViewer} from '@/components/viewers/universal-photo-viewer';
 import {FullscreenVideoPreview} from '@/components/viewers/universal-video-viewer';
 import {Icon} from '@/components/ui/icon';
-export type ResourceViewerProps={id:string;title:string;filename:string;mimeType:string;canManage?:boolean;photoOverlay?:boolean;photoWindowAction?:ReactNode;onClosePhoto?:()=>void;pdfOverlay?:boolean;pdfWindowAction?:ReactNode;pdfClose?:ReactNode};
+import {ViewerIcon} from '@/components/viewers/viewer-icon';
+export type ResourceViewerProps={id:string;title:string;filename:string;mimeType:string;canManage?:boolean;photoOverlay?:boolean;onClosePhoto?:()=>void;pdfOverlay?:boolean;pdfClose?:ReactNode};
 const savedFile=async(owner:string,id:string)=>(await getOfflineFile(owner,id))?.file||null;
 export function ResourceViewer(props:ResourceViewerProps){return <ResourcePreview {...props}/>;}
 export function ResourcePreview(props:ResourceViewerProps&{loadFile?:(owner:string,id:string)=>Promise<Blob|null>;localOnly?:boolean}){
  const context=useStudentContext();return <Preview key={JSON.stringify([context.userId,props.id,props.mimeType])} {...props} owner={context.userId||''}/>;
 }
-function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=savedFile,localOnly=false,photoOverlay=false,photoWindowAction,onClosePhoto,pdfOverlay=false,pdfWindowAction,pdfClose}:ResourceViewerProps&{owner:string;loadFile?:(owner:string,id:string)=>Promise<Blob|null>;localOnly?:boolean}){
+function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=savedFile,localOnly=false,photoOverlay=false,onClosePhoto,pdfOverlay=false,pdfClose}:ResourceViewerProps&{owner:string;loadFile?:(owner:string,id:string)=>Promise<Blob|null>;localOnly?:boolean}){
  const [state,setState]=useState<FileHlsPlayback&{source?:string;canManage?:boolean;text?:string;local?:boolean;mime?:string;revision?:string;signIn?:boolean;error?:string}>({}),[retry,setRetry]=useState(0);
  const access='/api/resources/'+encodeURIComponent(id)+'/access',kind=mediaKind(state.mime||mimeType);
  useEffect(()=>{let active=true,url='';const controller=new AbortController();photoPreviewCache.selectAccount(owner);
@@ -61,7 +62,7 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
  },[owner,id,access,loadFile,localOnly,mimeType,retry,canManage]);
  const revisionQuery=state.revision?'&revision='+encodeURIComponent(state.revision):'';
  const external=state.canManage&&state.source?<a href={state.local&&!localOnly?state.source:access+'?external=1'+revisionQuery} target="_blank" rel="noopener noreferrer">Open in external viewer</a>:null;
- const download=state.canManage?<a href={state.local&&!localOnly?state.source:access+'?download=1'+revisionQuery} download={state.local&&!localOnly?filename:undefined} >Download original</a>:null;
+ const download=state.canManage?<a href={state.local&&!localOnly?state.source:access+'?download=1'+revisionQuery} download={state.local&&!localOnly?filename:undefined} ><ViewerIcon name="download" size={18}/><span>Download original</span></a>:null;
  // Select the PDF surface before metadata arrives. The filename only hints at
  // the pending UI; verified MIME and permission still control the actual file.
  const pdf=kind==='pdf'||(!state.source&&!state.mime&&/\.pdf$/i.test(filename));
@@ -71,10 +72,10 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
  const retryPreview=()=>{setState({});setRetry(value=>value+1);};
  const searchKey=owner&&state.revision?JSON.stringify([owner,id,state.revision,!!state.local]):undefined;
  const pdfMismatch=pdfOverlay&&Boolean(state.mime)&&kind!=='pdf';
- if(pdfOverlay)return <PdfPreview source={state.error||pdfMismatch?'':state.source??''} canManage={state.canManage===true} title={title} filename={filename} close={pdfClose} windowAction={pdfWindowAction} searchKey={searchKey} sourceError={state.error||(pdfMismatch?'This file is not a supported PDF.':undefined)} onSourceRetry={retryPreview} sourceRecovery={<>{state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}{download}</>}/>;
+ if(pdfOverlay)return <PdfPreview source={state.error||pdfMismatch?'':state.source??''} canManage={state.canManage===true} title={title} filename={filename} close={pdfClose} searchKey={searchKey} sourceError={state.error||(pdfMismatch?'This file is not a supported PDF.':undefined)} onSourceRetry={retryPreview} sourceRecovery={<>{state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}{download}</>}/>;
  const photoMismatch=photoOverlay&&Boolean(state.mime)&&kind!=='image';
- if(photoOverlay||photo)return <UniversalPhotoViewer contextual={photoOverlay} windowAction={photoWindowAction} source={state.error||photoMismatch?'':state.source??''} title={title} filename={filename}
-  close={photoOverlay?<button type="button" aria-label="Close photo preview" title="Close photo preview" onClick={onClosePhoto}><Icon name="close" size={18}/></button>:close}
+ if(photoOverlay||photo)return <UniversalPhotoViewer contextual={photoOverlay} source={state.error||photoMismatch?'':state.source??''} title={title} filename={filename}
+  close={photoOverlay?<button type="button" aria-label="Close photo preview" title="Close photo preview" onClick={onClosePhoto}><ViewerIcon name="x" size={18}/></button>:close}
   ownerActions={download} sourceError={state.error||(photoMismatch?'This file is not a supported photo.':undefined)} onRetry={retryPreview}
   recovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}/>;
  if(pdf)return <FullscreenPdfPreview source={state.error?'':state.source??''} canManage={state.canManage===true} title={title} filename={filename} close={close} searchKey={searchKey} sourceError={state.error} onSourceRetry={retryPreview} sourceRecovery={<>{state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}{download}</>}/>;

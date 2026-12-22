@@ -7,6 +7,7 @@ import {Icon} from '@/components/ui/icon';
 import {resourceCategories,resourceLevels,type CuratedResource} from '@/lib/resources/curated-types';
 import {PdfPreview} from './pdf-preview';
 import {PdfPreviewDialog} from './pdf-preview-dialog';
+import {warmPdfViewer} from '@/lib/resources/pdf-viewer-loader';
 import styles from './curated-library.module.css';
 
 const categories = Object.entries(resourceCategories);
@@ -101,6 +102,7 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
   }, []);
 
   function openReader(reading: Reading, trigger: HTMLElement) {
+    warmPdfViewer();
     const position = saved.history?.find(item => item.id === reading.id && item.kind === reading.kind);
     if (position) reading = position;
     const anchorId = trigger.dataset.curatedReaderTrigger;
@@ -204,8 +206,8 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
         <p>{[item.subject,item.group_label,item.chapter,item.session,item.year,item.scheme].filter(Boolean).join(' · ')}</p>
         {item.applicability && <p><strong>Applies to</strong> {item.applicability}</p>}
         <div className={styles.links}>
-          <button type="button" data-curated-reader-trigger={`paper:${item.id}`} onClick={event => openReader({id:item.id,kind:'paper',page:1},event.currentTarget)}>Open PDF</button>
-          {Boolean(item.has_answer) && <button type="button" data-curated-reader-trigger={`answer:${item.id}`} onClick={event => openReader({id:item.id,kind:'answer',page:1},event.currentTarget)}>Suggested answer</button>}
+          <button type="button" onPointerEnter={warmPdfViewer} onFocus={warmPdfViewer} data-curated-reader-trigger={`paper:${item.id}`} onClick={event => openReader({id:item.id,kind:'paper',page:1},event.currentTarget)}>Open PDF</button>
+          {Boolean(item.has_answer) && <button type="button" onPointerEnter={warmPdfViewer} onFocus={warmPdfViewer} data-curated-reader-trigger={`answer:${item.id}`} onClick={event => openReader({id:item.id,kind:'answer',page:1},event.currentTarget)}>Suggested answer</button>}
           {item.source_url && <a href={item.source_url} rel="noreferrer">Official source</a>}
           {item.correction_id && <button type="button" data-curated-reader-trigger={'correction:' + item.id} onClick={event => {if(item.correction_id)openReader({id:item.correction_id,kind:'paper',page:1},event.currentTarget);}}>Open correction</button>}
           <button type="button" aria-pressed={saved.bookmarks.includes(item.id)} onClick={() => persist({...saved,bookmarks:saved.bookmarks.includes(item.id) ? saved.bookmarks.filter(id => id !== item.id) : [...saved.bookmarks,item.id]})}>Bookmark</button>
@@ -214,13 +216,13 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
       </div>)}
       {results.length > visible && <button type="button" onClick={() => setVisible(visible+24)}>Show more resources</button>}
     </section>
-    {active && reader && <PdfPreviewDialog title={active.title} onClose={closeReader} closeLabel="Close reader">{({windowAction,close})=>
+    {active && reader && <PdfPreviewDialog title={active.title} onClose={closeReader} closeLabel="Close reader">{({close})=>
       <PdfPreview source={source} title={active.title} resourceAi={apiBase ? undefined : {id: active.id, kind: reader.kind}} initialPage={reader.page}
         onReadingPage={page => {
           documentPages.current.set(reader.id + ':' + reader.kind,page);
           recordReading({...reader,page});
         }}
-        close={close} windowAction={windowAction}
+        close={close}
         actions={<>
           {Boolean(active.has_answer) && <button type="button" onClick={() => switchDocument(active.id,reader.kind === 'paper' ? 'answer' : 'paper')}>{reader.kind === 'paper' ? 'Suggested answer' : 'Question paper'}</button>}
           {reader.kind === 'paper' && <button type="button" aria-pressed={saved.completed?.includes(active.id) ?? false} onClick={() => toggleCompletion(active.id)}>{saved.completed?.includes(active.id) ? 'Mark incomplete' : 'Mark complete'}</button>}
