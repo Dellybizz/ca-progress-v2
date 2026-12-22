@@ -99,5 +99,5 @@ test('contextual viewer opens at its previous smaller size and expands without r
  assert.match(css,/\.ca-photo-dialog\[data-windowed=true\] \{width:min\(1050px/);
  assert.match(css,/height:min\(760px,calc\(100dvh - 100px\)\)/);
  assert.doesNotMatch(viewer,/windowAction/);
- assert.match(viewer,/name=\{fullscreen\|\|expanded\?"fullscreenExit":"fullscreen"\}/);
+ assert.match(viewer,/<ViewerFullscreenButton active=\{fullscreen\|\|expanded\}/);
 });

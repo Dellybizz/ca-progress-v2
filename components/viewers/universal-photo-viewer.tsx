@@ -4,6 +4,7 @@
 import {useCallback,useEffect,useRef,useState,type KeyboardEvent,type MouseEvent,type PointerEvent,type ReactNode} from 'react';
 import {Icon} from '@/components/ui/icon';
 import {ViewerIcon} from './viewer-icon';
+import {ViewerFullscreenButton} from './viewer-fullscreen-button';
 import {canPan,clampPose,fitPhoto,fitScale,initialPhotoPose,rotatePhoto,zoomPhoto,type PhotoPose,type Point,type Size} from '@/lib/resources/photo-geometry';
 
 type PhotoProps={
@@ -160,7 +161,7 @@ function PhotoPreview({source,title,filename,close,ownerActions,sourceError,onRe
  return <section ref={host} className={`ca-universal-photo ca-photo-v2${compact?' ca-photo-v2--compact':''}${contextual?' ca-photo-v2--contextual':''}`} data-expanded={expanded} aria-label={`Photo viewer: ${title}`}>
   <header className="ca-photo-v2-header">
    {!compact&&<div className="ca-photo-v2-file"><span className="ca-photo-v2-file-icon"><ViewerIcon name="photo" size={20}/></span><div><strong title={filename||title}>{filename||title}</strong>{ready&&<small>{size.width} × {size.height} px</small>}</div></div>}
-   <div className="ca-photo-v2-actions">{ownerActions}<button type="button" aria-label={fullscreen||expanded?'Exit full screen':'Enter full screen'} title={fullscreen||expanded?'Exit full screen':'Enter full screen'} disabled={!ready&&!fullscreen&&!expanded} onClick={()=>void toggleFullscreen()}><ViewerIcon name={fullscreen||expanded?"fullscreenExit":"fullscreen"} size={20}/></button>{close}</div>
+   <div className="ca-photo-v2-actions">{ownerActions}<ViewerFullscreenButton active={fullscreen||expanded} disabled={!ready} onToggle={toggleFullscreen}/>{close}</div>
   </header>
   {contextual&&toolbar}
   <div ref={stage} className="ca-photo-v2-stage" tabIndex={0} aria-label="Image area. Scroll or pinch to zoom, drag to pan. Keyboard: plus, minus, zero to fit, one for actual size, R to rotate." data-pan={pannable} data-dragging={dragging} onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop} onDoubleClick={doubleClick} onKeyDown={keyboard}>

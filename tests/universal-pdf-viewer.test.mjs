@@ -61,7 +61,7 @@ test('PDF preview sizing is independent of engine fullscreen and preserves the m
  assert.match(css,/\.ca-pdf-dialog\[open\]\{display:flex;animation:ca-pdf-dialog-in/);
  assert.doesNotMatch(viewer,/windowAction/);
  assert.match(viewer,/presentation.current.requestFullscreen\(\)/);
- assert.match(viewer,/name=\{fullscreen\|\|expanded\?"fullscreenExit":"fullscreen"\}/);
+ assert.match(viewer,/<ViewerFullscreenButton active=\{fullscreen\|\|expanded\}/);
  const effect=viewer.match(/\},\[source,filename,title,startingPage,canManage,hasCloseControl,retry\]\);/);
  assert.ok(effect,'window state never participates in the PDF engine effect');
  assert.match(read('components/viewers/pdf-loading-stage.tsx'),/aria-label="Loading PDF"/);
@@ -82,9 +82,10 @@ test('PDF startup warms only public viewer assets before metadata and reserves a
  assert.match(loader,/let pending:Promise<void>/);
  assert.match(loader,/if\(!pending\)/);
  assert.match(loader,/pending=undefined;throw error/);
- assert.doesNotMatch(loader,/\/api\/resources|fetch\(/);
- assert.match(manager,/warmPdfViewer\(\);setPdfFile\(file\)/);
- assert.match(viewer,/useEffect\(\(\)=>\{warmPdfViewer\(\);\},\[\]\)/);
+ assert.doesNotMatch(loader,/\/api\/resources/);
+ assert.match(loader,/fetch\(pdfViewerWasm,\{cache:'force-cache'/);
+ assert.match(manager,/warmPdfRuntime\(\);setPdfFile\(file\)/);
+ assert.match(viewer,/useEffect\(\(\)=>\{warmPdfRuntime\(\);\},\[\]\)/);
  assert.match(viewer,/await loadPdfViewer\(\)/);
  assert.match(pending,/ca-pdf-loading-sidebar/);
  assert.doesNotMatch(pending,/<button|onClick/);
@@ -96,4 +97,28 @@ test('photo controls reuse the PDF icon paths without importing the PDF module',
  assert.match(photo,/ViewerIcon name="zoomIn"/);
  assert.match(photo,/ViewerIcon name="zoomOut"/);
  assert.doesNotMatch(icons,/import\(|loadPdfViewer|warmPdfViewer/);
+});
+
+test('loading sidebar shares the actual EmbedPDF geometry, icon order, and theme',()=>{
+ const css=read('app/styles/workspace-presentation.css'),pending=read('components/viewers/pdf-loading-stage.tsx'),viewer=read('components/viewers/universal-pdf-viewer.tsx');
+ assert.match(css,/\.ca-pdf-loading-sidebar\{[^}]*width:44px[^}]*padding:16px 2px/);
+ assert.match(css,/\.ca-pdf-loading-slot\{[^}]*width:32px;height:32px/);
+ assert.match(css,/\.ca-pdf-loading-start,[^}]*gap:8px/);
+ assert.match(css,/\.ca-pdf-loading-zoom\{[^}]*gap:3px;padding:4px 0;width:38px/);
+ assert.match(css,/\.ca-pdf-loading-percent\{height:24px/);
+ assert.match(pending,/name="sidebar"\/><Slot name="viewSettings"/);
+ assert.match(pending,/name="chevronDown"\/><Slot name="zoomOut"\/><Slot name="zoomIn"/);
+ assert.match(pending,/canManage&&/);
+ assert.match(viewer,/<PdfLoadingStage canManage=\{canManage===true\} contextual=\{hasCloseControl\}/);
+ assert.match(css,/\[data-theme=dark\] \.ca-pdf-stage-frame\{--ca-pdf-toolbar-surface:#1f2937/);
+});
+test('both viewers have a single shared fullscreen control with a PDF icon',()=>{
+ const control=read('components/viewers/viewer-fullscreen-button.tsx');
+ assert.match(control,/name=\{active\?'fullscreenExit':'fullscreen'\}/);
+ assert.match(control,/aria-pressed=\{active\}/);
+ for(const path of ['universal-pdf-viewer.tsx','universal-photo-viewer.tsx']){
+  const source=read('components/viewers/'+path);
+  assert.equal((source.match(/<ViewerFullscreenButton\b/g)||[]).length,1);
+  assert.doesNotMatch(source,/windowAction|setWindowed/);
+ }
 });

@@ -4,8 +4,9 @@ import {useEffect,useEffectEvent,useRef,useState,type ReactNode} from 'react';
 import {pdfViewerRestrictions} from '@/lib/resources/viewer-permissions';
 import {PdfQuestion} from '@/components/resources/pdf-question';
 import {ViewerIcon} from './viewer-icon';
+import {ViewerFullscreenButton} from './viewer-fullscreen-button';
 import {PdfLoadingStage} from './pdf-loading-stage';
-import {loadPdfViewer,warmPdfViewer} from '@/lib/resources/pdf-viewer-loader';
+import {loadPdfViewer,warmPdfRuntime} from '@/lib/resources/pdf-viewer-loader';
 
 export type UniversalPdfProps={
  source:string;title:string;canManage?:boolean;filename?:string;close?:ReactNode;actions?:ReactNode;ownerActions?:ReactNode;searchKey?:string;
@@ -58,7 +59,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
  const [originalActive,setOriginalActive]=useState(false);
  const [asking,setAsking]=useState(false);
  // Engine code may start loading before any protected document URL is returned.
- useEffect(()=>{warmPdfViewer();},[]);
+ useEffect(()=>{warmPdfRuntime();},[]);
  useEffect(()=>{
   const element=presentation.current;
   const sync=()=>setFullscreen(document.fullscreenElement===element);
@@ -103,7 +104,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
    Object.assign(zoomGroup.style,{
     display:'flex',flexDirection:'column',alignItems:'center',width:'38px',
     gap:'3px',paddingBlock:'4px',borderRadius:'6px',
-    background:'var(--epdf-hover, var(--color-surface-muted, #f1f3f5))',
+    background:'var(--epdf-hover, var(--ca-pdf-toolbar-hover))',
    });
    zoomField.className='ca-pdf-zoom-value';
    const zoomInput=document.createElement('input');
@@ -225,7 +226,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
        <ViewerIcon name="print" size={20}/>
       </button>
      </>}
-     <button type="button" aria-label={fullscreen||expanded?"Exit full screen":"Enter full screen"} title={fullscreen||expanded?"Exit full screen":"Enter full screen"} disabled={!ready||!!error||!!sourceError} onClick={()=>void toggleFullscreen()}><ViewerIcon name={fullscreen||expanded?"fullscreenExit":"fullscreen"} size={20}/></button>
+     <ViewerFullscreenButton active={fullscreen||expanded} disabled={!ready||!!error||!!sourceError} onToggle={toggleFullscreen}/>
     </>}
     {close}
    </div>
@@ -235,7 +236,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
   {error&&<div className="ca-universal-pdf-status" role="alert">The PDF viewer could not start. <button type="button" onClick={()=>{setStartingPage(page);setError(false);setReady(false);setOriginalActive(false);setRetry(value=>value+1);}}>Retry PDF viewer</button></div>}
   <div className="ca-pdf-stage-frame" hidden={error||!!sourceError}>
    <div ref={host} className="ca-universal-pdf-host" hidden={error||!!sourceError}/>
-   {!ready&&!error&&!sourceError&&<PdfLoadingStage/>}
+   {!ready&&!error&&!sourceError&&<PdfLoadingStage canManage={canManage===true} contextual={hasCloseControl}/>}
   </div>
  </section>;
 }

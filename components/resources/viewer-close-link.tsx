@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import {useRouter,useSearchParams} from 'next/navigation';
-import {Icon} from '@/components/ui/icon';
+import {ViewerIcon} from '@/components/viewers/viewer-icon';
 import {resourceReturn,safeViewerOrigin,trackedViewerOrigin} from '@/lib/resources/preview-navigation';
 
 export function ViewerCloseLink({fallback='/resources',label='Close PDF'}:{fallback?:string;label?:string}){
@@ -18,5 +18,5 @@ export function ViewerCloseLink({fallback='/resources',label='Close PDF'}:{fallb
   try{const url=new URL(document.referrer);if(url.origin===window.location.origin)referrer=safeViewerOrigin(url.pathname+url.search+url.hash);}catch{/* Direct entry. */}
   const destination=tracked||referrer;
   if(destination){event.preventDefault();router.push(destination);}
- }}><Icon name="close" size={18}/></Link>;
+ }}><ViewerIcon name="x" size={18}/></Link>;
 }

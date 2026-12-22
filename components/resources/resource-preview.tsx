@@ -62,7 +62,7 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
  },[owner,id,access,loadFile,localOnly,mimeType,retry,canManage]);
  const revisionQuery=state.revision?'&revision='+encodeURIComponent(state.revision):'';
  const external=state.canManage&&state.source?<a href={state.local&&!localOnly?state.source:access+'?external=1'+revisionQuery} target="_blank" rel="noopener noreferrer">Open in external viewer</a>:null;
- const download=state.canManage?<a href={state.local&&!localOnly?state.source:access+'?download=1'+revisionQuery} download={state.local&&!localOnly?filename:undefined} ><ViewerIcon name="download" size={18}/><span>Download original</span></a>:null;
+ const download=state.canManage?<a href={state.local&&!localOnly?state.source:access+'?download=1'+revisionQuery} download={state.local&&!localOnly?filename:undefined} aria-label="Download original" title="Download original"><ViewerIcon name="download" size={20}/><span>Download original</span></a>:null;
  // Select the PDF surface before metadata arrives. The filename only hints at
  // the pending UI; verified MIME and permission still control the actual file.
  const pdf=kind==='pdf'||(!state.source&&!state.mime&&/\.pdf$/i.test(filename));

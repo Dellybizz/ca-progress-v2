@@ -2,7 +2,7 @@
 
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {ViewerIcon} from '@/components/viewers/viewer-icon';
-import {warmPdfViewer} from '@/lib/resources/pdf-viewer-loader';
+import {warmPdfRuntime} from '@/lib/resources/pdf-viewer-loader';
 
 /** Document presentation only: the PDF engine and its page state stay mounted. */
 export function PdfPreviewDialog({title,onClose,closeLabel="Close PDF preview",children}:{title:string;onClose:()=>void;closeLabel?:string;children:(controls:{close:ReactNode})=>ReactNode}){
@@ -15,7 +15,7 @@ export function PdfPreviewDialog({title,onClose,closeLabel="Close PDF preview",c
   const element=dialog.current;
   if(!element)return;
   const previous=document.activeElement;
-  warmPdfViewer();
+  warmPdfRuntime();
   element.showModal();
   return()=>{window.clearTimeout(timer.current);if(element.open)element.close();if(previous instanceof HTMLElement&&previous.isConnected)previous.focus({preventScroll:true});};
  },[]);

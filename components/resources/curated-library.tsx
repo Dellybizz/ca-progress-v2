@@ -7,7 +7,7 @@ import {Icon} from '@/components/ui/icon';
 import {resourceCategories,resourceLevels,type CuratedResource} from '@/lib/resources/curated-types';
 import {PdfPreview} from './pdf-preview';
 import {PdfPreviewDialog} from './pdf-preview-dialog';
-import {warmPdfViewer} from '@/lib/resources/pdf-viewer-loader';
+import {warmPdfViewer,warmPdfRuntime} from '@/lib/resources/pdf-viewer-loader';
 import styles from './curated-library.module.css';
 
 const categories = Object.entries(resourceCategories);
@@ -102,7 +102,7 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
   }, []);
 
   function openReader(reading: Reading, trigger: HTMLElement) {
-    warmPdfViewer();
+    warmPdfRuntime();
     const position = saved.history?.find(item => item.id === reading.id && item.kind === reading.kind);
     if (position) reading = position;
     const anchorId = trigger.dataset.curatedReaderTrigger;

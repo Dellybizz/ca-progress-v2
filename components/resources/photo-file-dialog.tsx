@@ -56,7 +56,7 @@ export function PhotoFileDialog({file,files,onNavigate,onClose}:{file:ManagedFil
    <ResourcePreview key={current.key} id={current.id} title={current.name} filename={current.filename} mimeType="application/octet-stream" canManage={current.canManage} photoOverlay onClosePhoto={requestClose}/>
   </Suspense>
   {files.length>1&&<nav className="ca-photo-gallery" aria-label="Browse photos">
-   <button type="button" className="ca-photo-gallery-prev" aria-label="Previous photo" title="Previous photo (←)" disabled={!previousAvailable||closing} onClick={()=>navigate(-1)}><ViewerIcon name="chevronRight" size={20}/></button>
+   <button type="button" className="ca-photo-gallery-prev" aria-label="Previous photo" title="Previous photo (←)" disabled={!previousAvailable||closing} onClick={()=>navigate(-1)}><ViewerIcon name="chevronLeft" size={20}/></button>
    <button type="button" className="ca-photo-gallery-next" aria-label="Next photo" title="Next photo (→)" disabled={!nextAvailable||closing} onClick={()=>navigate(1)}><ViewerIcon name="chevronRight" size={20}/></button>
    <span className="ca-photo-gallery-count" role="status" aria-live="polite">{index+1} / {files.length}</span>
   </nav>}
