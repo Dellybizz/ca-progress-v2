@@ -56,7 +56,7 @@ test('file workspace opens photos in a contextual dialog without changing the ro
  assert.match(manager,/<PhotoFileDialog .*?onClose=\{\(\)=>setPhotoFile\(null\)\}/);
  const dialog=read('components/resources/photo-file-dialog.tsx');
  assert.match(dialog,/element.showModal\(\)/);
- assert.match(dialog,/onCancel=/);assert.match(dialog,/photoOverlay onClosePhoto=/);
+ assert.match(dialog,/onCancel=/);assert.match(dialog,/photoOverlay photoWindowAction=\{windowAction\} onClosePhoto=/);
  assert.doesNotMatch(dialog,/router\.|location\.href/);
  assert.match(read('components/resources/resource-preview.tsx'),/photoMismatch\?'':state.source/);
  assert.match(read('app/styles/workspace-presentation.css'),/\.ca-photo-dialog::backdrop/);
@@ -88,4 +88,16 @@ test('contextual photo preview anchors opaque controls above the deeply dimmed c
  assert.match(viewer,/\{contextual&&toolbar\}\s*<div ref=\{stage\}/);
  assert.match(viewer,/\{!contextual&&toolbar\}/);
  assert.match(read('components/resources/resource-preview.tsx'),/contextual=\{photoOverlay\}/);
+});
+
+test('contextual viewer opens at its previous smaller size and expands without remounting the photo',()=>{
+ const dialog=read('components/resources/photo-file-dialog.tsx'),css=read('app/styles/workspace-presentation.css'),viewer=read('components/viewers/universal-photo-viewer.tsx');
+ assert.match(dialog,/\[windowed,setWindowed\]=useState\(true\)/);
+ assert.match(dialog,/data-windowed=\{windowed\}/);
+ assert.match(dialog,/setWindowed\(value=>!value\)/);
+ assert.match(dialog,/key=\{current.key\}/);
+ assert.doesNotMatch(dialog,/key=\{windowed\}/);
+ assert.match(css,/\.ca-photo-dialog\[data-windowed=true\] \{width:min\(1050px/);
+ assert.match(css,/height:min\(760px,calc\(100dvh - 100px\)\)/);
+ assert.match(viewer,/!fullscreen&&!expanded&&windowAction/);
 });

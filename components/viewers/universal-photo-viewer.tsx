@@ -6,7 +6,7 @@ import {Icon} from '@/components/ui/icon';
 import {canPan,clampPose,fitPhoto,fitScale,initialPhotoPose,rotatePhoto,zoomPhoto,type PhotoPose,type Point,type Size} from '@/lib/resources/photo-geometry';
 
 type PhotoProps={
- source:string;title:string;filename?:string;close?:ReactNode;ownerActions?:ReactNode;
+ source:string;title:string;filename?:string;close?:ReactNode;ownerActions?:ReactNode;windowAction?:ReactNode;
  sourceError?:string;onRetry?:()=>void;recovery?:ReactNode;compact?:boolean;contextual?:boolean;
 };
 const emptySize:Size={width:0,height:0};
@@ -17,7 +17,7 @@ export function UniversalPhotoViewer(props:PhotoProps){
  return <PhotoPreview key={props.source} {...props}/>;
 }
 
-function PhotoPreview({source,title,filename,close,ownerActions,sourceError,onRetry,recovery,compact=false,contextual=false}:PhotoProps){
+function PhotoPreview({source,title,filename,close,ownerActions,windowAction,sourceError,onRetry,recovery,compact=false,contextual=false}:PhotoProps){
  const host=useRef<HTMLElement>(null),stage=useRef<HTMLDivElement>(null);
  const imageSize=useRef<Size>(emptySize),stageSize=useRef<Size>(emptySize),pose=useRef<PhotoPose>(initialPhotoPose);
  const pointers=useRef(new Map<number,Point>());
@@ -159,7 +159,7 @@ function PhotoPreview({source,title,filename,close,ownerActions,sourceError,onRe
  return <section ref={host} className={`ca-universal-photo ca-photo-v2${compact?' ca-photo-v2--compact':''}${contextual?' ca-photo-v2--contextual':''}`} data-expanded={expanded} aria-label={`Photo viewer: ${title}`}>
   <header className="ca-photo-v2-header">
    {!compact&&<div className="ca-photo-v2-file"><span className="ca-photo-v2-file-icon"><Icon name="image" size={20}/></span><div><strong title={filename||title}>{filename||title}</strong>{ready&&<small>{size.width} × {size.height} px</small>}</div></div>}
-   <div className="ca-photo-v2-actions">{ownerActions}<button type="button" aria-label={fullscreen||expanded?'Exit full screen':'Enter full screen'} title={fullscreen||expanded?'Exit full screen':'Enter full screen'} onClick={()=>void toggleFullscreen()}><Icon name="expand" size={19}/></button>{close}</div>
+   <div className="ca-photo-v2-actions">{ownerActions}{!fullscreen&&!expanded&&windowAction}<button type="button" aria-label={fullscreen||expanded?'Exit full screen':'Enter full screen'} title={fullscreen||expanded?'Exit full screen':'Enter full screen'} onClick={()=>void toggleFullscreen()}><Icon name="expand" size={19}/></button>{close}</div>
   </header>
   {contextual&&toolbar}
   <div ref={stage} className="ca-photo-v2-stage" tabIndex={0} aria-label="Image area. Scroll or pinch to zoom, drag to pan. Keyboard: plus, minus, zero to fit, one for actual size, R to rotate." data-pan={pannable} data-dragging={dragging} onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop} onDoubleClick={doubleClick} onKeyDown={keyboard}>
