@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {stripTypeScriptTypes} from 'node:module';
 import {inflateRawSync,inflateSync} from 'node:zlib';
+import {inspectXls} from '../lib/resources/xls-inspection.ts';
 import {isSpreadsheetMime} from '../lib/resources/media-kind.ts';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const adapter=vm.runInNewContext(read('public/viewers/spreadsheet/workbook.js')+'\nworkbookOptions');
@@ -23,7 +24,7 @@ test('hidden worksheets omitted and pathological workbook sizes rejected',()=>{
 });
 test('only inspected supported spreadsheet MIME gets native preview; existing authorization remains',()=>{
  assert.equal(isSpreadsheetMime('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),true);
- assert.equal(isSpreadsheetMime('text/csv'),true);assert.equal(isSpreadsheetMime('application/vnd.oasis.opendocument.spreadsheet'),true);assert.equal(isSpreadsheetMime('application/vnd.ms-excel'),false);assert.equal(isSpreadsheetMime('application/octet-stream'),false);
+ assert.equal(isSpreadsheetMime('text/csv'),true);assert.equal(isSpreadsheetMime('application/vnd.oasis.opendocument.spreadsheet'),true);assert.equal(isSpreadsheetMime('application/vnd.ms-excel'),true);assert.equal(isSpreadsheetMime('application/octet-stream'),false);
  const access=read('app/api/resources/[id]/access/route.ts');
  assert.match(access,/spreadsheet&&\(!inspected.*?!revision.*?size>10\*1024\*1024/);
  assert.ok(access.indexOf('!isFileOwner(row.owner_user_id,identity.id)')<access.indexOf('const spreadsheet='));
@@ -43,7 +44,7 @@ test('upstream libraries are versioned and licensed build assets, not external b
 });
 test('native metadata options keep formula text separate from grid values',()=>{
  const result=adapter(fake({'A1':{t:'n',v:450,w:'₹450',f:'SUM(B1:B2)',s:{patternType:'solid',fgColor:{rgb:'FFAA00'}}},'B1':{t:'s',v:'<b>literal</b>',s:{patternType:'solid',fgColor:{rgb:'red;background:url(https://example.test)'}}},'!rows':[{hpt:24}]}),new ArrayBuffer(1));
- const worksheet=result.worksheets[0];assert.equal(worksheet.data[0][0],'₹450');assert.equal(result.details[0].formulas.A1,'=SUM(B1:B2)');assert.equal(worksheet.rows[0].height,32);assert.match(worksheet.style.A1,/background-color:#FFAA00/);assert.equal(worksheet.style.B1,undefined);assert.equal(worksheet.search,true);assert.equal(worksheet.columnResize,false);
+ const worksheet=result.worksheets[0];assert.equal(worksheet.data[0][0],'₹450');assert.equal(result.details[0].formulas.A1,'=SUM(B1:B2)');assert.equal(worksheet.rows[0].height,32);assert.match(worksheet.style.A1,/background-color:#FFAA00/);assert.equal(worksheet.style.B1,undefined);assert.equal(worksheet.search,false);assert.equal(worksheet.columnResize,false);
 });
 test('OOXML presentation is translated into validated native options using SheetJS raw parts',()=>{
  const n=(localName,attrs={},children=[])=>({localName,children,getAttribute:key=>attrs[key]??null,getAttributeNS:(_,key)=>attrs['r:'+key]??null,getElementsByTagNameNS:()=>[]});
@@ -59,7 +60,7 @@ test('OOXML presentation is translated into validated native options using Sheet
  const fixture=fake({'A1':{t:'n',v:1}});const original=fixture.read;fixture.read=()=>({...original(),files});
  const result=adapt(fixture,new ArrayBuffer(1)),w=result.worksheets[0];
  assert.match(w.style.A1,/font-weight:bold/);assert.match(w.style.A1,/color:#123456/);assert.match(w.style.A1,/border-bottom:3px double #000000/);assert.match(w.style.A1,/white-space:pre-wrap/);
- assert.equal(w.freezeColumns,1);assert.equal(w.rows[0].height,40);assert.equal(result.details[0].freezeRows,1);
+ assert.equal(w.freezeColumns,1);assert.equal(w.rows[0].height,40);assert.equal(result.details[0].freezeRows,1);assert.equal(result.details[0].canFreeze,true);assert.equal(w.lazyLoading,false);
 });
 test('CSV and ODS inspection verifies actual content and rejects unsafe expansion',()=>{
  const source=read('lib/resources/inspection.ts').replace(/^import .*;$/gm,'').replace(/\bexport /g,'');
@@ -84,4 +85,40 @@ test('CSV and ODS inspection verifies actual content and rejects unsafe expansio
  assert.throws(()=>inspectBytes(zip([['mimetype',mime],['content.xml',xml],['Basic/macro.xml','x']]),'ods'),/unsafe/);
  const huge='<office:spreadsheet><table:table-row table:number-rows-repeated="1000"><table:table-cell table:number-columns-repeated="1000"/></table:table-row></office:spreadsheet>';
  assert.throws(()=>inspectBytes(zip([['mimetype',mime],['content.xml',huge]]),'ods'),/cell budget/);
+ const blankTail='<office:spreadsheet><table:table-row><table:table-cell table:style-name="Default" table:number-columns-repeated="16384"/></table:table-row></office:spreadsheet>';
+ assert.equal(inspectBytes(zip([['mimetype',mime],['content.xml',blankTail]]),'ods').unsupported,true);
+ assert.throws(()=>inspectBytes(zip([['mimetype',mime],['content.xml',blankTail.replace('table:style-name="Default"','office:value="42"')]]),'ods'),/preview budget/);
+
+});
+
+const advanced=vm.runInNewContext(read('public/viewers/spreadsheet/advanced.js')+'\ncaSheetAdvanced');
+const objects=vm.runInNewContext(read('public/viewers/spreadsheet/advanced.js')+'\n'+read('public/viewers/spreadsheet/objects.js')+'\ncaSheetObjects',{Uint8Array,DataView,btoa});
+test('find searches values and formula strings across visible sheets without changing data',()=>{
+ const w=[{data:[['Account','Amount'],['Cash','42']]},{data:[['Cash','10']]}],d=[{formulas:{B2:'=SUM(C1:C3)'}},{formulas:{}}];
+ assert.deepEqual(Array.from(advanced.find(w,d,'cash'),h=>[h.s,h.address]),[[0,'A2'],[1,'A1']]);assert.equal(advanced.find(w,d,'sum')[0].address,'B2');assert.equal(advanced.find(w,d,'cash',1).length,1);
+});
+test('temporary multi-filter and numeric sort preserve source rows and header',()=>{
+ const data=[['Group','Value'],['Asset','₹2,000'],['Liability','₹100'],['Asset','₹30']],raw=[['Group','Value'],['Asset',2000],['Liability',100],['Asset',30]];
+ const order=advanced.selectRows(data,raw,{keep:1,filters:[{column:0,op:'eq',value:'Asset'},{column:1,op:'gte',value:'20'}],sort:{column:1,direction:'asc'}});
+ assert.deepEqual([...order],[0,3,1]);const p=advanced.projected({data,style:{B4:'font-weight:bold'},rows:{3:{height:40}},columns:[{},{}]},order);
+ assert.equal(p.data[1][1],'₹30');assert.equal(p.style.B2,'font-weight:bold');assert.equal(p.rows[1].height,40);assert.equal(data[1][1],'₹2,000');
+ assert.equal(advanced.cachedPivot(data,raw,0,1,'sum')[0].value,2030);
+});
+test('conditional formatting handles cache literals, priority, duplicates and color scales without evaluating expressions',()=>{
+ const result=advanced.conditionalStyles([[10,'A'],[30,'A'],[20,'B']],[{ranges:['A1:A3'],type:'cellIs',operator:'greaterThan',formulas:['20'],style:'font-weight:bold',priority:1},{ranges:['A1:A3'],type:'cellIs',operator:'equal',formulas:['1+9'],style:'color:#f00',priority:2},{ranges:['B1:B3'],type:'duplicateValues',style:'color:#123456',priority:3},{ranges:['A1:A3'],type:'colorScale',colors:['#000000','#ffffff'],thresholds:[{type:'min'},{type:'max'}],priority:4}]);
+ assert.match(result.styles.A2,/font-weight:bold/);assert.match(result.styles.A1,/#000000/);assert.match(result.styles.B1,/#123456/);assert.equal(result.styles.B3,undefined);assert.doesNotMatch(result.styles.A1,/#f00/);
+ assert.equal(advanced.conditionalStyles([[1,2]],[{ranges:['A1:B1'],type:'duplicateValues',priority:1}],1).limited,true);
+});
+test('drawing relationships reject external and non-package targets and raster dimensions are bounded',()=>{
+ assert.equal(objects.resolvePart('xl/drawings/drawing1.xml','../charts/chart1.xml'),'xl/charts/chart1.xml');assert.equal(objects.resolvePart('xl/drawings/drawing1.xml','https://example.test/pic.png'),'');assert.equal(objects.resolvePart('xl/drawings/drawing1.xml','../../../outside'), '');const png=new Uint8Array(24);png.set([137,80,78,71,13,10,26,10]);new DataView(png.buffer).setUint32(16,100);new DataView(png.buffer).setUint32(20,50);assert.equal(objects.raster(png).width,100);new DataView(png.buffer).setUint32(16,100000);assert.equal(objects.raster(png),null);
+});
+function compoundXls({macro=false,cycle=false}={}){
+ const b=Buffer.alloc(512*11);b.set([208,207,17,224,161,177,26,225]);b.writeUInt16LE(3,26);b.writeUInt16LE(0xfffe,28);b.writeUInt16LE(9,30);b.writeUInt16LE(6,32);b.writeUInt32LE(1,44);b.writeUInt32LE(1,48);b.writeUInt32LE(4096,56);b.writeUInt32LE(0xfffffffe,60);b.writeUInt32LE(0xfffffffe,68);for(let p=76;p<512;p+=4)b.writeUInt32LE(0xffffffff,p);b.writeUInt32LE(0,76);
+ for(let p=512;p<1024;p+=4)b.writeUInt32LE(0xffffffff,p);b.writeUInt32LE(0xfffffffd,512);b.writeUInt32LE(0xfffffffe,516);for(let i=2;i<=9;i++)b.writeUInt32LE(i===9?0xfffffffe:i+1,512+i*4);if(cycle)b.writeUInt32LE(2,520);
+ const entry=(p,name,type,start,size,child=0xffffffff)=>{const n=Buffer.from(name+'\0','utf16le');n.copy(b,p);b.writeUInt16LE(n.length,p+64);b[p+66]=type;b.writeUInt32LE(0xffffffff,p+68);b.writeUInt32LE(0xffffffff,p+72);b.writeUInt32LE(child,p+76);b.writeUInt32LE(start,p+116);b.writeUInt32LE(size,p+120);};
+ entry(1024,'Root Entry',5,0xfffffffe,0,1);entry(1152,'Workbook',2,2,4096);
+ let p=1536;b.writeUInt16LE(0x0809,p);b.writeUInt16LE(4,p+2);b.writeUInt16LE(0x0600,p+4);b.writeUInt16LE(5,p+6);p+=8;b.writeUInt16LE(0x0085,p);b.writeUInt16LE(8,p+2);b[p+9]=macro?1:0;p+=12;b.writeUInt16LE(0x000a,p);return b;
+}
+test('legacy XLS inspection accepts ordinary workbook envelopes, rejects macros and cyclic FAT',()=>{
+ assert.doesNotThrow(()=>inspectXls(compoundXls()));assert.throws(()=>inspectXls(compoundXls({macro:true})),/macro/);assert.throws(()=>inspectXls(compoundXls({cycle:true})),/repeated/);assert.throws(()=>inspectXls(Buffer.alloc(1536)),/signature/);
 });

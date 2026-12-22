@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {ViewerHeader,ViewerSidebar,ViewerZoomControls,ViewerState} from './viewer-chrome';
+import {ViewerHeader,ViewerSidebar,ViewerZoomControls,ViewerState,ViewerTool} from './viewer-chrome';
 import {ViewerFullscreenButton} from './viewer-fullscreen-button';
 import {useViewerFullscreen} from './use-viewer-fullscreen';
 
@@ -45,7 +45,7 @@ export function UniversalSpreadsheetViewer({source,title,mimeType,filename,canMa
  return <section ref={host} className={'ca-viewer-shell ca-universal-spreadsheet'+(compact?' ca-universal-spreadsheet--compact':'')} data-viewer-expanded={expanded} aria-label={'Spreadsheet preview: '+title}>
   <ViewerHeader title={filename||title} detail={limited?'Preview limited · read only':undefined} close={close} actions={<>{canManage===true&&ownerActions}<ViewerFullscreenButton active={fullscreen||expanded} disabled={!ready||Boolean(failure)} onToggle={toggleFullscreen}/></>}/>
   <div className="ca-viewer-body">
-   <ViewerSidebar label="Spreadsheet tools"><ViewerZoomControls percent={percent} disabled={!ready||Boolean(failure)} canZoomIn={percent<200} canZoomOut={percent>50} onZoom={zoom} onZoomIn={()=>zoom(percent+25)} onZoomOut={()=>zoom(percent-25)} onFit={()=>zoom(100)} fitLabel="Reset spreadsheet zoom"/></ViewerSidebar>
+   <ViewerSidebar label="Spreadsheet tools"><ViewerTool name="search" label="Find in workbook" disabled={!ready||Boolean(failure)} onClick={()=>frame.current?.contentWindow?.postMessage({type:'ca-sheet-tool',tool:'search'},'*')}/><ViewerTool name="viewSettings" label="Sort and filter" disabled={!ready||Boolean(failure)} onClick={()=>frame.current?.contentWindow?.postMessage({type:'ca-sheet-tool',tool:'data'},'*')}/><ViewerTool name="sidebar" label="Workbook objects and summaries" disabled={!ready||Boolean(failure)} onClick={()=>frame.current?.contentWindow?.postMessage({type:'ca-sheet-tool',tool:'objects'},'*')}/><ViewerZoomControls percent={percent} disabled={!ready||Boolean(failure)} canZoomIn={percent<200} canZoomOut={percent>50} onZoom={zoom} onZoomIn={()=>zoom(percent+25)} onZoomOut={()=>zoom(percent-25)} onFit={()=>zoom(100)} fitLabel="Reset spreadsheet zoom"/></ViewerSidebar>
    <div className="ca-spreadsheet-stage">
     {source&&!failure&&<iframe key={source+':'+attempt} ref={frame} src={engine} title="Spreadsheet workbook" sandbox="allow-scripts" referrerPolicy="origin" onLoad={()=>setFrameLoaded(true)} style={{visibility:ready?'visible':'hidden'}}/>}
     {(!ready||failure)&&<ViewerState loadingLabel="Loading spreadsheet" error={failure} retry={retry} recovery={recovery}/>}

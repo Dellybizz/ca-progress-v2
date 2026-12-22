@@ -23,3 +23,7 @@ The synthetic prepared-PDF lifecycle and targeted regressions passed. The full s
 ## Structured question rendering
 
 The direct question contract supports rich runs, merged table cells, accounting rules, equations, footnotes and embedded raster figures. The structured renderer is used in staff review, Practice, Tests and solutions. No database migration or Resource PDF dependency is needed.
+
+## Resource spreadsheet viewer follow-up
+
+Read-only spreadsheet features and verified legacy XLS admission implemented without a migration. Focused tests and real file inspections passed; production and authenticated cross-format acceptance remain separate release gates. See [spreadsheet feature matrix](../resources/SPREADSHEET-VIEWER-FEATURE-MATRIX.md).

@@ -68,7 +68,7 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
  const pdf=kind==='pdf'||(!state.source&&!state.mime&&/\.pdf$/i.test(filename));
  const video=kind==='video'||(!state.source&&!state.mime&&/\.(mp4|webm)$/i.test(filename));
  const photo=kind==='image'||(!state.source&&!state.mime&&/\.(png|jpe?g|webp|gif|avif|bmp|svg)$/i.test(filename));
- const spreadsheet=isSpreadsheetMime(state.mime||mimeType)||(!state.source&&!state.mime&&/\.(xlsx|csv|ods)$/i.test(filename));
+ const spreadsheet=isSpreadsheetMime(state.mime||mimeType)||(!state.source&&!state.mime&&/\.(xlsx|xls|csv|ods)$/i.test(filename));
  const close=compact?undefined:<ViewerCloseLink fallback="/my-study-files" label={pdf?'Close PDF':video?'Close video':'Close preview'}/>;
  const retryPreview=()=>{setState({});setRetry(value=>value+1);};
  const searchKey=owner&&state.revision?JSON.stringify([owner,id,state.revision,!!state.local]):undefined;

@@ -43,6 +43,14 @@ function presentation(book){
   if(['1','true'].includes(attr(align,'wrapText')))add('white-space','pre-wrap');
   return rules.join(';');
  });
+ const dxfs=children(child(styles,'dxfs'),'dxf').map(dxf=>{
+  const font=child(dxf,'font'),fill=child(child(dxf,'fill'),'patternFill'),rules=[];
+  const add=(key,value)=>{if(value)rules.push(key+':'+value);};
+  if(child(font,'b')&&!['0','false'].includes(attr(child(font,'b'),'val')))add('font-weight','bold');
+  if(child(font,'i')&&!['0','false'].includes(attr(child(font,'i'),'val')))add('font-style','italic');
+  add('color',color(child(font,'color')));add('background-color',color(child(fill,'fgColor'))||color(child(fill,'bgColor')));
+  return rules.join(';');
+ });
  const targets=new Map(children(rels,'Relationship').filter(r=>attr(r,'TargetMode')!=='External'&&/\/worksheet$/.test(attr(r,'Type'))).map(r=>[attr(r,'Id'),attr(r,'Target')]));
  const sheets=new Map(children(child(workbook,'sheets'),'sheet').map(sheet=>[attr(sheet,'name'),targets.get(attr(sheet,'r:id')||sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id'))]));
  return name=>{
@@ -57,7 +65,11 @@ function presentation(book){
   }
   const pane=child(child(child(root,'sheetViews'),'sheetView'),'pane');
   const frozen=attr(pane,'state').startsWith('frozen');
-  return {cellStyles,rowHeights,freezeColumns:frozen?Math.floor(Number(attr(pane,'xSplit')))||0:0,freezeRows:frozen?Math.floor(Number(attr(pane,'ySplit')))||0:0};
+  const conditional=[];for(const region of children(root,'conditionalFormatting').slice(0,200))for(const rule of children(region,'cfRule').slice(0,100)){
+   if(conditional.length>=500)break;const scale=child(rule,'colorScale');conditional.push({ranges:attr(region,'sqref').trim().split(/\s+/).slice(0,100),type:attr(rule,'type'),operator:attr(rule,'operator'),priority:Number(attr(rule,'priority'))||999,stop:['1','true'].includes(attr(rule,'stopIfTrue')),text:attr(rule,'text'),aboveAverage:attr(rule,'aboveAverage')!=='0',bottom:attr(rule,'bottom')==='1',rank:Number(attr(rule,'rank'))||10,percent:attr(rule,'percent')==='1',formulas:children(rule,'formula').map(f=>f.textContent),style:attr(rule,'dxfId')?dxfs[Number(attr(rule,'dxfId'))]||'':'',colors:children(scale,'color').map(color),thresholds:children(scale,'cfvo').map(vo=>({type:attr(vo,'type'),val:attr(vo,'val')}))});
+  }
+  const objects=globalThis.caSheetObjects?.getObjects(book,path,root,xmlPart)||[];
+  return {conditional,objects,cellStyles,rowHeights,freezeColumns:frozen?Math.floor(Number(attr(pane,'xSplit')))||0:0,freezeRows:frozen?Math.floor(Number(attr(pane,'ySplit')))||0:0};
  };
 }
 function workbookOptions(XLSX,buffer,format){
@@ -76,15 +88,17 @@ function workbookOptions(XLSX,buffer,format){
   if(range.e.r>=MAX_ROWS||range.e.c>=MAX_COLUMNS)limited=true;
   cells+=rows*cols;
   if(cells>MAX_CELLS)throw Error('This workbook exceeds the spreadsheet preview cell budget.');
-  const meta=getPresentation(name),style={},formulas={},rowOptions={};
-  const data=Array.from({length:rows},(_,r)=>Array.from({length:cols},(_,c)=>{
+  const meta=getPresentation(name),style={},formulas={},rowOptions={},raw=[];
+  const data=Array.from({length:rows},(_,r)=>{raw[r]=[];return Array.from({length:cols},(_,c)=>{
    const address=XLSX.utils.encode_cell({r,c}),cell=sheet[address];
+   raw[r][c]=typeof cell?.v==='number'&&Number.isFinite(cell.v)?cell.v:String(cell?.v??'').slice(0,4096);
    const css=meta.cellStyles?.[address]||'',fill=cell?.s?.patternType==='solid'?hex(cell.s.fgColor?.rgb):'';
    const numeric=cell?.t==='n'?'text-align:right':'';
    const rules=[numeric,fill?'background-color:'+fill:'',css].filter(Boolean).join(';');if(rules)style[address]=rules;
    if(typeof cell?.f==='string')formulas[address]='='+cell.f.slice(0,4096);
    return cell?String(cell.w??cell.v??'').slice(0,4096):'';
-  }));
+  });});
+  if(meta.conditional?.length&&globalThis.caSheetAdvanced){const result=globalThis.caSheetAdvanced.conditionalStyles(raw,meta.conditional);for(const [key,rule]of Object.entries(result.styles))style[key]=[style[key],rule].filter(Boolean).join(';');if(result.limited)limited=true;}
   const mergeCells={};
   for(const merge of sheet['!merges']||[]){
    if(merge.s.r>=0&&merge.s.c>=0&&merge.e.r<rows&&merge.e.c<cols&&merge.e.r>=merge.s.r&&merge.e.c>=merge.s.c){
@@ -92,9 +106,11 @@ function workbookOptions(XLSX,buffer,format){
    }
   }
   for(let r=0;r<rows;r++){const h=meta.rowHeights?.[r]||sheet['!rows']?.[r]?.hpx||(sheet['!rows']?.[r]?.hpt||0)*4/3;if(h>0)rowOptions[r]={height:bounded(Math.round(h),12,400)};}
-  details.push({formulas,freezeRows:bounded(meta.freezeRows||0,0,rows-1)});
+  const freezeRows=bounded(meta.freezeRows||0,0,rows-1),canFreeze=freezeRows>0&&freezeRows<=20&&rows*cols<=24000;
+  if(freezeRows&&!canFreeze)limited=true;
+  details.push({formulas,raw,objects:meta.objects||[],name,freezeRows,canFreeze});
   const columns=Array.from({length:cols},(_,c)=>({type:'text',width:Math.max(50,Math.min(480,Number(sheet['!cols']?.[c]?.wpx)||Math.round((Number(sheet['!cols']?.[c]?.wch)||16)*7))),align:'left'}));
-  return {worksheetName:escapeName(name),data,columns,mergeCells,style,rows:rowOptions,freezeColumns:bounded(meta.freezeColumns||0,0,cols-1),editable:false,rowResize:false,columnResize:false,allowComments:false,allowInsertRow:false,allowInsertColumn:false,allowManualInsertRow:false,allowManualInsertColumn:false,allowDeleteRow:false,allowDeleteColumn:false,allowRenameColumn:false,columnDrag:false,rowDrag:false,columnSorting:false,selectionCopy:false,tableOverflow:true,tableWidth:'100%',tableHeight:Object.keys(mergeCells).length?'calc(100dvh - 90px)':'calc(100dvh - 118px)',lazyLoading:true,search:!Object.keys(mergeCells).length};
+  return {worksheetName:escapeName(name),data,columns,mergeCells,style,rows:rowOptions,freezeColumns:bounded(meta.freezeColumns||0,0,cols-1),editable:false,rowResize:false,columnResize:false,allowComments:false,allowInsertRow:false,allowInsertColumn:false,allowManualInsertRow:false,allowManualInsertColumn:false,allowDeleteRow:false,allowDeleteColumn:false,allowRenameColumn:false,columnDrag:false,rowDrag:false,columnSorting:false,selectionCopy:false,tableOverflow:true,tableWidth:'100%',tableHeight:'calc(100dvh - 90px)',lazyLoading:!canFreeze,search:false};
  });
  return {worksheets,limited,details};
 }

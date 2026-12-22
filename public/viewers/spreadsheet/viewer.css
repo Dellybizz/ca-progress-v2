@@ -12,3 +12,14 @@ body{display:flex;flex-direction:column}
 .jss_worksheet td{font-family:inherit}
 [data-theme=dark] .jss_worksheet,[data-theme=dark] .jss_worksheet>tbody>tr>td{background:#fff;color:#1f2937;border-color:#d1d5db}
 [data-theme=dark] .jss_worksheet>thead>tr>td,[data-theme=dark] .jss_worksheet>tbody>tr>td:first-child,[data-theme=dark] .jtabs-headers{background:#263442;color:#e5e7eb;border-color:#394552}
+
+#tools{position:absolute;top:32px;right:0;bottom:0;width:min(360px,100%);background:#fff;color:#1f2937;box-shadow:-4px 0 16px #0002;z-index:30;display:flex;flex-direction:column;border-left:1px solid #d1d5db}
+#tools[hidden]{display:none}#tools>header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #d1d5db}
+#tools>header button{font-size:20px;padding:0 8px;min-height:30px}#tool-body{display:flex;flex-direction:column;gap:10px;padding:12px;overflow:auto;min-height:0}
+#tool-body form{display:grid;gap:8px}#tool-body p{margin:0;line-height:1.5}#tool-body h3{font-size:14px;margin:8px 0 0}
+.sheet-field{display:grid;gap:4px;font-size:12px}.sheet-field input,.sheet-field select,#tools button{font:inherit;color:inherit;background:transparent;border:1px solid #cbd5e1;border-radius:5px;padding:7px 9px;min-height:32px;box-sizing:border-box}
+#tools button{cursor:pointer;text-align:left}#tools button:hover{background:#e7f0eb}.sheet-actions{display:flex;gap:6px}.sheet-actions button{flex:1}
+.sheet-results{display:grid;gap:4px}.sheet-result{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sheet-status{color:#64748b;font-size:12px}
+.sheet-object{border:1px solid #cbd5e1;border-radius:6px;padding:8px;display:grid;gap:8px}.sheet-object img,.sheet-object canvas{max-width:100%;height:auto;display:block}.sheet-summary{overflow:auto}#tools table{border-collapse:collapse;width:100%;font-size:12px;table-layout:fixed}#tools td,#tools th{border:1px solid #cbd5e1;padding:5px;overflow-wrap:anywhere;text-align:left}
+.ca-frozen-row{position:sticky!important;z-index:3;box-shadow:0 1px 0 #cbd5e1}.jss_worksheet>thead>tr>td{z-index:7!important}
+[data-theme=dark] #tools{background:#16202a;color:#e5e7eb;border-color:#394552}[data-theme=dark] #tools button:hover{background:#263442}[data-theme=dark] #tools select{background:#16202a}[data-theme=dark] .sheet-status{color:#aab8c6}

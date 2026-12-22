@@ -35,3 +35,20 @@ References: [CE v5 documentation](https://bossanova.uk/jspreadsheet/docs), [CE s
 | Performance | CE lazy loading + bounded SheetJS parser | Existing byte/row/column/cell/sheet limits retained; no benchmark claim |
 
 Acceptance: run unit tests, build with pinned assets, then upload real XLSX, UTF-8 CSV and ODS fixtures, inspect workbook tabs, merged cells, styles, selected formula, search, frozen columns and owner controls; test compact/fullscreen and light/dark. Do not mark a feature as production-verified until tested in the browser with the deployed build.
+
+## Follow-up: advanced read-only tools (2026-12-22)
+
+This supersedes the earlier pending/deferred entries. Keep one CE grid and one SheetJS parser; independent CA Progress code implements compatible capabilities using documented workbook structures. No commercial modules, AGPL server code or second UI engine were added.
+
+| Capability | Change and boundary |
+|---|---|
+| XLS | BIFF workbook envelope, FAT and mini-stream validation; reject encryption, macro sheets and active-content stream names. Standard LibreOffice-generated XLS passes inspection. |
+| ODS | Permit bounded style-only trailing empty columns used by LibreOffice; reject large repeated populated cells and rows. Real LibreOffice ODS passes inspection. ODS detailed presentation is still limited. |
+| Find | Workbook-wide search across visible cells and formula text, previous/next and sheet/cell navigation. |
+| Sort/filter | Temporary numeric/text multi-filter and sort with retained header rows, source-address mapping, and reset; deliberately disabled for merged statements. No modification to stored bytes. |
+| Freeze | Native frozen columns and bounded sticky frozen rows (up to 20 frozen rows, 24,000 cells); large sheets retain virtualization and report limits. |
+| Conditional formatting | Original safe evaluator for literal cell comparisons, text, blanks, duplicates/unique, above/below average, top/bottom rank and color scales; no formula expressions, icon sets or data bars. |
+| Objects | Cached XLSX chart previews, bounded embedded raster images and saved pivot range references in an object panel; not exact on-grid object placement, chart styling or pivot recalculation. |
+| Summaries | Temporary single-column group/aggregate from source values using sum/count/average/min/max. Not a full pivot editor. |
+
+Verification: 12 focused tests passed; real XLS and ODS inspection passed. Browser verification of the deployed build, cross-format rendering, shared controls, dark/mobile, and all route/ownership fixtures remain release acceptance requirements. No editing, formula recalculation, collaboration or licensed proprietary modules.
