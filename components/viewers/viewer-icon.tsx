@@ -61,6 +61,7 @@ const paths = {
  "chevronDown": [
   "M6 9l6 6l6 -6"
  ],
+ "external": ["M11 5H5v14h14v-6","M13 5h6v6","M19 5l-9 9"],
  "menu": ["M4 6l16 0","M4 12l16 0","M4 18l16 0"],
  "sidebar": [
   "M4 18v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z",

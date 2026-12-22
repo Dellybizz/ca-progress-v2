@@ -8,7 +8,7 @@ test('web PDF entry point uses the same self-hosted upstream viewer',()=>{
  assert.match(adapter,/<UniversalPdfViewer/);
  assert.doesNotMatch(adapter,/<Reader|ViewerSwitch|onCompatibility|pdfjs/);
  assert.doesNotMatch(viewer,/onCompatibility|compatibility viewer/);
- assert.match(viewer,/Retry PDF viewer/);
+ assert.match(viewer,/The PDF viewer could not start/);
  assert.match(read('lib/resources/pdf-viewer-loader.ts'),/\/viewers\/pdf\/3\.6\.0-cp-pointer1\/embedpdf\.js/);
  assert.match(viewer,/createElement\('embedpdf-viewer'\)/);
  assert.match(viewer,/documents:\[\{src:source/);
@@ -34,7 +34,7 @@ test('PDF uses the same surface during metadata loading, errors and ready state'
  assert.match(preview,/onSourceRetry=\{retryPreview\}/);
  assert.match(viewer,/if\(!container\|\|!source\)return/);
  assert.match(viewer,/!ready&&!error&&!sourceError/);
- assert.match(viewer,/sourceError&&<div className="ca-universal-pdf-status"/);
+ assert.match(viewer,/<ViewerState loadingLabel="Loading PDF" error=/);
  assert.doesNotMatch(preview,/ca-pdf-reader|ca-pdf-toolbar|ca-pdf-more/);
  assert.doesNotMatch(read('app/styles/phase7.css'),/\.ca-pdf-reader|\.ca-pdf-toolbar|\.ca-other-fullscreen\{background:#/);
 });
@@ -60,7 +60,8 @@ test('PDF preview sizing is independent of engine fullscreen and preserves the m
  assert.match(css,/\.ca-pdf-dialog\s*\{[^}]*background:var\(--color-surface\)/);
  assert.match(css,/\.ca-pdf-dialog\[open\]\{display:flex;animation:ca-pdf-dialog-in/);
  assert.doesNotMatch(viewer,/windowAction/);
- assert.match(viewer,/presentation.current.requestFullscreen\(\)/);
+ assert.match(viewer,/useViewerFullscreen\(presentation\)/);
+ assert.match(read('components/viewers/use-viewer-fullscreen.ts'),/host.current.requestFullscreen\(\)/);
  assert.match(viewer,/<ViewerFullscreenButton active=\{fullscreen\|\|expanded\}/);
  const effect=viewer.match(/\},\[source,filename,title,startingPage,canManage,retry\]\);/);
  assert.ok(effect,'window state never participates in the PDF engine effect');
@@ -94,23 +95,26 @@ test('PDF startup warms only public viewer assets before metadata and reserves a
 test('photo controls reuse the PDF icon paths without importing the PDF module',()=>{
  const icons=read('components/viewers/viewer-icon.tsx'),photo=read('components/viewers/universal-photo-viewer.tsx');
  for(const name of ['zoomIn','zoomOut','fitToPage','rotateClockwise','rotateCounterClockwise','fullscreen','fullscreenExit'])assert.match(icons,new RegExp('"'+name+'"'));
- assert.match(photo,/ViewerIcon name="zoomIn"/);
- assert.match(photo,/ViewerIcon name="zoomOut"/);
+ assert.match(photo,/<ViewerZoomControls/);
+ assert.match(read('components/viewers/viewer-chrome.tsx'),/ViewerTool name="zoomIn"/);
+ assert.match(read('components/viewers/viewer-chrome.tsx'),/ViewerTool name="zoomOut"/);
  assert.doesNotMatch(icons,/import\(|loadPdfViewer|warmPdfViewer/);
 });
 
 test('loading sidebar shares the actual EmbedPDF geometry, icon order, and theme',()=>{
  const css=read('app/styles/workspace-presentation.css'),pending=read('components/viewers/pdf-loading-stage.tsx'),viewer=read('components/viewers/universal-pdf-viewer.tsx');
- assert.match(css,/\.ca-pdf-loading-sidebar\{[^}]*width:44px[^}]*padding:16px 2px/);
- assert.match(css,/\.ca-pdf-loading-slot\{[^}]*width:32px;height:32px/);
- assert.match(css,/\.ca-pdf-loading-start,[^}]*gap:8px/);
- assert.match(css,/\.ca-pdf-loading-zoom\{[^}]*gap:3px;padding:4px 0;width:38px/);
+ assert.match(css,/--ca-viewer-sidebar-width:44px;--ca-viewer-tool-size:32px;--ca-viewer-sidebar-inset:16px/);
+ assert.match(pending,/ca-viewer-sidebar ca-pdf-loading-sidebar/);
+ assert.match(css,/\.ca-pdf-loading-slot\{[^}]*width:var\(--ca-viewer-tool-size\);height:var\(--ca-viewer-tool-size\)/);
+ assert.match(css,/\.ca-pdf-loading-start,[^}]*gap:var\(--ca-viewer-gap\)/);
+ assert.match(css,/--ca-viewer-zoom-width:38px;--ca-viewer-zoom-gap:3px;--ca-viewer-zoom-inset:4px/);
+ assert.match(pending,/ca-viewer-zoom-group ca-pdf-loading-zoom/);
  assert.match(css,/\.ca-pdf-loading-percent\{height:24px/);
  assert.match(pending,/name="sidebar"\/><Slot name="viewSettings"/);
  assert.match(pending,/name="chevronDown"\/><Slot name="zoomOut"\/><Slot name="zoomIn"/);
  assert.match(pending,/canManage&&/);
  assert.match(viewer,/<PdfLoadingStage canManage=\{canManage===true\}/);
- assert.match(css,/\[data-theme=dark\] \.ca-pdf-stage-frame\{--ca-pdf-toolbar-surface:#1f2937/);
+ assert.match(css,/\[data-theme=dark\] \.ca-viewer-shell \{--ca-pdf-toolbar-surface:#1f2937/);
 });
 test('both viewers have a single shared fullscreen control with a PDF icon',()=>{
  const control=read('components/viewers/viewer-fullscreen-button.tsx');
@@ -127,9 +131,9 @@ test('every PDF surface uses the same viewer header, toolbar configuration and l
  const viewer=read('components/viewers/universal-pdf-viewer.tsx'),quick=read('components/resources/quick-file-preview.tsx'),pending=read('components/viewers/pdf-loading-stage.tsx'),css=read('app/styles/workspace-presentation.css');
  assert.doesNotMatch(viewer,/hasCloseControl|close&&<>/);
  assert.match(viewer,/layout.place\('main','start'\)\s*\.remove\(\['document:download','document:print','view:fullscreen'\]/);
- assert.match(viewer,/<header className="ca-universal-pdf-header">/);
- assert.match(quick,/pdf\?<div className="fm-quick-preview-media"><PdfPreview source=\{data\?\.source\?\?''\}/);
+ assert.match(viewer,/<ViewerHeader title=\{filename\|\|title\}/);
+ assert.match(quick,/<ResourcePreview .*? compact restoreHref=/);
  assert.doesNotMatch(pending,/contextual/);
- assert.match(css,/\.ca-universal-pdf-header\{background:#171a1f/);
+ assert.match(css,/\.ca-viewer-header \{[^}]*background:#171a1f/);
  assert.doesNotMatch(css,/\.ca-pdf-dialog \.ca-universal-pdf-header,|\.ca-pdf-fullscreen \.ca-universal-pdf-header/);
 });

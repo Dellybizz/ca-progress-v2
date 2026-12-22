@@ -37,14 +37,16 @@ test('panning clamps on every axis and fit and actual size remain correct after 
 test('full and compact photo surfaces share one image and one same-element fullscreen session',()=>{
  const viewer=read('components/viewers/universal-photo-viewer.tsx');
  assert.equal((viewer.match(/<img\b/g)||[]).length,1);
- assert.match(viewer,/host\.current\.requestFullscreen\(\)/);
- assert.match(viewer,/setExpanded\(true\)/);assert.match(viewer,/ResizeObserver/);assert.match(viewer,/setPointerCapture/);assert.match(viewer,/pointerId/);
+ assert.match(viewer,/useViewerFullscreen\(host\)/);
+ const fullscreen=read('components/viewers/use-viewer-fullscreen.ts');
+ assert.match(fullscreen,/host\.current\.requestFullscreen\(\)/);
+ assert.match(fullscreen,/setExpanded\(true\)/);assert.match(viewer,/ResizeObserver/);assert.match(viewer,/setPointerCapture/);assert.match(viewer,/pointerId/);
  assert.doesNotMatch(viewer,/photoswipe|viewerjs|dynamic import|createPortal/i);
  const page=read('components/resources/resource-preview.tsx');
  assert.match(page,/if\(photoOverlay\|\|photo\)return <UniversalPhotoViewer/);assert.match(page,/ownerActions=\{download\}/);assert.match(page,/state\.canManage\?<a/);
  assert.match(read('components/resources/media-surface.tsx'),/UniversalPhotoViewer source=\{source\} title=\{title\} compact/);
  const css=read('app/styles/workspace-presentation.css');
- assert.match(css,/\.ca-photo-v2:fullscreen/);assert.doesNotMatch(css,/viewer-container|ca-photo-viewer-stage/);
+ assert.match(css,/\.ca-viewer-shell:fullscreen/);assert.doesNotMatch(css,/viewer-container|ca-photo-viewer-stage/);
  const layout=read('app/layout.tsx'),pkg=read('package.json');
  assert.doesNotMatch(layout,/photoswipe|viewerjs/);assert.doesNotMatch(pkg,/photoswipe|viewerjs|viewers:photo:prepare/);
 });
@@ -78,18 +80,17 @@ test('photo browsing stays inside the current filtered order and uses one animat
  assert.match(css,/ca-photo-backdrop-out .18s/);
 });
 
-test('contextual photo preview anchors opaque controls above the deeply dimmed canvas',()=>{
+test('photos use the same header, vertical sidebar and loading UI in every presentation',()=>{
  const css=read('app/styles/workspace-presentation.css'),viewer=read('components/viewers/universal-photo-viewer.tsx');
  assert.match(css,/\.ca-photo-dialog \{[^}]*inset:0[^}]*height:100dvh/);
  assert.match(css,/\.ca-photo-dialog::backdrop \{background:rgb\(0 0 0 \/ \.91\)/);
- assert.match(css,/\.ca-photo-v2--contextual \.ca-photo-v2-header \{background:#171a1f/);
- assert.match(css,/\.ca-photo-v2--contextual \.ca-photo-v2-toolbar \{[^}]*background:#252a31/);
- assert.match(css,/\.ca-photo-v2--contextual \.ca-photo-v2-stage \{[^}]*background:transparent/);
- assert.match(viewer,/\{contextual&&toolbar\}\s*<div ref=\{stage\}/);
- assert.match(viewer,/\{!contextual&&toolbar\}/);
- assert.match(read('components/resources/resource-preview.tsx'),/contextual=\{photoOverlay\}/);
+ assert.match(viewer,/<ViewerHeader/);
+ assert.match(viewer,/<ViewerSidebar label="Photo tools">/);
+ assert.match(viewer,/<ViewerZoomControls/);
+ assert.doesNotMatch(viewer,/contextual&&toolbar|!contextual&&toolbar/);
+ assert.doesNotMatch(css,/\.ca-photo-v2--contextual/);
+ assert.match(read('components/resources/photo-file-dialog.tsx'),/fallback=\{<UniversalPhotoViewer source=""/);
 });
-
 test('contextual viewer opens at its previous smaller size and expands without remounting the photo',()=>{
  const dialog=read('components/resources/photo-file-dialog.tsx'),css=read('app/styles/workspace-presentation.css'),viewer=read('components/viewers/universal-photo-viewer.tsx');
  assert.match(dialog,/data-windowed="true"/);

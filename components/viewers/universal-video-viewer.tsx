@@ -5,6 +5,7 @@ import {bindVideoResume} from '@/lib/resources/video-study';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {isVideoInPictureInPicture,releaseVideoSource} from '@/lib/resources/video-presentation';
 import {useVideoMiniPlayer,type VideoSession} from './video-mini-player';
+import {ViewerHeader} from './viewer-chrome';
 
 export type VideoMode='file'|'published';
 type VideoProps={adaptiveSource?:string;adaptiveHeights?:readonly number[];poster?:string;onQuality?:(quality:VideoQuality|null)=>void;mode?:VideoMode;onMedia?:(video:HTMLVideoElement|null)=>void;exitHref?:string;resumeKey?:string;source:string;title:string;filename?:string;canManage?:boolean;close?:ReactNode;ownerActions?:ReactNode;sourceError?:string;onSourceRetry?:()=>void;sourceRecovery?:ReactNode;resourceKey?:string;restoreHref?:string};
@@ -109,7 +110,7 @@ function Video({source,title,filename,canManage=false,close,ownerActions,sourceE
  },[source,title,canManage,retry,sourceError,mini,full,resourceKey,restoreHref,minimized,mode,exitHref,onMedia,resumeKey,adaptiveSource,adaptiveHeights,poster,onQuality]);
  const failure=sourceError||error;
  return <section className={'ca-universal-video ca-universal-video--'+mode+(close?'':' ca-universal-video--inline')+(minimized?' ca-universal-video--minimized':'')} aria-label={'Video player: '+title}>
-  {close&&<header className="ca-universal-video-header"><strong title={filename||title}>{filename||title}</strong><div>{canManage===true&&ownerActions}{close}</div></header>}
+  {(mode==='file'||close)&&<ViewerHeader title={filename||title} actions={canManage===true&&ownerActions} close={close}/>}
   <div className="ca-universal-video-stage">
    {!ready&&!failure&&!minimized&&<div className="ca-video-loader" role="status"><span className="ca-video-loading-ring" aria-hidden="true"/><span className="ca-video-sr-only">Loading video…</span></div>}
    {!engineMounted&&!failure&&!minimized&&<div className="ca-video-loading-chrome" aria-hidden="true"><div className="ca-video-loading-track"/><div className="ca-video-loading-row"><span className="ca-video-loading-controls"><i/><i/><span>0:00 / –:––</span></span><span className="ca-video-loading-controls"><i/><i/><i/></span></div></div>}

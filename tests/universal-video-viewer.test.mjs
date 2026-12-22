@@ -11,7 +11,8 @@ test('full and quick video preview use one player without native fallback',()=>{
  assert.doesNotMatch(media,/<video\b/);
  assert.match(route,/if\(video\)return <FullscreenVideoPreview/);
  assert.match(route,/sourceError=\{state.error\}/);
- assert.match(quick,/<MediaSurface source=\{data.source\}/);
+ assert.match(quick,/<ResourcePreview .*? compact restoreHref=/);
+ assert.match(route,/if\(video&&compact\)return <UniversalVideoViewer mode="file"/);
  assert.match(read('app/styles/workspace-presentation.css'),/\.ca-pdf-fullscreen,\.ca-video-fullscreen/);
 });
 test('video playback is lazy, permission-aware and releases resources on removal',()=>{

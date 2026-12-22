@@ -8,19 +8,18 @@ import {revokePreviewSource} from '@/lib/resources/video-presentation';
 import {fileHlsPlayback,type FileHlsPlayback} from '@/lib/resources/file-hls-client';
 import {mediaKind} from '@/lib/resources/media-kind';
 import {photoPreviewCache} from '@/lib/resources/photo-preview-cache';
-import {MediaSurface} from './media-surface';
 import {FullscreenPdfPreview,PdfPreview} from './pdf-preview';
 import {UniversalPhotoViewer} from '@/components/viewers/universal-photo-viewer';
-import {FullscreenVideoPreview} from '@/components/viewers/universal-video-viewer';
-import {Icon} from '@/components/ui/icon';
+import {FullscreenVideoPreview,UniversalVideoViewer} from '@/components/viewers/universal-video-viewer';
+import {UniversalDocumentViewer} from '@/components/viewers/universal-document-viewer';
 import {ViewerIcon} from '@/components/viewers/viewer-icon';
-export type ResourceViewerProps={id:string;title:string;filename:string;mimeType:string;canManage?:boolean;photoOverlay?:boolean;onClosePhoto?:()=>void;pdfOverlay?:boolean;pdfClose?:ReactNode};
+export type ResourceViewerProps={id:string;title:string;filename:string;mimeType:string;canManage?:boolean;photoOverlay?:boolean;onClosePhoto?:()=>void;pdfOverlay?:boolean;pdfClose?:ReactNode;compact?:boolean;restoreHref?:string};
 const savedFile=async(owner:string,id:string)=>(await getOfflineFile(owner,id))?.file||null;
 export function ResourceViewer(props:ResourceViewerProps){return <ResourcePreview {...props}/>;}
 export function ResourcePreview(props:ResourceViewerProps&{loadFile?:(owner:string,id:string)=>Promise<Blob|null>;localOnly?:boolean}){
  const context=useStudentContext();return <Preview key={JSON.stringify([context.userId,props.id,props.mimeType])} {...props} owner={context.userId||''}/>;
 }
-function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=savedFile,localOnly=false,photoOverlay=false,onClosePhoto,pdfOverlay=false,pdfClose}:ResourceViewerProps&{owner:string;loadFile?:(owner:string,id:string)=>Promise<Blob|null>;localOnly?:boolean}){
+function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=savedFile,localOnly=false,photoOverlay=false,onClosePhoto,pdfOverlay=false,pdfClose,compact=false,restoreHref}:ResourceViewerProps&{owner:string;loadFile?:(owner:string,id:string)=>Promise<Blob|null>;localOnly?:boolean}){
  const [state,setState]=useState<FileHlsPlayback&{source?:string;canManage?:boolean;text?:string;local?:boolean;mime?:string;revision?:string;signIn?:boolean;error?:string}>({}),[retry,setRetry]=useState(0);
  const access='/api/resources/'+encodeURIComponent(id)+'/access',kind=mediaKind(state.mime||mimeType);
  useEffect(()=>{let active=true,url='';const controller=new AbortController();photoPreviewCache.selectAccount(owner);
@@ -61,34 +60,27 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
   return()=>{active=false;controller.abort();if(url)revokePreviewSource(url);};
  },[owner,id,access,loadFile,localOnly,mimeType,retry,canManage]);
  const revisionQuery=state.revision?'&revision='+encodeURIComponent(state.revision):'';
- const external=state.canManage&&state.source?<a href={state.local&&!localOnly?state.source:access+'?external=1'+revisionQuery} target="_blank" rel="noopener noreferrer">Open in external viewer</a>:null;
+ const external=state.canManage&&state.source?<a href={state.local&&!localOnly?state.source:access+'?external=1'+revisionQuery} target="_blank" rel="noopener noreferrer" aria-label="Open in external viewer" title="Open in external viewer"><ViewerIcon name="external" size={20}/></a>:null;
  const download=state.canManage?<a href={state.local&&!localOnly?state.source:access+'?download=1'+revisionQuery} download={state.local&&!localOnly?filename:undefined} aria-label="Download original" title="Download original"><ViewerIcon name="download" size={20}/><span>Download original</span></a>:null;
  // Select the PDF surface before metadata arrives. The filename only hints at
  // the pending UI; verified MIME and permission still control the actual file.
  const pdf=kind==='pdf'||(!state.source&&!state.mime&&/\.pdf$/i.test(filename));
  const video=kind==='video'||(!state.source&&!state.mime&&/\.(mp4|webm)$/i.test(filename));
  const photo=kind==='image'||(!state.source&&!state.mime&&/\.(png|jpe?g|webp|gif|avif|bmp|svg)$/i.test(filename));
- const close=<ViewerCloseLink fallback="/my-study-files" label={pdf?'Close PDF':video?'Close video':'Close preview'}/>;
+ const close=compact?undefined:<ViewerCloseLink fallback="/my-study-files" label={pdf?'Close PDF':video?'Close video':'Close preview'}/>;
  const retryPreview=()=>{setState({});setRetry(value=>value+1);};
  const searchKey=owner&&state.revision?JSON.stringify([owner,id,state.revision,!!state.local]):undefined;
  const pdfMismatch=pdfOverlay&&Boolean(state.mime)&&kind!=='pdf';
  if(pdfOverlay)return <PdfPreview source={state.error||pdfMismatch?'':state.source??''} canManage={state.canManage===true} title={title} filename={filename} close={pdfClose} searchKey={searchKey} sourceError={state.error||(pdfMismatch?'This file is not a supported PDF.':undefined)} onSourceRetry={retryPreview} sourceRecovery={<>{state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}{download}</>}/>;
  const photoMismatch=photoOverlay&&Boolean(state.mime)&&kind!=='image';
- if(photoOverlay||photo)return <UniversalPhotoViewer contextual={photoOverlay} source={state.error||photoMismatch?'':state.source??''} title={title} filename={filename}
+ if(photoOverlay||photo)return <UniversalPhotoViewer compact={compact} source={state.error||photoMismatch?'':state.source??''} title={title} filename={filename}
   close={photoOverlay?<button type="button" aria-label="Close photo preview" title="Close photo preview" onClick={onClosePhoto}><ViewerIcon name="x" size={18}/></button>:close}
   ownerActions={download} sourceError={state.error||(photoMismatch?'This file is not a supported photo.':undefined)} onRetry={retryPreview}
   recovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}/>;
+ if(pdf&&compact)return <PdfPreview source={state.error?'':state.source??''} canManage={state.canManage===true} title={title} filename={filename} searchKey={searchKey} sourceError={state.error} onSourceRetry={retryPreview} sourceRecovery={<>{state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}{download}</>}/>;
  if(pdf)return <FullscreenPdfPreview source={state.error?'':state.source??''} canManage={state.canManage===true} title={title} filename={filename} close={close} searchKey={searchKey} sourceError={state.error} onSourceRetry={retryPreview} sourceRecovery={<>{state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}{download}</>}/>;
+ if(video&&compact)return <UniversalVideoViewer mode="file" adaptiveSource={state.adaptiveSource} adaptiveHeights={state.adaptiveHeights} poster={state.poster} source={state.error?'':state.source??''} canManage={state.canManage===true} title={title} filename={filename} ownerActions={download} sourceError={state.error} onSourceRetry={retryPreview} restoreHref={restoreHref} resourceKey={JSON.stringify([id,state.revision||''])} sourceRecovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}/>;
  if(video)return <FullscreenVideoPreview adaptiveSource={state.adaptiveSource} adaptiveHeights={state.adaptiveHeights} poster={state.poster} resourceKey={JSON.stringify([id,state.revision||''])} source={state.error?'':state.source??''} canManage={state.canManage===true} title={title} filename={filename} close={close} ownerActions={download} sourceError={state.error} onSourceRetry={retryPreview} sourceRecovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}/>;
 
- return <section className="mobile-resource-viewer mobile-resource-viewer--fullscreen ca-other-fullscreen" aria-label={`Viewing ${title}`}>
- <header className="ca-media-header"><div className="ca-media-toolbar">
-  <div className="ca-media-toolbar-file"><strong title={filename}>{filename}</strong></div>
-  <div className="ca-media-toolbar-controls"><span>{kind==='other'&&state.text?'Text preview':state.local?'Saved copy':''}</span></div>
-  <div className="ca-media-toolbar-actions">{(external||download)&&<details><summary aria-label="More options" title="More options"><Icon name="more" size={18}/></summary><div className="ca-media-more">{external}{download}</div></details>}{close}</div>
- </div></header>
- <div className="ca-media-content">
- {state.error?<div role="alert"><p>{state.error}</p>{state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}<button type="button" onClick={retryPreview}>Retry preview</button></div>:!state.source?<p role="status">Opening preview…</p>:kind!=='other'?<MediaSurface adaptiveSource={state.adaptiveSource} adaptiveHeights={state.adaptiveHeights} poster={state.poster} source={state.source} canManage={state.canManage===true} title={title} mimeType={state.mime||mimeType}/>:state.text?<article className="fm-document-preview"><p style={{whiteSpace:'pre-wrap'}}>{state.text}</p></article>:<p>Preview is not available for this file type.</p>}
- </div></section>;
+ return <UniversalDocumentViewer title={title} filename={filename} text={state.text} loaded={Boolean(state.source)} sourceError={state.error} onRetry={retryPreview} recovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null} ownerActions={<>{external}{download}</>} close={close} compact={compact}/>;
 }
-

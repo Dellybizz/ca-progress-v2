@@ -27,7 +27,8 @@ test('unpublished verified private files can be encoded without altering publica
  assert.match(cli,/scope==='--file'/);assert.match(cli,/u.visibility='private'/);
  assert.match(cli,/i.state='ready'/);assert.match(cli,/p.state='published'/);
  assert.match(read('components/resources/resource-preview.tsx'),/fileHlsPlayback\(id,info\)/);
- assert.match(read('components/resources/quick-file-preview.tsx'),/adaptiveSource=\{data.adaptiveSource\}/);
+ assert.match(read('components/resources/quick-file-preview.tsx'),/<ResourcePreview .*? compact restoreHref=/);
+ assert.match(read('components/resources/resource-preview.tsx'),/if\(video&&compact\)return <UniversalVideoViewer[^\n]*adaptiveSource=\{state.adaptiveSource\}/);
  assert.match(read('components/resources/media-surface.tsx'),/adaptiveSource=\{adaptiveSource\}/);
  assert.match(read('lib/resources/video-quality-control.ts'),/Original quality — additional resolutions have not been encoded/);
 });

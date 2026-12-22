@@ -2,14 +2,14 @@
 
 /* eslint-disable @next/next/no-img-element */
 import {useCallback,useEffect,useRef,useState,type KeyboardEvent,type MouseEvent,type PointerEvent,type ReactNode} from 'react';
-import {Icon} from '@/components/ui/icon';
-import {ViewerIcon} from './viewer-icon';
+import {ViewerHeader,ViewerSidebar,ViewerTool,ViewerZoomControls,ViewerState} from './viewer-chrome';
+import {useViewerFullscreen} from './use-viewer-fullscreen';
 import {ViewerFullscreenButton} from './viewer-fullscreen-button';
 import {canPan,clampPose,fitPhoto,fitScale,initialPhotoPose,rotatePhoto,zoomPhoto,type PhotoPose,type Point,type Size} from '@/lib/resources/photo-geometry';
 
 type PhotoProps={
  source:string;title:string;filename?:string;close?:ReactNode;ownerActions?:ReactNode;
- sourceError?:string;onRetry?:()=>void;recovery?:ReactNode;compact?:boolean;contextual?:boolean;
+ sourceError?:string;onRetry?:()=>void;recovery?:ReactNode;compact?:boolean;
 };
 const emptySize:Size={width:0,height:0};
 const midpoint=(a:Point,b:Point)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
@@ -19,13 +19,14 @@ export function UniversalPhotoViewer(props:PhotoProps){
  return <PhotoPreview key={props.source} {...props}/>;
 }
 
-function PhotoPreview({source,title,filename,close,ownerActions,sourceError,onRetry,recovery,compact=false,contextual=false}:PhotoProps){
+function PhotoPreview({source,title,filename,close,ownerActions,sourceError,onRetry,recovery,compact=false}:PhotoProps){
  const host=useRef<HTMLElement>(null),stage=useRef<HTMLDivElement>(null);
  const imageSize=useRef<Size>(emptySize),stageSize=useRef<Size>(emptySize),pose=useRef<PhotoPose>(initialPhotoPose);
  const pointers=useRef(new Map<number,Point>());
  const [view,setView]=useState<PhotoPose>(initialPhotoPose),[size,setSize]=useState<Size>(emptySize),[viewport,setViewport]=useState<Size>(emptySize);
  const [loaded,setLoaded]=useState(false),[failed,setFailed]=useState(false),[attempt,setAttempt]=useState(0);
- const [dragging,setDragging]=useState(false),[fullscreen,setFullscreen]=useState(false),[expanded,setExpanded]=useState(false);
+ const [dragging,setDragging]=useState(false);
+ const {fullscreen,expanded,toggleFullscreen}=useViewerFullscreen(host);
  const ready=loaded&&!failed&&!sourceError;
  const update=useCallback((next:PhotoPose)=>{
   pose.current=next;setView(next);
@@ -58,35 +59,6 @@ function PhotoPreview({source,title,filename,close,ownerActions,sourceError,onRe
   element.addEventListener('wheel',wheel,{passive:false});
   return()=>{observer.disconnect();element.removeEventListener('wheel',wheel);};
  },[constrain,zoom]);
- useEffect(()=>{
-  const sync=()=>setFullscreen(document.fullscreenElement===host.current);
-  document.addEventListener('fullscreenchange',sync);
-  const element=host.current;
-  return()=>{
-   document.removeEventListener('fullscreenchange',sync);
-   if(document.fullscreenElement===element)void document.exitFullscreen().catch(()=>{});
-  };
- },[]);
- // Mobile browsers and embedded browser surfaces may deny native fullscreen.
- // Expand this same section rather than creating a second image or overlay viewer.
- useEffect(()=>{
-  if(!expanded)return;
-  const previous=document.body.style.overflow;document.body.style.overflow='hidden';
-  const escape=(event:globalThis.KeyboardEvent)=>{if(event.key==='Escape'){event.preventDefault();setExpanded(false);}};
-  document.addEventListener('keydown',escape);
-  return()=>{document.removeEventListener('keydown',escape);document.body.style.overflow=previous;};
- },[expanded]);
- async function toggleFullscreen(){
-  if(expanded){setExpanded(false);return;}
-  if(document.fullscreenElement===host.current){
-   try{await document.exitFullscreen();}catch{/* Native browser controls can exit. */}
-   return;
-  }
-  if(host.current?.requestFullscreen){
-   try{await host.current.requestFullscreen();return;}catch{/* Use the same in-page viewport. */}
-  }
-  setExpanded(true);
- }
  const point=(event:PointerEvent<HTMLDivElement>)=>{
   const rect=event.currentTarget.getBoundingClientRect();
   return {x:event.clientX-rect.left-rect.width/2,y:event.clientY-rect.top-rect.height/2};
@@ -141,37 +113,24 @@ function PhotoPreview({source,title,filename,close,ownerActions,sourceError,onRe
   imageSize.current=emptySize;setSize(emptySize);setLoaded(false);setFailed(false);update(initialPhotoPose);setAttempt(n=>n+1);
  }
  const minimum=fitScale(size,viewport,view.rotation),percent=Math.round(view.scale*100),pannable=canPan(view,size,viewport);
- const toolbar=<footer className="ca-photo-v2-toolbar" aria-label="Photo tools">
-   <div className="ca-photo-v2-tool-group">
-    <button type="button" aria-label="Zoom out" title="Zoom out (−)" disabled={!ready||view.scale<=minimum+.0001} onClick={()=>zoom(.8)}><ViewerIcon name="zoomOut" size={20}/></button>
-    <button type="button" className="ca-photo-v2-percentage" aria-label="Fit photo" title="Fit photo (0)" disabled={!ready} onClick={fit}>{ready?percent+'%':'—'}</button>
-    <button type="button" aria-label="Zoom in" title="Zoom in (+)" disabled={!ready||view.scale>=4} onClick={()=>zoom(1.25)}><ViewerIcon name="zoomIn" size={20}/></button>
-   </div>
-   <span className="ca-photo-v2-divider" aria-hidden="true"/>
-   <div className="ca-photo-v2-tool-group">
-    <button type="button" title="Fit to screen (0)" aria-label="Fit to screen" disabled={!ready} aria-pressed={ready&&view.fit} onClick={fit}><ViewerIcon name="fitToPage" size={20}/><span>Fit</span></button>
-    <button type="button" title="Actual size (1)" aria-label="Actual size" disabled={!ready} aria-pressed={ready&&!view.fit&&Math.abs(view.scale-1)<.001} onClick={actual}>1:1</button>
-   </div>
-   <span className="ca-photo-v2-divider" aria-hidden="true"/>
-   <div className="ca-photo-v2-tool-group">
-    <button type="button" title="Rotate left (Shift+R)" aria-label="Rotate left" disabled={!ready} onClick={()=>rotate(-90)}><ViewerIcon name="rotateCounterClockwise" size={20}/></button>
-    <button type="button" title="Rotate right (R)" aria-label="Rotate right" disabled={!ready} onClick={()=>rotate(90)}><ViewerIcon name="rotateClockwise" size={20}/></button>
-   </div>
-  </footer>;
- return <section ref={host} className={`ca-universal-photo ca-photo-v2${compact?' ca-photo-v2--compact':''}${contextual?' ca-photo-v2--contextual':''}`} data-expanded={expanded} aria-label={`Photo viewer: ${title}`}>
-  <header className="ca-photo-v2-header">
-   {!compact&&<div className="ca-photo-v2-file"><span className="ca-photo-v2-file-icon"><ViewerIcon name="photo" size={20}/></span><div><strong title={filename||title}>{filename||title}</strong>{ready&&<small>{size.width} × {size.height} px</small>}</div></div>}
-   <div className="ca-photo-v2-actions">{ownerActions}<ViewerFullscreenButton active={fullscreen||expanded} disabled={!ready} onToggle={toggleFullscreen}/>{close}</div>
-  </header>
-  {contextual&&toolbar}
+ return <section ref={host} className={`ca-viewer-shell ca-universal-photo ca-photo-v2${compact?' ca-photo-v2--compact':''}`} data-viewer-expanded={expanded} data-expanded={expanded} aria-label={`Photo viewer: ${title}`}>
+  <ViewerHeader title={filename||title} detail={ready?`${size.width} × ${size.height} px`:undefined} close={close} actions={<>{ownerActions}<ViewerFullscreenButton active={fullscreen||expanded} disabled={!ready} onToggle={toggleFullscreen}/></>}/>
+  <div className="ca-viewer-body">
+   <ViewerSidebar label="Photo tools">
+    <ViewerZoomControls percent={percent} disabled={!ready} canZoomIn={view.scale<4} canZoomOut={view.scale>minimum+.0001} onZoom={value=>update(zoomPhoto(pose.current,imageSize.current,stageSize.current,value/100))} onZoomIn={()=>zoom(1.25)} onZoomOut={()=>zoom(.8)} onFit={fit}/>
+    <span className="ca-viewer-divider" aria-hidden="true"/>
+    <button type="button" className="ca-viewer-tool" aria-label="Actual size" title="Actual size (1)" disabled={!ready} aria-pressed={ready&&!view.fit&&Math.abs(view.scale-1)<.001} onClick={actual}>1:1</button>
+    <ViewerTool name="rotateCounterClockwise" label="Rotate left (Shift+R)" disabled={!ready} onClick={()=>rotate(-90)}/>
+    <ViewerTool name="rotateClockwise" label="Rotate right (R)" disabled={!ready} onClick={()=>rotate(90)}/>
+   </ViewerSidebar>
   <div ref={stage} className="ca-photo-v2-stage" tabIndex={0} aria-label="Image area. Scroll or pinch to zoom, drag to pan. Keyboard: plus, minus, zero to fit, one for actual size, R to rotate." data-pan={pannable} data-dragging={dragging} onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop} onDoubleClick={doubleClick} onKeyDown={keyboard}>
    {source&&!failed&&!sourceError&&<img key={attempt} src={source} alt={title} draggable={false} className="ca-photo-v2-image" data-loaded={loaded} style={{width:size.width||undefined,height:size.height||undefined,visibility:loaded?'visible':'hidden',transform:`translate(-50%, -50%) translate(${view.x}px, ${view.y}px) rotate(${view.rotation}deg) scale(${view.scale})`}} onLoad={event=>{
     const next={width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight};imageSize.current=next;setSize(next);setLoaded(true);setFailed(false);update(fitPhoto(initialPhotoPose,next,stageSize.current));
    }} onError={()=>{imageSize.current=emptySize;setLoaded(false);setFailed(true);}}/>}
    {!ready&&<div className="ca-photo-v2-state" onPointerDown={event=>event.stopPropagation()}>
-    {sourceError||failed?<div role="alert"><Icon name="alert" size={26}/><p>{sourceError||'Unable to display this photo.'}</p>{(onRetry||source)&&<button type="button" onClick={retry}>Retry preview</button>}{recovery}</div>:<div role="status" aria-label="Loading photo"><span className="ca-photo-v2-spinner" aria-hidden="true"/></div>}
+    <ViewerState loadingLabel="Loading photo" error={sourceError||(failed?'Unable to display this photo.':undefined)} retry={onRetry||source?retry:undefined} recovery={recovery}/>
    </div>}
   </div>
-  {!contextual&&toolbar}
+  </div>
  </section>;
 }

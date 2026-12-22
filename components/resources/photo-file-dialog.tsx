@@ -2,6 +2,7 @@
 import {lazy,Suspense,useEffect,useRef,useState,type KeyboardEvent} from 'react';
 import type {ManagedFile} from '@/lib/resources/file-manager';
 import {ViewerIcon} from '@/components/viewers/viewer-icon';
+import {UniversalPhotoViewer} from '@/components/viewers/universal-photo-viewer';
 
 const ResourcePreview=lazy(()=>import('./resource-preview').then(module=>({default:module.ResourcePreview})));
 
@@ -52,7 +53,7 @@ export function PhotoFileDialog({file,files,onNavigate,onClose}:{file:ManagedFil
   onAnimationEnd={event=>{if(event.target===event.currentTarget&&event.animationName==='ca-photo-dialog-out'&&closingRef.current){window.clearTimeout(closeTimer.current);onClose();}}}
   onPointerDown={event=>{backdropPress.current=event.target===event.currentTarget;}}
   onClick={event=>{if(backdropPress.current&&event.target===event.currentTarget)requestClose();backdropPress.current=false;}}>
-  <Suspense fallback={<section className="ca-photo-v2 ca-photo-v2--contextual ca-photo-dialog-loading"><header className="ca-photo-v2-header"><div className="ca-photo-v2-file"><strong>{current.filename}</strong></div><div className="ca-photo-v2-actions"><button type="button" aria-label="Close photo preview" title="Close photo preview" onClick={requestClose}><ViewerIcon name="x" size={18}/></button></div></header><footer className="ca-photo-dialog-tools-placeholder" aria-hidden="true"/><div className="ca-photo-v2-stage"><div className="ca-photo-v2-state" role="status" aria-label="Loading photo"><div><span className="ca-photo-v2-spinner" aria-hidden="true"/></div></div></div></section>}>
+  <Suspense fallback={<UniversalPhotoViewer source="" title={current.name} filename={current.filename} close={<button type="button" aria-label="Close photo preview" title="Close photo preview" onClick={requestClose}><ViewerIcon name="x" size={18}/></button>}/>}>
    <ResourcePreview key={current.key} id={current.id} title={current.name} filename={current.filename} mimeType="application/octet-stream" canManage={current.canManage} photoOverlay onClosePhoto={requestClose}/>
   </Suspense>
   {files.length>1&&<nav className="ca-photo-gallery" aria-label="Browse photos">
