@@ -62,7 +62,7 @@ test('PDF preview sizing is independent of engine fullscreen and preserves the m
  assert.doesNotMatch(viewer,/windowAction/);
  assert.match(viewer,/presentation.current.requestFullscreen\(\)/);
  assert.match(viewer,/<ViewerFullscreenButton active=\{fullscreen\|\|expanded\}/);
- const effect=viewer.match(/\},\[source,filename,title,startingPage,canManage,hasCloseControl,retry\]\);/);
+ const effect=viewer.match(/\},\[source,filename,title,startingPage,canManage,retry\]\);/);
  assert.ok(effect,'window state never participates in the PDF engine effect');
  assert.match(read('components/viewers/pdf-loading-stage.tsx'),/aria-label="Loading PDF"/);
 });
@@ -89,7 +89,7 @@ test('PDF startup warms only public viewer assets before metadata and reserves a
  assert.match(viewer,/await loadPdfViewer\(\)/);
  assert.match(pending,/ca-pdf-loading-sidebar/);
  assert.doesNotMatch(pending,/<button|onClick/);
- assert.match(read('components/resources/pdf-file-dialog.tsx'),/<PdfLoadingStage\/>/);
+ assert.match(read('components/resources/pdf-file-dialog.tsx'),/<PdfPreview source="" title=\{file.name\}/);
 });
 test('photo controls reuse the PDF icon paths without importing the PDF module',()=>{
  const icons=read('components/viewers/viewer-icon.tsx'),photo=read('components/viewers/universal-photo-viewer.tsx');
@@ -109,7 +109,7 @@ test('loading sidebar shares the actual EmbedPDF geometry, icon order, and theme
  assert.match(pending,/name="sidebar"\/><Slot name="viewSettings"/);
  assert.match(pending,/name="chevronDown"\/><Slot name="zoomOut"\/><Slot name="zoomIn"/);
  assert.match(pending,/canManage&&/);
- assert.match(viewer,/<PdfLoadingStage canManage=\{canManage===true\} contextual=\{hasCloseControl\}/);
+ assert.match(viewer,/<PdfLoadingStage canManage=\{canManage===true\}/);
  assert.match(css,/\[data-theme=dark\] \.ca-pdf-stage-frame\{--ca-pdf-toolbar-surface:#1f2937/);
 });
 test('both viewers have a single shared fullscreen control with a PDF icon',()=>{
@@ -121,4 +121,15 @@ test('both viewers have a single shared fullscreen control with a PDF icon',()=>
   assert.equal((source.match(/<ViewerFullscreenButton\b/g)||[]).length,1);
   assert.doesNotMatch(source,/windowAction|setWindowed/);
  }
+});
+
+test('every PDF surface uses the same viewer header, toolbar configuration and loading state',()=>{
+ const viewer=read('components/viewers/universal-pdf-viewer.tsx'),quick=read('components/resources/quick-file-preview.tsx'),pending=read('components/viewers/pdf-loading-stage.tsx'),css=read('app/styles/workspace-presentation.css');
+ assert.doesNotMatch(viewer,/hasCloseControl|close&&<>/);
+ assert.match(viewer,/layout.place\('main','start'\)\s*\.remove\(\['document:download','document:print','view:fullscreen'\]/);
+ assert.match(viewer,/<header className="ca-universal-pdf-header">/);
+ assert.match(quick,/pdf\?<div className="fm-quick-preview-media"><PdfPreview source=\{data\?\.source\?\?''\}/);
+ assert.doesNotMatch(pending,/contextual/);
+ assert.match(css,/\.ca-universal-pdf-header\{background:#171a1f/);
+ assert.doesNotMatch(css,/\.ca-pdf-dialog \.ca-universal-pdf-header,|\.ca-pdf-fullscreen \.ca-universal-pdf-header/);
 });

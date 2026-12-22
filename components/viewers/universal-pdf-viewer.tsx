@@ -43,10 +43,9 @@ function brandTheme():Theme{
  return {preference:root.dataset.theme==='dark'?'dark':'light',accent:getComputedStyle(root).getPropertyValue('--color-brand').trim()||'#5b5bd6'};
 }
 
-// The original upstream element owns all PDF chrome and interactions. The
-// surrounding app owns the protected URL, navigation and academic actions.
+// One PDF chrome and command layout on every route. The surrounding app
+// supplies the protected URL, optional close/navigation and academic actions.
 export function UniversalPdfViewer({source,title,filename,close,actions,ownerActions,initialPage=1,onReadingPage,resourceAi,canManage=false,sourceError,onSourceRetry,sourceRecovery}:UniversalPdfProps){
- const hasCloseControl=Boolean(close);
  const host=useRef<HTMLDivElement>(null);
  const presentation=useRef<HTMLElement>(null);
  const [fullscreen,setFullscreen]=useState(false),[expanded,setExpanded]=useState(false);
@@ -142,10 +141,9 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
     theme:brandTheme(),
     commands:[...modeIcons,{id:'menu:zoom',icon:'chevronDown'}],
     layout:layout=>{
-     const sidebar=layout.place('main','start');
-     const data=(hasCloseControl
-      ? sidebar.remove(['document:download','document:print','view:fullscreen'],{from:'document'}).remove(['panel:search'],{from:'main'})
-      : sidebar).toJSON();
+     const data=layout.place('main','start')
+      .remove(['document:download','document:print','view:fullscreen'],{from:'document'})
+      .remove(['panel:search'],{from:'main'}).toJSON();
      const main=data.bars.main;
      const start=main.start?.map(group=>
       typeof group==='object'&&group!==null&&'id' in group&&group.id==='zoom'
@@ -201,7 +199,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
    currentViewer.current=null;
    element?.remove();
   };
- },[source,filename,title,startingPage,canManage,hasCloseControl,retry]);
+ },[source,filename,title,startingPage,canManage,retry]);
  function jump(next:number){
   const viewer=currentViewer.current;
   if(!viewer)return;
@@ -212,13 +210,12 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
   }catch{/* The document is no longer open. */}
  }
  return <section ref={presentation} data-pdf-expanded={expanded} className={'ca-universal-pdf'+(close?'':' ca-universal-pdf--inline')} aria-label={'PDF viewer: '+title}>
-  {(close||actions||(canManage===true&&ownerActions)||resourceAi)&&<header className="ca-universal-pdf-header">
+  <header className="ca-universal-pdf-header">
    <strong title={filename||title}>{filename||title}</strong>
    <div className="ca-universal-pdf-actions">
     {resourceAi&&<button type="button" disabled={!originalActive} aria-expanded={asking&&originalActive} onClick={()=>setAsking(value=>!value)}>Ask this PDF</button>}
     {actions}
     {canManage===true&&ownerActions}
-    {close&&<>
      <button type="button" aria-label="Search PDF" title="Search PDF" disabled={!ready||!originalActive||error} onClick={()=>void currentViewer.current?.commands.execute('panel:search')}><ViewerIcon name="search" size={20}/></button>
      {canManage===true&&<>
       <button type="button" aria-label="Download PDF" title="Download" disabled={!ready||!originalActive||error} onClick={()=>void currentViewer.current?.commands.execute('document:download')}><ViewerIcon name="download" size={20}/></button>
@@ -227,16 +224,15 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
       </button>
      </>}
      <ViewerFullscreenButton active={fullscreen||expanded} disabled={!ready||!!error||!!sourceError} onToggle={toggleFullscreen}/>
-    </>}
     {close}
    </div>
-  </header>}
+  </header>
   {asking&&originalActive&&resourceAi&&<PdfQuestion {...resourceAi} page={page} onPage={jump}/>}
   {sourceError&&<div className="ca-universal-pdf-status" role="alert"><p>{sourceError}</p>{sourceRecovery}{onSourceRetry&&<button type="button" onClick={onSourceRetry}>Retry PDF viewer</button>}</div>}
   {error&&<div className="ca-universal-pdf-status" role="alert">The PDF viewer could not start. <button type="button" onClick={()=>{setStartingPage(page);setError(false);setReady(false);setOriginalActive(false);setRetry(value=>value+1);}}>Retry PDF viewer</button></div>}
   <div className="ca-pdf-stage-frame" hidden={error||!!sourceError}>
    <div ref={host} className="ca-universal-pdf-host" hidden={error||!!sourceError}/>
-   {!ready&&!error&&!sourceError&&<PdfLoadingStage canManage={canManage===true} contextual={hasCloseControl}/>}
+   {!ready&&!error&&!sourceError&&<PdfLoadingStage canManage={canManage===true}/>}
   </div>
  </section>;
 }
