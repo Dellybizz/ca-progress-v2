@@ -67,3 +67,5 @@ Implemented within the existing pinned SheetJS / CE grid, not a new spreadsheet 
 - Shared viewer header, icons, zoom, single fullscreen, and loading shell retained. Owner-only print permission does not change download authorization or file storage.
 
 Verification: 18 focused tests plus existing universal-viewer regression tests. Hosted workflow and authenticated interaction checks are separate. Original proprietary code not imported. No database migration.
+
+Hosted release [51249475153](https://github.com/Dellybizz/ca-progress-v2/actions/runs/51249475153) succeeded, including smoke and live build verification. Authenticated XLSX fixture opened; range D2:D4 showed count 3, sum 2152, average 717.333, formula bar retained =B2*C2; freeze controls accepted one row/column; owner print preview showed A1:F5 with correct total; two-dimensional summary produced TRUE/FALSE/blank columns and expected quantities. Original revision remained unchanged. Other cross-format, complex drawings, conditional-format visuals, actual print export, large-workbook latency and mobile acceptance remain pending.
