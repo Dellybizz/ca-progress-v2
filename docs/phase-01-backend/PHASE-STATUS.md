@@ -32,3 +32,6 @@ Read-only spreadsheet features and verified legacy XLS admission implemented wit
 Implemented additive read-only presentation and analysis features within universal viewer; no schema change. 18 focused tests pass. Hosted release and authenticated cross-format/large-workbook visual interaction acceptance remain distinct gates. See the spreadsheet feature matrix.
 
 Hosted release [51249475153](https://github.com/Dellybizz/ca-progress-v2/actions/runs/51249475153) succeeded, including smoke and live build verification. Authenticated XLSX fixture opened; range D2:D4 showed count 3, sum 2152, average 717.333, formula bar retained =B2*C2; freeze controls accepted one row/column; owner print preview showed A1:F5 with correct total; two-dimensional summary produced TRUE/FALSE/blank columns and expected quantities. Original revision remained unchanged. Other cross-format, complex drawings, conditional-format visuals, actual print export, large-workbook latency and mobile acceptance remain pending.
+
+## Spreadsheet viewer Batch 4
+Drawing-aware bounded sheet geometry, expanded cached chart and shape rendering, additional formatting and merged print projection implemented. 58 targeted tests passed; real 15-sheet workbook fixture metadata verified. No database impact. Hosted CI and live visual/performance acceptance pending.

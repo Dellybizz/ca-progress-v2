@@ -162,3 +162,28 @@ test('drawing anchors use bounded EMU geometry and do not enable external reques
  const anchor=node('oneCellAnchor','',[node('from','',[node('row','2'),node('col','1'),node('rowOff','95250'),node('colOff','19050')]),node('ext','',[],{cx:'952500',cy:'476250'})]);const g=objects.anchorGeometry(anchor);assert.equal(g.from.r,2);assert.equal(g.from.dx,2);assert.equal(g.from.dy,10);assert.equal(g.width,100);assert.equal(g.height,50);
  const html=read('public/viewers/spreadsheet/index.html'),viewer=read('public/viewers/spreadsheet/viewer.js');assert.match(html,/worker-src blob:/);assert.match(html,/connect-src 'none'/);assert.match(viewer,/if\(owner\)body.append\(button\('Print \/ Save as PDF'/);assert.match(viewer,/worker\?\.terminate\(\)/);
 });
+
+const batch4=vm.runInNewContext(['advanced','fidelity','objects','charts','print-layout'].map(n=>read('public/viewers/spreadsheet/'+n+'.js')).join('\n')+'\n({objects:caSheetObjects,charts:caSheetCharts,print:caSheetPrint})',{Uint8Array,DataView,btoa});
+test('Batch 4 reads only bounded internal cached chart source ranges',()=>{
+ const book={SheetNames:['Charts B','Hidden'],Workbook:{Sheets:[{Hidden:0},{Hidden:1}]},Sheets:{'Charts B':{A1:{v:5},A2:{v:8},A3:{v:'bad'}},Hidden:{A1:{v:99}}}};
+ assert.deepEqual([...batch4.objects.rangePoints(book,"'Charts B'!$A$1:$A$3",true)],[5,8,null]);
+ for(const input of ['[external.xlsx]Hidden!A1','Hidden!A1','SUM(A1:A3)',"'Charts B'!A1:A201"])assert.equal(batch4.objects.rangePoints(book,input,true).length,0);
+});
+test('drawing geometry extends the grid even when the drawing lies beyond the last data cell',()=>{
+ const g={from:{r:11,c:9,dx:0,dy:0},to:{r:27,c:18,dx:0,dy:0},width:0,height:0};
+ assert.deepEqual(JSON.parse(JSON.stringify(batch4.objects.drawingBounds([{geometry:g}],9,17))),{rows:28,cols:19,limited:false});
+ const far={from:{r:1999,c:119,dx:0,dy:0},width:1600,height:1200};assert.equal(batch4.objects.drawingBounds([{geometry:far}],2,2).limited,true);
+});
+test('stacked chart positive and negative bars use separate baselines; percentage stack is normalized',()=>{
+ const object={type:'bar',grouping:'stacked',series:[{values:[10,-3]},{values:[20,-7]}]};
+ const p=batch4.charts.chartLayout(object);assert.equal(p.max,30);assert.equal(p.min,-10);assert.equal(p.segments[1][0].from,10);assert.equal(p.segments[1][1].from,-3);assert.equal(p.segments[1][1].to,-10);
+ const norm=batch4.charts.chartLayout({...object,grouping:'percentStacked'});assert.ok(Math.abs(norm.segments[1][0].to-100)<1e-8);assert.equal(norm.min,-100);
+});
+test('print plan preserves merged source values and spans through hidden rows and columns',()=>{
+ const w={mergeCells:{A1:[3,3]}},p=batch4.print.plan(w,{r0:0,r1:3,c0:0,c1:3},new Set([0]),new Set([1]));
+ const merged=p.rows[0].cells[0];assert.equal(merged.source.r,0);assert.equal(merged.source.c,0);assert.equal(merged.source.rowSpan,2);assert.equal(merged.source.colSpan,2);assert.equal(p.rows[1].cells.length,1);
+});
+test('read-only drawings and print are integrated without adding another renderer',()=>{
+ const html=read('public/viewers/spreadsheet/index.html'),viewer=read('public/viewers/spreadsheet/viewer.js'),workbook=read('public/viewers/spreadsheet/workbook.js');
+ assert.match(html,/charts\.js/);assert.match(html,/print-layout\.js/);assert.match(viewer,/caSheetPrint\.plan/);assert.match(viewer,/caSheetCharts\.render/);assert.match(workbook,/cells\+bounds\.rows\*bounds\.cols\+baseRemaining<=MAX_CELLS/);assert.match(viewer,/parseFormulas:false,parseHTML:false/);
+});

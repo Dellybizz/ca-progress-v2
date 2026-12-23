@@ -23,7 +23,7 @@ function presentation(book){
  const scheme=Array.from(theme?.getElementsByTagNameNS('*','clrScheme')||[])[0];
  const themeNames=['lt1','dk1','lt2','dk2','accent1','accent2','accent3','accent4','accent5','accent6','hlink','folHlink'];
  function color(node){
-  let result=hex(attr(node,'rgb'));const t=attr(node,'theme');
+  let result=hex(attr(node,'rgb'));const t=attr(node,'theme');const index=attr(node,'indexed');const indexed=['#000000','#FFFFFF','#FF0000','#00FF00','#0000FF','#FFFF00','#FF00FF','#00FFFF','#000000','#FFFFFF','#FF0000','#00FF00','#0000FF','#FFFF00','#FF00FF','#00FFFF','#800000','#008000','#000080','#808000','#800080','#008080','#C0C0C0','#808080'];if(!result&&/^\d+$/.test(index))result=indexed[Number(index)]||'';
   if(!result&&/^\d+$/.test(t)){const c=child(scheme,themeNames[Number(t)])?.children?.[0];result=hex(attr(c,'lastClr')||attr(c,'val'));}
   const tint=Number(attr(node,'tint'));if(result&&Number.isFinite(tint)&&tint!==0&&Math.abs(tint)<=1){result='#'+[1,3,5].map(i=>{const n=parseInt(result.slice(i,i+2),16);return Math.round(tint<0?n*(1+tint):n+(255-n)*tint).toString(16).padStart(2,'0');}).join('');}
   return result;
@@ -38,6 +38,9 @@ function presentation(book){
   const family=attr(child(font,'name'),'val');if(/^[a-z0-9 -]{1,40}$/i.test(family))add('font-family','"'+family+'",sans-serif');
   add('color',color(child(font,'color')));
   if(attr(fill,'patternType')==='solid')add('background-color',color(child(fill,'fgColor')));
+  else if(['lightGrid','darkGrid','lightTrellis','darkTrellis','lightHorizontal','lightVertical','lightDown','lightUp'].includes(attr(fill,'patternType'))){const fg=color(child(fill,'fgColor'))||'#94a3b8',bg=color(child(fill,'bgColor'))||'#ffffff';add('background-color',bg);const stripe=a=>'repeating-linear-gradient('+a+'deg,transparent 0px,transparent 5px,'+fg+' 5px,'+fg+' 6px)';const kind=attr(fill,'patternType');add('background-image',kind.endsWith('Grid')?stripe(0)+','+stripe(90):kind.endsWith('Trellis')?stripe(45)+','+stripe(135):stripe(kind.endsWith('Horizontal')?0:kind.endsWith('Vertical')?90:kind.endsWith('Up')?45:135));}
+  const gradient=child(fills[Number(attr(xf,'fillId'))],'gradientFill');if(gradient){const stops=children(gradient,'stop').slice(0,12).map(st=>{const p=Number(attr(st,'position')),c=color(st.children?.[0]);return c&&Number.isFinite(p)?c+' '+bounded(p,0,1)*100+'%':'';}).filter(Boolean);if(stops.length>1)add('background-image','linear-gradient('+bounded(Number(attr(gradient,'degree'))||0,0,360)+'deg,'+stops.join(',')+')');}
+  const diag=child(border,'diagonal');if(diag&&(attr(border,'diagonalUp')==='1'||attr(border,'diagonalDown')==='1')){const ink=color(child(diag,'color'))||'#777777';add('background-image','linear-gradient(to '+(attr(border,'diagonalUp')==='1'?'top':'bottom')+' right,transparent 49.5%,'+ink+' 50%,transparent 50.5%)');}
   for(const side of ['top','right','bottom','left']){const line=child(border,side),kind=attr(line,'style');const lineType=({thin:'1px solid',hair:'1px solid',medium:'2px solid',thick:'3px solid',double:'3px double',dashed:'1px dashed',dotted:'1px dotted',mediumDashed:'2px dashed',dashDot:'1px dashed',dashDotDot:'1px dashed',mediumDashDot:'2px dashed',mediumDashDotDot:'2px dashed',slantDashDot:'2px dashed'})[kind];if(typeof lineType==='string')add('border-'+side,lineType+' '+(color(child(line,'color'))||'#777777'));}
   const h=attr(align,'horizontal'),v=attr(align,'vertical');if(['left','center','right','justify'].includes(h))add('text-align',h);if(['top','center','bottom'].includes(v))add('vertical-align',v==='center'?'middle':v);
   if(['1','true'].includes(attr(align,'wrapText')))add('white-space','pre-wrap');const indent=Number(attr(align,'indent'));if(Number.isFinite(indent)&&indent>0)add(h==='right'?'padding-right':'padding-left',bounded(indent,0,15)*8+'px');
@@ -64,13 +67,14 @@ function presentation(book){
    if(r<0||r>=MAX_ROWS)continue;rowMeta[r]={hidden:['1','true'].includes(attr(row,'hidden')),level:bounded(Number(attr(row,'outlineLevel'))||0,0,7)};
    for(const cell of children(row,'c')){const address=attr(cell,'r'),style=attr(cell,'s')?css[Number(attr(cell,'s'))]:'';if(style&&/^[A-Z]{1,3}[1-9]\d{0,6}$/.test(address))cellStyles[address]=style;}
   }
-  const pane=child(child(child(root,'sheetViews'),'sheetView'),'pane');
+  const view=child(child(root,'sheetViews'),'sheetView'),pane=child(view,'pane');
   const frozen=attr(pane,'state').startsWith('frozen');
   const conditional=[];for(const region of children(root,'conditionalFormatting').slice(0,200))for(const rule of children(region,'cfRule').slice(0,100)){
    if(conditional.length>=500)break;const scale=child(rule,'colorScale')||child(rule,'dataBar')||child(rule,'iconSet');conditional.push({ranges:attr(region,'sqref').trim().split(/\s+/).slice(0,100),type:attr(rule,'type'),operator:attr(rule,'operator'),priority:Number(attr(rule,'priority'))||999,stop:['1','true'].includes(attr(rule,'stopIfTrue')),text:attr(rule,'text'),aboveAverage:attr(rule,'aboveAverage')!=='0',bottom:attr(rule,'bottom')==='1',rank:Number(attr(rule,'rank'))||10,percent:attr(rule,'percent')==='1',formulas:children(rule,'formula').map(f=>f.textContent),style:attr(rule,'dxfId')?dxfs[Number(attr(rule,'dxfId'))]||'':'',colors:children(scale,'color').map(color),iconSet:attr(scale,'iconSet'),reverse:['1','true'].includes(attr(scale,'reverse')),thresholds:children(scale,'cfvo').map(vo=>({type:attr(vo,'type'),val:attr(vo,'val'),gte:attr(vo,'gte')!=='0'}))});
   }
   const objects=globalThis.caSheetObjects?.getObjects(book,path,root,xmlPart)||[];
-  return {conditional,objects,cellStyles,rowHeights,rowMeta,colMeta,orientation:attr(child(root,'pageSetup'),'orientation'),freezeColumns:frozen?Math.floor(Number(attr(pane,'xSplit')))||0:0,freezeRows:frozen?Math.floor(Number(attr(pane,'ySplit')))||0:0};
+  const setup=child(root,'pageSetup'),margins=child(root,'pageMargins');const printMargins=Object.fromEntries(['left','right','top','bottom'].map(k=>[k,attr(margins,k)===''?10:bounded(Number(attr(margins,k))*25.4||0,0,50)]));
+  return {conditional,objects,cellStyles,rowHeights,rowMeta,colMeta,printMargins,showGridLines:!['0','false'].includes(attr(view,'showGridLines')),orientation:attr(setup,'orientation'),freezeColumns:frozen?Math.floor(Number(attr(pane,'xSplit')))||0:0,freezeRows:frozen?Math.floor(Number(attr(pane,'ySplit')))||0:0};
  };
 }
 function parseWorkbook(XLSX,buffer,format){
@@ -84,15 +88,17 @@ function workbookOptions(XLSX,buffer,format,parsed){
  if(!visible.length)throw Error('This workbook has no visible worksheets.');
  if(visible.length>MAX_SHEETS)throw Error('This workbook has too many worksheets for preview.');
  let cells=0,limited=false;
+ let baseRemaining=visible.reduce((sum,name)=>{const e=XLSX.utils.decode_range(book.Sheets[name]['!fullref']||book.Sheets[name]['!ref']||'A1').e;return sum+Math.min(MAX_ROWS,e.r+1)*Math.min(MAX_COLUMNS,e.c+1);},0);
  const getPresentation=presentation(book),details=[];
  const worksheets=visible.map(name=>{
   const sheet=book.Sheets[name],range=XLSX.utils.decode_range(sheet['!fullref']||sheet['!ref']||'A1');
-  const rows=Math.min(MAX_ROWS,range.e.r+1),cols=Math.min(MAX_COLUMNS,range.e.c+1);
+  const meta=getPresentation(name);let rows=Math.min(MAX_ROWS,range.e.r+1),cols=Math.min(MAX_COLUMNS,range.e.c+1);
+  baseRemaining-=rows*cols;const bounds=globalThis.caSheetObjects?.drawingBounds(meta.objects||[],rows,cols);if(bounds){if(cells+bounds.rows*bounds.cols+baseRemaining<=MAX_CELLS){rows=bounds.rows;cols=bounds.cols;}else limited=true;if(bounds.limited)limited=true;}
   if(rows<1||cols<1||!Number.isSafeInteger(rows)||!Number.isSafeInteger(cols))throw Error('Invalid worksheet dimensions.');
   if(range.e.r>=MAX_ROWS||range.e.c>=MAX_COLUMNS)limited=true;
   cells+=rows*cols;
   if(cells>MAX_CELLS)throw Error('This workbook exceeds the spreadsheet preview cell budget.');
-  const meta=getPresentation(name),style={},formulas={},rowOptions={},raw=[],notes={},links={};let icons={};
+  const style={},formulas={},rowOptions={},raw=[],notes={},links={};let icons={};
   const data=Array.from({length:rows},(_,r)=>{raw[r]=[];return Array.from({length:cols},(_,c)=>{
    const address=XLSX.utils.encode_cell({r,c}),cell=sheet[address];
    raw[r][c]=typeof cell?.v==='number'&&Number.isFinite(cell.v)?cell.v:String(cell?.v??'').slice(0,4096);
@@ -102,7 +108,7 @@ function workbookOptions(XLSX,buffer,format,parsed){
    if(Array.isArray(cell?.c)&&cell.c.length)notes[address]=cell.c.slice(0,8).map(n=>({author:String(n.a||'').slice(0,100),text:String(n.t||'').slice(0,2000)}));
    if(typeof cell?.l?.Target==='string')links[address]={target:cell.l.Target.slice(0,2048),tooltip:String(cell.l.Tooltip||'').slice(0,200)};
    if(typeof cell?.f==='string')formulas[address]='='+cell.f.slice(0,4096);
-   if(!cell)return '';let formatted=cell.w;if(formatted==null&&cell.t==='n'&&typeof cell.z==='string'&&cell.z.length<=200&&XLSX.SSF){try{formatted=XLSX.SSF.format(cell.z,cell.v);}catch{/* Keep raw value when the format is unsupported. */}}return String(formatted??cell.v??'').slice(0,4096);
+   if(!cell)return '';let formatted=cell.w;if(cell.t==='e'&&formatted==null)formatted=({0:'#NULL!',7:'#DIV/0!',15:'#VALUE!',23:'#REF!',29:'#NAME?',36:'#NUM!',42:'#N/A',43:'#GETTING_DATA'})[cell.v]||String(cell.v);if(formatted==null&&cell.t==='n'&&typeof cell.z==='string'&&cell.z.length<=200&&XLSX.SSF){try{formatted=XLSX.SSF.format(cell.z,cell.v);}catch{/* Keep raw value when the format is unsupported. */}}return String(formatted??cell.v??'').slice(0,4096);
   });});
   if(meta.conditional?.length&&globalThis.caSheetAdvanced){const result=globalThis.caSheetAdvanced.conditionalStyles(raw,meta.conditional);for(const [key,rule]of Object.entries(result.styles))style[key]=[style[key],rule].filter(Boolean).join(';');icons=result.icons||{};if(result.limited)limited=true;}
   const mergeCells={};
@@ -115,9 +121,9 @@ function workbookOptions(XLSX,buffer,format,parsed){
   const freezeRows=bounded(meta.freezeRows||0,0,rows-1),canFreeze=freezeRows>0&&freezeRows<=20&&rows*cols<=24000;
   if(freezeRows&&!canFreeze)limited=true;
   const rowMeta=Array.from({length:rows},(_,r)=>meta.rowMeta?.[r]||{hidden:!!sheet['!rows']?.[r]?.hidden,level:sheet['!rows']?.[r]?.level||0}),colMeta=Array.from({length:cols},(_,c)=>meta.colMeta?.[c]||{hidden:!!sheet['!cols']?.[c]?.hidden,level:sheet['!cols']?.[c]?.level||0});
-  details.push({formulas,raw,objects:meta.objects||[],name,freezeRows,canFreeze,notes,links,icons,rowMeta,colMeta,orientation:meta.orientation||'portrait'});
+  details.push({formulas,raw,objects:meta.objects||[],name,freezeRows,canFreeze,notes,links,icons,rowMeta,colMeta,orientation:meta.orientation||'portrait',printMargins:meta.printMargins,showGridLines:meta.showGridLines!==false});
   const columns=Array.from({length:cols},(_,c)=>({type:'text',width:Math.max(50,Math.min(480,Number(sheet['!cols']?.[c]?.wpx)||Math.round((Number(sheet['!cols']?.[c]?.wch)||16)*7))),align:'left'}));
-  return {worksheetName:escapeName(name),data,columns,mergeCells,style,rows:rowOptions,freezeColumns:bounded(meta.freezeColumns||0,0,cols-1),editable:false,rowResize:false,columnResize:false,allowComments:false,allowInsertRow:false,allowInsertColumn:false,allowManualInsertRow:false,allowManualInsertColumn:false,allowDeleteRow:false,allowDeleteColumn:false,allowRenameColumn:false,columnDrag:false,rowDrag:false,columnSorting:false,selectionCopy:false,tableOverflow:true,tableWidth:'100%',tableHeight:'calc(100dvh - 90px)',lazyLoading:!canFreeze,search:false};
+  return {worksheetName:escapeName(name),data,columns,mergeCells,style,rows:rowOptions,freezeColumns:bounded(meta.freezeColumns||0,0,cols-1),editable:false,rowResize:false,columnResize:false,allowComments:false,allowInsertRow:false,allowInsertColumn:false,allowManualInsertRow:false,allowManualInsertColumn:false,allowDeleteRow:false,allowDeleteColumn:false,allowRenameColumn:false,columnDrag:false,rowDrag:false,columnSorting:false,selectionCopy:false,tableOverflow:true,tableWidth:'100%',tableHeight:'calc(100dvh - 90px)',lazyLoading:!canFreeze&&!(meta.objects?.some(o=>o.geometry)&&rows*cols<=24000),search:false};
  });
  const names=(book.Workbook?.Names||[]).slice(0,300).flatMap(n=>{const scope=n.Sheet===undefined?0:visible.indexOf(book.SheetNames[n.Sheet]);if(scope<0)return [];const ref=String(n.Ref||'').slice(0,500),target=globalThis.caSheetFidelity?.target(ref,visible,scope);return target?[{name:String(n.Name||'').slice(0,100),ref,target}]:[];});
  return {worksheets,limited,details,names};

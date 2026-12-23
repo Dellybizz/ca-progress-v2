@@ -23,22 +23,22 @@ function positionObjects(){
  const instance=instances[active],content=instance?.content;if(!content?.isConnected||!overlay||scrollHost!==content)return;
  const bounds=content.getBoundingClientRect(),zoom=content.offsetWidth?bounds.width/content.offsetWidth:1;
  if(!zoom||!Number.isFinite(zoom))return;
- for(const item of overlay.children){const o=model.details[active].objects[Number(item.dataset.index)],g=o.geometry,start=g?.from,row=start&&orders[active].indexOf(start.r);
+ for(const item of overlay.children){const o=model.details[active].objects[Number(item.dataset.index)],g=o.geometry,start=g?.from,row=start&&(views[active]?orders[active].indexOf(start.r):start.r);
   if(!start||row<0||views[active]||hiddenRows[active].has(start.r)||hiddenCols[active].has(start.c)){item.hidden=true;continue;}
   const cell=instance.getCellFromCoords(start.c,row);if(!cell?.isConnected){item.hidden=true;continue;}
   const rect=cell.getBoundingClientRect();let width=g.width,height=g.height;
-  if(g.to){const endRow=orders[active].indexOf(g.to.r),end=endRow>=0?instance.getCellFromCoords(g.to.c,endRow):null;if(end?.isConnected){const e=end.getBoundingClientRect();width=(e.left-rect.left)/zoom+g.to.dx-start.dx;height=(e.top-rect.top)/zoom+g.to.dy-start.dy;}else {const w=model.worksheets[active];width=w.columns.slice(start.c,g.to.c).reduce((n,c)=>n+c.width,0)+g.to.dx-start.dx;height=Array.from({length:Math.max(0,g.to.r-start.r)},(_,i)=>w.rows[start.r+i]?.height||24).reduce((a,b)=>a+b,0)+g.to.dy-start.dy;}}
+  if(g.to){const endRow=views[active]?orders[active].indexOf(g.to.r):g.to.r,end=endRow>=0?instance.getCellFromCoords(g.to.c,endRow):null;if(end?.isConnected){const e=end.getBoundingClientRect();width=(e.left-rect.left)/zoom+g.to.dx-start.dx;height=(e.top-rect.top)/zoom+g.to.dy-start.dy;}else {const w=model.worksheets[active];width=w.columns.slice(start.c,g.to.c).reduce((n,c)=>n+c.width,0)+g.to.dx-start.dx;height=Array.from({length:Math.max(0,g.to.r-start.r)},(_,i)=>w.rows[start.r+i]?.height||24).reduce((a,b)=>a+b,0)+g.to.dy-start.dy;}}
   width=Math.max(40,Math.min(1600,width||o.width||320));height=Math.max(30,Math.min(1200,height||o.height||200));
   const x=(rect.left-bounds.left)/zoom+start.dx,y=(rect.top-bounds.top)/zoom+start.dy;
   if(x+width<0||y+height<0||x>content.clientWidth||y>content.clientHeight){item.hidden=true;continue;}
   item.hidden=false;item.style.left=(content.scrollLeft+x)+'px';item.style.top=(content.scrollTop+y)+'px';item.style.width=width+'px';item.style.height=height+'px';
-  if(!item.firstChild){if(o.kind==='chart'){const canvas=make('canvas');canvas.setAttribute('role','img');canvas.setAttribute('aria-label',o.title);item.append(canvas);chart(canvas,o);canvas.title=o.title;}else {const image=make('img');image.alt=o.title;image.src=o.src;item.append(image);}}
+  const drawSize=Math.round(width)+'x'+Math.round(height);if(!item.firstChild||item.dataset.renderSize!==drawSize){item.replaceChildren();item.dataset.renderSize=drawSize;if(o.kind==='chart'||o.kind==='shape'){const canvas=make('canvas');canvas.setAttribute('role','img');canvas.setAttribute('aria-label',o.title);item.append(canvas);if(o.kind==='shape')window.caSheetCharts.shape(canvas,o);else chart(canvas,o);canvas.title=o.title;}else {const image=make('img');image.alt=o.title;image.src=o.src;item.append(image);}}
  }
 }
 function attachObjects(){
  if(scrollHost)scrollHost.removeEventListener('scroll',scheduleObjects);overlay?.remove();overlay=null;
  scrollHost=instances[active]?.content;if(!scrollHost)return;overlay=make('div',undefined,'ca-sheet-overlay');overlay.setAttribute('aria-label','Worksheet drawings');
- model.details[active].objects.forEach((o,i)=>{if(o.geometry&&['chart','image'].includes(o.kind)){const div=make('div',undefined,'ca-sheet-drawing');div.hidden=true;div.dataset.index=String(i);overlay.append(div);}});
+ model.details[active].objects.forEach((o,i)=>{if(o.geometry&&['chart','image','shape'].includes(o.kind)){const div=make('div',undefined,'ca-sheet-drawing');div.hidden=true;div.dataset.index=String(i);if(o.kind==='shape')div.classList.add('ca-sheet-shape');overlay.append(div);}});
  scrollHost.append(overlay);scrollHost.addEventListener('scroll',scheduleObjects,{passive:true});scheduleObjects();
 }
 function freezeRows(instance,sheet){
@@ -50,11 +50,11 @@ function freezeRows(instance,sheet){
   top+=row.getBoundingClientRect().height||24;
  }
 }
-function setActive(index){if(!Number.isInteger(index)||index<0||index>=model.worksheets.length)return;active=index;clearSelection();if(scrollHost!==instances[index]?.content||!overlay)attachObjects();requestAnimationFrame(()=>freezeRows(instances[index],index));if(panel&&panel!=='search')drawPanel();}
+function setActive(index){if(!Number.isInteger(index)||index<0||index>=model.worksheets.length)return;active=index;clearSelection();instances[index]?.table?.classList.toggle('ca-gridlines-off',!model.details[index].showGridLines);if(scrollHost!==instances[index]?.content||!overlay)attachObjects();requestAnimationFrame(()=>freezeRows(instances[index],index));if(panel&&panel!=='search')drawPanel();}
 function configFor(index){
  const w=model.worksheets[index],order=orders[index],isOriginal=views[index]===null;
  const result=isOriginal?{...w,data:w.data.map(r=>r.slice()),columns:w.columns.map(c=>({...c})),style:{...w.style},rows:Object.fromEntries(Object.entries(w.rows).map(([k,v])=>[k,{...v}])),mergeCells:{...w.mergeCells}}:adv.projected(w,order);
- const d=model.details[index];result.data.forEach((row,r)=>row.forEach((value,c)=>{const icon=d.icons[adv.address(order[r],c)];if(icon)row[c]=icon+'  '+value;}));result.columns=result.columns.map(c=>({...c}));for(const r of Object.values(result.rows))if(typeof r.height==='number')r.height=r.height+'px';return result;
+ const d=model.details[index];if(Object.keys(d.icons).length)result.data.forEach((row,r)=>row.forEach((value,c)=>{const icon=d.icons[adv.address(order[r],c)];if(icon)row[c]=icon+'  '+value;}));result.columns=result.columns.map(c=>({...c}));for(const r of Object.values(result.rows))if(typeof r.height==='number')r.height=r.height+'px';return result;
 }
 function buildGrid(target=0,after){
  const version=++renderVersion;busy=true;if(observer)observer.disconnect();if(scrollHost)scrollHost.removeEventListener('scroll',scheduleObjects);overlay?.remove();overlay=null;
@@ -81,7 +81,7 @@ function buildGrid(target=0,after){
 }
 function jump(hit){
  if(busy||!hit||!model.worksheets[hit.s]||hit.r<0||hit.c<0||hit.r>=model.worksheets[hit.s].data.length||hit.c>=model.worksheets[hit.s].columns.length)return;
- const row=orders[hit.s].indexOf(hit.r);if(row<0||hiddenRows[hit.s].has(hit.r)||hiddenCols[hit.s].has(hit.c)){const status=id('tool-status');if(status)status.textContent='Cell is hidden by the current worksheet view. Reveal or reset it in View settings.';return;}
+ const row=views[hit.s]?orders[hit.s].indexOf(hit.r):hit.r;if(row<0||hiddenRows[hit.s].has(hit.r)||hiddenCols[hit.s].has(hit.c)){const status=id('tool-status');if(status)status.textContent='Cell is hidden by the current worksheet view. Reveal or reset it in View settings.';return;}
  const instance=instances[hit.s];if(!instance)return;instance.openWorksheet(hit.s);setActive(hit.s);
  requestAnimationFrame(()=>{
   // CE 5.0.4 keeps native row objects even when lazy loading detaches their DOM.
@@ -133,36 +133,11 @@ function drawData(){
  const filterList=make('div',undefined,'sheet-results');for(let i=0;i<filters[s].length;i++){const f=filters[s][i];filterList.append(button(adv.address(0,f.column).replace(/1$/,'')+' · '+f.op+' '+f.value+' ×',()=>{if(busy)return;filters[s].splice(i,1);apply();}));}
  body.append(field('Keep top rows unchanged',keep),field('Column',column),field('Sort order',direction),button('Apply sort',()=>{if(busy)return;sorting[s]={column:Number(column.value),direction:direction.value};apply();}),field('Filter',operation),field('Value',value),button('Add filter',()=>{if(busy||filters[s].length>=12)return;filters[s].push({column:Number(column.value),op:operation.value,value:value.value});apply();}),filterList,status,button('Reset original worksheet',()=>{if(busy)return;filters[s]=[];sorting[s]=null;views[s]=null;orders[s]=w.data.map((_,i)=>i);buildGrid(s,()=>{if(panel==='data')drawPanel();});}));
 }
-function chart(canvas,object){
- const w=580,h=260;canvas.width=w*2;canvas.height=h*2;const ctx=canvas.getContext('2d');if(!ctx)return;ctx.scale(2,2);ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.font='11px system-ui';ctx.fillStyle='#334155';
- const colors=['#19805b','#2563eb','#e49b27','#d44d61','#7656c7','#1ba4b2','#8b6b4e','#64748b'];const ser=object.series.slice(0,8);
- if(object.type==='pie'||object.type==='doughnut'){
-  const m=ser[0]?.values||[],total=m.reduce((sum,v)=>sum+(typeof v==='number'&&v>0?v:0),0);let angle=-Math.PI/2;if(!total)return;
-  m.forEach((v,i)=>{if(!(v>0))return;const end=angle+v/total*Math.PI*2;ctx.beginPath();ctx.moveTo(175,130);ctx.arc(175,130,100,angle,end);ctx.closePath();ctx.fillStyle=colors[i%colors.length];ctx.fill();angle=end;});
-  if(object.type==='doughnut'){ctx.beginPath();ctx.arc(175,130,50,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();}
-  m.slice(0,12).forEach((v,i)=>{ctx.fillStyle=colors[i%colors.length];ctx.fillRect(300,20+i*18,10,10);ctx.fillStyle='#334155';ctx.fillText((ser[0].categories[i]||'Item '+(i+1)).slice(0,22)+' '+(100*(v||0)/total).toFixed(1)+'%',316,30+i*18);});return;
- }
- const all=ser.flatMap(s=>s.values).filter(v=>typeof v==='number'&&Number.isFinite(v));if(!all.length)return;
- const min=Math.min(0,...all),max=Math.max(0,...all),span=max-min||1,n=Math.min(60,Math.max(...ser.map(s=>s.values.length))),left=58,right=w-16,top=12,bottom=h-42,dx=(right-left)/Math.max(1,n),y=v=>bottom-(v-min)/span*(bottom-top);
- if(object.type==='bar'&&object.horizontal){const count=Math.min(n,20),dy=(bottom-top)/Math.max(1,count),xx=v=>left+(v-min)/span*(right-left);ser.forEach((s,k)=>{ctx.fillStyle=s.color||colors[k%colors.length];s.values.slice(0,count).forEach((v,i)=>{if(typeof v!=='number'||!Number.isFinite(v))return;const bh=dy*.8/ser.length;ctx.fillRect(Math.min(xx(0),xx(v)),top+i*dy+bh*k,Math.max(1,Math.abs(xx(v)-xx(0))),Math.max(1,bh-1));});});for(let i=0;i<count;i++){ctx.fillStyle='#334155';ctx.fillText(String(ser[0].categories[i]||i+1).slice(0,8),3,top+i*dy+dy*.6);}return;}
- for(let i=0;i<=4;i++){const value=min+span*i/4,yy=y(value);ctx.strokeStyle='#e2e8f0';ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();ctx.fillStyle='#334155';ctx.fillText(Number(value.toPrecision(4)).toLocaleString(),3,yy+4);}
- const scatter=object.type==='scatter',xs=ser.flatMap(s=>s.xValues||[]).filter(v=>typeof v==='number'&&Number.isFinite(v)),xmin=xs.length?Math.min(...xs):0,xmax=xs.length?Math.max(...xs):n;
- ser.forEach((s,k)=>{
-  ctx.fillStyle=s.color||colors[k%colors.length];ctx.strokeStyle=s.color||colors[k%colors.length];ctx.lineWidth=2;let started=false;
-  if(object.type!=='bar'&&!scatter)ctx.beginPath();
-  s.values.slice(0,n).forEach((v,i)=>{if(typeof v!=='number'||!Number.isFinite(v)){started=false;return;}const x=left+dx*(i+.5),yy=y(v);
-   if(object.type==='bar'){const bar=dx*.8/ser.length;ctx.fillRect(x-dx*.4+bar*k,Math.min(y(0),yy),Math.max(1,bar-1),Math.max(1,Math.abs(y(0)-yy)));}
-   else if(scatter){const xv=s.xValues[i];if(typeof xv==='number'&&Number.isFinite(xv)){const xx=left+(xv-xmin)/(xmax-xmin||1)*(right-left);ctx.beginPath();ctx.arc(xx,yy,3,0,Math.PI*2);ctx.fill();}}
-   else {if(started)ctx.lineTo(x,yy);else{ctx.moveTo(x,yy);started=true;}}
-  });
-  if(object.type!=='bar'&&!scatter)ctx.stroke();
- });
- if(!scatter)for(let i=0;i<n;i+=Math.max(1,Math.ceil(n/7))){ctx.fillStyle='#334155';ctx.fillText(String(ser[0].categories[i]||i+1).slice(0,12),left+dx*(i+.1),bottom+15);}
- ser.forEach((s,k)=>{const x=left+(k%4)*130,yy=h-20+Math.floor(k/4)*12;ctx.fillStyle=colors[k%colors.length];ctx.fillRect(x,yy-8,8,8);ctx.fillStyle='#334155';ctx.fillText(s.name.slice(0,16),x+12,yy);});
-}
+function chart(canvas,object){window.caSheetCharts.render(canvas,object);}
 function drawObjects(){
  heading.textContent='Workbook objects and summaries';const s=active,w=model.worksheets[s],d=model.details[s];
  for(const object of d.objects){const card=make('section',undefined,'sheet-object');card.append(make('strong',object.title));if(object.kind==='chart'){const c=make('canvas');c.setAttribute('role','img');c.setAttribute('aria-label',object.title+' · cached '+object.type+' chart');card.append(c);chart(c,object);const detail=make('details');detail.append(make('summary','Chart data'));const table=make('table');for(const series of object.series){const tr=make('tr');tr.append(make('th',series.name),make('td',series.values.slice(0,200).map(v=>v??'—').join(', ')));table.append(tr);}detail.append(table);card.append(detail);}
+  else if(object.kind==='shape'){const c=make('canvas');c.setAttribute('role','img');c.setAttribute('aria-label',object.title);card.append(c);window.caSheetCharts.shape(c,object);}
   else if(object.kind==='image'){const img=make('img');img.alt=object.title;img.src=object.src;card.append(img);}
   else if(object.kind==='pivot')card.append(make('p','Saved pivot result: '+object.range+' (not recalculated)'));
   else card.append(make('p','This chart type or source data is not supported in preview.'));
@@ -177,10 +152,15 @@ function drawObjects(){
 }
 function drawPrint(){
  heading.textContent='Print layout preview';const d=model.details[active],w=model.worksheets[active],saved=model.names.find(n=>/^(?:_xlnm\.)?print_area$/i.test(n.name)&&n.target.s===active);
- const initial=saved?saved.ref:adv.address(0,0)+':'+adv.address(Math.min(w.data.length-1,199),Math.min(w.columns.length-1,29));
+ const initial=saved?saved.ref:adv.address(0,0)+':'+adv.address(Math.min(w.data.length-1,499),Math.min(w.columns.length-1,59));
  const range=make('input');range.value=initial;range.maxLength=250;const orientation=select([['portrait','Portrait'],['landscape','Landscape']],d.orientation==='landscape'?'landscape':'portrait'),preview=make('div',undefined,'sheet-print-preview'),status=make('p','','sheet-status');
- const render=()=>{const t=fit.target(range.value,model.details.map(n=>n.name),active);preview.replaceChildren();id('print-output').replaceChildren();if(!t||t.s!==active){status.textContent='Choose a range in the current worksheet.';return;}const r0=Math.min(t.r,t.end.r),r1=Math.min(w.data.length-1,Math.max(t.r,t.end.r)),c0=Math.min(t.c,t.end.c),c1=Math.min(w.columns.length-1,Math.max(t.c,t.end.c));if(r0>r1||c0>c1||r1-r0>=200||c1-c0>=30){status.textContent='Preview up to 200 rows and 30 columns at a time.';return;}
-  const table=make('table');for(let r=r0;r<=r1;r++){if(hiddenRows[active].has(r))continue;const tr=make('tr');for(let c=c0;c<=c1;c++){if(hiddenCols[active].has(c))continue;const td=make('td',w.data[r][c]);const style=w.style[adv.address(r,c)];if(style)td.style.cssText=style;tr.append(td);}table.append(tr);}preview.append(table);const print=id('print-output');print.dataset.orientation=orientation.value;if(owner)print.append(make('h2',d.name),table.cloneNode(true));status.textContent='Cell values and basic formatting; merged layout and drawings are not reproduced in print preview.';
+ const render=()=>{const t=fit.target(range.value,model.details.map(n=>n.name),active);preview.replaceChildren();id('print-output').replaceChildren();if(!t||t.s!==active){status.textContent='Choose a range in the current worksheet.';return;}const r0=Math.min(t.r,t.end.r),r1=Math.min(w.data.length-1,Math.max(t.r,t.end.r)),c0=Math.min(t.c,t.end.c),c1=Math.min(w.columns.length-1,Math.max(t.c,t.end.c));if(r0>r1||c0>c1||r1-r0>=500||c1-c0>=60||(r1-r0+1)*(c1-c0+1)>12000){status.textContent='Preview up to 500 rows, 60 columns and 12,000 cells at a time.';return;}
+  const layout=window.caSheetPrint.plan(w,{r0,r1,c0,c1},hiddenRows[active],hiddenCols[active]),table=make('table',undefined,'sheet-print-table'),colgroup=make('colgroup');
+  const total=layout.columns.reduce((sum,c)=>sum+w.columns[c].width,0);for(const c of layout.columns){const col=make('col');col.style.width=(w.columns[c].width/(total||1)*100)+'%';colgroup.append(col);}table.append(colgroup);
+  for(const row of layout.rows){const tr=make('tr');if(w.rows[row.r]?.height)tr.style.height=w.rows[row.r].height+'px';for(const cell of row.cells){const src=cell.source,td=make('td',w.data[src.r]?.[src.c]||'');td.rowSpan=src.rowSpan;td.colSpan=src.colSpan;const key=adv.address(src.r,src.c),style=w.style[key];if(style)td.style.cssText=style;if(d.icons[key])td.textContent=d.icons[key]+' '+td.textContent;tr.append(td);}table.append(tr);}
+  preview.append(table);const print=id('print-output');print.dataset.orientation=orientation.value;
+  if(owner){print.append(make('h2',d.name),table.cloneNode(true));const m=d.printMargins;if(m){const page=make('style');page.textContent='@page sheetLandscape{size:A4 landscape;margin:'+m.top+'mm '+m.right+'mm '+m.bottom+'mm '+m.left+'mm}@page sheetPortrait{size:A4 portrait;margin:'+m.top+'mm '+m.right+'mm '+m.bottom+'mm '+m.left+'mm}';print.append(page);}}
+  status.textContent='Merged cells, widths, row heights and saved margins preserved. Drawings and exact Excel page breaks are not reproduced.';
  };
  body.append(field('Print range',range),field('Orientation',orientation),button('Update preview',render),status,preview);
  if(owner)body.append(button('Print / Save as PDF',()=>{render();if(id('print-output').childElementCount)window.print();}));

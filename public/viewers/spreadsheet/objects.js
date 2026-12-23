@@ -27,12 +27,37 @@
  function dataPoints(n,numeric){
   const pts=descendants(n,'pt'),out=[];for(const pt of pts.slice(0,200)){const idx=Number(at(pt,'idx')),v=one(pt,'v')?.textContent??'';if(Number.isInteger(idx)&&idx>=0&&idx<200){const num=Number(v);out[idx]=numeric?(v.trim()&&Number.isFinite(num)?num:null):v.slice(0,120);}}return out;
  }
- function readChart(node){
-  const plot=descendants(node,'plotArea')[0];if(!plot)return null;const chart=Array.from(plot.children||[]).find(x=>['barChart','lineChart','pieChart','doughnutChart','areaChart','scatterChart'].includes(x.localName));if(!chart)return null;
-  const types={barChart:'bar',lineChart:'line',pieChart:'pie',doughnutChart:'doughnut',areaChart:'area',scatterChart:'scatter'},series=list(chart,'ser').slice(0,12).map((ser,i)=>({name:(descendants(one(ser,'tx'),'v')[0]?.textContent||'Series '+(i+1)).slice(0,120),categories:dataPoints(one(ser,'cat')||one(ser,'xVal'),false),values:dataPoints(one(ser,'val')||one(ser,'yVal'),true),xValues:dataPoints(one(ser,'xVal'),true),color:(()=>{const v=at(descendants(one(ser,'spPr'),'srgbClr')[0],'val');return /^[0-9a-f]{6}$/i.test(v)?'#'+v:'';})()}));
+ const chartTypes={barChart:'bar',lineChart:'line',pieChart:'pie',doughnutChart:'doughnut',areaChart:'area',scatterChart:'scatter',bubbleChart:'bubble',radarChart:'radar',stockChart:'stock'};
+ const rgb=n=>{const v=at(descendants(n,'srgbClr')[0],'val');return /^[0-9a-f]{6}$/i.test(v)?'#'+v:'';};
+ // Read a single internal A1 range; no formulas, external references or hidden-sheet lookups.
+ function rangePoints(book,expression,numeric){
+  if(!book||!expression||expression.length>250)return [];
+  const names=book.SheetNames.filter((_,i)=>!book.Workbook?.Sheets?.[i]?.Hidden),t=root.caSheetFidelity?.target(expression,names);
+  if(!t||t.r>t.end.r||t.c>t.end.c||t.end.r>=2000||t.end.c>=120)return [];
+  const rows=t.end.r-t.r+1,cols=t.end.c-t.c+1;if(rows*cols>200)return [];
+  const sheet=book.Sheets[names[t.s]],out=[];if(!sheet)return out;
+  for(let r=t.r;r<=t.end.r;r++)for(let c=t.c;c<=t.end.c;c++){const cell=sheet[root.caSheetAdvanced.address(r,c)];out.push(numeric?(typeof cell?.v==='number'&&Number.isFinite(cell.v)?cell.v:null):String(cell?.w??cell?.v??'').slice(0,120));}
+  return out;
+ }
+ function readChart(node,book){
+  const plot=descendants(node,'plotArea')[0];if(!plot)return null;
+  const charts=Array.from(plot.children||[]).filter(x=>chartTypes[x.localName]).slice(0,4);if(!charts.length)return null;
+  const points=(n,numeric)=>{const cache=dataPoints(n,numeric);return cache.some(v=>v!==null&&v!==undefined&&v!=='')?cache:rangePoints(book,descendants(n,'f')[0]?.textContent,numeric);};
+  const series=charts.flatMap(chart=>list(chart,'ser').slice(0,12).map((ser,i)=>({
+   type:chartTypes[chart.localName],grouping:at(one(chart,'grouping'),'val'),horizontal:at(one(chart,'barDir'),'val')==='bar',
+   name:(descendants(one(ser,'tx'),'v')[0]?.textContent||points(one(ser,'tx'),false)[0]||'Series '+(i+1)).slice(0,120),
+   categories:points(one(ser,'cat')||one(ser,'xVal'),false),values:points(one(ser,'val')||one(ser,'yVal'),true),
+   xValues:points(one(ser,'xVal'),true),sizes:points(one(ser,'bubbleSize'),true),color:rgb(one(ser,'spPr')),
+   pointColors:Object.fromEntries(list(ser,'dPt').slice(0,200).map(pt=>[Number(at(one(pt,'idx'),'val')),rgb(one(pt,'spPr'))]).filter(([i,c])=>Number.isInteger(i)&&i>=0&&i<200&&c))
+  }))).slice(0,12);
   if(!series.some(s=>s.values.some(v=>typeof v==='number')))return null;
-  const title=descendants(descendants(node,'title')[0],'t').map(t=>t.textContent).join(' ').slice(0,160)||'Workbook chart';
-  return {kind:'chart',title,type:types[chart.localName],horizontal:at(one(chart,'barDir'),'val')==='bar',grouping:at(one(chart,'grouping'),'val'),series};
+  const title=descendants(descendants(node,'title')[0],'t').map(t=>t.textContent).join(' ').slice(0,160)||'Workbook chart',chart=charts[0];
+  const axes=list(plot,'valAx').map(ax=>{const scaling=one(ax,'scaling'),low=at(one(scaling,'min'),'val'),high=at(one(scaling,'max'),'val');return {min:low&&Number.isFinite(Number(low))?Number(low):null,max:high&&Number.isFinite(Number(high))?Number(high):null};});
+  return {kind:'chart',title,type:charts.length>1?'combo':chartTypes[chart.localName],horizontal:at(one(chart,'barDir'),'val')==='bar',grouping:at(one(chart,'grouping'),'val'),legend:!!descendants(node,'legend')[0],holeSize:Math.max(10,Math.min(90,Number(at(one(chart,'holeSize'),'val'))||50)),axes,series};
+ }
+ function drawingBounds(objects,rows,cols){
+  for(const o of objects){const g=o.geometry;if(!g?.from)continue;const r=g.to?.r??g.from.r+Math.ceil((g.height+g.from.dy)/20),c=g.to?.c??g.from.c+Math.ceil((g.width+g.from.dx)/64);rows=Math.max(rows,r+1);cols=Math.max(cols,c+1);}
+  return {rows:Math.min(2000,rows),cols:Math.min(120,cols),limited:rows>2000||cols>120};
  }
  function anchorGeometry(anchor){
   const point=n=>{const r=Number(one(n,'row')?.textContent),c=Number(one(n,'col')?.textContent),dy=Number(one(n,'rowOff')?.textContent||0)/9525,dx=Number(one(n,'colOff')?.textContent||0)/9525;return n&&Number.isInteger(r)&&r>=0&&r<2000&&Number.isInteger(c)&&c>=0&&c<120&&Number.isFinite(dx)&&Number.isFinite(dy)?{r,c,dx:Math.max(0,Math.min(1000,dx)),dy:Math.max(0,Math.min(1000,dy))}:null;};
@@ -46,7 +71,8 @@
    for(const anchor of Array.from(doc?.children||[]).slice(0,40)){
     if(objects.length>=24)break;
     const geometry=anchorGeometry(anchor),position=geometry?.from||null;
-    const chart=descendants(anchor,'chart')[0],chartRef=dr.get(rid(chart));if(chartRef?.type==='chart'&&chartRef.path){const value=readChart(xmlPart(book,chartRef.path));if(value)objects.push({...value,position,geometry});else objects.push({kind:'unsupported',title:'Chart without supported cached series',position});continue;}
+    const chart=descendants(anchor,'chart')[0],chartRef=dr.get(rid(chart));if(chartRef?.type==='chart'&&chartRef.path){const value=readChart(xmlPart(book,chartRef.path),book);if(value)objects.push({...value,position,geometry});else objects.push({kind:'unsupported',title:'Chart without supported cached series',position});continue;}
+    const shape=descendants(anchor,'sp')[0];if(shape){const props=one(shape,'spPr'),type=at(one(props,'prstGeom'),'prst');if(['rect','roundRect','ellipse','line','triangle','diamond'].includes(type)){objects.push({kind:'shape',title:at(descendants(shape,'cNvPr')[0],'name').slice(0,120)||'Workbook shape',position,geometry,type,fill:rgb(one(props,'solidFill'))||'transparent',stroke:rgb(one(props,'ln'))||'#64748b',text:descendants(shape,'t').map(n=>n.textContent).join(' ').slice(0,120)});}continue;}
     const pic=descendants(anchor,'pic')[0],embed=descendants(pic,'blip')[0],image=dr.get(rid(embed,'embed'));
     if(image?.type==='image'&&image.path){const bytes=book.files?.[image.path]?.content;if(!bytes||imageBytes+bytes.length>8*1024*1024)continue;const value=raster(bytes);if(value){imageBytes+=bytes.length;objects.push({kind:'image',title:at(descendants(pic,'cNvPr')[0],'name').slice(0,120)||'Workbook image',position,geometry,...value});}}
    }
@@ -57,5 +83,5 @@
   }
   return objects;
  }
- root.caSheetObjects={resolvePart,raster,readChart,getObjects,anchorGeometry};
+ root.caSheetObjects={resolvePart,raster,readChart,getObjects,anchorGeometry,rangePoints,drawingBounds};
 })(typeof window==='undefined'?globalThis:window);
