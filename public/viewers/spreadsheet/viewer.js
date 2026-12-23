@@ -53,7 +53,7 @@ function freezeRows(instance,sheet){
   top+=(row.getBoundingClientRect().height||24*sheetZoom)/sheetZoom;
  }
 }
-function setActive(index){if(!Number.isInteger(index)||index<0||index>=model.worksheets.length)return;active=index;clearSelection();instances[index]?.table?.classList.toggle('ca-gridlines-off',!model.details[index].showGridLines);if(scrollHost!==instances[index]?.content||!overlay)attachObjects();requestAnimationFrame(()=>freezeRows(instances[index],index));if(panel&&panel!=='search')drawPanel();}
+function setActive(index){if(!Number.isInteger(index)||index<0||index>=model.worksheets.length)return;active=index;clearSelection();applySparkImages(index);instances[index]?.table?.classList.toggle('ca-gridlines-off',!model.details[index].showGridLines);if(scrollHost!==instances[index]?.content||!overlay)attachObjects();requestAnimationFrame(()=>freezeRows(instances[index],index));if(panel&&panel!=='search')drawPanel();}
 // Native CE's open callback does not always supply a numeric sheet index.
 // Observe only its header selection, not the entire virtualized worksheet DOM.
 function syncActive(){
@@ -65,11 +65,17 @@ function observeTabs(){
  tabObserver?.disconnect();const headers=host.querySelector('.jtabs-headers');if(!headers||typeof MutationObserver==='undefined')return;
  tabObserver=new MutationObserver(syncActive);tabObserver.observe(headers,{attributes:true,attributeFilter:['class'],subtree:true});syncActive();
 }
-function sparkStyle(s){if(!sparkImages.has(s)){const canvas=make('canvas');meta.draw(canvas,s);sparkImages.set(s,canvas.toDataURL('image/png'));}return 'background-image:url('+sparkImages.get(s)+');background-size:100% 100%;background-repeat:no-repeat';}
+function sparkImage(s){if(!sparkImages.has(s)){const canvas=make('canvas');meta.draw(canvas,s);sparkImages.set(s,canvas.toDataURL('image/png'));}return sparkImages.get(s);}
+function applySparkImage(cell,s){cell.style.backgroundImage='url("'+sparkImage(s)+'")';cell.style.backgroundSize='100% 100%';cell.style.backgroundRepeat='no-repeat';}
+function applySparkImages(index){
+ const instance=instances[index];if(!instance)return;
+ const w=model.worksheets[index],order=orders[index];
+ for(const [key,spark] of Object.entries(model.details[index].sparklines)){const pos=adv.parseAddress(key),row=views[index]?order.indexOf(pos.r):pos.r;if(row<0||w.data[pos.r]?.[pos.c]!=='')continue;const cell=instance.getCellFromCoords(pos.c,row);if(cell)applySparkImage(cell,spark);}
+}
 function configFor(index){
  const w=model.worksheets[index],order=orders[index],isOriginal=views[index]===null;
  const result=isOriginal?{...w,data:w.data.map(r=>r.slice()),columns:w.columns.map(c=>({...c})),style:{...w.style},rows:Object.fromEntries(Object.entries(w.rows).map(([k,v])=>[k,{...v}])),mergeCells:{...w.mergeCells}}:adv.projected(w,order);
- const d=model.details[index];for(const [key,spark] of Object.entries(d.sparklines)){const pos=adv.parseAddress(key),row=views[index]?order.indexOf(pos.r):pos.r;if(row<0||row>=result.data.length||pos.c>=result.columns.length||result.data[row][pos.c]!=='')continue;const a=adv.address(row,pos.c);result.style[a]=[result.style[a],sparkStyle(spark)].filter(Boolean).join(';');}if(Object.keys(d.icons).length)result.data.forEach((row,r)=>row.forEach((value,c)=>{const icon=d.icons[adv.address(order[r],c)];if(icon)row[c]=icon+'  '+value;}));result.columns=result.columns.map(c=>({...c}));for(const r of Object.values(result.rows))if(typeof r.height==='number')r.height=r.height+'px';return result;
+ const d=model.details[index];if(Object.keys(d.icons).length)result.data.forEach((row,r)=>row.forEach((value,c)=>{const icon=d.icons[adv.address(order[r],c)];if(icon)row[c]=icon+'  '+value;}));result.columns=result.columns.map(c=>({...c}));for(const r of Object.values(result.rows))if(typeof r.height==='number')r.height=r.height+'px';return result;
 }
 function buildGrid(target=0,after){
  const version=++renderVersion;busy=true;if(observer)observer.disconnect();tabObserver?.disconnect();if(scrollHost)scrollHost.removeEventListener('scroll',scheduleObjects);overlay?.remove();overlay=null;
@@ -186,7 +192,7 @@ function drawPrint(){
  const render=()=>{const t=fit.target(range.value,model.details.map(n=>n.name),active);preview.replaceChildren();id('print-output').replaceChildren();if(!t||t.s!==active){status.textContent='Choose a range in the current worksheet.';return;}const r0=Math.min(t.r,t.end.r),r1=Math.min(w.data.length-1,Math.max(t.r,t.end.r)),c0=Math.min(t.c,t.end.c),c1=Math.min(w.columns.length-1,Math.max(t.c,t.end.c));if(r0>r1||c0>c1||r1-r0>=500||c1-c0>=60||(r1-r0+1)*(c1-c0+1)>12000){status.textContent='Preview up to 500 rows, 60 columns and 12,000 cells at a time.';return;}
   const layout=window.caSheetPrint.plan(w,{r0,r1,c0,c1},hiddenRows[active],hiddenCols[active]),table=make('table',undefined,'sheet-print-table'),colgroup=make('colgroup');
   const total=layout.columns.reduce((sum,c)=>sum+w.columns[c].width,0);for(const c of layout.columns){const col=make('col');col.style.width=(w.columns[c].width/(total||1)*100)+'%';colgroup.append(col);}table.append(colgroup);
-  for(const row of layout.rows){const tr=make('tr');if(w.rows[row.r]?.height)tr.style.height=w.rows[row.r].height+'px';for(const cell of row.cells){const src=cell.source,td=make('td',w.data[src.r]?.[src.c]||'');td.rowSpan=src.rowSpan;td.colSpan=src.colSpan;const key=adv.address(src.r,src.c),style=w.style[key];if(style)td.style.cssText=style;if(d.sparklines[key]&&!td.textContent)td.style.cssText+=';'+sparkStyle(d.sparklines[key]);if(d.icons[key])td.textContent=d.icons[key]+' '+td.textContent;tr.append(td);}table.append(tr);}
+  for(const row of layout.rows){const tr=make('tr');if(w.rows[row.r]?.height)tr.style.height=w.rows[row.r].height+'px';for(const cell of row.cells){const src=cell.source,td=make('td',w.data[src.r]?.[src.c]||'');td.rowSpan=src.rowSpan;td.colSpan=src.colSpan;const key=adv.address(src.r,src.c),style=w.style[key];if(style)td.style.cssText=style;if(d.sparklines[key]&&!td.textContent)applySparkImage(td,d.sparklines[key]);if(d.icons[key])td.textContent=d.icons[key]+' '+td.textContent;tr.append(td);}table.append(tr);}
   preview.append(table);const print=id('print-output');print.dataset.orientation=orientation.value;
   if(owner){print.append(make('h2',d.name),table.cloneNode(true));const m=d.printMargins;if(m){const page=make('style');page.textContent='@page sheetLandscape{size:A4 landscape;margin:'+m.top+'mm '+m.right+'mm '+m.bottom+'mm '+m.left+'mm}@page sheetPortrait{size:A4 portrait;margin:'+m.top+'mm '+m.right+'mm '+m.bottom+'mm '+m.left+'mm}';print.append(page);}}
   status.textContent='Merged cells, widths, row heights and saved margins preserved. Drawings and exact Excel page breaks are not reproduced.';

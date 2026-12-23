@@ -42,3 +42,5 @@ Final Batch 4 follow-up release 51262002490 succeeded. 1,805 hosted tests passed
 
 ## Spreadsheet viewer Batch 5
 Viewport-compensated zoom, Excel table metadata and fallback styling, validation inspection, and cached inline sparklines implemented. 62 focused regressions pass; actual private XLSX metadata extraction verified. No database impact. Hosted workflow and authenticated visual verification pending; exact office fidelity and large-file performance remain open.
+
+Batch 5 first hosted release 51270299782 passed; live table/input/sparkline metadata panel verified. Inline sparkline and reduced-zoom native grid width issues discovered and addressed; follow-up hosted and visual verification remain pending.

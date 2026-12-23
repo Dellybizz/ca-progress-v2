@@ -151,3 +151,5 @@ Native CE tab changes are synchronized through the selected native header class 
 
 ## Spreadsheet Batch 5: read-only table, validation and sparkline metadata
 Keep the existing pinned SheetJS and CE grid; interpret standard XLSX package-local tables, validation metadata and sparkline ranges independently. Preserve all explicit cell fills and use a simple fallback for table striping. Never execute validation formulas or allow editing; resolve sparkline sources only on visible worksheets with bounded point/count limits. Extend geometry only under the existing workbook cell budget. Fix reduced zoom by compensating the sheet surface dimensions rather than introducing another grid engine. No schema, file-storage, permission or dependency change. See feature matrix and REL-SHEET-005.
+
+Batch 5 production run 51270299782 passed. Authenticated visual check exposed native CE CSS URL parsing and max-width issues; follow-up uses direct native cell style properties and viewport-compensated native maximum width. Bottom native tabs are an independent familiar spreadsheet layout, not a replica of another product's UI.

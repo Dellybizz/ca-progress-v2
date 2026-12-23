@@ -221,3 +221,7 @@ test('viewport compensation gives back physical space at 50, 75, 100 and 200 per
  const viewer=read('public/viewers/spreadsheet/viewer.js'),css=read('public/viewers/spreadsheet/viewer.css');
  assert.match(viewer,/document.body.style.zoom/);assert.match(viewer,/--sheet-height/);assert.match(css,/width:var\(--sheet-width,100%\)/);assert.match(read('public/viewers/spreadsheet/workbook.js'),/cells\+extra.rows\*extra.cols\+baseRemaining<=MAX_CELLS/);
 });
+
+test('sparkline data URLs bypass the native style-string parser and native grid width follows zoom',()=>{
+ const viewer=read('public/viewers/spreadsheet/viewer.js'),css=read('public/viewers/spreadsheet/viewer.css');assert.match(viewer,/cell\.style\.backgroundImage=/);assert.match(viewer,/applySparkImages\(index\);instances/);assert.doesNotMatch(viewer,/result\.style\[a\].*sparkStyle/);assert.match(css,/#grid\.jss_spreadsheet\{width:var\(--sheet-width,100%\);max-width:var\(--sheet-width,100%\)!important/);
+});
