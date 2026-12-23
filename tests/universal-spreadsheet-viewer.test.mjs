@@ -190,6 +190,6 @@ test('read-only drawings and print are integrated without adding another rendere
 
 test('native sheet-tab changes synchronize active tools and drawings without requiring a cell click',()=>{
  const source=read('public/viewers/spreadsheet/viewer.js'),start=source.indexOf('function syncActive()'),end=source.indexOf('function observeTabs()',start);
- const tabs=[{classList:{contains:k=>false}},{classList:{contains:k=>k==='jtabs-selected'}},{classList:{contains:k=>k==='jtabs-border'}}];let selected=-1;
+ const tabs=[{classList:{contains:()=>false}},{classList:{contains:k=>k==='jtabs-selected'}},{classList:{contains:k=>k==='jtabs-border'}}];let selected=-1;
  const sync=vm.runInNewContext(source.slice(start,end)+'\nsyncActive',{host:{querySelector:()=>({children:tabs})},model:{worksheets:[{},{}]},active:0,setActive:i=>selected=i});sync();assert.equal(selected,1);assert.match(source,/tabObserver.observe\(headers/);assert.match(source,/function showPanel\(kind\)\{syncActive\(\)/);
 });

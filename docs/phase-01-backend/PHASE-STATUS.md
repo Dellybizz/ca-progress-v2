@@ -35,3 +35,5 @@ Hosted release [51249475153](https://github.com/Dellybizz/ca-progress-v2/actions
 
 ## Spreadsheet viewer Batch 4
 Drawing-aware bounded sheet geometry, expanded cached chart and shape rendering, additional formatting and merged print projection implemented. 58 targeted tests passed; real 15-sheet workbook fixture metadata verified. No database impact. Hosted CI and live visual/performance acceptance pending.
+
+First Batch 4 hosted release 51260426736 succeeded; ten charts, two shapes, image, merged print and both large-sheet search boundaries verified using the authenticated production workbook. Native tab synchronization correction is pending its rerun after resolving a test-only lint warning.
