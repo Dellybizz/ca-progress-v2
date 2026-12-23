@@ -66,8 +66,8 @@ body{width:var(--sheet-width,100%);height:var(--sheet-height,100%)}
    bar at the top and the existing universal viewer toolbar alongside. */
 #grid.jss_spreadsheet{display:flex;flex-direction:column;min-height:0}
 #grid>.jtabs-content{flex:1;min-height:0;overflow:hidden}
-#grid>.jtabs-headers{order:2;flex:none;border-top:1px solid #d1d5db;border-bottom:0}
-[data-theme=dark] #grid>.jtabs-headers{border-top-color:#394552}
+#grid>.jtabs-headers-container{order:2;flex:none;border-top:1px solid #d1d5db;border-bottom:0}
+[data-theme=dark] #grid>.jtabs-headers-container{border-top-color:#394552}
 .jss_container.jtabs-selected{height:100%;min-height:0}
 .jss_container.jtabs-selected>.jss_content{height:100%;max-height:100%!important;box-sizing:border-box}
 

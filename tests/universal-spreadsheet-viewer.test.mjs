@@ -237,7 +237,7 @@ test('isolated table filtering and sorting preserve surrounding rows and merged 
  assert.equal(a.tableScope({...w,mergeCells:{A3:[2,1]}},{range:{r0:1,r1:4,c0:0,c1:1},header:true,totals:true}),null);
 });
 test('print layout separates controls and full paper preview, with explicit accessible field names',()=>{
- const viewer=read('public/viewers/spreadsheet/viewer.js'),css=read('public/viewers/spreadsheet/viewer.css');assert.match(viewer,/control.setAttribute\('aria-label',label\)/);assert.match(viewer,/settings.append\(field\('Print range'/);assert.match(viewer,/if\(owner\)settings.append\(button\('Print \/ Save as PDF'/);assert.match(css,/#tools\[data-tool=print\] #tool-body\{display:grid/);assert.match(css,/\.sheet-print-preview\[data-orientation=landscape\]/);assert.match(css,/#grid>\.jtabs-headers\{order:2/);
+ const viewer=read('public/viewers/spreadsheet/viewer.js'),css=read('public/viewers/spreadsheet/viewer.css');assert.match(viewer,/control.setAttribute\('aria-label',label\)/);assert.match(viewer,/settings.append\(field\('Print range'/);assert.match(viewer,/if\(owner\)settings.append\(button\('Print \/ Save as PDF'/);assert.match(css,/#tools\[data-tool=print\] #tool-body\{display:grid/);assert.match(css,/\.sheet-print-preview\[data-orientation=landscape\]/);assert.match(css,/#grid>\.jtabs-headers-container\{order:2/);
 });
 
 test('switching workbook source or ownership starts an isolated new viewer session',()=>{
