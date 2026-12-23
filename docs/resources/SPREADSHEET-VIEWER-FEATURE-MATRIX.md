@@ -80,3 +80,5 @@ Hosted release [51249475153](https://github.com/Dellybizz/ca-progress-v2/actions
 - No new dependencies, file-service changes, database migration, change to original workbook or edit/recalculation rights. Existing universal viewer controls retained.
 
 Local verification: 58 focused viewer/ownership/chrome tests passed. Actual private regression XLSX was inspected locally using the OOXML adapter: all ten charts, two native shapes, one raster image, stock range-cache fallback and stacked domain verified. The private workbook is not committed; authenticated production visual and performance checks are separate gates. Full hosted CI and delivery are pending at this entry.
+
+Batch 4 live-baseline navigation correction: authenticated Batch 3 native tab clicks changed the visible grid while the objects panel still used the previous sheet; navigation-panel buttons did not exhibit this issue. Observe the native selected header (bounded to its tab container), synchronize before opening tools, and update active sheet on cell selection. 59 local focused regressions pass. 

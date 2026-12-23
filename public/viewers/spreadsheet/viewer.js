@@ -1,6 +1,6 @@
 // Sandboxed, read-only CA Progress workbook surface. Native CE grid remains the only worksheet renderer.
 let opened=false,owner=false,model=null,instances=[],active=0,busy=false,panel='',queryHits=[],hitIndex=-1,selectedColumn=0;
-let orders=[],views=[],filters=[],sorting=[],hiddenRows=[],hiddenCols=[],appliedRows=[],appliedCols=[],selected=null,renderVersion=0,observer=null,overlay=null,objectFrame=0,scrollHost=null;
+let orders=[],views=[],filters=[],sorting=[],hiddenRows=[],hiddenCols=[],appliedRows=[],appliedCols=[],selected=null,renderVersion=0,observer=null,tabObserver=null,overlay=null,objectFrame=0,scrollHost=null;
 const parentOrigin=new URL(document.referrer).origin;
 const send=(type,extra={})=>parent.postMessage({type,...extra},parentOrigin);
 const id=name=>document.getElementById(name),adv=window.caSheetAdvanced,fit=window.caSheetFidelity;
@@ -51,21 +51,32 @@ function freezeRows(instance,sheet){
  }
 }
 function setActive(index){if(!Number.isInteger(index)||index<0||index>=model.worksheets.length)return;active=index;clearSelection();instances[index]?.table?.classList.toggle('ca-gridlines-off',!model.details[index].showGridLines);if(scrollHost!==instances[index]?.content||!overlay)attachObjects();requestAnimationFrame(()=>freezeRows(instances[index],index));if(panel&&panel!=='search')drawPanel();}
+// Native CE's open callback does not always supply a numeric sheet index.
+// Observe only its header selection, not the entire virtualized worksheet DOM.
+function syncActive(){
+ const headers=host.querySelector('.jtabs-headers');if(!headers||!model)return;
+ const tabs=Array.from(headers.children).filter(el=>!el.classList.contains('jtabs-border')),index=tabs.findIndex(el=>el.classList.contains('jtabs-selected'));
+ if(index>=0&&index<model.worksheets.length&&index!==active)setActive(index);
+}
+function observeTabs(){
+ tabObserver?.disconnect();const headers=host.querySelector('.jtabs-headers');if(!headers||typeof MutationObserver==='undefined')return;
+ tabObserver=new MutationObserver(syncActive);tabObserver.observe(headers,{attributes:true,attributeFilter:['class'],subtree:true});syncActive();
+}
 function configFor(index){
  const w=model.worksheets[index],order=orders[index],isOriginal=views[index]===null;
  const result=isOriginal?{...w,data:w.data.map(r=>r.slice()),columns:w.columns.map(c=>({...c})),style:{...w.style},rows:Object.fromEntries(Object.entries(w.rows).map(([k,v])=>[k,{...v}])),mergeCells:{...w.mergeCells}}:adv.projected(w,order);
  const d=model.details[index];if(Object.keys(d.icons).length)result.data.forEach((row,r)=>row.forEach((value,c)=>{const icon=d.icons[adv.address(order[r],c)];if(icon)row[c]=icon+'  '+value;}));result.columns=result.columns.map(c=>({...c}));for(const r of Object.values(result.rows))if(typeof r.height==='number')r.height=r.height+'px';return result;
 }
 function buildGrid(target=0,after){
- const version=++renderVersion;busy=true;if(observer)observer.disconnect();if(scrollHost)scrollHost.removeEventListener('scroll',scheduleObjects);overlay?.remove();overlay=null;
+ const version=++renderVersion;busy=true;if(observer)observer.disconnect();tabObserver?.disconnect();if(scrollHost)scrollHost.removeEventListener('scroll',scheduleObjects);overlay?.remove();overlay=null;
  if(host.spreadsheet)window.jspreadsheet.destroy(host,true);
  appliedRows=[];appliedCols=[];const worksheets=model.worksheets.map((_,i)=>configFor(i));
  instances=window.jspreadsheet(host,{worksheets,tabs:true,toolbar:false,about:false,allowExport:false,autoIncrement:false,parseFormulas:false,parseHTML:false,contextMenu:()=>[],onbeforepaste:()=>false,allowDeleteWorksheet:false,allowRenameWorksheet:false,allowMoveWorksheet:false,
-  onopenworksheet:(_,index)=>{if(version===renderVersion)setActive(index);},
+  onopenworksheet:()=>{if(version===renderVersion)requestAnimationFrame(syncActive);},
   onselection:(instance,x,y,x2=x,y2=y)=>{
    const index=instances.indexOf(instance);if(index<0||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0)return;
    const original=sourceRow(index,y);if(original<0)return;
-   active=index;selectedColumn=x;const key=adv.address(original,x);id('formula-address').textContent=key;id('formula-value').textContent=model.details[index].formulas[key]??model.worksheets[index].data[original]?.[x]??'';selected={s:index,r:original,c:x,address:key};
+   if(active!==index)setActive(index);selectedColumn=x;const key=adv.address(original,x);id('formula-address').textContent=key;id('formula-value').textContent=model.details[index].formulas[key]??model.worksheets[index].data[original]?.[x]??'';selected={s:index,r:original,c:x,address:key};
    const note=model.details[index].notes[key],link=model.details[index].links[key];if(note||link)id('formula-value').title=[...(note||[]).map(n=>n.author+': '+n.text),link?.tooltip||link?.target||''].filter(Boolean).join('\n');else id('formula-value').removeAttribute('title');
    if([x2,y2].every(Number.isInteger)&&(x!==x2||y!==y2)){const v=fit.statistics(model.details[index].raw,orders[index],Math.max(0,x),Math.max(0,y),Math.min(model.worksheets[index].columns.length-1,x2),Math.min(orders[index].length-1,y2));const f=n=>Number(n.toPrecision(10)).toLocaleString();id('selection-stats').textContent='Count: '+v.count+(v.numeric?' · Sum: '+f(v.sum)+' · Avg: '+f(v.average):'');}else id('selection-stats').textContent='';
    if(panel==='navigation')drawPanel();
@@ -73,7 +84,7 @@ function buildGrid(target=0,after){
   onload:()=>{
    if(version!==renderVersion)return;
    if(host.tabs?.options)host.tabs.options.allowCreate=false;
-   instances.forEach((_,i)=>visibility(i));busy=false;if(target>0)instances[0]?.openWorksheet(target);setActive(target);
+   instances.forEach((_,i)=>visibility(i));busy=false;if(target>0)instances[0]?.openWorksheet(target);setActive(target);observeTabs();
    if(typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(()=>{freezeRows(instances[active],active);scheduleObjects();});observer.observe(host);}
    if(after)after();else send('ca-sheet-ready',{limited:model.limited});
   }});
@@ -91,7 +102,7 @@ function jump(hit){
   cell?.scrollIntoView({block:'nearest',inline:'nearest'});scheduleObjects();freezeRows(instance,hit.s);
  });
 }
-function showPanel(kind){panel=panel===kind?'':kind;panelHost.hidden=!panel;if(panel)drawPanel();if(panel==='search')id('sheet-query')?.focus();}
+function showPanel(kind){syncActive();panel=panel===kind?'':kind;panelHost.hidden=!panel;if(panel)drawPanel();if(panel==='search')id('sheet-query')?.focus();}
 id('tool-close').addEventListener('click',()=>{panel='';panelHost.hidden=true;id('print-output').replaceChildren();});
 function drawSearch(){
  heading.textContent='Find in workbook';
