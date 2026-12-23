@@ -37,3 +37,5 @@ Hosted release [51249475153](https://github.com/Dellybizz/ca-progress-v2/actions
 Drawing-aware bounded sheet geometry, expanded cached chart and shape rendering, additional formatting and merged print projection implemented. 58 targeted tests passed; real 15-sheet workbook fixture metadata verified. No database impact. Hosted CI and live visual/performance acceptance pending.
 
 First Batch 4 hosted release 51260426736 succeeded; ten charts, two shapes, image, merged print and both large-sheet search boundaries verified using the authenticated production workbook. Native tab synchronization correction is pending its rerun after resolving a test-only lint warning.
+
+Final Batch 4 follow-up release 51262002490 succeeded. 1,805 hosted tests passed, two skipped, zero failures; production smoke passed. Verified native direct tab change updates objects panel and continued updates while open. Accepted for tested desktop XLSX read-only capabilities; remaining cross-format/mobile, precise print, chart fidelity and timing gates stay open.
