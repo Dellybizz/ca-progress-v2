@@ -52,3 +52,5 @@ Follow-up 51272140071 succeeded and was live-verified for inline sparklines and 
 Temporary summary source range and count behavior fixed after authenticated mixed-content summary produced extraneous groups; 67 focused regressions pass. Hosted/live table-scope and summary verification pending.
 
 Final commercial regression release 51274042367 succeeded: 1,813 passed, 0 failed, 2 skipped. Production smoke and representative desktop XLSX interaction checks passed including bottom tabs, three sparklines, isolated table filter/reset, exact scoped cross-tab totals, both print orientations and six/four chart panel switching. Remaining acceptance limitations recorded in the feature matrix.
+
+Batch 6: page-based print preview and supported drawing placement, independent chart value axes, and owner-local workbook loading/scroll diagnostics implemented. 72 targeted local tests passed. No database impact. Hosted release and authenticated print/chart/benchmark acceptance pending. Commercial parity not accepted.

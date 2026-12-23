@@ -185,7 +185,7 @@ test('print plan preserves merged source values and spans through hidden rows an
 });
 test('read-only drawings and print are integrated without adding another renderer',()=>{
  const html=read('public/viewers/spreadsheet/index.html'),viewer=read('public/viewers/spreadsheet/viewer.js'),workbook=read('public/viewers/spreadsheet/workbook.js');
- assert.match(html,/charts\.js/);assert.match(html,/print-layout\.js/);assert.match(viewer,/caSheetPrint\.plan/);assert.match(viewer,/caSheetCharts\.render/);assert.match(workbook,/cells\+bounds\.rows\*bounds\.cols\+baseRemaining<=MAX_CELLS/);assert.match(viewer,/parseFormulas:false,parseHTML:false/);
+ assert.match(html,/charts\.js/);assert.match(html,/print-layout\.js/);assert.match(viewer,/caSheetPrint\.paginate/);assert.match(viewer,/caSheetCharts\.render/);assert.match(workbook,/cells\+bounds\.rows\*bounds\.cols\+baseRemaining<=MAX_CELLS/);assert.match(viewer,/parseFormulas:false,parseHTML:false/);
 });
 
 test('native sheet-tab changes synchronize active tools and drawings without requiring a cell click',()=>{
@@ -250,4 +250,32 @@ test('summary source range excludes unrelated worksheet sections and counts none
  const counts=a.cachedPivot(source.data,source.raw,0,2,'count',0);assert.equal(counts[0].value,2);assert.equal(counts[1].value,0);
  const cross=batch3.fit.crossTab(source.data,source.raw,0,1,2,'sum',0);assert.deepEqual([...cross.rows[0].values],[100,200]);assert.equal(cross.rows.length,2);
  assert.equal(a.summarySource(raw,raw,t,true,[3]),null);
+});
+
+test('print paginates both dimensions, honors saved breaks and fits a range on one physical page',()=>{
+ const w={columns:Array.from({length:12},()=>({width:100})),rows:Object.fromEntries(Array.from({length:50},(_,r)=>[r,{height:30}])),mergeCells:{}};
+ const range={r0:0,r1:49,c0:0,c1:11},p=batch4.print.paginate(w,range,new Set(),new Set(),{paper:9,orientation:'portrait',rowBreaks:[10],colBreaks:[4]});
+ assert.equal(p.width,210*96/25.4);assert.equal(p.pages[0].range.r1,9);assert.equal(p.pages[0].range.c1,3);assert.ok(p.pages.length>1);
+ const covered=new Set();for(const page of p.pages)for(const row of page.layout.rows)for(const cell of row.cells){const k=row.r+':'+cell.c;assert.equal(covered.has(k),false);covered.add(k);}assert.equal(covered.size,600);
+ const fit=batch4.print.paginate(w,range,new Set(),new Set(),{paper:1,orientation:'landscape',fitWidth:1,fitHeight:1});
+ assert.equal(fit.width,279.4*96/25.4);assert.equal(fit.pages.length,1);assert.ok(fit.scale<1);
+});
+test('drawing crossing page boundaries retains the same geometry and clips at the page edge',()=>{
+ const w={columns:Array.from({length:10},()=>({width:100})),rows:{},mergeCells:{}},objects=[{kind:'chart',geometry:{from:{r:0,c:2,dx:10,dy:4},to:{r:4,c:7,dx:10,dy:4}}}];
+ const p=batch4.print.paginate(w,{r0:0,r1:9,c0:0,c1:9},new Set(),new Set([0]),{colBreaks:[4],objects});
+ assert.equal(p.pages.length,2);assert.equal(p.pages[0].drawings[0].x,110);assert.equal(p.pages[1].drawings[0].x,-190);assert.equal(p.pages[1].drawings[0].width,500);
+});
+test('secondary chart axis scales do not contaminate primary scale or stacks',()=>{
+ const object={type:'combo',axes:[{id:'1',min:0,max:1000},{id:'2',min:0,max:1,majorUnit:.25,format:'0%'}],series:[{type:'bar',axisId:'1',values:[400,800]},{type:'line',axisId:'2',values:[.1,.8]}]};
+ const p=batch4.charts.chartLayout(object);assert.equal(p.secondary,true);assert.equal(p.max,1000);assert.equal(p.scales[1].max,1);assert.deepEqual([...p.seriesAxes],[0,1]);assert.deepEqual([...batch4.charts.axisTicks(p.scales[1])],[0,.25,.5,.75,1]);assert.equal(batch4.charts.axisFormat(.25,object.axes[1]),'25%');
+ const stacked=batch4.charts.chartLayout({...object,series:[{type:'bar',grouping:'stacked',axisId:'1',values:[400]},{type:'bar',grouping:'stacked',axisId:'2',values:[.4]}]});assert.equal(stacked.segments[1][0].from,0);
+});
+test('print preview bounds page count and omits hidden dimensions',()=>{
+ const w={columns:[{width:100}],rows:Object.fromEntries(Array.from({length:120},(_,r)=>[r,{height:400}])),mergeCells:{}};
+ const p=batch4.print.paginate(w,{r0:0,r1:119,c0:0,c1:0},new Set(),new Set(),{scale:400});assert.equal(p.limited,true);
+ const empty=batch4.print.paginate(w,{r0:0,r1:2,c0:0,c1:0},new Set(),new Set([0]));assert.equal(empty.pages.length,0);
+});
+test('owner-only workbook diagnostics are local and use measured scroll-to-frame samples',()=>{
+ const viewer=read('public/viewers/spreadsheet/viewer.js');
+ assert.match(viewer,/if\(owner\)drawPerformance\(\)/);assert.match(viewer,/parseAndAdaptMs:performance\.now\(\)-started/);assert.match(viewer,/await next\(\);await next\(\)/);assert.match(viewer,/content\.scrollLeft=left;content\.scrollTop=top/);
 });

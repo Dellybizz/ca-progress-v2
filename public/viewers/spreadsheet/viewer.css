@@ -86,3 +86,20 @@ body{position:relative}
 #tools{bottom:36px}
 .sheet-field:has(input[type=checkbox]){display:flex;align-items:center;justify-content:space-between}
 .sheet-field input[type=checkbox]{min-height:0;width:16px;height:16px}
+
+/* The preview and print output share physical page geometry and drawing positions. */
+#tools[data-tool=print] .sheet-print-preview{padding:0;min-height:0;box-shadow:none;background:transparent;overflow:visible;display:flex;flex-direction:column;gap:16px}
+.sheet-print-page{flex:none;box-sizing:border-box;background:white;color:#1f2937;overflow:hidden;box-shadow:0 2px 8px #0002}
+.sheet-print-clip{position:relative;overflow:hidden}
+.sheet-print-surface{position:relative;transform-origin:top left;overflow:hidden}
+.sheet-print-drawing{position:absolute;overflow:hidden;pointer-events:none}
+.sheet-print-drawing img,.sheet-print-drawing canvas{width:100%;height:100%;display:block;object-fit:fill}
+.sheet-print-table td{box-sizing:border-box;border:1px solid #ddd;overflow:hidden;print-color-adjust:exact}
+@media print{
+ #print-output{page:auto!important}
+ #print-output .sheet-print-page{box-shadow:none;break-inside:avoid;break-after:page;print-color-adjust:exact}
+ #print-output .sheet-print-page:last-of-type{break-after:auto}
+ #print-output .sheet-print-table td{font-size:12px}
+}
+.sheet-print-cell{overflow:hidden;min-width:0}
+.sheet-print-table[data-gridlines=false] td,#print-output .sheet-print-table[data-gridlines=false] td{border-color:transparent}

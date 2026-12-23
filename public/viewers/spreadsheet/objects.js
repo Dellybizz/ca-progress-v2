@@ -43,8 +43,9 @@
   const plot=descendants(node,'plotArea')[0];if(!plot)return null;
   const charts=Array.from(plot.children||[]).filter(x=>chartTypes[x.localName]).slice(0,4);if(!charts.length)return null;
   const points=(n,numeric)=>{const cache=dataPoints(n,numeric);return cache.some(v=>v!==null&&v!==undefined&&v!=='')?cache:rangePoints(book,descendants(n,'f')[0]?.textContent,numeric);};
+  const valueIds=new Set(list(plot,'valAx').map(ax=>at(one(ax,'axId'),'val')));
   const series=charts.flatMap(chart=>list(chart,'ser').slice(0,12).map((ser,i)=>({
-   type:chartTypes[chart.localName],grouping:at(one(chart,'grouping'),'val'),horizontal:at(one(chart,'barDir'),'val')==='bar',
+   axisId:list(chart,'axId').map(a=>at(a,'val')).filter(id=>valueIds.has(id)).at(-1)||'',type:chartTypes[chart.localName],grouping:at(one(chart,'grouping'),'val'),horizontal:at(one(chart,'barDir'),'val')==='bar',
    name:(descendants(one(ser,'tx'),'v')[0]?.textContent||points(one(ser,'tx'),false)[0]||'Series '+(i+1)).slice(0,120),
    categories:points(one(ser,'cat')||one(ser,'xVal'),false),values:points(one(ser,'val')||one(ser,'yVal'),true),
    xValues:points(one(ser,'xVal'),true),sizes:points(one(ser,'bubbleSize'),true),color:rgb(one(ser,'spPr')),
@@ -52,7 +53,7 @@
   }))).slice(0,12);
   if(!series.some(s=>s.values.some(v=>typeof v==='number')))return null;
   const title=descendants(descendants(node,'title')[0],'t').map(t=>t.textContent).join(' ').slice(0,160)||'Workbook chart',chart=charts[0];
-  const axes=list(plot,'valAx').map(ax=>{const scaling=one(ax,'scaling'),low=at(one(scaling,'min'),'val'),high=at(one(scaling,'max'),'val');return {min:low&&Number.isFinite(Number(low))?Number(low):null,max:high&&Number.isFinite(Number(high))?Number(high):null};});
+  const axes=list(plot,'valAx').map(ax=>{const scaling=one(ax,'scaling'),low=at(one(scaling,'min'),'val'),high=at(one(scaling,'max'),'val');const unit=Number(at(one(ax,'majorUnit'),'val'));return {id:at(one(ax,'axId'),'val'),position:at(one(ax,'axPos'),'val'),title:descendants(one(ax,'title'),'t').map(t=>t.textContent).join(' ').slice(0,100),format:at(one(ax,'numFmt'),'formatCode').slice(0,80),majorUnit:unit>0&&Number.isFinite(unit)?unit:null,min:low&&Number.isFinite(Number(low))?Number(low):null,max:high&&Number.isFinite(Number(high))?Number(high):null};});
   return {kind:'chart',title,type:charts.length>1?'combo':chartTypes[chart.localName],horizontal:at(one(chart,'barDir'),'val')==='bar',grouping:at(one(chart,'grouping'),'val'),legend:!!descendants(node,'legend')[0],holeSize:Math.max(10,Math.min(90,Number(at(one(chart,'holeSize'),'val'))||50)),axes,series};
  }
  function drawingBounds(objects,rows,cols){

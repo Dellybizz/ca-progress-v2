@@ -74,7 +74,10 @@ function presentation(book){
   }
   const objects=globalThis.caSheetObjects?.getObjects(book,path,root,xmlPart)||[];
   const setup=child(root,'pageSetup'),margins=child(root,'pageMargins');const printMargins=Object.fromEntries(['left','right','top','bottom'].map(k=>[k,attr(margins,k)===''?10:bounded(Number(attr(margins,k))*25.4||0,0,50)]));
-  return {...globalThis.caSheetMetadata?.read(book,path,root,xmlPart,name),conditional,objects,cellStyles,rowHeights,rowMeta,colMeta,printMargins,showGridLines:!['0','false'].includes(attr(view,'showGridLines')),orientation:attr(setup,'orientation'),freezeColumns:frozen?Math.floor(Number(attr(pane,'xSplit')))||0:0,freezeRows:frozen?Math.floor(Number(attr(pane,'ySplit')))||0:0};
+  const breaks=k=>children(child(root,k),'brk').filter(b=>['1','true'].includes(attr(b,'man'))).map(b=>Number(attr(b,'id'))).filter(n=>Number.isInteger(n)&&n>0&&n<MAX_ROWS);
+  const useFit=['1','true'].includes(attr(child(child(root,'sheetPr'),'pageSetUpPr'),'fitToPage'));
+  const printSetup={gridLines:['1','true'].includes(attr(child(root,'printOptions'),'gridLines')),paper:Number(attr(setup,'paperSize'))||9,scale:bounded(Number(attr(setup,'scale'))||100,10,400),fitWidth:useFit?(attr(setup,'fitToWidth')===''?1:Math.max(0,Number(attr(setup,'fitToWidth'))||0)):0,fitHeight:useFit?(attr(setup,'fitToHeight')===''?1:Math.max(0,Number(attr(setup,'fitToHeight'))||0)):0,rowBreaks:breaks('rowBreaks'),colBreaks:breaks('colBreaks'),order:attr(setup,'pageOrder')};
+  return {...globalThis.caSheetMetadata?.read(book,path,root,xmlPart,name),conditional,objects,cellStyles,rowHeights,rowMeta,colMeta,printMargins,printSetup,showGridLines:!['0','false'].includes(attr(view,'showGridLines')),orientation:attr(setup,'orientation'),freezeColumns:frozen?Math.floor(Number(attr(pane,'xSplit')))||0:0,freezeRows:frozen?Math.floor(Number(attr(pane,'ySplit')))||0:0};
  };
 }
 function parseWorkbook(XLSX,buffer,format){
@@ -124,7 +127,7 @@ function workbookOptions(XLSX,buffer,format,parsed){
   const freezeRows=bounded(meta.freezeRows||0,0,rows-1),canFreeze=freezeRows>0&&freezeRows<=20&&rows*cols<=24000;
   if(freezeRows&&!canFreeze)limited=true;
   const rowMeta=Array.from({length:rows},(_,r)=>meta.rowMeta?.[r]||{hidden:!!sheet['!rows']?.[r]?.hidden,level:sheet['!rows']?.[r]?.level||0}),colMeta=Array.from({length:cols},(_,c)=>meta.colMeta?.[c]||{hidden:!!sheet['!cols']?.[c]?.hidden,level:sheet['!cols']?.[c]?.level||0});
-  details.push({formulas,raw,tables:meta.tables||[],validations:meta.validations||[],sparklines:meta.sparklines||{},objects:meta.objects||[],name,freezeRows,canFreeze,notes,links,icons,rowMeta,colMeta,orientation:meta.orientation||'portrait',printMargins:meta.printMargins,showGridLines:meta.showGridLines!==false});
+  details.push({formulas,raw,tables:meta.tables||[],validations:meta.validations||[],sparklines:meta.sparklines||{},objects:meta.objects||[],name,freezeRows,canFreeze,notes,links,icons,rowMeta,colMeta,orientation:meta.orientation||'portrait',printMargins:meta.printMargins,printSetup:meta.printSetup,showGridLines:meta.showGridLines!==false});
   const columns=Array.from({length:cols},(_,c)=>({type:'text',width:Math.max(50,Math.min(480,Number(sheet['!cols']?.[c]?.wpx)||Math.round((Number(sheet['!cols']?.[c]?.wch)||16)*7))),align:'left'}));
   return {worksheetName:escapeName(name),data,columns,mergeCells,style,rows:rowOptions,freezeColumns:bounded(meta.freezeColumns||0,0,cols-1),editable:false,rowResize:false,columnResize:false,allowComments:false,allowInsertRow:false,allowInsertColumn:false,allowManualInsertRow:false,allowManualInsertColumn:false,allowDeleteRow:false,allowDeleteColumn:false,allowRenameColumn:false,columnDrag:false,rowDrag:false,columnSorting:false,selectionCopy:false,tableOverflow:true,tableWidth:'100%',tableHeight:'calc(var(--sheet-height, 100dvh) - 90px)',lazyLoading:!canFreeze&&!(meta.objects?.some(o=>o.geometry)&&rows*cols<=24000),search:false};
  });
