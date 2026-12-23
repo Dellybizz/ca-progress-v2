@@ -39,3 +39,6 @@ Drawing-aware bounded sheet geometry, expanded cached chart and shape rendering,
 First Batch 4 hosted release 51260426736 succeeded; ten charts, two shapes, image, merged print and both large-sheet search boundaries verified using the authenticated production workbook. Native tab synchronization correction is pending its rerun after resolving a test-only lint warning.
 
 Final Batch 4 follow-up release 51262002490 succeeded. 1,805 hosted tests passed, two skipped, zero failures; production smoke passed. Verified native direct tab change updates objects panel and continued updates while open. Accepted for tested desktop XLSX read-only capabilities; remaining cross-format/mobile, precise print, chart fidelity and timing gates stay open.
+
+## Spreadsheet viewer Batch 5
+Viewport-compensated zoom, Excel table metadata and fallback styling, validation inspection, and cached inline sparklines implemented. 62 focused regressions pass; actual private XLSX metadata extraction verified. No database impact. Hosted workflow and authenticated visual verification pending; exact office fidelity and large-file performance remain open.

@@ -193,3 +193,31 @@ test('native sheet-tab changes synchronize active tools and drawings without req
  const tabs=[{classList:{contains:()=>false}},{classList:{contains:k=>k==='jtabs-selected'}},{classList:{contains:k=>k==='jtabs-border'}}];let selected=-1;
  const sync=vm.runInNewContext(source.slice(start,end)+'\nsyncActive',{host:{querySelector:()=>({children:tabs})},model:{worksheets:[{},{}]},active:0,setActive:i=>selected=i});sync();assert.equal(selected,1);assert.match(source,/tabObserver.observe\(headers/);assert.match(source,/function showPanel\(kind\)\{syncActive\(\)/);
 });
+
+const batch5=vm.runInNewContext(['advanced','fidelity','objects','metadata'].map(n=>read('public/viewers/spreadsheet/'+n+'.js')).join('\n')+'\ncaSheetMetadata');
+test('Batch 5 reads bounded local table relationships, literal validation and cached sparkline data',()=>{
+ const n=(localName,attrs={},children=[],textContent='')=>({localName,children,textContent,getAttribute:k=>attrs[k]||'',getAttributeNS:(_namespace,k)=>attrs['r:'+k]||''});
+ const spark=n('sparkline',{},[n('f',{},[],"'Inputs'!B2:D2"),n('sqref',{},[],'E2')]);
+ const external=n('sparkline',{},[n('f',{},[],'[other.xlsx]Inputs!A1'),n('sqref',{},[],'E3')]);
+ const hidden=n('sparkline',{},[n('f',{},[],'Hidden!A1'),n('sqref',{},[],'E4')]);
+ const group=n('sparklineGroup',{type:'line',high:'1'},[n('colorSeries',{rgb:'FF176B49'}),n('sparklines',{},[spark,external,hidden])]);
+ const sheet=n('worksheet',{},[n('tableParts',{},[n('tablePart',{'r:id':'t'}),n('tablePart',{'r:id':'external'})]),n('dataValidations',{},[n('dataValidation',{sqref:'B2 B4:B8',type:'list',allowBlank:'1'},[n('formula1',{},[],'"Open,Closed"')])])]);sheet.getElementsByTagNameNS=()=>[group];
+ const rel=n('Relationships',{},[n('Relationship',{Id:'t',Type:'/table',Target:'../tables/table1.xml'}),n('Relationship',{Id:'external',Type:'/table',TargetMode:'External',Target:'https://example.test/table.xml'})]);
+ const table=n('table',{displayName:'Transactions',ref:'A1:D8'},[n('tableColumns',{},[n('tableColumn',{name:'Amount'})]),n('tableStyleInfo',{name:'TableStyleMedium4',showRowStripes:'1'}),n('autoFilter')]);
+ const book={SheetNames:['Inputs','Hidden'],Workbook:{Sheets:[{}, {Hidden:1}]},Sheets:{Inputs:{B2:{v:10},C2:{v:20},D2:{v:30}},Hidden:{A1:{v:999}}}};
+ const data=batch5.read(book,'xl/worksheets/sheet1.xml',sheet,(_book,path)=>path.endsWith('.rels')?rel:table,'Inputs');
+ assert.equal(data.tables.length,1);assert.equal(data.tables[0].name,'Transactions');assert.deepEqual([...data.validations[0].literal],['Open','Closed']);assert.equal(batch5.contains(data.validations[0].ranges[1],7,1),true);
+ assert.deepEqual(Object.keys(data.sparklines),['E2']);assert.deepEqual([...data.sparklines.E2.values],[10,20,30]);assert.equal(data.sparklines.E2.color,'#176B49');
+ const ext=batch5.extents(data.tables,data.sparklines,2,4);assert.equal(ext.rows,8);assert.equal(ext.cols,5);
+ const styles={A1:'background-color:#abcdef'};batch5.tableStyles(data.tables,styles,8,5);assert.equal(styles.A1,'background-color:#abcdef');assert.match(styles.B1,/font-weight:bold/);assert.match(styles.A2,/background-color:/);
+});
+test('sparkline preview uses numeric values and supports blank gaps and signed columns',()=>{
+ const calls=[],ctx={beginPath(){},moveTo(...v){calls.push(v);},lineTo(...v){calls.push(v);},stroke(){},arc(...v){calls.push(v);},fill(){},fillRect(...v){calls.push(v);}};
+ const canvas={getContext:()=>ctx};for(const type of ['line','column','stacked'])batch5.draw(canvas,{type,values:[-10,null,0,20],empty:'gap',axis:true,high:true,color:'#176b49',negative:'#b91c1c'});
+ assert.ok(calls.length>10);assert.ok(calls.flat().every(Number.isFinite));assert.equal(canvas.width,240);
+});
+test('viewport compensation gives back physical space at 50, 75, 100 and 200 percent zoom',()=>{
+ for(const zoom of [.5,.75,1,2]){const v=batch5.viewport(900,600,zoom);assert.equal(v.width*v.scale,900);assert.equal(v.height*v.scale,600);}
+ const viewer=read('public/viewers/spreadsheet/viewer.js'),css=read('public/viewers/spreadsheet/viewer.css');
+ assert.match(viewer,/document.body.style.zoom/);assert.match(viewer,/--sheet-height/);assert.match(css,/width:var\(--sheet-width,100%\)/);assert.match(read('public/viewers/spreadsheet/workbook.js'),/cells\+extra.rows\*extra.cols\+baseRemaining<=MAX_CELLS/);
+});

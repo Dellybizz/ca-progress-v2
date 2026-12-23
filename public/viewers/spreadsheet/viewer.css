@@ -52,3 +52,9 @@ body{display:flex;flex-direction:column}
 .ca-sheet-drawing.ca-sheet-shape{background:transparent;border:0}
 .jss_worksheet.ca-gridlines-off>tbody>tr>td:not(:first-child){border-color:transparent}
 @media print{#print-output .sheet-print-table td{font-size:inherit;white-space:pre-wrap;vertical-align:middle}#print-output h2{font-size:11pt;margin:0 0 4mm}}
+
+/* Zoom the workbook surface, not the CSS viewport; compensate dimensions so
+   the scrollable native grid remains full-size in compact/fullscreen layouts. */
+body{width:var(--sheet-width,100%);height:var(--sheet-height,100%)}
+.sheet-spark-preview{display:block;width:100%;max-width:240px;height:auto}
+@media print{body{zoom:1!important;width:auto;height:auto}#print-output .sheet-print-table td{background-size:100% 100%}}
