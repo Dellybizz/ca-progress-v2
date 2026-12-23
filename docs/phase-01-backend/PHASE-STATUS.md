@@ -50,3 +50,5 @@ Commercial-viewer desktop regression sweep on authenticated fixture: 15/15 works
 Follow-up 51272140071 succeeded and was live-verified for inline sparklines and physical grid width at 50% and 150% zoom. Corrected native tab wrapper selector; final commercial regression follow-up pending.
 
 Temporary summary source range and count behavior fixed after authenticated mixed-content summary produced extraneous groups; 67 focused regressions pass. Hosted/live table-scope and summary verification pending.
+
+Final commercial regression release 51274042367 succeeded: 1,813 passed, 0 failed, 2 skipped. Production smoke and representative desktop XLSX interaction checks passed including bottom tabs, three sparklines, isolated table filter/reset, exact scoped cross-tab totals, both print orientations and six/four chart panel switching. Remaining acceptance limitations recorded in the feature matrix.
