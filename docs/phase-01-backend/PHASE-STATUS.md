@@ -44,3 +44,5 @@ Final Batch 4 follow-up release 51262002490 succeeded. 1,805 hosted tests passed
 Viewport-compensated zoom, Excel table metadata and fallback styling, validation inspection, and cached inline sparklines implemented. 62 focused regressions pass; actual private XLSX metadata extraction verified. No database impact. Hosted workflow and authenticated visual verification pending; exact office fidelity and large-file performance remain open.
 
 Batch 5 first hosted release 51270299782 passed; live table/input/sparkline metadata panel verified. Inline sparkline and reduced-zoom native grid width issues discovered and addressed; follow-up hosted and visual verification remain pending.
+
+Commercial-viewer desktop regression sweep on authenticated fixture: 15/15 worksheet views opened; sampled values, formula inspection, formatting, visibility, conditional styling, pivot totals, comments, print orientations, large-sheet filtering/sorting/reset/search and fullscreen checked. Improved table-scope sorting, print stage, accessible controls and session isolation. 66 focused tests pass. Follow-up release and interaction verification pending; no database impact.

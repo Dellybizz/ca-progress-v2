@@ -18,10 +18,26 @@
   if(sort){const c=sort.column,d=sort.direction==='desc'?-1:1;visible.sort((a,b)=>{const x=raw[a]?.[c],y=raw[b]?.[c],sx=text(data[a]?.[c]),sy=text(data[b]?.[c]);if(!sx||!sy)return sx? -1:sy?1:a-b;const diff=typeof x==='number'&&typeof y==='number'?x-y:sx.localeCompare(sy,undefined,{numeric:true,sensitivity:'base'});return diff*d||a-b;});}
   return [...head,...visible];
  }
+ function tableScope(worksheet,table){
+  const b=table.range,start=b.r0+(table.header?1:0),end=b.r1-(table.totals?1:0);
+  if(start>end||b.r0<0||b.c0<0||b.r1>=worksheet.data.length||b.c1>=worksheet.columns.length)return null;
+  // A read-only full-row projection can safely sort isolated tables only.
+  // Merges or nonempty neighboring cells in the table body require a true cell-range editor.
+  for(const [addr,span] of Object.entries(worksheet.mergeCells||{})){const p=parseAddress(addr);if(p&&p.r<=end&&p.r+span[1]-1>=start)return null;}
+  for(let r=start;r<=end;r++)if(worksheet.data[r].some((v,c)=>(c<b.c0||c>b.c1)&&text(v)!==''))return null;
+  return {start,end,c0:b.c0,c1:b.c1};
+ }
+ function tableOrder(data,raw,scope,filters=[],sort=null){
+  const {start,end,c0,c1}=scope,isColumn=c=>Number.isInteger(c)&&c>=c0&&c<=c1;
+  const rows=selectRows(data.slice(start,end+1),raw.slice(start,end+1),{keep:0,filters:filters.filter(f=>isColumn(f.column)),sort:sort&&isColumn(sort.column)?sort:null});
+  return [...Array.from({length:start},(_,i)=>i),...rows.map(r=>r+start),...Array.from({length:data.length-end-1},(_,i)=>end+1+i)];
+ }
  function projected(worksheet,order){
   const style={},rows={};const data=order.map((source,r)=>{if(worksheet.rows[source])rows[r]={...worksheet.rows[source]};for(let c=0;c<worksheet.columns.length;c++){const rule=worksheet.style[address(source,c)];if(rule)style[address(r,c)]=rule;}return worksheet.data[source].slice();});
   // A filtered sheet with zero data rows still needs one empty display row.
-  return {...worksheet,data:data.length?data:[Array(worksheet.columns.length).fill('')],rows,style,mergeCells:{}};
+  const positions=new Map(order.map((source,r)=>[source,r])),mergeCells={};
+  for(const [key,span] of Object.entries(worksheet.mergeCells||{})){const p=parseAddress(key),r=p&&positions.get(p.r);if(r===undefined||r===null)continue;let contiguous=true;for(let i=1;i<span[1];i++)if(positions.get(p.r+i)!==r+i){contiguous=false;break;}if(contiguous)mergeCells[address(r,p.c)]=span.slice();}
+  return {...worksheet,data:data.length?data:[Array(worksheet.columns.length).fill('')],rows,style,mergeCells};
  }
  function cachedPivot(data,raw,groupColumn,valueColumn,method='sum',start=1){
   const groups=new Map();for(let r=start;r<data.length;r++){const key=text(data[r]?.[groupColumn])||'(Blank)',v=raw[r]?.[valueColumn];let acc=groups.get(key);if(!acc){acc={label:key,count:0,numericCount:0,sum:0,min:Infinity,max:-Infinity};groups.set(key,acc);}acc.count++;if(typeof v==='number'&&Number.isFinite(v)){acc.numericCount++;acc.sum+=v;acc.min=Math.min(acc.min,v);acc.max=Math.max(acc.max,v);}}
@@ -50,5 +66,5 @@
    }
   }return {styles,icons,limited};
  }
- root.caSheetAdvanced={address,parseAddress,range,find,selectRows,projected,cachedPivot,conditionalStyles};
+ root.caSheetAdvanced={address,parseAddress,range,find,selectRows,tableScope,tableOrder,projected,cachedPivot,conditionalStyles};
 })(typeof window==='undefined'?globalThis:window);

@@ -1,6 +1,6 @@
 // Sandboxed, read-only CA Progress workbook surface. Native CE grid remains the only worksheet renderer.
 let opened=false,owner=false,model=null,instances=[],active=0,busy=false,panel='',queryHits=[],hitIndex=-1,selectedColumn=0;
-let orders=[],views=[],filters=[],sorting=[],hiddenRows=[],hiddenCols=[],appliedRows=[],appliedCols=[],selected=null,renderVersion=0,observer=null,tabObserver=null,overlay=null,objectFrame=0,scrollHost=null;
+let orders=[],views=[],filters=[],sorting=[],tableSelections=[],hiddenRows=[],hiddenCols=[],appliedRows=[],appliedCols=[],selected=null,renderVersion=0,observer=null,tabObserver=null,overlay=null,objectFrame=0,scrollHost=null;
 const parentOrigin=new URL(document.referrer).origin;
 const send=(type,extra={})=>parent.postMessage({type,...extra},parentOrigin);
 const id=name=>document.getElementById(name),adv=window.caSheetAdvanced,fit=window.caSheetFidelity;
@@ -10,7 +10,7 @@ function resizeSurface(){const size=meta.viewport(window.innerWidth,window.inner
 window.addEventListener('resize',resizeSurface);
 const host=id('grid'),body=id('tool-body'),heading=id('tool-heading'),panelHost=id('tools');
 function button(label,action){const b=make('button',label);b.type='button';b.addEventListener('click',action);return b;}
-function field(label,control){const row=make('label',undefined,'sheet-field');row.append(make('span',label),control);return row;}
+function field(label,control){const row=make('label',undefined,'sheet-field');control.setAttribute('aria-label',label);row.append(make('span',label),control);return row;}
 function select(options,selected){const s=make('select');for(const [value,label]of options){const o=make('option',label);o.value=value;s.append(o);}if(selected!==undefined)s.value=selected;return s;}
 function cols(sheet){return model.worksheets[sheet].columns.map((_,c)=>[String(c),adv.address(0,c).replace(/1$/,'')]);}
 function sourceRow(sheet,row){return orders[sheet]?.[row]??-1;}
@@ -112,8 +112,8 @@ function jump(hit){
   cell?.scrollIntoView({block:'nearest',inline:'nearest'});scheduleObjects();freezeRows(instance,hit.s);
  });
 }
-function showPanel(kind){syncActive();panel=panel===kind?'':kind;panelHost.hidden=!panel;if(panel)drawPanel();if(panel==='search')id('sheet-query')?.focus();}
-id('tool-close').addEventListener('click',()=>{panel='';panelHost.hidden=true;id('print-output').replaceChildren();});
+function showPanel(kind){syncActive();panel=panel===kind?'':kind;panelHost.hidden=!panel;panelHost.dataset.tool=panel;if(panel)drawPanel();else id('print-output').replaceChildren();if(panel==='search')id('sheet-query')?.focus();}
+id('tool-close').addEventListener('click',()=>{panel='';panelHost.hidden=true;panelHost.dataset.tool='';id('print-output').replaceChildren();});
 function drawSearch(){
  heading.textContent='Find in workbook';
  const input=make('input');input.id='sheet-query';input.type='search';input.placeholder='Cell values or formulas';input.maxLength=128;
@@ -146,16 +146,25 @@ function drawVisibility(s){
  for(const [label,meta,set]of [['Rows',d.rowMeta,rows],['Columns',d.colMeta,cols]])for(const g of fit.groups(meta.map(m=>m.level))){const items=Array.from({length:g.end-g.start+1},(_,i)=>i+g.start),hide=!items.every(n=>set.has(n)),name=label==='Rows'?(g.start+1)+'–'+(g.end+1):adv.address(0,g.start).replace(/1$/,'')+'–'+adv.address(0,g.end).replace(/1$/,'');body.append(button((hide?'Collapse ':'Expand ')+label.toLowerCase()+' '+name+' · level '+g.level,()=>change(set,items,hide)));}
 }
 function drawData(){
- heading.textContent='Sort and filter';const s=active,w=model.worksheets[s],d=model.details[s];
- drawVisibility(s);if(Object.keys(w.mergeCells).length){body.append(make('p','Sorting and filtering are disabled on merged layouts to preserve accounting statements. Find and summaries remain available.'));return;}
- const choices=cols(s),column=select(choices,String(Math.min(selectedColumn,choices.length-1))),direction=select([['asc','Ascending'],['desc','Descending']]);
+ heading.textContent='Sort and filter';const s=active,w=model.worksheets[s],d=model.details[s],merged=Object.keys(w.mergeCells).length>0;
+ drawVisibility(s);
+ const tables=d.tables.map((t,i)=>({t,i,scope:adv.tableScope(w,t)})).filter(t=>t.scope);
+ const options=[...(!merged?[['-1','Entire worksheet']]:[]),...tables.map(({t,i})=>[String(i),t.name+' · '+t.ref])];
+ if(!options.length){body.append(make('p','Sorting and filtering are unavailable on this merged or overlapping layout. Find and summaries remain available.'));return;}
+ const choice=tableSelections[s]??options[0][0],table=tables.find(x=>String(x.i)===choice),scope=table?.scope;
+ const scopeControl=select(options,choice);
+ const reset=()=>{filters[s]=[];sorting[s]=null;views[s]=null;orders[s]=w.data.map((_,i)=>i);buildGrid(s,()=>{if(panel==='data')drawPanel();});};
+ if(tables.length){scopeControl.addEventListener('change',()=>{if(busy)return;tableSelections[s]=scopeControl.value;if(views[s])reset();else drawPanel();});body.append(field('Scope',scopeControl));}
+ const choices=cols(s).filter(([c])=>!scope||Number(c)>=scope.c0&&Number(c)<=scope.c1),column=select(choices,choices.some(([c])=>Number(c)===selectedColumn)?String(selectedColumn):choices[0][0]),direction=select([['asc','Ascending'],['desc','Descending']]);
  const operation=select([['contains','Contains'],['eq','Equals'],['starts','Starts with'],['blank','Is blank'],['nonblank','Is not blank'],['gte','Number ≥'],['lte','Number ≤']]);
  const value=make('input');value.placeholder='Filter value';value.maxLength=128;
- const status=make('p',orders[s].length+' of '+w.data.length+' rows shown','sheet-status');
+ const count=scope?orders[s].filter(r=>r>=scope.start&&r<=scope.end).length:orders[s].length,total=scope?scope.end-scope.start+1:w.data.length;
+ const status=make('p',count+' of '+total+' '+(scope?'table ':'')+'rows shown','sheet-status');
  const keep=make('input');keep.type='number';keep.min='0';keep.max=String(Math.min(20,w.data.length));keep.value=String(views[s]?.keep??Math.max(1,d.freezeRows||0));
- const apply=()=>{const n=Math.max(0,Math.min(20,Number(keep.value)||0));orders[s]=adv.selectRows(w.data,d.raw,{filters:filters[s],sort:sorting[s],keep:n});views[s]={keep:n};buildGrid(s,()=>{if(panel==='data')drawPanel();});};
+ const apply=()=>{const n=Math.max(0,Math.min(20,Number(keep.value)||0));orders[s]=scope?adv.tableOrder(w.data,d.raw,scope,filters[s],sorting[s]):adv.selectRows(w.data,d.raw,{filters:filters[s],sort:sorting[s],keep:n});views[s]={keep:n};buildGrid(s,()=>{if(panel==='data')drawPanel();});};
  const filterList=make('div',undefined,'sheet-results');for(let i=0;i<filters[s].length;i++){const f=filters[s][i];filterList.append(button(adv.address(0,f.column).replace(/1$/,'')+' · '+f.op+' '+f.value+' ×',()=>{if(busy)return;filters[s].splice(i,1);apply();}));}
- body.append(field('Keep top rows unchanged',keep),field('Column',column),field('Sort order',direction),button('Apply sort',()=>{if(busy)return;sorting[s]={column:Number(column.value),direction:direction.value};apply();}),field('Filter',operation),field('Value',value),button('Add filter',()=>{if(busy||filters[s].length>=12)return;filters[s].push({column:Number(column.value),op:operation.value,value:value.value});apply();}),filterList,status,button('Reset original worksheet',()=>{if(busy)return;filters[s]=[];sorting[s]=null;views[s]=null;orders[s]=w.data.map((_,i)=>i);buildGrid(s,()=>{if(panel==='data')drawPanel();});}));
+ if(!scope)body.append(field('Keep top rows unchanged',keep));else body.append(make('p','Only table body rows are sorted or filtered; surrounding rows and merged headings are preserved.','sheet-status'));
+ body.append(field('Column',column),field('Sort order',direction),button('Apply sort',()=>{if(busy)return;sorting[s]={column:Number(column.value),direction:direction.value};apply();}),field('Filter',operation),field('Value',value),button('Add filter',()=>{if(busy||filters[s].length>=12)return;filters[s].push({column:Number(column.value),op:operation.value,value:value.value});apply();}),filterList,status,button('Reset original worksheet',()=>{if(!busy)reset();}));
 }
 function chart(canvas,object){window.caSheetCharts.render(canvas,object);}
 function validationCard(v){
@@ -188,17 +197,17 @@ function drawObjects(){
 function drawPrint(){
  heading.textContent='Print layout preview';const d=model.details[active],w=model.worksheets[active],saved=model.names.find(n=>/^(?:_xlnm\.)?print_area$/i.test(n.name)&&n.target.s===active);
  const initial=saved?saved.ref:adv.address(0,0)+':'+adv.address(Math.min(w.data.length-1,499),Math.min(w.columns.length-1,59));
- const range=make('input');range.value=initial;range.maxLength=250;const orientation=select([['portrait','Portrait'],['landscape','Landscape']],d.orientation==='landscape'?'landscape':'portrait'),preview=make('div',undefined,'sheet-print-preview'),status=make('p','','sheet-status');
+ const range=make('input');range.value=initial;range.maxLength=250;const orientation=select([['portrait','Portrait'],['landscape','Landscape']],d.orientation==='landscape'?'landscape':'portrait'),preview=make('div',undefined,'sheet-print-preview'),settings=make('div',undefined,'sheet-print-settings'),stage=make('div',undefined,'sheet-print-stage'),status=make('p','','sheet-status');
  const render=()=>{const t=fit.target(range.value,model.details.map(n=>n.name),active);preview.replaceChildren();id('print-output').replaceChildren();if(!t||t.s!==active){status.textContent='Choose a range in the current worksheet.';return;}const r0=Math.min(t.r,t.end.r),r1=Math.min(w.data.length-1,Math.max(t.r,t.end.r)),c0=Math.min(t.c,t.end.c),c1=Math.min(w.columns.length-1,Math.max(t.c,t.end.c));if(r0>r1||c0>c1||r1-r0>=500||c1-c0>=60||(r1-r0+1)*(c1-c0+1)>12000){status.textContent='Preview up to 500 rows, 60 columns and 12,000 cells at a time.';return;}
   const layout=window.caSheetPrint.plan(w,{r0,r1,c0,c1},hiddenRows[active],hiddenCols[active]),table=make('table',undefined,'sheet-print-table'),colgroup=make('colgroup');
   const total=layout.columns.reduce((sum,c)=>sum+w.columns[c].width,0);for(const c of layout.columns){const col=make('col');col.style.width=(w.columns[c].width/(total||1)*100)+'%';colgroup.append(col);}table.append(colgroup);
   for(const row of layout.rows){const tr=make('tr');if(w.rows[row.r]?.height)tr.style.height=w.rows[row.r].height+'px';for(const cell of row.cells){const src=cell.source,td=make('td',w.data[src.r]?.[src.c]||'');td.rowSpan=src.rowSpan;td.colSpan=src.colSpan;const key=adv.address(src.r,src.c),style=w.style[key];if(style)td.style.cssText=style;if(d.sparklines[key]&&!td.textContent)applySparkImage(td,d.sparklines[key]);if(d.icons[key])td.textContent=d.icons[key]+' '+td.textContent;tr.append(td);}table.append(tr);}
-  preview.append(table);const print=id('print-output');print.dataset.orientation=orientation.value;
+  preview.dataset.orientation=orientation.value;preview.append(table);const print=id('print-output');print.dataset.orientation=orientation.value;
   if(owner){print.append(make('h2',d.name),table.cloneNode(true));const m=d.printMargins;if(m){const page=make('style');page.textContent='@page sheetLandscape{size:A4 landscape;margin:'+m.top+'mm '+m.right+'mm '+m.bottom+'mm '+m.left+'mm}@page sheetPortrait{size:A4 portrait;margin:'+m.top+'mm '+m.right+'mm '+m.bottom+'mm '+m.left+'mm}';print.append(page);}}
   status.textContent='Merged cells, widths, row heights and saved margins preserved. Drawings and exact Excel page breaks are not reproduced.';
  };
- body.append(field('Print range',range),field('Orientation',orientation),button('Update preview',render),status,preview);
- if(owner)body.append(button('Print / Save as PDF',()=>{render();if(id('print-output').childElementCount)window.print();}));
+ settings.append(field('Print range',range),field('Orientation',orientation),button('Update preview',render),status);stage.append(preview);body.append(settings,stage);
+ if(owner)settings.append(button('Print / Save as PDF',()=>{render();if(id('print-output').childElementCount)window.print();}));
  render();
 }
 function drawPanel(){if(panel!=='print')id('print-output').replaceChildren();body.replaceChildren();if(panel==='search')drawSearch();else if(panel==='data')drawData();else if(panel==='objects')drawObjects();else if(panel==='navigation')drawNavigation();else if(panel==='print')drawPrint();}
@@ -217,7 +226,7 @@ window.addEventListener('message',async event=>{
  if(opened||message?.type!=='ca-sheet-open'||!(message.buffer instanceof ArrayBuffer))return;
  opened=true;owner=message.owner===true;resizeSurface();document.documentElement.dataset.theme=message.theme==='dark'?'dark':'light';
  try{if(!window.XLSX||!window.jspreadsheet||!adv||!fit)throw Error('Spreadsheet engine could not load.');
-  const parsed=await parseOffThread(message.buffer,message.format);model=window.caSpreadsheetWorkbookOptions(window.XLSX,message.buffer,message.format,parsed);hiddenRows=model.details.map(d=>new Set(d.rowMeta.flatMap((m,i)=>m.hidden?[i]:[])));hiddenCols=model.details.map(d=>new Set(d.colMeta.flatMap((m,i)=>m.hidden?[i]:[])));orders=model.worksheets.map(w=>w.data.map((_,i)=>i));views=orders.map(()=>null);filters=orders.map(()=>[]);sorting=orders.map(()=>null);buildGrid();
+  const parsed=await parseOffThread(message.buffer,message.format);model=window.caSpreadsheetWorkbookOptions(window.XLSX,message.buffer,message.format,parsed);hiddenRows=model.details.map(d=>new Set(d.rowMeta.flatMap((m,i)=>m.hidden?[i]:[])));hiddenCols=model.details.map(d=>new Set(d.colMeta.flatMap((m,i)=>m.hidden?[i]:[])));orders=model.worksheets.map(w=>w.data.map((_,i)=>i));views=orders.map(()=>null);filters=orders.map(()=>[]);sorting=orders.map(()=>null);tableSelections=orders.map(()=>null);buildGrid();
  }catch(error){send('ca-sheet-error',{message:error instanceof Error?error.message:'Spreadsheet could not load.'});}
 });
 document.addEventListener('copy',event=>{if(!owner){event.preventDefault();event.stopImmediatePropagation();}},true);

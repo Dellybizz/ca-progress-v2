@@ -8,7 +8,11 @@ type Props={source:string;title:string;mimeType?:string;filename?:string;canMana
 const MAX_BYTES=10*1024*1024;
 const engine='/viewers/spreadsheet/index.html';
 const theme=()=>document.documentElement.dataset.theme==='dark'?'dark':'light';
-export function UniversalSpreadsheetViewer({source,title,mimeType,filename,canManage=false,sourceError,onRetry,recovery,ownerActions,close,compact}:Props){
+export function UniversalSpreadsheetViewer(props:Props){
+ // A new verified source or ownership context must not reuse a previously opened iframe.
+ return <SpreadsheetSession key={JSON.stringify([props.source,props.mimeType,props.canManage===true])} {...props}/>;
+}
+function SpreadsheetSession({source,title,mimeType,filename,canManage=false,sourceError,onRetry,recovery,ownerActions,close,compact}:Props){
  const host=useRef<HTMLElement>(null),frame=useRef<HTMLIFrameElement>(null);
  const {fullscreen,expanded,toggleFullscreen}=useViewerFullscreen(host);
  const [ready,setReady]=useState(false),[error,setError]=useState(''),[limited,setLimited]=useState(false),[attempt,setAttempt]=useState(0),[percent,setPercent]=useState(100),[frameLoaded,setFrameLoaded]=useState(false);
@@ -43,7 +47,7 @@ export function UniversalSpreadsheetViewer({source,title,mimeType,filename,canMa
  const zoom=(value:number)=>setPercent(Math.max(50,Math.min(200,Math.round(value))));
  const failure=sourceError||error;
  return <section ref={host} className={'ca-viewer-shell ca-universal-spreadsheet'+(compact?' ca-universal-spreadsheet--compact':'')} data-viewer-expanded={expanded} aria-label={'Spreadsheet preview: '+title}>
-  <ViewerHeader title={filename||title} detail={limited?'Preview limited · read only':undefined} close={close} actions={<>{canManage===true&&ownerActions}<ViewerFullscreenButton active={fullscreen||expanded} disabled={!ready||Boolean(failure)} onToggle={toggleFullscreen}/></>}/>
+  <ViewerHeader title={filename||title} detail={limited?'Read only · limited workbook features':'Read only'} close={close} actions={<>{canManage===true&&ownerActions}<ViewerFullscreenButton active={fullscreen||expanded} disabled={!ready||Boolean(failure)} onToggle={toggleFullscreen}/></>}/>
   <div className="ca-viewer-body">
    <ViewerSidebar label="Spreadsheet tools"><ViewerTool name="sidebar" label="Workbook navigation" disabled={!ready||Boolean(failure)} onClick={()=>frame.current?.contentWindow?.postMessage({type:'ca-sheet-tool',tool:'navigation'},'*')}/><ViewerTool name="search" label="Find in workbook" disabled={!ready||Boolean(failure)} onClick={()=>frame.current?.contentWindow?.postMessage({type:'ca-sheet-tool',tool:'search'},'*')}/><ViewerTool name="viewSettings" label="View settings, sort and filter" disabled={!ready||Boolean(failure)} onClick={()=>frame.current?.contentWindow?.postMessage({type:'ca-sheet-tool',tool:'data'},'*')}/><ViewerTool name="eye" label="Workbook objects and summaries" disabled={!ready||Boolean(failure)} onClick={()=>frame.current?.contentWindow?.postMessage({type:'ca-sheet-tool',tool:'objects'},'*')}/><ViewerTool name="print" label="Print layout preview" disabled={!ready||Boolean(failure)} onClick={()=>frame.current?.contentWindow?.postMessage({type:'ca-sheet-tool',tool:'print'},'*')}/><ViewerZoomControls percent={percent} disabled={!ready||Boolean(failure)} canZoomIn={percent<200} canZoomOut={percent>50} onZoom={zoom} onZoomIn={()=>zoom(percent+25)} onZoomOut={()=>zoom(percent-25)} onFit={()=>zoom(100)} fitLabel="Reset spreadsheet zoom"/></ViewerSidebar>
    <div className="ca-spreadsheet-stage">

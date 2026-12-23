@@ -70,3 +70,17 @@ body{width:var(--sheet-width,100%);height:var(--sheet-height,100%)}
 [data-theme=dark] #grid>.jtabs-headers{border-top-color:#394552}
 .jss_container.jtabs-selected{height:100%;min-height:0}
 .jss_container.jtabs-selected>.jss_content{height:100%;max-height:100%!important;box-sizing:border-box}
+
+/* A document-sized print preview, distinct from the small inspection panels. */
+#tools[data-tool=print]{width:100%;border-left:0;box-shadow:none}
+#tools[data-tool=print] #tool-body{display:grid;grid-template-columns:minmax(180px,240px) minmax(0,1fr);padding:0;gap:0;flex:1;overflow:hidden}
+.sheet-print-settings{display:flex;flex-direction:column;gap:10px;padding:12px;overflow:auto;border-right:1px solid #d1d5db}
+.sheet-print-stage{overflow:auto;padding:20px;background:#e6ebef}
+.sheet-print-preview{max-height:none;background:#fff;color:#1f2937;margin:auto;padding:24px;box-sizing:border-box;box-shadow:0 2px 8px #0002;width:794px;min-height:400px}
+#tools[data-tool=print] .sheet-print-preview[data-orientation=landscape]{width:1123px}
+#tools[data-tool=print] .sheet-print-table{font-size:12px;width:100%}
+[data-theme=dark] .sheet-print-settings{border-color:#394552}
+[data-theme=dark] .sheet-print-stage{background:#101820}
+@media(max-width:600px){#tools[data-tool=print] #tool-body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.sheet-print-settings{border-right:0;border-bottom:1px solid #d1d5db;padding:8px;max-height:38vh}.sheet-print-stage{padding:8px}}
+body{position:relative}
+#tools{bottom:36px}

@@ -160,7 +160,7 @@ test('workbook metadata preserves hidden rows and columns, notes, internal links
 test('drawing anchors use bounded EMU geometry and do not enable external requests; print is owner gated',()=>{
  const node=(localName,textContent='',children=[],attrs={})=>({localName,textContent,children,getAttribute:k=>attrs[k]||''});
  const anchor=node('oneCellAnchor','',[node('from','',[node('row','2'),node('col','1'),node('rowOff','95250'),node('colOff','19050')]),node('ext','',[],{cx:'952500',cy:'476250'})]);const g=objects.anchorGeometry(anchor);assert.equal(g.from.r,2);assert.equal(g.from.dx,2);assert.equal(g.from.dy,10);assert.equal(g.width,100);assert.equal(g.height,50);
- const html=read('public/viewers/spreadsheet/index.html'),viewer=read('public/viewers/spreadsheet/viewer.js');assert.match(html,/worker-src blob:/);assert.match(html,/connect-src 'none'/);assert.match(viewer,/if\(owner\)body.append\(button\('Print \/ Save as PDF'/);assert.match(viewer,/worker\?\.terminate\(\)/);
+ const html=read('public/viewers/spreadsheet/index.html'),viewer=read('public/viewers/spreadsheet/viewer.js');assert.match(html,/worker-src blob:/);assert.match(html,/connect-src 'none'/);assert.match(viewer,/if\(owner\)settings.append\(button\('Print \/ Save as PDF'/);assert.match(viewer,/worker\?\.terminate\(\)/);
 });
 
 const batch4=vm.runInNewContext(['advanced','fidelity','objects','charts','print-layout'].map(n=>read('public/viewers/spreadsheet/'+n+'.js')).join('\n')+'\n({objects:caSheetObjects,charts:caSheetCharts,print:caSheetPrint})',{Uint8Array,DataView,btoa});
@@ -224,4 +224,22 @@ test('viewport compensation gives back physical space at 50, 75, 100 and 200 per
 
 test('sparkline data URLs bypass the native style-string parser and native grid width follows zoom',()=>{
  const viewer=read('public/viewers/spreadsheet/viewer.js'),css=read('public/viewers/spreadsheet/viewer.css');assert.match(viewer,/cell\.style\.backgroundImage=/);assert.match(viewer,/applySparkImages\(index\);instances/);assert.doesNotMatch(viewer,/result\.style\[a\].*sparkStyle/);assert.match(css,/#grid\.jss_spreadsheet\{width:var\(--sheet-width,100%\);max-width:var\(--sheet-width,100%\)!important/);
+});
+
+test('isolated table filtering and sorting preserve surrounding rows and merged title geometry',()=>{
+ const a=batch3.advanced,w={data:[['Title','',''],['Name','Value',''],['A','1',''],['B','2',''],['Total','3',''],['Other','9','']],columns:[{},{},{}],rows:{},style:{},mergeCells:{A1:[3,1]}};
+ const scope=a.tableScope(w,{range:{r0:1,r1:4,c0:0,c1:1},header:true,totals:true});
+ assert.equal(scope.start,2);assert.equal(scope.end,3);
+ const raw=w.data.map(row=>row.map(v=>/^\d+$/.test(v)?Number(v):v));
+ const order=a.tableOrder(w.data,raw,scope,[{column:1,op:'gte',value:'2'}],{column:1,direction:'desc'});
+ assert.deepEqual([...order],[0,1,3,4,5]);const projected=a.projected(w,order);assert.deepEqual([...projected.mergeCells.A1],[3,1]);assert.equal(projected.data[2][0],'B');assert.equal(projected.data[3][0],'Total');
+ assert.equal(a.tableScope({...w,data:w.data.map((r,i)=>i===2?['A','1','unrelated']:r)},{range:{r0:1,r1:4,c0:0,c1:1},header:true,totals:true}),null);
+ assert.equal(a.tableScope({...w,mergeCells:{A3:[2,1]}},{range:{r0:1,r1:4,c0:0,c1:1},header:true,totals:true}),null);
+});
+test('print layout separates controls and full paper preview, with explicit accessible field names',()=>{
+ const viewer=read('public/viewers/spreadsheet/viewer.js'),css=read('public/viewers/spreadsheet/viewer.css');assert.match(viewer,/control.setAttribute\('aria-label',label\)/);assert.match(viewer,/settings.append\(field\('Print range'/);assert.match(viewer,/if\(owner\)settings.append\(button\('Print \/ Save as PDF'/);assert.match(css,/#tools\[data-tool=print\] #tool-body\{display:grid/);assert.match(css,/\.sheet-print-preview\[data-orientation=landscape\]/);assert.match(css,/#grid>\.jtabs-headers\{order:2/);
+});
+
+test('switching workbook source or ownership starts an isolated new viewer session',()=>{
+ const source=read('components/viewers/universal-spreadsheet-viewer.tsx');assert.match(source,/SpreadsheetSession key=\{JSON.stringify\(\[props.source,props.mimeType,props.canManage===true\]\)\}/);assert.match(source,/sandbox=\{canManage===true\?'allow-scripts allow-modals':'allow-scripts'\}/);
 });
