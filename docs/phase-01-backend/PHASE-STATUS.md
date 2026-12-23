@@ -27,3 +27,6 @@ The direct question contract supports rich runs, merged table cells, accounting 
 ## Resource spreadsheet viewer follow-up
 
 Read-only spreadsheet features and verified legacy XLS admission implemented without a migration. Focused tests and real file inspections passed; production and authenticated cross-format acceptance remain separate release gates. See [spreadsheet feature matrix](../resources/SPREADSHEET-VIEWER-FEATURE-MATRIX.md).
+
+## Spreadsheet viewer Batch 3
+Implemented additive read-only presentation and analysis features within universal viewer; no schema change. 18 focused tests pass. Hosted release and authenticated cross-format/large-workbook visual interaction acceptance remain distinct gates. See the spreadsheet feature matrix.

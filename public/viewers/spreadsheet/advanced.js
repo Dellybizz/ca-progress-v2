@@ -36,19 +36,19 @@
  }
  function gradient(low,high,p){if(!Number.isFinite(p)||!/^#[\da-f]{6}$/i.test(low)||!/^#[\da-f]{6}$/i.test(high))return '';p=Math.max(0,Math.min(1,p));return '#'+[1,3,5].map(i=>Math.round(parseInt(low.slice(i,i+2),16)*(1-p)+parseInt(high.slice(i,i+2),16)*p).toString(16).padStart(2,'0')).join('');}
  function conditionalStyles(raw,rules,maxWork=300000){
-  const rows=raw.length,cols=raw[0]?.length||0,styles={},stopped=new Set(),seen=new Map();let work=0,limited=false;
+  const rows=raw.length,cols=raw[0]?.length||0,styles={},icons={},stopped=new Set(),seen=new Map();let work=0,expressions=0,limited=false;
   const sorted=rules.slice().sort((a,b)=>a.priority-b.priority);
   for(const rule of sorted){const area=rule.ranges.map(v=>range(v,rows,cols)).filter(Boolean),cells=[],keys=new Set();
    collect:for(const a of area)for(let r=a.r0;r<=a.r1;r++)for(let c=a.c0;c<=a.c1;c++){if(++work>maxWork){limited=true;break collect;}const key=address(r,c);if(!keys.has(key)){keys.add(key);cells.push({r,c,key,value:raw[r]?.[c]});}}if(limited)break;if(!cells.length)continue;
    const numbers=cells.map(c=>c.value).filter(v=>typeof v==='number'&&Number.isFinite(v)).sort((a,b)=>a-b),counts=new Map();for(const c of cells){const v=text(c.value).toLocaleLowerCase();counts.set(v,(counts.get(v)||0)+1);}
    const rank=Math.max(1,Math.min(numbers.length,rule.percent?Math.ceil(numbers.length*(rule.rank||10)/100):rule.rank||10));const stats={counts,count:numbers.length,average:numbers.length?numbers.reduce((a,b)=>a+b,0)/numbers.length:0,threshold:rule.bottom?numbers[rank-1]:numbers[numbers.length-rank]};
-   for(const c of cells){if(stopped.has(c.key))continue;let style='';if(rule.type==='colorScale'&&typeof c.value==='number'&&numbers.length&&rule.colors?.length>=2){
+   for(const c of cells){if(stopped.has(c.key))continue;let style='';if(rule.type==='expression'&&root.caSheetFidelity){if(++expressions>30000){limited=true;break;}const a=area.find(a=>c.r>=a.r0&&c.r<=a.r1&&c.c>=a.c0&&c.c<=a.c1);if(a&&root.caSheetFidelity.truth(root.caSheetFidelity.evaluate(rule.formulas?.[0],raw,c,{r:a.r0,c:a.c0})))style=rule.style||'';}else if(rule.type==='dataBar'&&typeof c.value==='number'&&numbers.length&&root.caSheetFidelity){style=root.caSheetFidelity.bar(c.value,numbers,rule);}else if(rule.type==='iconSet'&&typeof c.value==='number'&&numbers.length&&root.caSheetFidelity){const mark=root.caSheetFidelity.icon(c.value,numbers,rule);if(mark&&!icons[c.key])icons[c.key]=mark;if(mark&&rule.stop)stopped.add(c.key);}else if(rule.type==='colorScale'&&typeof c.value==='number'&&numbers.length&&rule.colors?.length>=2){
      const limits=(rule.thresholds||[]).map((t,i)=>{if(t.type==='num')return Number(t.val);if(t.type==='percent')return numbers[0]+(numbers.at(-1)-numbers[0])*Number(t.val)/100;if(t.type==='percentile')return numbers[Math.max(0,Math.min(numbers.length-1,Math.round((numbers.length-1)*Number(t.val)/100)))];return i===0?numbers[0]:numbers.at(-1);});
      const lo=limits[0]??numbers[0],hi=limits.at(-1)??numbers.at(-1),middle=limits[1];let color=rule.colors.length===3&&Number.isFinite(middle)?c.value<=middle?gradient(rule.colors[0],rule.colors[1],(c.value-lo)/(middle-lo||1)):gradient(rule.colors[1],rule.colors[2],(c.value-middle)/(hi-middle||1)):gradient(rule.colors[0],rule.colors.at(-1),(c.value-lo)/(hi-lo||1));if(color)style='background-color:'+color;
     }else if(condition(rule,c.value,stats))style=rule.style||'';
     if(style){const previous=seen.get(c.key)||new Set();const accepted=style.split(';').filter(part=>{const key=part.split(':')[0];if(!key||previous.has(key))return false;previous.add(key);return true;});seen.set(c.key,previous);if(accepted.length)styles[c.key]=[styles[c.key],...accepted].filter(Boolean).join(';');if(rule.stop)stopped.add(c.key);}
    }
-  }return {styles,limited};
+  }return {styles,icons,limited};
  }
  root.caSheetAdvanced={address,parseAddress,range,find,selectRows,projected,cachedPivot,conditionalStyles};
 })(typeof window==='undefined'?globalThis:window);

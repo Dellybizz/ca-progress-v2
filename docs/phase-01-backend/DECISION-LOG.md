@@ -137,3 +137,6 @@ Cloudflare's September 4, 2026 limit change replaces compressed upload limits wi
 
 ### Universal spreadsheet preview follow-up (2026-12-22)
 Keep the existing universal viewer shell, SheetJS CE and Jspreadsheet CE as the single parser/grid. Build independent read-only logic for workbook find, transient sorting/filtering, conditional formatting, bounded frozen rows, cached OOXML object previews and simple grouping. Admit inspected XLS and ordinary bounded ODS. No commercial code copied, no second engine or service, no source modification or formula execution. Full authenticated cross-format acceptance remains required; see [feature matrix](../resources/SPREADSHEET-VIEWER-FEATURE-MATRIX.md).
+
+### Batch 3 spreadsheet presentation (2026-12-23)
+Extend existing read-only SheetJS/CE viewer with bounded independent presentation helpers, native visibility, navigation, summaries, anchored drawing previews, restricted formula-based conditional styles and owner-gated browser print. Attempt isolated worker parsing with fallback; no persistent private workbook cache, no new renderer, no commercial code, no database changes. Exact office-file fidelity and authenticated browser/large-file acceptance remain separate. See feature matrix and REL-SHEET-002.

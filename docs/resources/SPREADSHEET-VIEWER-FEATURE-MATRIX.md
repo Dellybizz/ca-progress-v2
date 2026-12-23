@@ -52,3 +52,18 @@ This supersedes the earlier pending/deferred entries. Keep one CE grid and one S
 | Summaries | Temporary single-column group/aggregate from source values using sum/count/average/min/max. Not a full pivot editor. |
 
 Verification: 12 focused tests passed; real XLS and ODS inspection passed. Browser verification of the deployed build, cross-format rendering, shared controls, dark/mobile, and all route/ownership fixtures remain release acceptance requirements. No editing, formula recalculation, collaboration or licensed proprietary modules.
+
+## Batch 3 — advanced presentation and temporary workbook analysis
+
+Implemented within the existing pinned SheetJS / CE grid, not a new spreadsheet engine.
+
+- Native read-only visibility for saved hidden rows/columns, outline group expansion/collapse, and bounded manual frozen pane controls. Large grid row virtualization remains preferred over frozen rows.
+- Visible worksheet/defined name/cell range navigation, selected-cell comments and internal hyperlink navigation; external URLs are text only.
+- Selection count/sum/average, two-dimensional temporary grouping (50 groups per axis), and retained cached values. No original workbook bytes are modified.
+- Allowlisted conditional expressions over cached relative/absolute references, arithmetic, comparisons and a few boolean functions, bounded to 30,000 evaluations; data bars and common icon sets. Not a general formula engine, Excel icon artwork or exact formatting.
+- OOXML one/two-cell drawing anchors use bounded EMU dimensions and native grid geometry. Visible supported chart/image overlays are mounted on demand; virtualized detached anchors and temporary sorts fall back to the object panel. Basic horizontal bars and explicit series colors supported; exact complex charts/stacking and full on-sheet fidelity remain pending.
+- Print range preview with common basic cell styles, saved single-area name, orientation and owner-gated browser print/save PDF. Merged layout, drawings and pagination fidelity are not supported in this preview.
+- Sandboxed worker attempts pinned SheetJS parsing with timeout/fallback; no persistent private-file cache. Lazy drawing rendering and native virtualization retained. Progressive workbook/sheet parsing, large-workbook benchmark and device-specific acceptance remain open.
+- Shared viewer header, icons, zoom, single fullscreen, and loading shell retained. Owner-only print permission does not change download authorization or file storage.
+
+Verification: 18 focused tests plus existing universal-viewer regression tests. Hosted workflow and authenticated interaction checks are separate. Original proprietary code not imported. No database migration.

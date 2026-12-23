@@ -29,7 +29,7 @@ test('only inspected supported spreadsheet MIME gets native preview; existing au
  assert.match(access,/spreadsheet&&\(!inspected.*?!revision.*?size>10\*1024\*1024/);
  assert.ok(access.indexOf('!isFileOwner(row.owner_user_id,identity.id)')<access.indexOf('const spreadsheet='));
  const viewer=read('components/viewers/universal-spreadsheet-viewer.tsx');
- assert.match(viewer,/sandbox="allow-scripts"/);assert.match(viewer,/event.origin!=='null'/);assert.match(viewer,/canManage===true&&ownerActions/);
+ assert.match(viewer,/sandbox=\{canManage===true\?'allow-scripts allow-modals':'allow-scripts'\}/);assert.match(viewer,/event.origin!=='null'/);assert.match(viewer,/canManage===true&&ownerActions/);
  assert.equal((viewer.match(/<ViewerFullscreenButton\b/g)||[]).length,1);
  const renderer=read('public/viewers/spreadsheet/viewer.js');
  assert.match(renderer,/parseFormulas:false,parseHTML:false/);assert.match(renderer,/allowExport:false/);
@@ -121,4 +121,44 @@ function compoundXls({macro=false,cycle=false}={}){
 }
 test('legacy XLS inspection accepts ordinary workbook envelopes, rejects macros and cyclic FAT',()=>{
  assert.doesNotThrow(()=>inspectXls(compoundXls()));assert.throws(()=>inspectXls(compoundXls({macro:true})),/macro/);assert.throws(()=>inspectXls(compoundXls({cycle:true})),/repeated/);assert.throws(()=>inspectXls(Buffer.alloc(1536)),/signature/);
+});
+
+const batch3=vm.runInNewContext(read('public/viewers/spreadsheet/advanced.js')+'\n'+read('public/viewers/spreadsheet/fidelity.js')+'\n({advanced:caSheetAdvanced,fit:caSheetFidelity})');
+test('conditional formulas have bounded safe relative and absolute references, no executable or external expressions',()=>{
+ const f=batch3.fit,raw=[[10,20],[30,40]];
+ assert.equal(f.evaluate('AND($A1>5,B1<30)',raw,{r:0,c:0},{r:0,c:0}),true);
+ assert.equal(f.evaluate('$A1>20',raw,{r:1,c:1},{r:0,c:0}),true);
+ assert.equal(f.evaluate('A1*2=20',raw,{r:0,c:0},{r:0,c:0}),true);
+ assert.equal(f.evaluate('WEBSERVICE("https://example.test")',raw,{r:0,c:0},{r:0,c:0}),undefined);
+ assert.equal(f.evaluate('A1/0',raw,{r:0,c:0},{r:0,c:0}),undefined);
+ assert.equal(f.evaluate('[external.xlsx]A1',raw,{r:0,c:0},{r:0,c:0}),undefined);
+ assert.equal(f.evaluate('A9>0',raw,{r:0,c:0},{r:0,c:0}),undefined);
+});
+test('formula conditions, data bars and icon sets are read-only decoration',()=>{
+ const raw=[[10],[30],[50]],result=batch3.advanced.conditionalStyles(raw,[
+  {ranges:['A1:A3'],type:'expression',formulas:['A1>20'],style:'font-weight:bold',priority:1},
+  {ranges:['A1:A3'],type:'dataBar',colors:['#123456'],thresholds:[{type:'min'},{type:'max'}],priority:2},
+  {ranges:['A1:A3'],type:'iconSet',iconSet:'3Arrows',thresholds:[{type:'percent',val:'0'},{type:'percent',val:'33'},{type:'percent',val:'67'}],priority:3}
+ ]);
+ assert.match(result.styles.A2,/font-weight:bold/);assert.doesNotMatch(result.styles.A1,/font-weight/);assert.match(result.styles.A3,/linear-gradient/);assert.equal(result.icons.A1,'↓');assert.equal(result.icons.A3,'↑');assert.equal(raw[2][0],50);
+});
+test('grouped row and column ranges and defined-name navigation preserve original coordinates',()=>{
+ const f=batch3.fit;assert.deepEqual(JSON.parse(JSON.stringify(f.groups([0,1,2,2,1,0]))),[{start:1,end:4,level:1},{start:2,end:3,level:2}]);
+ const t=f.target("'Trial Balance'!$B$2:$D$4",['Other','Trial Balance']);assert.equal(t.s,1);assert.equal(t.r,1);assert.equal(t.c,1);assert.equal(t.end.r,3);assert.equal(f.target('[other.xlsx]Sheet!A1',['Sheet']),null);
+});
+test('selected range statistics and two-axis summaries use numeric cached source values',()=>{
+ const f=batch3.fit,raw=[['Dept','Month','Value'],['A','Jan',10],['A','Feb',30],['B','Jan',20]];
+ const stat=f.statistics(raw,[0,3,1,2],2,1,2,3);assert.equal(stat.sum,60);assert.equal(stat.average,20);assert.equal(stat.count,3);
+ const pivot=f.crossTab(raw,raw,0,1,2,'sum');assert.deepEqual([...pivot.columns],['Jan','Feb']);assert.deepEqual([...pivot.rows[0].values],[10,30]);assert.deepEqual([...pivot.rows[1].values],[20,null]);
+});
+test('workbook metadata preserves hidden rows and columns, notes, internal links and defined names',()=>{
+ const code=read('public/viewers/spreadsheet/advanced.js')+'\n'+read('public/viewers/spreadsheet/fidelity.js')+'\n'+read('public/viewers/spreadsheet/workbook.js')+'\nworkbookOptions';
+ const adapt=vm.runInNewContext(code);const fixture=fake({'A1':{v:'Amount',c:[{a:'Teacher',t:'Check'}],l:{Target:'#Income!B2'}},'!rows':[{hidden:true,level:1}],'!cols':[{hidden:true,level:2}]});
+ const original=fixture.read;fixture.read=()=>{const result=original();result.Workbook.Names=[{Name:'Total',Ref:'Income!$B$2'}];return result;};
+ const result=adapt(fixture,new ArrayBuffer(1));assert.equal(result.details[0].rowMeta[0].hidden,true);assert.equal(result.details[0].colMeta[0].level,2);assert.equal(result.details[0].notes.A1[0].text,'Check');assert.equal(result.details[0].links.A1.target,'#Income!B2');assert.equal(result.names[0].target.c,1);
+});
+test('drawing anchors use bounded EMU geometry and do not enable external requests; print is owner gated',()=>{
+ const node=(localName,textContent='',children=[],attrs={})=>({localName,textContent,children,getAttribute:k=>attrs[k]||''});
+ const anchor=node('oneCellAnchor','',[node('from','',[node('row','2'),node('col','1'),node('rowOff','95250'),node('colOff','19050')]),node('ext','',[],{cx:'952500',cy:'476250'})]);const g=objects.anchorGeometry(anchor);assert.equal(g.from.r,2);assert.equal(g.from.dx,2);assert.equal(g.from.dy,10);assert.equal(g.width,100);assert.equal(g.height,50);
+ const html=read('public/viewers/spreadsheet/index.html'),viewer=read('public/viewers/spreadsheet/viewer.js');assert.match(html,/worker-src blob:/);assert.match(html,/connect-src 'none'/);assert.match(viewer,/if\(owner\)body.append\(button\('Print \/ Save as PDF'/);assert.match(viewer,/worker\?\.terminate\(\)/);
 });
