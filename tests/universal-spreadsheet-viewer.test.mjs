@@ -279,3 +279,7 @@ test('owner-only workbook diagnostics are local and use measured scroll-to-frame
  const viewer=read('public/viewers/spreadsheet/viewer.js');
  assert.match(viewer,/if\(owner\)drawPerformance\(\)/);assert.match(viewer,/parseAndAdaptMs:performance\.now\(\)-started/);assert.match(viewer,/await next\(\);await next\(\)/);assert.match(viewer,/content\.scrollLeft=left;content\.scrollTop=top/);
 });
+test('scatter value scale uses saved vertical axis regardless of XML axis order',()=>{
+ const object={type:'scatter',axes:[{id:'y',position:'l',min:-10,max:50},{id:'x',position:'b',min:100,max:200}],series:[{axisId:'y',values:[1,3],xValues:[120,160]}]};
+ const p=batch4.charts.chartLayout(object);assert.equal(p.min,-10);assert.equal(p.max,50);assert.equal(p.secondary,false);
+});

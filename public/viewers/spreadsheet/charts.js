@@ -5,7 +5,7 @@
  const type=(o,s)=>s.type||o.type;
  function chartLayout(o){
   const series=o.series.slice(0,12),n=Math.min(200,Math.max(0,...series.map(s=>s.values.length))),numeric=['scatter','bubble','stock'].includes(o.type);
-  const primary=numeric?o.axes?.[o.type==='stock'?0:1]:(o.axes?.find(a=>a.position==='l'||a.position==='b')||o.axes?.[0]),secondary=o.type==='combo'||['bar','line','area'].includes(o.type)?o.axes?.find(a=>a.id&&a.id!==primary?.id&&series.some(s=>s.axisId===a.id)):null;
+  const primary=numeric?(o.axes?.find(a=>a.position==='l'||a.position==='r')||o.axes?.[o.type==='stock'?0:1]):(o.axes?.find(a=>a.position==='l'||a.position==='b')||o.axes?.[0]),secondary=o.type==='combo'||['bar','line','area'].includes(o.type)?o.axes?.find(a=>a.id&&a.id!==primary?.id&&series.some(s=>s.axisId===a.id)):null;
   const axisIndex=s=>secondary&&s.axisId===secondary.id?1:0;
   const states=[0,1].map(()=>({pos:Array(n).fill(0),neg:Array(n).fill(0),totPos:Array(n).fill(0),totNeg:Array(n).fill(0),domains:[]}));
   const stack=s=>['stacked','percentStacked'].includes(s.grouping||o.grouping)&&['bar','line','area'].includes(type(o,s));
@@ -41,7 +41,7 @@
    ser.forEach((s,k)=>{ctx.strokeStyle=color(s,k);ctx.lineWidth=2;ctx.beginPath();let start=true;s.values.slice(0,n).forEach((v,i)=>{if(!finite(v))return;const a=point(i,(v-min)/range);if(start){ctx.moveTo(...a);start=false;}else ctx.lineTo(...a);});ctx.closePath();ctx.stroke();});
   }else{
    const y=v=>b-(v-min)/(max-min)*ph,x=v=>l+(v-min)/(max-min)*pw,step=pw/n,category=i=>l+step*(i+.5);
-   const numeric=o.type==='scatter'||o.type==='bubble',xs=ser.flatMap(s=>s.xValues||[]).filter(finite),xAxis=numeric?o.axes?.[0]:null,xmin=finite(xAxis?.min)?xAxis.min:xs.length?Math.min(...xs):0,xmax=finite(xAxis?.max)?xAxis.max:xs.length?Math.max(...xs):n,xx=v=>l+(v-xmin)/(xmax-xmin||1)*pw;
+   const numeric=o.type==='scatter'||o.type==='bubble',xs=ser.flatMap(s=>s.xValues||[]).filter(finite),xAxis=numeric?(o.axes?.find(a=>a.position==='b'||a.position==='t')||o.axes?.[0]):null,xmin=finite(xAxis?.min)?xAxis.min:xs.length?Math.min(...xs):0,xmax=finite(xAxis?.max)?xAxis.max:xs.length?Math.max(...xs):n,xx=v=>l+(v-xmin)/(xmax-xmin||1)*pw;
    const horizontal=o.type==='bar'&&o.horizontal;for(const v of axisTicks(scales[0])){ctx.fillStyle=ink;if(horizontal){const p=x(v);line(p,t,p,b);ctx.fillText(axisFormat(v,scales[0].axis),p-12,b+14,50);}else{const p=y(v);line(l,p,r,p);ctx.fillText(axisFormat(v,scales[0].axis),3,p+4,47);}}
    if(secondary){const sc=scales[1];if(horizontal){line(l,t,r,t,'#94a3b8');for(const v of axisTicks(sc)){const p=l+(v-sc.min)/(sc.max-sc.min)*pw;ctx.fillText(axisFormat(v,sc.axis),p-12,t-4,50);}}else{line(r,t,r,b,'#94a3b8');for(const v of axisTicks(sc)){const p=b-(v-sc.min)/(sc.max-sc.min)*ph;line(r,p,r+4,p,'#94a3b8');ctx.fillText(axisFormat(v,sc.axis),r+6,p+4,46);}}}
    ctx.save();ctx.beginPath();ctx.rect(l,t,pw,ph);ctx.clip();
