@@ -243,3 +243,11 @@ test('print layout separates controls and full paper preview, with explicit acce
 test('switching workbook source or ownership starts an isolated new viewer session',()=>{
  const source=read('components/viewers/universal-spreadsheet-viewer.tsx');assert.match(source,/SpreadsheetSession key=\{JSON.stringify\(\[props.source,props.mimeType,props.canManage===true\]\)\}/);assert.match(source,/sandbox=\{canManage===true\?'allow-scripts allow-modals':'allow-scripts'\}/);
 });
+
+test('summary source range excludes unrelated worksheet sections and counts nonempty values only',()=>{
+ const a=batch3.advanced,raw=[['Title','',''],['Region','Product','Amount'],['East','A',100],['East','B',200],['West','A',null],['Unrelated','Example',999]];
+ const t=batch3.fit.target('A2:C5',['Sheet']);const source=a.summarySource(raw,raw,t,true,[0,1,2]);assert.equal(source.data.length,3);
+ const counts=a.cachedPivot(source.data,source.raw,0,2,'count',0);assert.equal(counts[0].value,2);assert.equal(counts[1].value,0);
+ const cross=batch3.fit.crossTab(source.data,source.raw,0,1,2,'sum',0);assert.deepEqual([...cross.rows[0].values],[100,200]);assert.equal(cross.rows.length,2);
+ assert.equal(a.summarySource(raw,raw,t,true,[3]),null);
+});

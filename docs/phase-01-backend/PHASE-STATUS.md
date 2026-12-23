@@ -48,3 +48,5 @@ Batch 5 first hosted release 51270299782 passed; live table/input/sparkline meta
 Commercial-viewer desktop regression sweep on authenticated fixture: 15/15 worksheet views opened; sampled values, formula inspection, formatting, visibility, conditional styling, pivot totals, comments, print orientations, large-sheet filtering/sorting/reset/search and fullscreen checked. Improved table-scope sorting, print stage, accessible controls and session isolation. 66 focused tests pass. Follow-up release and interaction verification pending; no database impact.
 
 Follow-up 51272140071 succeeded and was live-verified for inline sparklines and physical grid width at 50% and 150% zoom. Corrected native tab wrapper selector; final commercial regression follow-up pending.
+
+Temporary summary source range and count behavior fixed after authenticated mixed-content summary produced extraneous groups; 67 focused regressions pass. Hosted/live table-scope and summary verification pending.

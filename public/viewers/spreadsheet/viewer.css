@@ -84,3 +84,5 @@ body{width:var(--sheet-width,100%);height:var(--sheet-height,100%)}
 @media(max-width:600px){#tools[data-tool=print] #tool-body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.sheet-print-settings{border-right:0;border-bottom:1px solid #d1d5db;padding:8px;max-height:38vh}.sheet-print-stage{padding:8px}}
 body{position:relative}
 #tools{bottom:36px}
+.sheet-field:has(input[type=checkbox]){display:flex;align-items:center;justify-content:space-between}
+.sheet-field input[type=checkbox]{min-height:0;width:16px;height:16px}

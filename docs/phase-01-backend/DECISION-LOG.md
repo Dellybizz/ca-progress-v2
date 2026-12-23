@@ -156,3 +156,5 @@ Batch 5 production run 51270299782 passed. Authenticated visual check exposed na
 
 ## Commercial-viewer regression audit
 Compare the existing workbook's behavior to Excel/Google Sheets expectations while retaining CA Progress's original visual identity and common read-only viewer. Live desktop sweep confirmed representative values and tools across all 15 worksheets. Fix isolated native table sorting/filtering without disrupting merged statement headings, preserve compatible merged spans in original-coordinate transient projections, improve print stage layout and explicit field labels, isolate workbook iframe sessions on changed source/permissions. Exact commercial editor capabilities, unsupported freeze behavior for large virtualized sheets, exact print pagination and mobile/device benchmarks remain open.
+
+Commercial regression follow-up: explicit original-coordinate summary ranges prevent unrelated worksheet sections from contaminating temporary grouping. Default to a detected table, omit its totals row, count nonempty cells, and reject columns outside the selected source range. No source mutation, editing or recalculation.

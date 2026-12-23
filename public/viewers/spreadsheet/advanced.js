@@ -39,8 +39,13 @@
   for(const [key,span] of Object.entries(worksheet.mergeCells||{})){const p=parseAddress(key),r=p&&positions.get(p.r);if(r===undefined||r===null)continue;let contiguous=true;for(let i=1;i<span[1];i++)if(positions.get(p.r+i)!==r+i){contiguous=false;break;}if(contiguous)mergeCells[address(r,p.c)]=span.slice();}
   return {...worksheet,data:data.length?data:[Array(worksheet.columns.length).fill('')],rows,style,mergeCells};
  }
+ function summarySource(data,raw,range,header=true,columns=[]){
+  if(!range||!data.length)return null;const r0=Math.min(range.r,range.end.r),r1=Math.max(range.r,range.end.r),c0=Math.min(range.c,range.end.c),c1=Math.max(range.c,range.end.c);
+  if(r0<0||r1>=data.length||c0<0||c1>=data[0].length||columns.some(c=>!Number.isInteger(c)||c<c0||c>c1))return null;
+  const first=r0+(header?1:0);if(first>r1)return null;return {data:data.slice(first,r1+1),raw:raw.slice(first,r1+1)};
+ }
  function cachedPivot(data,raw,groupColumn,valueColumn,method='sum',start=1){
-  const groups=new Map();for(let r=start;r<data.length;r++){const key=text(data[r]?.[groupColumn])||'(Blank)',v=raw[r]?.[valueColumn];let acc=groups.get(key);if(!acc){acc={label:key,count:0,numericCount:0,sum:0,min:Infinity,max:-Infinity};groups.set(key,acc);}acc.count++;if(typeof v==='number'&&Number.isFinite(v)){acc.numericCount++;acc.sum+=v;acc.min=Math.min(acc.min,v);acc.max=Math.max(acc.max,v);}}
+  const groups=new Map();for(let r=start;r<data.length;r++){const key=text(data[r]?.[groupColumn])||'(Blank)',v=raw[r]?.[valueColumn];let acc=groups.get(key);if(!acc){acc={label:key,count:0,numericCount:0,sum:0,min:Infinity,max:-Infinity};groups.set(key,acc);}if(v!==undefined&&v!==null&&v!=='')acc.count++;if(typeof v==='number'&&Number.isFinite(v)){acc.numericCount++;acc.sum+=v;acc.min=Math.min(acc.min,v);acc.max=Math.max(acc.max,v);}}
   return [...groups.values()].map(g=>({label:g.label,value:method==='count'?g.count:method==='average'?g.numericCount?g.sum/g.numericCount:null:method==='min'?g.numericCount?g.min:null:method==='max'?g.numericCount?g.max:null:g.sum}));
  }
  function literal(value){const s=text(value).trim();if(/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i.test(s)&&Number.isFinite(Number(s)))return Number(s);if(/^"(?:[^"]|"")*"$/.test(s))return s.slice(1,-1).replace(/""/g,'"');return undefined;}
@@ -66,5 +71,5 @@
    }
   }return {styles,icons,limited};
  }
- root.caSheetAdvanced={address,parseAddress,range,find,selectRows,tableScope,tableOrder,projected,cachedPivot,conditionalStyles};
+ root.caSheetAdvanced={address,parseAddress,range,find,selectRows,tableScope,tableOrder,projected,summarySource,cachedPivot,conditionalStyles};
 })(typeof window==='undefined'?globalThis:window);
