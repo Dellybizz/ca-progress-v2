@@ -7,7 +7,7 @@ import {ViewerFullscreenButton} from './viewer-fullscreen-button';
 import {WordPagePreview} from './word-page-preview';
 import {useViewerFullscreen} from './use-viewer-fullscreen';
 
-type Props={pagePreview?:{source?:string;format:WordPreviewFormat};title:string;filename?:string;text?:string;loaded:boolean;sourceError?:string;onRetry?:()=>void;recovery?:ReactNode;ownerActions?:ReactNode;close?:ReactNode;compact?:boolean};
+type Props={pagePreview?:{source?:string;owner?:string;format:WordPreviewFormat};title:string;filename?:string;text?:string;loaded:boolean;sourceError?:string;onRetry?:()=>void;recovery?:ReactNode;ownerActions?:ReactNode;close?:ReactNode;compact?:boolean};
 /** Verified Word pages with extracted text fallback. */
 export function UniversalDocumentViewer({pagePreview,...props}:Props){
  return pagePreview&&!props.sourceError?<WordPagePreview key={props.filename||props.title} {...pagePreview} {...props}/>:<TextDocumentPreview {...props}/>;

@@ -1,23 +1,24 @@
 'use client';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {wordRendererOrigin as legacyOrigin} from '@/lib/resources/word-renderer-origin';
-import {WORD_PREVIEW_MAX_BYTES,type WordPreviewFormat} from '@/lib/resources/media-kind';
+import {loadWordPreviewBytes,rememberWordFirstPage,wordFirstPage,wordWorkspaceOrigin as workspaceOrigin,wordWorkspaceUrl} from '@/lib/resources/word-preview-cache';
+import {type WordPreviewFormat} from '@/lib/resources/media-kind';
 import {ViewerHeader,ViewerSidebar,ViewerState,ViewerZoomControls} from './viewer-chrome';
 import {ViewerFullscreenButton} from './viewer-fullscreen-button';
 import {useViewerFullscreen} from './use-viewer-fullscreen';
 
-const workspaceOrigin='https://ca-progress-ooxml-workspace.habeebaasif622.workers.dev';
 
 type Status={page:number;total:number;zoom:number;complete:boolean};
-type Props={source?:string;format:WordPreviewFormat;title:string;filename?:string;text?:string;close?:ReactNode;ownerActions?:ReactNode;compact?:boolean};
-export function WordPagePreview({source,format,title,filename,text,close,ownerActions,compact}:Props){
+type Props={source?:string;owner?:string;format:WordPreviewFormat;title:string;filename?:string;text?:string;close?:ReactNode;ownerActions?:ReactNode;compact?:boolean};
+export function WordPagePreview({source,owner='',format,title,filename,close,ownerActions,compact}:Props){
  const host=useRef<HTMLElement>(null);
  const frame=useRef<HTMLIFrameElement>(null);
  const {fullscreen,expanded,toggleFullscreen}=useViewerFullscreen(host);
  const [useLegacy,setUseLegacy]=useState(false);
  const rendererOrigin=useLegacy?legacyOrigin:workspaceOrigin;
- const rendererUrl=useLegacy?legacyOrigin+'/viewers/word/index.html?v=2':workspaceOrigin+'/try/?mode=resource';
+ const rendererUrl=useLegacy?legacyOrigin+'/viewers/word/index.html?v=2':wordWorkspaceUrl;
  const [workspaceReady,setWorkspaceReady]=useState(false);
+ const [cover,setCover]=useState('');
  const [buffer,setBuffer]=useState<ArrayBuffer|null>(null);
  const transferred=useRef<ArrayBuffer|null>(null);
  const [frameReady,setFrameReady]=useState(false);
@@ -31,6 +32,7 @@ export function WordPagePreview({source,format,title,filename,text,close,ownerAc
   const receive=(event:MessageEvent)=>{
    if(event.source!==target||event.origin!==rendererOrigin)return;
    const data=event.data;
+   if(data?.type==='ca-word-first-page'&&source&&data.blob instanceof Blob)rememberWordFirstPage(owner,source,data.blob);
    if(data?.type==='ca-word-ready')setFrameReady(true);
    if(data?.type==='ca-office-rendered')setWorkspaceReady(true);
    if(data?.type==='ca-word-accepted')setAccepted(true);
@@ -42,7 +44,7 @@ export function WordPagePreview({source,format,title,filename,text,close,ownerAc
   window.addEventListener('message',receive);
   target.postMessage({type:'ca-word-ping'},rendererOrigin);
   return()=>window.removeEventListener('message',receive);
- },[attempt,rendererOrigin]);
+ },[attempt,rendererOrigin,owner,source]);
  useEffect(()=>{
   if(frameReady||error)return;
   const ping=()=>frame.current?.contentWindow?.postMessage({type:'ca-word-ping'},rendererOrigin);
@@ -65,30 +67,19 @@ export function WordPagePreview({source,format,title,filename,text,close,ownerAc
    controller.abort();
    setError('The verified file did not finish downloading. Try again.');
   },45000);
-  void(async()=>{
-   const response=await fetch(source,{signal:controller.signal,cache:'no-store'});
-   if(!response.ok||!response.body)throw Error('The verified Word file is unavailable.');
-   const reader=response.body.getReader();
-   const chunks:Uint8Array[]=[];
-   let size=0;
-   try{
-    while(true){
-     const {done,value}=await reader.read();
-     if(done)break;
-     size+=value.byteLength;
-     if(size>WORD_PREVIEW_MAX_BYTES)throw Error('Word preview is limited to 10 MB.');
-     chunks.push(value);
-    }
-   }finally{await reader.cancel().catch(()=>{});}
-   const bytes=new Uint8Array(size);
-   let offset=0;
-   for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
-   if(!controller.signal.aborted)setBuffer(bytes.buffer);
-  })().catch(cause=>{
+  void loadWordPreviewBytes(owner,source,controller.signal).then(bytes=>{
+   if(!controller.signal.aborted)setBuffer(bytes);
+  }).catch(cause=>{
    if(!controller.signal.aborted)setError(cause instanceof Error?cause.message:'Word preview could not load.');
   }).finally(()=>window.clearTimeout(timer));
   return()=>{controller.abort();window.clearTimeout(timer);};
- },[source,attempt]);
+ },[source,owner,attempt]);
+ useEffect(()=>{
+  const blob=source?wordFirstPage(owner,source):undefined;
+  const url=blob?URL.createObjectURL(blob):'';
+  setCover(url);
+  return()=>{if(url)URL.revokeObjectURL(url);};
+ },[source,owner]);
  useEffect(()=>{
   const target=frame.current?.contentWindow;
   if(!target||!frameReady||!buffer||transferred.current===buffer||error)return;
@@ -119,11 +110,11 @@ export function WordPagePreview({source,format,title,filename,text,close,ownerAc
     <ViewerZoomControls percent={zoom} disabled={!ready} canZoomIn={zoom<200} canZoomOut={zoom>50} onZoom={value=>send('zoom',value)} onZoomIn={()=>send('zoom',zoom+25)} onZoomOut={()=>send('zoom',zoom-25)} onFit={()=>send('fit')} label="Page zoom" fitLabel="Fit page"/>
    </ViewerSidebar>}
    <div className="ca-document-stage" style={{position:'relative'}}>
-    {!ready&&<div style={{position:'absolute',inset:0,overflow:'auto'}}>
-     {text?<><p role={error?'alert':'status'} style={{margin:'12px 16px'}}>{error||'Showing extracted text while Word pages load.'}
-      {error&&<> <button className="ui-button" type="button" onClick={retry}>Retry preview</button></>}
-     </p><article className="ca-document-page" aria-label="Extracted text preview">{text}</article></>:
-      <ViewerState loadingLabel={!frameReady?'Starting Word viewer':!buffer?'Downloading verified file':'Formatting Word document'} error={error||undefined} retry={retry}/>}
+    {!ready&&<div style={{position:'absolute',inset:0,overflow:'auto'}} aria-busy={!error}>
+     {error?<ViewerState loadingLabel="" error={error} retry={retry}/>:
+      <div style={{display:'grid',justifyItems:'center',padding:16}}>{cover?
+       <div role="img" aria-label="First page" style={{width:'min(100%, 850px)',aspectRatio:'8.5 / 11',background:'#fff url('+cover+') top center / contain no-repeat',boxShadow:'0 2px 12px #0b13252b'}}/>:
+       <div aria-hidden="true" style={{width:'min(100%, 850px)',aspectRatio:'8.5 / 11',background:'#fff',boxShadow:'0 2px 12px #0b13252b'}}/>}</div>}
     </div>}
     <iframe key={attempt} ref={frame} title="Word document pages" sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer"
      src={rendererUrl} onLoad={()=>frame.current?.contentWindow?.postMessage({type:'ca-word-ping'},rendererOrigin)}

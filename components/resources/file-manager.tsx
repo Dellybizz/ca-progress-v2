@@ -1,7 +1,8 @@
 'use client';
 import {viewportToLayout} from '@/lib/ui/desktop-density';
 import {preconnect} from 'react-dom';
-import {wordRendererOrigin} from '@/lib/resources/word-renderer-origin';
+import {warmWordFirstPage,wordWorkspaceOrigin} from '@/lib/resources/word-preview-cache';
+import {useStudentContext} from '@/components/academic/student-context-provider';
 import {resourceViewHref} from '@/lib/resources/preview-navigation';
 import {useCallback,useEffect,useMemo,useState,useRef,useId,type KeyboardEvent,type ReactNode} from 'react';
 import Link from 'next/link';
@@ -28,6 +29,7 @@ const typeLabels:Record<FileKind,string>={note:'Notes',pdf:'PDF',image:'Images',
 const sizeLabel=(bytes:number|null)=>bytes===null?'—':bytes<1048576?`${Math.max(1,Math.round(bytes/1024))} KB`:`${(bytes/1048576).toFixed(1)} MB`;
 const dateLabel=(value:string)=>Number.isFinite(fileTimestamp(value))?new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}).format(new Date(fileTimestamp(value))):'—';
 export function FileManager({filesOnly=false,loading=false,files,title,actions,location,locationContent,subjects=[],academicContext,onContextChange,extraFilters,filterView,initialLayout='grid',preferenceKey,onLayoutChange,preview=false,remote,selectionActions,fileActions,onDragFiles,onTouchDragFiles,initialQuery,onOpenFile,onFileUpdated,onPaste,onFolderCut,onPasteFolder}:{filesOnly?:boolean;loading?:boolean;files:ManagedFile[];title:string;actions?:ReactNode;location?:ReactNode;locationContent?:ReactNode;subjects?:NoteSubjectOption[];academicContext?:Context;onContextChange?:(value:Context)=>void;extraFilters?:ReactNode|((restore:(query:ManagerQuery,view:string,folder?:string)=>void,close:()=>void)=>ReactNode);filterView?:{value:string;folder?:string;onApply:(view:string,query:ManagerQuery,folder?:string)=>void};initialLayout?:'grid'|'list'|'compact';preferenceKey?:string;onLayoutChange?:(layout:'grid'|'list'|'compact')=>void;preview?:boolean;remote?:ManagerRemote;selectionActions?:(files:ManagedFile[])=>ReactNode;fileActions?:(files:ManagedFile[])=>FileAction[];onDragFiles?:(event:React.DragEvent,files:ManagedFile[])=>void;onTouchDragFiles?:(keys:string[],phase:FileDragPhase,x:number,y:number)=>void;initialQuery?:ManagerQuery;onOpenFile?:(file:ManagedFile)=>void;onFileUpdated?:()=>void;onPaste?:()=>void;onFolderCut?:(id:string)=>void;onPasteFolder?:(id:string)=>void}) {
+  const wordPreviewOwner=useStudentContext().userId||'';
   const [query,setQuery]=useState(initialQuery?.query??''),[types,setTypes]=useState<FileKind[]>(initialQuery?.types??[]),[sort,setSort]=useState<FileSort>(initialQuery?.sort??'modified'),[secondary,setSecondary]=useState<FileSort|'none'>(initialQuery?.secondary??'name'),[direction,setDirection]=useState<'asc'|'desc'>(initialQuery?.direction??'desc'),[layout,setLayout]=useState(initialLayout),[group,setGroup]=useState<'none'|'type'|'subject'>(initialQuery?.group??'none'),[important,setImportant]=useState(initialQuery?.important??false),[page,setPage]=useState(1),[pageSize]=useState(initialQuery?.limit??24),[selection,setSelection]=useState<SelectionState & {scope:string}>({scope:'',keys:[],anchor:null,rangeBase:[]}),[details,setDetails]=useState<string|null>(null);
   const [zoom,setZoom]=useState(100),[filtersOpen,setFiltersOpen]=useState(false);const canvasRef=useRef<HTMLElement>(null);const zoomRef=useRef(100);const [draft,setDraft]=useState<ManagerQuery & {view:string;folder?:string}|null>(null);
   const [searchOpen,setSearchOpen]=useState(false);
@@ -83,7 +85,10 @@ export function FileManager({filesOnly=false,loading=false,files,title,actions,l
   function warmFileViewer(file:ManagedFile){
     if(preview||file.trashedAt)return;
     if(file.kind==='pdf')warmPdfViewer();
-    else if(file.key.startsWith('upload:')&&/^(docx?|odt)$/i.test(file.extension))preconnect(wordRendererOrigin);
+    else if(file.key.startsWith('upload:')&&/^(docx?|odt)$/i.test(file.extension)){
+      preconnect(wordWorkspaceOrigin);
+      if(file.canManage&&file.size!==null&&file.size<=1024*1024)void warmWordFirstPage(wordPreviewOwner,file.id,file.filename);
+    }
   }
   function openFile(file:ManagedFile){if(detailDirty||organizationBusy){closeDetails();return;}if(!actionEligibility('open',[file],{collection:'my',online:true}).allowed||preview)return;warmFileViewer(file);onOpenFile?.(file);if(file.kind==='pdf'&&file.key.startsWith('upload:')&&!file.sourceUrl&&!file.trashedAt){warmPdfRuntime();setPdfFile(file);return;}if(file.kind==='image'&&file.key.startsWith('upload:')&&!file.sourceUrl&&!file.trashedAt){const gallery=[...groups.values()].flat().filter(item=>item.kind==='image'&&item.key.startsWith('upload:')&&!item.sourceUrl&&!item.trashedAt&&actionEligibility('open',[item],{collection:'my',online:true}).allowed);setPhotoGallery(gallery.some(item=>item.key===file.key)?gallery:[file,...gallery]);setPhotoFile(file);return;}if(file.sourceUrl)window.open(file.href,'_blank','noopener,noreferrer');else router.push(file.kind==='note'?file.href:resourceViewHref(file.id,title));}
   function openQuickPreview(file:ManagedFile){if(preview||file.trashedAt||detailDirty||organizationBusy)return;setQuickPreview(true);requestDetails(file.key);}

@@ -210,6 +210,36 @@ const icons = {
       dz.focus();
     });
 
+    function sendFirstPage(generation: number) {
+      let samples = 0;
+      function sample() {
+        if (generation !== loadGeneration || !hostOrigin || ++samples > 25) return;
+        const canvas = stage.querySelector('canvas');
+        if (!canvas || canvas.width < 200 || canvas.height < 200) {
+          window.setTimeout(sample,80);
+          return;
+        }
+        try {
+          const thumbnail = document.createElement('canvas');
+          const ratio = Math.min(1,850 / canvas.width);
+          thumbnail.width = Math.ceil(canvas.width * ratio);
+          thumbnail.height = Math.ceil(canvas.height * ratio);
+          const context = thumbnail.getContext('2d');
+          if (!context) return;
+          context.drawImage(canvas,0,0,thumbnail.width,thumbnail.height);
+          const pixel = context.getImageData(0,0,thumbnail.width,thumbnail.height).data;
+          let painted = false;
+          for (let i = 0; i < pixel.length; i += 4) {
+            if (pixel[i+3] && (pixel[i] < 220 || pixel[i+1] < 220 || pixel[i+2] < 220)) { painted=true; break; }
+          }
+          if (!painted) { window.setTimeout(sample,80); return; }
+          thumbnail.toBlob((blob) => {
+            if (blob && hostOrigin && generation === loadGeneration) window.parent.postMessage({type:'ca-word-first-page',blob},hostOrigin);
+          },'image/webp',0.84);
+        } catch { /* The normal renderer remains available if capture is unsupported. */ }
+      }
+      window.setTimeout(sample,80);
+    }
     async function handle(file: File): Promise<void> {
       const generation = ++loadGeneration;
       status.hidden = false;
@@ -234,11 +264,12 @@ const icons = {
           if (generation !== loadGeneration) return;
           const count = `${units} ${unitLabel}${units === 1 ? '' : 's'} · `;
           status.textContent = `${count}loading`;
-        }, (scale) => { if (generation === loadGeneration) zoom.value = Math.round(scale * 100) + '%'; });
+        }, (scale) => { if (generation === loadGeneration) zoom.value = Math.round(scale * 100) + '%'; }, embedded);
         if (generation !== loadGeneration) return;
         preview.dataset.format = res.format;
         const count = res.units ? `${res.units} ${res.unitLabel}${res.units === 1 ? '' : 's'} · ` : '';
         notifyHost('ca-office-rendered');
+        if (embedded) sendFirstPage(generation);
         finder = res.find;
         findTools.hidden = !finder;
         controls = res.zoom;
