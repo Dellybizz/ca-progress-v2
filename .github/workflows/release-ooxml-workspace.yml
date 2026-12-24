@@ -1,0 +1,74 @@
+name: Release the upstream OOXML workspace
+on:
+  push:
+    branches: [release/current-project-state]
+    paths:
+      - .github/workflows/release-ooxml-workspace.yml
+      - .gitmodules
+      - vendor/office-open-xml-viewer
+      - 'workers/ooxml-workspace/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ca-progress-ooxml-workspace
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'Dellybizz/ca-progress-v2' && github.ref == 'refs/heads/release/current-project-state'
+    runs-on: ubuntu-latest
+    environment: v2-staging
+    timeout-minutes: 45
+    env:
+      CLOUDFLARE_ACCOUNT_ID: '8a30021f53e06189e3e104b14d51c36a'
+      WRANGLER_SEND_METRICS: 'false'
+      OOXML_WORKSPACE_URL: https://ca-progress-ooxml-workspace.habeebaasif622.workers.dev
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: vendor/office-open-xml-viewer/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: vendor/office-open-xml-viewer/pnpm-lock.yaml
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Install wasm-pack
+        run: curl --fail --silent --show-error --location https://rustwasm.github.io/wasm-pack/installer/init.sh | sh
+      - name: Build the upstream application
+        working-directory: vendor/office-open-xml-viewer
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build:wasm
+          pnpm --filter @silurus/ooxml-site build
+          STORYBOOK_BASE=/storybook/ pnpm build-storybook
+          mkdir -p site/dist/storybook
+          cp -R storybook-static/. site/dist/storybook/
+          cp LICENSE site/dist/LICENSE.txt
+          cp THIRD_PARTY_NOTICES.md site/dist/THIRD_PARTY_NOTICES.md
+          git rev-parse HEAD > site/dist/UPSTREAM_COMMIT
+          test -s site/dist/index.html
+          test -s site/dist/try/index.html
+          test -s site/dist/storybook/index.html
+      - name: Deploy the standalone OOXML workspace
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npm exec --yes --package=wrangler@4.127.1 -- wrangler deploy --config workers/ooxml-workspace/wrangler.jsonc
+      - name: Verify the live workspace
+        run: |
+          expected=$(git -C vendor/office-open-xml-viewer rev-parse HEAD)
+          for attempt in {1..10}; do
+            actual=$(curl --fail --silent --max-time 10 "$OOXML_WORKSPACE_URL/UPSTREAM_COMMIT" || true)
+            if [ "$actual" = "$expected" ]; then break; fi
+            sleep 3
+          done
+          test "$actual" = "$expected"
+          for path in / /try/ /docx/ /xlsx/ /pptx/ /storybook/ /LICENSE.txt; do
+            curl --fail --silent --show-error --location --max-time 20 "$OOXML_WORKSPACE_URL$path" -o /dev/null
+          done

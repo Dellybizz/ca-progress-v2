@@ -1,0 +1,11 @@
+{
+  "name": "ca-progress-ooxml-workspace",
+  "compatibility_date": "2026-08-29",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "../../vendor/office-open-xml-viewer/site/dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
