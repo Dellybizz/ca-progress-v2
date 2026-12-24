@@ -1,25 +1,27 @@
 'use client';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {wordRendererOrigin as rendererOrigin} from '@/lib/resources/word-renderer-origin';
 import {WORD_PREVIEW_MAX_BYTES,type WordPreviewFormat} from '@/lib/resources/media-kind';
 import {ViewerHeader,ViewerSidebar,ViewerState,ViewerZoomControls} from './viewer-chrome';
 import {ViewerFullscreenButton} from './viewer-fullscreen-button';
 import {useViewerFullscreen} from './use-viewer-fullscreen';
 
-const rendererOrigin='https://ca-progress-word-preview.habeebaasif622.workers.dev';
 const rendererUrl=rendererOrigin+'/viewers/word/index.html';
 
-type Status={page:number;total:number;zoom:number};
-type Props={source:string;format:WordPreviewFormat;title:string;filename?:string;text?:string;close?:ReactNode;ownerActions?:ReactNode;compact?:boolean};
+type Status={page:number;total:number;zoom:number;complete:boolean};
+type Props={source?:string;format:WordPreviewFormat;title:string;filename?:string;text?:string;close?:ReactNode;ownerActions?:ReactNode;compact?:boolean};
 export function WordPagePreview({source,format,title,filename,text,close,ownerActions,compact}:Props){
  const host=useRef<HTMLElement>(null);
  const frame=useRef<HTMLIFrameElement>(null);
  const {fullscreen,expanded,toggleFullscreen}=useViewerFullscreen(host);
+ const [buffer,setBuffer]=useState<ArrayBuffer|null>(null);
+ const transferred=useRef<ArrayBuffer|null>(null);
  const [frameReady,setFrameReady]=useState(false);
  const [attempt,setAttempt]=useState(0);
  const [status,setStatus]=useState<Status|null>(null);
  const [error,setError]=useState('');
  useEffect(()=>{
-  if(!frameReady)return;
+  if(!source)return;
   const target=frame.current?.contentWindow;
   if(!target)return;
   const controller=new AbortController();
@@ -31,7 +33,7 @@ export function WordPagePreview({source,format,title,filename,text,close,ownerAc
    if(data?.type==='ca-word-error'){stop();setError('This Word document could not be rendered.');}
    if(data?.type==='ca-word-state'&&Number.isInteger(data.page)&&Number.isInteger(data.total)&&data.page>=1&&data.page<=data.total&&Number.isFinite(data.zoom)&&data.zoom>0){
     stop();
-    setStatus({page:data.page,total:data.total,zoom:data.zoom});
+    setStatus({page:data.page,total:data.total,zoom:data.zoom,complete:data.complete!==false});
    }
   };
   window.addEventListener('message',receive);
@@ -53,19 +55,25 @@ export function WordPagePreview({source,format,title,filename,text,close,ownerAc
    const bytes=new Uint8Array(size);
    let offset=0;
    for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
-   if(!controller.signal.aborted)target.postMessage({type:'ca-word-open',format,buffer:bytes.buffer},rendererOrigin,[bytes.buffer]);
+   if(!controller.signal.aborted)setBuffer(bytes.buffer);
   })().catch(cause=>{
    if(!controller.signal.aborted){stop();setError(cause instanceof Error?cause.message:'Word preview could not load.');}
   });
   return()=>{controller.abort();stop();window.removeEventListener('message',receive);};
- },[source,format,frameReady,attempt]);
+ },[source,attempt]);
+ useEffect(()=>{
+  const target=frame.current?.contentWindow;
+  if(!target||!frameReady||!buffer||transferred.current===buffer||error)return;
+  transferred.current=buffer;
+  target.postMessage({type:'ca-word-open',format,buffer},rendererOrigin,[buffer]);
+ },[format,frameReady,buffer,error]);
 
  const send=(tool:string,value?:number)=>frame.current?.contentWindow?.postMessage({type:'ca-word-tool',tool,value},rendererOrigin);
  const ready=Boolean(status&&!error);
- const retry=()=>{setFrameReady(false);setStatus(null);setError('');setAttempt(value=>value+1);};
+ const retry=()=>{setBuffer(null);setFrameReady(false);setStatus(null);setError('');setAttempt(value=>value+1);};
  const zoom=status?.zoom??100;
  return <section ref={host} className={'ca-viewer-shell ca-universal-document'+(compact?' ca-universal-document--compact':'')} data-viewer-expanded={expanded} aria-label={'Word preview: '+title}>
-  <ViewerHeader title={filename||title} detail={ready?'Read only · Page '+status!.page+' of '+status!.total:undefined} close={close} actions={<>{ownerActions}<ViewerFullscreenButton active={fullscreen||expanded} disabled={!ready} onToggle={toggleFullscreen}/></>}/>
+  <ViewerHeader title={filename||title} detail={ready?'Read only · Page '+status!.page+(status!.complete?' of '+status!.total:' · Paginating…'):undefined} close={close} actions={<>{ownerActions}<ViewerFullscreenButton active={fullscreen||expanded} disabled={!ready} onToggle={toggleFullscreen}/></>}/>
   <div className="ca-viewer-body">
    <ViewerSidebar label="Word tools">
     <button type="button" aria-label="Previous page" disabled={!ready||status!.page<=1} onClick={()=>send('previous')}>‹</button>

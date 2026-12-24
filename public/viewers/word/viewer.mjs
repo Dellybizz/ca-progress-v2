@@ -4,9 +4,11 @@ const applicationOrigin='https://caprogress.zanisheluxe.in';
 const canvas=document.querySelector('canvas');
 let viewer;
 let busy=false;
+let opened=false;
+let complete=true;
 const emit=message=>window.parent.postMessage(message,applicationOrigin);
 function state(){
- emit({type:'ca-word-state',page:viewer.currentPage+1,total:viewer.pageCount,zoom:Math.round(viewer.getScale()*100)});
+ emit({type:'ca-word-state',page:viewer.currentPage+1,total:viewer.pageCount,zoom:Math.round(viewer.getScale()*100),complete});
 }
 window.addEventListener('message',async event=>{
  if(event.source!==window.parent||event.origin!==applicationOrigin||busy)return;
@@ -21,10 +23,18 @@ window.addEventListener('message',async event=>{
     :data.format==='odt'
      ?{odt:(await import('./0.91.0/opendocument/odt.mjs')).odt}
      :{};
-   viewer=new DocxViewer(canvas,options);
+   viewer=new DocxViewer(canvas,{
+    ...options,
+    progressiveLayout:data.format==='docx',
+    onPageChange(_page,_total,layoutComplete){
+     complete=layoutComplete!==false;
+     if(opened)state();
+    },
+   });
    await viewer.load(data.buffer);
    if(!viewer.pageCount)throw Error('Document contains no pages');
    await viewer.fitPage();
+   opened=true;
   }else{
    if(!viewer)return;
    if(data.tool==='previous')await viewer.prevPage();
