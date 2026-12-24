@@ -1,0 +1,242 @@
+---
+import Base from '../layouts/Base.astro';
+const icons = {
+  file: 'M7 3h7l5 5v13H5V3h2zm7 0v6h5M8 13h8m-8 4h6',
+  folder: 'M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9H3V7z',
+  theme: 'M20 15.2A8 8 0 0 1 8.8 4 8 8 0 1 0 20 15.2Z',
+  close: 'm6 6 12 12M18 6 6 18',
+  plus: 'M12 6v12M6 12h12',
+  minus: 'M6 12h12',
+  fit: 'M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M8 12h8',
+};
+---
+<Base title="Office viewer | CA Progress" description="Open Office files in your browser.">
+  <header class="cp-nav">
+    <a class="cp-brand" href="https://caprogress.zanisheluxe.in/dashboard">
+      <span class="cp-mark" aria-hidden="true">CA</span> CA Progress
+    </a>
+    <a href="https://caprogress.zanisheluxe.in/my-study-files">My Study Files</a>
+  </header>
+  <main class="cp-viewer">
+    <header class="cp-bar">
+      <div class="cp-title">
+        <h1 id="panel-file">Office viewer</h1>
+        <p id="status" role="status" aria-live="polite" hidden></p>
+      </div>
+      <div class="cp-actions">
+        <button id="reset" type="button" aria-label="Open file" title="Open file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.folder}/></svg></button>
+        <button data-theme-toggle type="button" aria-label="Switch theme" title="Switch theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.theme}/></svg></button>
+        <button id="clear" type="button" aria-label="Close preview" title="Close preview" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.close}/></svg></button>
+      </div>
+    </header>
+    <div class="cp-body">
+      <aside class="cp-rail" aria-label="Viewer tools" id="zoom-tools" hidden>
+        <div class="cp-zoom">
+          <output id="zoom-level" aria-label="Zoom level">100%</output>
+          <button type="button" data-zoom="fit" aria-label="Fit width" title="Fit width"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.fit}/></svg></button>
+          <button type="button" data-zoom="out" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.minus}/></svg></button>
+          <button type="button" data-zoom="in" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.plus}/></svg></button>
+        </div>
+      </aside>
+      <section class="try-preview" aria-label="Document preview">
+        <input type="file" id="file" accept=".docx,.xlsx,.pptx,.doc,.xls,.ppt,.odt,.ott,.ods,.ots,.odp,.otp,.csv,.tsv" hidden />
+        <div id="empty" class="cp-empty">
+          <button type="button" id="dropzone" class="cp-drop">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.file}/></svg>
+            <strong>Choose or drop a file</strong>
+            <span>Word, Excel, PowerPoint, OpenDocument, CSV and TSV</span>
+          </button>
+          <p>Files open locally in your browser.</p>
+        </div>
+        <div id="panel" class="try-panel" hidden>
+          <div class="try-stage-shell">
+            <div id="stage" class="try-stage"></div>
+            <div id="stage-progress" class="try-stage-progress" role="status" aria-live="polite" hidden>Opening preview…</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script>
+    import {
+      disposeRenderedFile,
+      renderFile,
+      prewarmEngines,
+    } from '../lib/try';
+    // Hot standby — prime the WASM engines + fonts on idle so the first dropped
+    // file renders without the cold parser-load cost.
+    prewarmEngines();
+    const dz = document.getElementById('dropzone') as HTMLButtonElement;
+    const input = document.getElementById('file') as HTMLInputElement;
+    const empty = document.getElementById('empty') as HTMLElement;
+    const preview = document.querySelector('.try-preview') as HTMLElement;
+    const status = document.getElementById('status') as HTMLElement;
+    const panel = document.getElementById('panel') as HTMLElement;
+    const stage = document.getElementById('stage') as HTMLElement;
+    const stageProgress = document.getElementById('stage-progress') as HTMLElement;
+    const fileLabel = document.getElementById('panel-file') as HTMLElement;
+    const reset = document.getElementById('reset') as HTMLButtonElement;
+    const clear = document.getElementById('clear') as HTMLButtonElement;
+    const tools = document.getElementById('zoom-tools') as HTMLElement;
+    const zoom = document.getElementById('zoom-level') as HTMLOutputElement;
+    let controls: import('../lib/try').RenderResult['zoom'];
+    let loadGeneration = 0;
+    document.querySelectorAll<HTMLButtonElement>('[data-zoom]').forEach((button) => {
+      button.addEventListener('click', () => {
+        if (button.dataset.zoom === 'in') controls?.in();
+        else if (button.dataset.zoom === 'out') controls?.out();
+        else controls?.fit();
+      });
+    });
+    clear.addEventListener('click', () => {
+      ++loadGeneration;
+      disposeRenderedFile();
+      stage.replaceChildren();
+      stage.style.visibility = '';
+      stageProgress.hidden = true;
+      panel.classList.remove('loading');
+      panel.hidden = true;
+      empty.hidden = false;
+      tools.hidden = true;
+      clear.disabled = true;
+      controls = undefined;
+      fileLabel.textContent = 'Office viewer';
+      status.hidden = true;
+      delete preview.dataset.format;
+      dz.focus();
+    });
+
+    async function handle(file: File): Promise<void> {
+      const generation = ++loadGeneration;
+      status.hidden = false;
+      status.classList.remove('error');
+      status.textContent = 'Opening file…';
+      fileLabel.textContent = file.name;
+      clear.disabled = false;
+      controls = undefined;
+      tools.hidden = true;
+      // Keep the panel in layout while rendering so ScrollViewer observes the
+      // real preview viewport before its first paint.
+      panel.hidden = false;
+      empty.hidden = true;
+      panel.classList.add('loading');
+      stage.style.visibility = 'hidden';
+      stageProgress.hidden = false;
+      try {
+        const res = await renderFile(stage, file, ({ units, unitLabel }) => {
+          if (generation !== loadGeneration) return;
+          const count = `${units} ${unitLabel}${units === 1 ? '' : 's'} · `;
+          status.textContent = `${count}loading`;
+        }, (scale) => { if (generation === loadGeneration) zoom.value = Math.round(scale * 100) + '%'; });
+        if (generation !== loadGeneration) return;
+        preview.dataset.format = res.format;
+        const count = res.units ? `${res.units} ${res.unitLabel}${res.units === 1 ? '' : 's'} · ` : '';
+        controls = res.zoom;
+        tools.hidden = !controls;
+        if (controls) zoom.value = Math.round(controls.scale() * 100) + '%';
+        panel.classList.remove('loading');
+        stage.style.visibility = '';
+        stageProgress.hidden = true;
+        status.textContent = res.finalUnits
+          ? `${count}loading`
+          : `${count}read only`;
+        status.hidden = false;
+        if (res.finalUnits) {
+          void res.finalUnits.then((units) => {
+            if (generation !== loadGeneration) return;
+            const finalCount = `${units} ${res.unitLabel}${units === 1 ? '' : 's'} · `;
+            status.textContent = `${finalCount}read only`;
+          }).catch((error) => {
+            if (generation !== loadGeneration || (error instanceof Error && error.name === 'AbortError')) return;
+            status.classList.add('error');
+            status.textContent = error instanceof Error ? error.message : String(error);
+          });
+        }
+      } catch (e) {
+        // A later selection owns the shared status/panel UI. The superseded load
+        // has already destroyed its viewer in renderFile; it must not hide or
+        // overwrite the newer result.
+        if (generation !== loadGeneration) return;
+        panel.classList.remove('loading');
+        stage.style.visibility = '';
+        stageProgress.hidden = true;
+        status.classList.add('error');
+        status.textContent = e instanceof Error ? e.message : String(e);
+        panel.hidden = true;
+        delete preview.dataset.format;
+        empty.hidden = false;
+      }
+    }
+
+    // Reset the value after capturing the file so re-selecting the SAME file
+    // fires `change` again. Returning to this page via browser back/forward
+    // reloads it but Chromium restores the file input's value to the previously
+    // chosen file; without this reset, re-picking that same file emits no
+    // `change` event and nothing renders.
+    input.addEventListener('change', () => {
+      const f = input.files?.[0];
+      input.value = '';
+      if (f) void handle(f);
+    });
+    dz.addEventListener('click', () => input.click());
+    ['dragenter', 'dragover'].forEach((ev) =>
+      dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach((ev) =>
+      dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('over'); }));
+    dz.addEventListener('drop', (e) => {
+      const f = (e as DragEvent).dataTransfer?.files?.[0];
+      if (f) void handle(f);
+    });
+    reset.addEventListener('click', () => { input.value = ''; input.click(); });
+    window.addEventListener('pagehide', (event) => {
+      if (event.persisted) return;
+      disposeRenderedFile();
+    });
+  </script>
+</Base>
+
+<style>
+  .cp-nav,.cp-viewer {font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  .cp-nav {height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(14px,3vw,36px);background:var(--bg-elev);border-bottom:1px solid var(--border);font-size:14px}
+  .cp-brand {display:inline-flex;align-items:center;gap:9px;font-weight:750}
+  .cp-mark {display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#eef5ee;color:#294738;font-size:12px;font-weight:850}
+  .cp-viewer {margin:12px;display:flex;flex-direction:column;height:calc(100dvh - 88px);min-height:360px;overflow:hidden;border:1px solid var(--border);border-radius:10px;background:var(--bg-elev)}
+  .cp-bar {background:#171c24;color:#fff;display:flex;align-items:center;justify-content:space-between;min-height:52px;gap:12px;padding:6px 12px}
+  .cp-title {min-width:0}
+  .cp-title h1,.cp-title p {margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cp-title h1 {font:650 14px/1.35 system-ui,sans-serif;letter-spacing:0}
+  .cp-title p {font-size:11px;color:#c8d0dc}
+  .cp-title p.error {color:#ffb6b6;white-space:normal}
+  .cp-actions {display:flex;gap:4px;flex-shrink:0}
+  button {font:inherit}
+  .cp-actions button,.cp-rail button {display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer;padding:0}
+  .cp-actions button:hover {background:#323a4a}
+  .cp-actions button:disabled {opacity:.35;cursor:default}
+  .cp-actions button:disabled:hover {background:transparent}
+  button:focus-visible {outline:2px solid #7466d4;outline-offset:2px}
+  svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .cp-body {display:flex;flex:1;min-height:0}
+  .cp-rail {flex:0 0 44px;padding:5px 3px;background:var(--bg-elev);border-right:1px solid var(--border)}
+  .cp-zoom {background:var(--bg-elev-2);display:grid;justify-items:center;border-radius:7px;padding:4px 0}
+  .cp-zoom output {font-size:11px;line-height:22px}
+  .cp-rail button:hover {background:var(--border-bright);color:#7466d4}
+  .try-preview {position:relative;flex:1;min-width:0;min-height:0;background:#e8ebf1}
+  :global(:root[data-theme='dark']) .try-preview {background:#222733}
+  .cp-empty {display:grid;align-content:center;justify-items:center;height:100%;padding:16px;text-align:center}
+  .cp-drop {display:grid;justify-items:center;gap:9px;max-width:100%;padding:24px clamp(16px,4vw,40px);border:1px dashed var(--border-bright);border-radius:12px;background:var(--bg-elev);color:var(--text);cursor:pointer}
+  .cp-drop:hover,.cp-drop.over {border-color:#7466d4;background:var(--bg-elev-2)}
+  .cp-drop svg {color:#7466d4;width:26px;height:26px}
+  .cp-drop span,.cp-empty p {color:var(--text-dim);font-size:12px}
+  .cp-empty p {margin:12px 0 0}
+  .try-panel,.try-stage,.try-stage-shell {height:100%;min-height:0}
+  .try-stage-shell {position:relative}
+  .try-stage-progress {position:absolute;inset:0;display:grid;place-items:center;font-size:14px;color:var(--text-dim)}
+  [hidden] {display:none!important}
+  .try-stage :global(.lv-scroll-viewer),.try-stage :global(.lv-xlsx) {height:100%;border-radius:0;width:100%;background:transparent}
+  .try-stage :global(.lv-scroll-viewer canvas) {box-shadow:0 2px 12px #0b13252b}
+  @media(max-width:600px) {
+    .cp-nav {height:52px}
+    .cp-viewer {height:calc(100dvh - 64px);margin:6px}
+    .cp-rail {flex-basis:40px;padding-inline:2px}
+  }
+</style>

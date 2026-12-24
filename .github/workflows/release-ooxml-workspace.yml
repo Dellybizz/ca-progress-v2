@@ -41,6 +41,16 @@ jobs:
           targets: wasm32-unknown-unknown
       - name: Install wasm-pack
         run: curl --fail --silent --show-error --location https://rustwasm.github.io/wasm-pack/installer/init.sh | sh
+      - name: Cache upstream Rust dependencies and build artifacts
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            vendor/office-open-xml-viewer/target
+          key: ooxml-rust-${{ runner.os }}-${{ hashFiles('vendor/office-open-xml-viewer/Cargo.lock') }}
+      - name: Apply the CA Progress viewer design
+        run: node workers/ooxml-workspace/apply-viewer-design.mjs
       - name: Build the upstream application
         working-directory: vendor/office-open-xml-viewer
         run: |
@@ -54,7 +64,7 @@ jobs:
           cp THIRD_PARTY_NOTICES.md site/dist/THIRD_PARTY_NOTICES.md
           git rev-parse HEAD > site/dist/UPSTREAM_COMMIT
           test -s site/dist/index.html
-          test -s site/dist/try/index.html
+          grep -q 'Office viewer | CA Progress' site/dist/try/index.html
           test -s site/dist/storybook/index.html
       - name: Deploy the standalone OOXML workspace
         env:
