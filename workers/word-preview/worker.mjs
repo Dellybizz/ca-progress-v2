@@ -1,7 +1,7 @@
 const app='https://caprogress.zanisheluxe.in';
 const types={html:'text/html; charset=utf-8',mjs:'text/javascript; charset=utf-8',js:'text/javascript; charset=utf-8',wasm:'application/wasm',woff2:'font/woff2',json:'application/json',md:'text/plain; charset=utf-8',txt:'text/plain; charset=utf-8'};
 const prefix='/viewers/word/';
-export default {
+const wordPreviewWorker = {
  async fetch(request){
   const {pathname}=new URL(request.url);
   if(!['GET','HEAD'].includes(request.method)||!pathname.startsWith(prefix))return new Response(null,{status:404});
@@ -20,3 +20,5 @@ export default {
   }});
  }
 };
+
+export default wordPreviewWorker;
