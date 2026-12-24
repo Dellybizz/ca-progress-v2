@@ -10,6 +10,7 @@ const smallFile=1024*1024;
 const files=new Map<string,{bytes:ArrayBuffer;until:number}>();
 const covers=new Map<string,{blob:Blob;until:number}>();
 const pending=new Map<string,Promise<ArrayBuffer>>();
+export const wordFirstPageChange='ca-word-first-page-cached';
 let account='';
 let warming=false;
 let warmAfter=0;
@@ -34,6 +35,7 @@ export function wordFirstPage(owner:string,source:string){
 export function rememberWordFirstPage(owner:string,source:string,blob:Blob){
  if(owner&&account===owner&&!source.startsWith('blob:')&&blob.size>0&&blob.size<=512*1024&&['image/webp','image/png'].includes(blob.type)){
   retain(covers,source,{blob,until:Date.now()+hold});
+  window.dispatchEvent(new Event(wordFirstPageChange));
  }
 }
 async function readWordBytes(source:string,signal?:AbortSignal){

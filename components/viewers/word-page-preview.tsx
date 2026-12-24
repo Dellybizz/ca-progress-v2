@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {wordRendererOrigin as legacyOrigin} from '@/lib/resources/word-renderer-origin';
-import {loadWordPreviewBytes,rememberWordFirstPage,wordFirstPage,wordWorkspaceOrigin as workspaceOrigin,wordWorkspaceUrl} from '@/lib/resources/word-preview-cache';
+import {loadWordPreviewBytes,rememberWordFirstPage,wordFirstPage,wordFirstPageChange,wordWorkspaceOrigin as workspaceOrigin,wordWorkspaceUrl} from '@/lib/resources/word-preview-cache';
 import {type WordPreviewFormat} from '@/lib/resources/media-kind';
 import {ViewerHeader,ViewerSidebar,ViewerState,ViewerZoomControls} from './viewer-chrome';
 import {ViewerFullscreenButton} from './viewer-fullscreen-button';
@@ -75,10 +75,16 @@ export function WordPagePreview({source,owner='',format,title,filename,close,own
   return()=>{controller.abort();window.clearTimeout(timer);};
  },[source,owner,attempt]);
  useEffect(()=>{
-  const blob=source?wordFirstPage(owner,source):undefined;
-  const url=blob?URL.createObjectURL(blob):'';
-  setCover(url);
-  return()=>{if(url)URL.revokeObjectURL(url);};
+  let url='';
+  const update=()=>{
+   const blob=source?wordFirstPage(owner,source):undefined;
+   if(url)URL.revokeObjectURL(url);
+   url=blob?URL.createObjectURL(blob):'';
+   setCover(url);
+  };
+  const draw=window.requestAnimationFrame(update);
+  window.addEventListener(wordFirstPageChange,update);
+  return()=>{window.cancelAnimationFrame(draw);window.removeEventListener(wordFirstPageChange,update);if(url)URL.revokeObjectURL(url);};
  },[source,owner]);
  useEffect(()=>{
   const target=frame.current?.contentWindow;
