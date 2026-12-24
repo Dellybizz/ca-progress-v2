@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self' blob:; img-src 'self' blob: data:; font-src 'self' blob: data:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Word document pages</title>
+<style>
+html,body{margin:0;min-height:100%;background:#e5e9ef}
+main{box-sizing:border-box;min-width:100%;min-height:100vh;padding:16px;display:grid;place-items:start center}
+canvas{background:white;box-shadow:0 2px 14px #17243824}
+@media(prefers-color-scheme:dark){html,body{background:#202631}}
+</style>
+<script type="module" src="./viewer.mjs"></script>
+</head>
+<body><main><canvas aria-label="Word document page"></canvas></main></body>
+</html>

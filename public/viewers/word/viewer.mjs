@@ -1,0 +1,34 @@
+import {DocxViewer} from './0.91.0/docx.mjs';
+
+const canvas=document.querySelector('canvas');
+let viewer;
+let busy=false;
+const emit=message=>window.parent.postMessage(message,'*');
+function state(){
+ emit({type:'ca-word-state',page:viewer.currentPage+1,total:viewer.pageCount,zoom:Math.round(viewer.getScale()*100)});
+}
+window.addEventListener('message',async event=>{
+ if(event.source!==window.parent||event.origin!==new URL(location.href).origin||busy)return;
+ const data=event.data;
+ if(data?.type!=='ca-word-open'&&data?.type!=='ca-word-tool')return;
+ busy=true;
+ try{
+  if(data.type==='ca-word-open'){
+   if(viewer||!(data.buffer instanceof ArrayBuffer)||data.buffer.byteLength>10*1024*1024)return;
+   viewer=new DocxViewer(canvas);
+   await viewer.load(data.buffer);
+   if(!viewer.pageCount)throw Error('Document contains no pages');
+   await viewer.fitPage();
+  }else{
+   if(!viewer)return;
+   if(data.tool==='previous')await viewer.prevPage();
+   else if(data.tool==='next')await viewer.nextPage();
+   else if(data.tool==='fit')await viewer.fitPage();
+   else if(data.tool==='zoom'&&Number.isFinite(data.value))await viewer.setScale(Math.max(.5,Math.min(2,data.value/100)));
+  }
+  state();
+ }catch{
+  emit({type:'ca-word-error'});
+ }finally{busy=false;}
+});
+window.addEventListener('pagehide',()=>viewer?.destroy(),{once:true});

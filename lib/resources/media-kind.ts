@@ -1,3 +1,5 @@
+export const WORD_PREVIEW_MAX_BYTES=10*1024*1024;
+export function isDocxMime(mime:string){return mime.split(';')[0].trim().toLowerCase()==='application/vnd.openxmlformats-officedocument.wordprocessingml.document';}
 export function isSpreadsheetMime(mime:string){return ['application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.oasis.opendocument.spreadsheet','text/csv'].includes(mime.split(';')[0].trim().toLowerCase());}
 export function mediaKind(mime:string){const type=mime.split(';')[0].trim().toLowerCase();return type==='application/pdf'?'pdf':/^image\/(jpeg|png|webp|gif|avif)$/.test(type)?'image':/^video\/(mp4|webm)$/.test(type)?'video':'other';}
 /** One byte range only; malformed/unsatisfiable ranges fail closed. */

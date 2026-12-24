@@ -1,0 +1,81 @@
+'use client';
+import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {WORD_PREVIEW_MAX_BYTES} from '@/lib/resources/media-kind';
+import {ViewerHeader,ViewerSidebar,ViewerState,ViewerZoomControls} from './viewer-chrome';
+import {ViewerFullscreenButton} from './viewer-fullscreen-button';
+import {useViewerFullscreen} from './use-viewer-fullscreen';
+
+type Status={page:number;total:number;zoom:number};
+type Props={source:string;title:string;filename?:string;text?:string;close?:ReactNode;ownerActions?:ReactNode;compact?:boolean};
+export function WordPagePreview({source,title,filename,text,close,ownerActions,compact}:Props){
+ const host=useRef<HTMLElement>(null);
+ const frame=useRef<HTMLIFrameElement>(null);
+ const {fullscreen,expanded,toggleFullscreen}=useViewerFullscreen(host);
+ const [frameReady,setFrameReady]=useState(false);
+ const [attempt,setAttempt]=useState(0);
+ const [status,setStatus]=useState<Status|null>(null);
+ const [error,setError]=useState('');
+ useEffect(()=>{
+  if(!frameReady)return;
+  const target=frame.current?.contentWindow;
+  if(!target)return;
+  const controller=new AbortController();
+  const stop=()=>window.clearTimeout(timer);
+  const timer=window.setTimeout(()=>{controller.abort();setError('Word preview timed out.');},30000);
+  const receive=(event:MessageEvent)=>{
+   if(event.source!==target||event.origin!=='null'||controller.signal.aborted)return;
+   const data=event.data;
+   if(data?.type==='ca-word-error'){stop();setError('This Word document could not be rendered.');}
+   if(data?.type==='ca-word-state'&&Number.isInteger(data.page)&&Number.isInteger(data.total)&&Number.isFinite(data.zoom)){
+    stop();
+    setStatus({page:data.page,total:data.total,zoom:data.zoom});
+   }
+  };
+  window.addEventListener('message',receive);
+  void(async()=>{
+   const response=await fetch(source,{signal:controller.signal,cache:'no-store'});
+   if(!response.ok||!response.body)throw Error('The verified Word file is unavailable.');
+   const reader=response.body.getReader();
+   const chunks:Uint8Array[]=[];
+   let size=0;
+   try{
+    while(true){
+     const {done,value}=await reader.read();
+     if(done)break;
+     size+=value.byteLength;
+     if(size>WORD_PREVIEW_MAX_BYTES)throw Error('Word preview is limited to 10 MB.');
+     chunks.push(value);
+    }
+   }finally{await reader.cancel().catch(()=>{});}
+   const bytes=new Uint8Array(size);
+   let offset=0;
+   for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+   if(!controller.signal.aborted)target.postMessage({type:'ca-word-open',buffer:bytes.buffer},'*',[bytes.buffer]);
+  })().catch(cause=>{
+   if(!controller.signal.aborted){stop();setError(cause instanceof Error?cause.message:'Word preview could not load.');}
+  });
+  return()=>{controller.abort();stop();window.removeEventListener('message',receive);};
+ },[source,frameReady,attempt]);
+
+ const send=(tool:string,value?:number)=>frame.current?.contentWindow?.postMessage({type:'ca-word-tool',tool,value},'*');
+ const ready=Boolean(status&&!error);
+ const retry=()=>{setFrameReady(false);setStatus(null);setError('');setAttempt(value=>value+1);};
+ const zoom=status?.zoom??100;
+ return <section ref={host} className={'ca-viewer-shell ca-universal-document'+(compact?' ca-universal-document--compact':'')} data-viewer-expanded={expanded} aria-label={'Word preview: '+title}>
+  <ViewerHeader title={filename||title} detail={ready?'Read only · Page '+status!.page+' of '+status!.total:undefined} close={close} actions={<>{ownerActions}<ViewerFullscreenButton active={fullscreen||expanded} disabled={!ready} onToggle={toggleFullscreen}/></>}/>
+  <div className="ca-viewer-body">
+   <ViewerSidebar label="Word tools">
+    <button type="button" aria-label="Previous page" disabled={!ready||status!.page<=1} onClick={()=>send('previous')}>‹</button>
+    <button type="button" aria-label="Next page" disabled={!ready||status!.page>=status!.total} onClick={()=>send('next')}>›</button>
+    <ViewerZoomControls percent={zoom} disabled={!ready} canZoomIn={zoom<200} canZoomOut={zoom>50} onZoom={value=>send('zoom',value)} onZoomIn={()=>send('zoom',zoom+25)} onZoomOut={()=>send('zoom',zoom-25)} onFit={()=>send('fit')} label="Page zoom" fitLabel="Fit page"/>
+   </ViewerSidebar>
+   <div className="ca-document-stage">
+    {!ready&&<ViewerState loadingLabel="Rendering Word document" error={error||undefined} retry={retry}/>}
+    {error&&text&&<article className="ca-document-page" aria-label="Extracted text fallback">{text}</article>}
+    <iframe key={attempt} ref={frame} title="Word document pages" sandbox="allow-scripts"
+     src="/viewers/word/index.html" onLoad={()=>setFrameReady(true)}
+     style={{border:0,width:'100%',height:'100%',minHeight:compact?320:480,visibility:ready?'visible':'hidden',display:error?'none':'block'}}/>
+   </div>
+  </div>
+ </section>;
+}
