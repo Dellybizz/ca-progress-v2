@@ -60,6 +60,7 @@ jobs:
           STORYBOOK_BASE=/storybook/ pnpm build-storybook
           mkdir -p site/dist/storybook
           cp -R storybook-static/. site/dist/storybook/
+          cp ../../workers/ooxml-workspace/embed-headers site/dist/_headers
           cp LICENSE site/dist/LICENSE.txt
           cp THIRD_PARTY_NOTICES.md site/dist/THIRD_PARTY_NOTICES.md
           git rev-parse HEAD > site/dist/UPSTREAM_COMMIT

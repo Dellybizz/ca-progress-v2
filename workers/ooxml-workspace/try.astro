@@ -81,6 +81,34 @@ const icons = {
     const zoom = document.getElementById('zoom-level') as HTMLOutputElement;
     let controls: import('../lib/try').RenderResult['zoom'];
     let loadGeneration = 0;
+    const embedded = new URLSearchParams(location.search).get('mode') === 'resource' && window.parent !== window;
+    const trustedOrigins = new Set(['https://caprogress.zanisheluxe.in','https://ca-progress-v2.habeebaasif622.workers.dev']);
+    let hostOrigin: string | undefined;
+    const notifyHost = (type: string) => {
+      if (hostOrigin) window.parent.postMessage({type},hostOrigin);
+    };
+    if (embedded) {
+      document.documentElement.dataset.cpEmbedded = '';
+      let started = false;
+      window.addEventListener('message', (event) => {
+        if (event.source !== window.parent || !trustedOrigins.has(event.origin) || hostOrigin && hostOrigin !== event.origin) return;
+        const data = event.data;
+        if (data?.type === 'ca-word-ping') {
+          hostOrigin = event.origin;
+          notifyHost('ca-word-ready');
+        } else if (data?.type === 'ca-word-open' && hostOrigin && !started) {
+          const {buffer,format,filename} = data;
+          if (!(buffer instanceof ArrayBuffer) || !buffer.byteLength || buffer.byteLength > 10*1024*1024 || !['doc','docx','odt'].includes(format)) {
+            notifyHost('ca-word-error');
+            return;
+          }
+          const name = typeof filename === 'string' && filename.toLowerCase().endsWith('.'+format) ? filename : 'Document.'+format;
+          started = true;
+          notifyHost('ca-word-accepted');
+          void handle(new File([buffer],name));
+        }
+      });
+    }
     document.querySelectorAll<HTMLButtonElement>('[data-zoom]').forEach((button) => {
       button.addEventListener('click', () => {
         if (button.dataset.zoom === 'in') controls?.in();
@@ -131,6 +159,7 @@ const icons = {
         if (generation !== loadGeneration) return;
         preview.dataset.format = res.format;
         const count = res.units ? `${res.units} ${res.unitLabel}${res.units === 1 ? '' : 's'} · ` : '';
+        notifyHost('ca-office-rendered');
         controls = res.zoom;
         tools.hidden = !controls;
         if (controls) zoom.value = Math.round(controls.scale() * 100) + '%';
@@ -163,6 +192,7 @@ const icons = {
         status.classList.add('error');
         status.textContent = e instanceof Error ? e.message : String(e);
         panel.hidden = true;
+        notifyHost('ca-word-error');
         delete preview.dataset.format;
         empty.hidden = false;
       }
@@ -234,6 +264,10 @@ const icons = {
   [hidden] {display:none!important}
   .try-stage :global(.lv-scroll-viewer),.try-stage :global(.lv-xlsx) {height:100%;border-radius:0;width:100%;background:transparent}
   .try-stage :global(.lv-scroll-viewer canvas) {box-shadow:0 2px 12px #0b13252b}
+  :global(:root[data-cp-embedded]) .cp-nav,
+  :global(:root[data-cp-embedded]) .cp-bar,
+  :global(:root[data-cp-embedded]) .cp-empty {display:none}
+  :global(:root[data-cp-embedded]) .cp-viewer {height:100dvh;min-height:0;margin:0;border:0;border-radius:0}
   @media(max-width:600px) {
     .cp-nav {height:52px}
     .cp-viewer {height:calc(100dvh - 64px);margin:6px}
