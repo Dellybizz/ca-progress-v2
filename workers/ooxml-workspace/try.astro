@@ -51,6 +51,18 @@ const icons = {
         <div id="panel" class="try-panel" hidden>
           <div class="try-stage-shell">
             <div id="stage" class="try-stage"></div>
+            <div class="cp-find" id="find-tools" hidden>
+              <button id="open-find" type="button" aria-label="Find in document" title="Find in document" aria-expanded="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></svg>
+              </button>
+              <form id="find-form" role="search" aria-label="Find in document" hidden>
+                <input id="find-query" type="search" aria-label="Search document" placeholder="Find in document" required />
+                <button type="submit" aria-label="Find next match" title="Next match">↓</button>
+                <button id="find-previous" type="button" aria-label="Find previous match" title="Previous match">↑</button>
+                <button id="close-find" type="button" aria-label="Close search" title="Close search">×</button>
+                <output id="find-result" aria-live="polite"></output>
+              </form>
+            </div>
             <div id="stage-progress" class="try-stage-progress" role="status" aria-live="polite" hidden>Opening preview…</div>
           </div>
         </div>
@@ -80,6 +92,62 @@ const icons = {
     const tools = document.getElementById('zoom-tools') as HTMLElement;
     const zoom = document.getElementById('zoom-level') as HTMLOutputElement;
     let controls: import('../lib/try').RenderResult['zoom'];
+    let finder: import('../lib/try').RenderResult['find'];
+    const findTools = document.querySelector<HTMLElement>('#find-tools')!;
+    const findForm = document.querySelector<HTMLFormElement>('#find-form')!;
+    const findQuery = document.querySelector<HTMLInputElement>('#find-query')!;
+    const findResult = document.querySelector<HTMLOutputElement>('#find-result')!;
+    const openFind = document.querySelector<HTMLButtonElement>('#open-find')!;
+    let lastQuery = '';
+    let findRequest = 0;
+    function resetFind() {
+      ++findRequest;
+      finder?.clear();
+      lastQuery = '';
+      findQuery.value = '';
+      findResult.value = '';
+      findForm.hidden = true;
+      openFind.setAttribute('aria-expanded','false');
+    }
+    openFind.addEventListener('click', () => {
+      findForm.hidden = false;
+      openFind.setAttribute('aria-expanded','true');
+      findQuery.focus();
+    });
+    document.querySelector('#close-find')?.addEventListener('click', () => {
+      resetFind();
+      openFind.focus();
+    });
+    async function moveMatch(previous = false) {
+      const active = finder;
+      const value = findQuery.value.trim();
+      if (!active || !value) return;
+      const request = ++findRequest;
+      try {
+        if (lastQuery !== value) {
+          findResult.value = 'Searching…';
+          const count = await active.query(value);
+          if (request !== findRequest) return;
+          findResult.value = count === 1 ? '1 match' : count + ' matches';
+          lastQuery = value;
+          if (!count) return;
+        }
+        await (previous ? active.previous() : active.next());
+      } catch {
+        if (request === findRequest) {
+          lastQuery = '';
+          findResult.value = 'Search is unavailable for this document.';
+        }
+      }
+    }
+    findForm.addEventListener('submit', (event) => { event.preventDefault(); void moveMatch(); });
+    document.querySelector('#find-previous')?.addEventListener('click', () => { void moveMatch(true); });
+    findQuery.addEventListener('input', () => {
+      ++findRequest;
+      finder?.clear();
+      lastQuery = '';
+      findResult.value = '';
+    });
     let loadGeneration = 0;
     const embedded = new URLSearchParams(location.search).get('mode') === 'resource' && window.parent !== window;
     const trustedOrigins = new Set(['https://caprogress.zanisheluxe.in','https://ca-progress-v2.habeebaasif622.workers.dev']);
@@ -127,6 +195,9 @@ const icons = {
       empty.hidden = false;
       tools.hidden = true;
       clear.disabled = true;
+      resetFind();
+      finder = undefined;
+      findTools.hidden = true;
       controls = undefined;
       fileLabel.textContent = 'Office viewer';
       status.hidden = true;
@@ -141,6 +212,9 @@ const icons = {
       status.textContent = 'Opening file…';
       fileLabel.textContent = file.name;
       clear.disabled = false;
+      resetFind();
+      finder = undefined;
+      findTools.hidden = true;
       controls = undefined;
       tools.hidden = true;
       // Keep the panel in layout while rendering so ScrollViewer observes the
@@ -160,6 +234,8 @@ const icons = {
         preview.dataset.format = res.format;
         const count = res.units ? `${res.units} ${res.unitLabel}${res.units === 1 ? '' : 's'} · ` : '';
         notifyHost('ca-office-rendered');
+        finder = res.find;
+        findTools.hidden = !finder;
         controls = res.zoom;
         tools.hidden = !controls;
         if (controls) zoom.value = Math.round(controls.scale() * 100) + '%';
@@ -260,6 +336,12 @@ const icons = {
   .cp-empty p {margin:12px 0 0}
   .try-panel,.try-stage,.try-stage-shell {height:100%;min-height:0}
   .try-stage-shell {position:relative}
+  .cp-find {position:absolute;z-index:2;top:9px;right:14px;display:flex;align-items:flex-start;gap:4px;color:var(--text);background:var(--bg-elev);border:1px solid var(--border);border-radius:8px;box-shadow:0 2px 9px #0b132526;padding:3px;max-width:calc(100% - 26px)}
+  .cp-find form {display:flex;flex-wrap:wrap;align-items:center;gap:3px;min-width:0}
+  .cp-find button {width:28px;height:28px;display:grid;place-items:center;border:0;background:transparent;color:inherit;cursor:pointer;padding:0}
+  .cp-find button:hover {background:var(--bg-elev-2);border-radius:5px}
+  .cp-find input {width:min(34vw,170px);min-width:80px;color:inherit;background:var(--bg-elev);border:1px solid var(--border);border-radius:5px;padding:4px;font:inherit;font-size:12px}
+  .cp-find output {width:100%;font-size:11px;padding-left:4px;color:var(--text-dim)}
   .try-stage-progress {position:absolute;inset:0;display:grid;place-items:center;font-size:14px;color:var(--text-dim)}
   [hidden] {display:none!important}
   .try-stage :global(.lv-scroll-viewer),.try-stage :global(.lv-xlsx) {height:100%;border-radius:0;width:100%;background:transparent}
