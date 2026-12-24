@@ -6,7 +6,7 @@ export function fileKind(mime:string,extension:string):FileKind {
   if(mime==='application/pdf'||extension.toLowerCase()==='pdf')return 'pdf';
   if(mime.startsWith('video/')||['mp4','webm'].includes(extension.toLowerCase()))return 'video';
   if(mime.startsWith('image/')||['png','jpg','jpeg','webp','gif','avif'].includes(extension.toLowerCase()))return 'image';
-  if(/word|spreadsheet|presentation|text\//.test(mime)||['doc','docx','xls','xlsx','ppt','pptx','txt','csv'].includes(extension.toLowerCase()))return 'document';
+  if(/word|spreadsheet|presentation|text\//.test(mime)||['doc','docx','odt','xls','xlsx','ppt','pptx','txt','csv'].includes(extension.toLowerCase()))return 'document';
   return 'other';
 }
 export function privateFiles(notes:NoteCard[],uploads:UploadCard[]):ManagedFile[] {

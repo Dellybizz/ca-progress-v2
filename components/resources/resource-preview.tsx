@@ -6,7 +6,7 @@ import {useStudentContext} from '@/components/academic/student-context-provider'
 import {getOfflineFile} from '@/lib/offline/database';
 import {revokePreviewSource} from '@/lib/resources/video-presentation';
 import {fileHlsPlayback,type FileHlsPlayback} from '@/lib/resources/file-hls-client';
-import {isDocxMime,isSpreadsheetMime,mediaKind} from '@/lib/resources/media-kind';
+import {wordPreviewFormat,isSpreadsheetMime,mediaKind} from '@/lib/resources/media-kind';
 import {photoPreviewCache} from '@/lib/resources/photo-preview-cache';
 import {FullscreenPdfPreview,PdfPreview} from './pdf-preview';
 import {UniversalPhotoViewer} from '@/components/viewers/universal-photo-viewer';
@@ -85,5 +85,6 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
  if(video)return <FullscreenVideoPreview adaptiveSource={state.adaptiveSource} adaptiveHeights={state.adaptiveHeights} poster={state.poster} resourceKey={JSON.stringify([id,state.revision||''])} source={state.error?'':state.source??''} canManage={state.canManage===true} title={title} filename={filename} close={close} ownerActions={download} sourceError={state.error} onSourceRetry={retryPreview} sourceRecovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}/>;
 
  if(spreadsheet)return <UniversalSpreadsheetViewer mimeType={state.mime||mimeType} key={state.source||'pending'} source={state.error?'':state.source??''} title={title} filename={filename} canManage={state.canManage===true} ownerActions={download} compact={compact} close={close} sourceError={state.error} onRetry={retryPreview} recovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null}/>;
- return <UniversalDocumentViewer pageSource={state.canManage===true&&state.source&&isDocxMime(state.mime||mimeType)&&(state.local||Boolean(state.revision))?state.source:undefined} title={title} filename={filename} text={state.text} loaded={Boolean(state.source)} sourceError={state.error} onRetry={retryPreview} recovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null} ownerActions={<>{external}{download}</>} close={close} compact={compact}/>;
+ const wordFormat=wordPreviewFormat(state.mime||mimeType);
+ return <UniversalDocumentViewer pagePreview={state.canManage===true&&state.source&&wordFormat&&(state.local||Boolean(state.revision))?{source:state.source,format:wordFormat}:undefined} title={title} filename={filename} text={state.text} loaded={Boolean(state.source)} sourceError={state.error} onRetry={retryPreview} recovery={state.signIn?<Link href={'/login?next='+encodeURIComponent('/resources/'+id+'/view')}>Sign in</Link>:null} ownerActions={<>{external}{download}</>} close={close} compact={compact}/>;
 }

@@ -27,7 +27,7 @@ async function createUploadIntent(request: Request) {
   if (!filename || filename.length > 180 || !Number.isSafeInteger(sizeBytes) || sizeBytes <= 0) return error("File name or size is invalid.", 400, "UPLOAD_DESCRIPTOR_INVALID");
   if (!MIME_BY_EXTENSION[ext]?.includes(mimeType)) return error("File MIME type does not match the allowed extension.", 400, "UPLOAD_MIME_INVALID");
 
-  if (["csv","ods","xls"].includes(ext) && sizeBytes > 10*1024*1024) return error("CSV, ODS and XLS files are currently limited to 10 MB.", 413, "UPLOAD_SIZE_INVALID");
+  if (["csv","ods","odt","xls"].includes(ext) && sizeBytes > 10*1024*1024) return error("CSV, ODS, ODT and XLS files are currently limited to 10 MB.", 413, "UPLOAD_SIZE_INVALID");
 
   let access;
   try { access = await getResourceStorageAccess(identity.id); }

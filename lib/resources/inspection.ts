@@ -28,21 +28,21 @@ export function inspectImage(bytes:Uint8Array,extension:string){
  }
  throw Error('Unsupported image format.');
 }
-export const officeMainPart={docx:'word/document.xml',xlsx:'xl/workbook.xml',pptx:'ppt/presentation.xml',ods:'content.xml'} as const;
+export const officeMainPart={docx:'word/document.xml',xlsx:'xl/workbook.xml',pptx:'ppt/presentation.xml',ods:'content.xml',odt:'content.xml'} as const;
 export function docxText(bytes:Uint8Array,extension:keyof typeof officeMainPart='docx'){
  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);let end=-1;
  for(let at=bytes.length-22;at>=Math.max(0,bytes.length-65557);at--)if(view.getUint32(at,true)===0x06054b50){end=at;break;}
- if(end<0)throw Error('DOCX directory is missing.');const count=view.getUint16(end+10,true);let at=view.getUint32(end+16,true),total=0,text='';let document=false,contentTypes=false;
+ if(end<0)throw Error('DOCX directory is missing.');const count=view.getUint16(end+10,true);const openDocument=extension==='ods'||extension==='odt';let at=view.getUint32(end+16,true),total=0,text='';let document=false,contentTypes=false;
  if(count>2048)throw Error('DOCX contains too many entries.');
  for(let i=0;i<count;i++){
   if(at+46>bytes.length||view.getUint32(at,true)!==0x02014b50)throw Error('DOCX directory is invalid.');
   const flags=view.getUint16(at+8,true),method=view.getUint16(at+10,true),compressed=view.getUint32(at+20,true),uncompressed=view.getUint32(at+24,true),length=view.getUint16(at+28,true),extra=view.getUint16(at+30,true),comment=view.getUint16(at+32,true),offset=view.getUint32(at+42,true);
   if(at+46+length+extra+comment>bytes.length)throw Error('DOCX directory is truncated.');const name=new TextDecoder().decode(bytes.subarray(at+46,at+46+length));at+=46+length+extra+comment;
   total+=uncompressed;if(total>32*1024*1024||uncompressed>8*1024*1024||compressed&&uncompressed/compressed>100||flags&1||![0,8].includes(method))throw Error('DOCX decompression exceeds its safe budget.');
-  if(/vbaProject|\.exe$|\.js$/i.test(name)||extension==='ods'&&/^(?:Scripts|Basic|ObjectReplacements|Object [0-9]+)\//i.test(name)||name.includes('..')||name.startsWith('/'))throw Error('Active or unsafe DOCX content is not allowed.');
-  if(extension!=='ods'&&name==='[Content_Types].xml')contentTypes=true;const isOdsMime=extension==='ods'&&name==='mimetype';if(name!==officeMainPart[extension]&&!isOdsMime)continue;if(!isOdsMime)document=true;
+  if(/vbaProject|\.exe$|\.js$/i.test(name)||openDocument&&/^(?:Scripts|Basic|ObjectReplacements|Object [0-9]+)\//i.test(name)||name.includes('..')||name.startsWith('/'))throw Error('Active or unsafe DOCX content is not allowed.');
+  if(!openDocument&&name==='[Content_Types].xml')contentTypes=true;const isOdfMime=openDocument&&name==='mimetype';if(name!==officeMainPart[extension]&&!isOdfMime)continue;if(!isOdfMime)document=true;
   if(offset+30>bytes.length||view.getUint32(offset,true)!==0x04034b50)throw Error('DOCX entry is invalid.');const start=offset+30+view.getUint16(offset+26,true)+view.getUint16(offset+28,true);if(start+compressed>bytes.length)throw Error('DOCX is truncated.');
-  const data=bytes.subarray(start,start+compressed);const expanded=method===0?data:inflateRawSync(data,{maxOutputLength:Math.min(uncompressed+1,8*1024*1024)});if(expanded.length!==uncompressed||crc32(expanded)!==view.getUint32(at-46-length-extra-comment+16,true))throw Error('DOCX entry checksum is invalid.');if(isOdsMime){contentTypes=new TextDecoder().decode(expanded)==='application/vnd.oasis.opendocument.spreadsheet';continue;}if(extension==='ods'){const xml=new TextDecoder().decode(expanded);if(/<!DOCTYPE|<!ENTITY/i.test(xml)||!/<(?:[\w.-]+:)?spreadsheet(?:\s|>)/.test(xml))throw Error('ODS spreadsheet content is invalid.');let cellCount=0,rowRepeat=1;for(const match of xml.matchAll(/<(?:[\w.-]+:)?(table-row|table-cell|covered-table-cell)(?=\s|\/?>)([^>]*)>/g)){const repeated=match[2].match(/(?:number-rows-repeated|number-columns-repeated)\s*=\s*["']([^"']+)["']/);const count=repeated?Number(repeated[1]):1;
+  const data=bytes.subarray(start,start+compressed);const expanded=method===0?data:inflateRawSync(data,{maxOutputLength:Math.min(uncompressed+1,8*1024*1024)});if(expanded.length!==uncompressed||crc32(expanded)!==view.getUint32(at-46-length-extra-comment+16,true))throw Error('DOCX entry checksum is invalid.');if(isOdfMime){contentTypes=new TextDecoder().decode(expanded)==='application/vnd.oasis.opendocument.'+(extension==='ods'?'spreadsheet':'text');continue;}if(extension==='odt'){const xml=new TextDecoder().decode(expanded);if(/<!DOCTYPE|<!ENTITY/i.test(xml)||!/<office:text(?:\s|\/?>)/.test(xml))throw Error('ODT document content is invalid.');continue;}if(extension==='ods'){const xml=new TextDecoder().decode(expanded);if(/<!DOCTYPE|<!ENTITY/i.test(xml)||!/<(?:[\w.-]+:)?spreadsheet(?:\s|>)/.test(xml))throw Error('ODS spreadsheet content is invalid.');let cellCount=0,rowRepeat=1;for(const match of xml.matchAll(/<(?:[\w.-]+:)?(table-row|table-cell|covered-table-cell)(?=\s|\/?>)([^>]*)>/g)){const repeated=match[2].match(/(?:number-rows-repeated|number-columns-repeated)\s*=\s*["']([^"']+)["']/);const count=repeated?Number(repeated[1]):1;
    // LibreOffice writes the unused column tail as a self-closing, style-only cell.
    // Do not exempt any repeated value, formula, covered cell or repeated row.
    const tail=match[1]==='table-cell'&&rowRepeat===1&&count<=16384&&/^(?:\s+(?:[\w.-]+:)?(?:style-name|number-columns-repeated)\s*=\s*(?:"[^"]*"|'[^']*'))+\s*\/$/.test(match[2])&&/^\s*<\/(?:[\w.-]+:)?table-row\s*>/.test(xml.slice((match.index??0)+match[0].length,(match.index??0)+match[0].length+100));
@@ -64,7 +64,7 @@ export function inspectBytes(bytes:Uint8Array,extension:string){
  if(extension==='docx')return {text:docxText(bytes)};
  if(extension==='csv'){inspectCsv(bytes);return {text:'',unsupported:true};}
  if(extension==='xls'){inspectXls(bytes);return {text:'',unsupported:true};}
- if(extension==='xlsx'||extension==='pptx'||extension==='ods'){docxText(bytes,extension);return {text:'',unsupported:true};}
+ if(extension==='xlsx'||extension==='pptx'||extension==='ods'||extension==='odt'){docxText(bytes,extension);return {text:'',unsupported:true};}
  if(extension==='doc'){if(bytes.length<512||!prefix(bytes,[208,207,17,224,161,177,26,225]))throw Error('DOC structure is invalid.');return {text:'',unsupported:true};}
  throw Error('This file type is unsupported.');
 }

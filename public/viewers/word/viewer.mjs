@@ -16,7 +16,12 @@ window.addEventListener('message',async event=>{
  try{
   if(data.type==='ca-word-open'){
    if(viewer||!(data.buffer instanceof ArrayBuffer)||data.buffer.byteLength>10*1024*1024)return;
-   viewer=new DocxViewer(canvas);
+   const options=data.format==='doc'
+    ?{legacyDoc:(await import('./0.91.0/legacy/doc.mjs')).legacyDoc}
+    :data.format==='odt'
+     ?{odt:(await import('./0.91.0/opendocument/odt.mjs')).odt}
+     :{};
+   viewer=new DocxViewer(canvas,options);
    await viewer.load(data.buffer);
    if(!viewer.pageCount)throw Error('Document contains no pages');
    await viewer.fitPage();

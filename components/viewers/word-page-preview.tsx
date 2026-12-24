@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {WORD_PREVIEW_MAX_BYTES} from '@/lib/resources/media-kind';
+import {WORD_PREVIEW_MAX_BYTES,type WordPreviewFormat} from '@/lib/resources/media-kind';
 import {ViewerHeader,ViewerSidebar,ViewerState,ViewerZoomControls} from './viewer-chrome';
 import {ViewerFullscreenButton} from './viewer-fullscreen-button';
 import {useViewerFullscreen} from './use-viewer-fullscreen';
@@ -9,8 +9,8 @@ const rendererOrigin='https://ca-progress-word-preview.habeebaasif622.workers.de
 const rendererUrl=rendererOrigin+'/viewers/word/index.html';
 
 type Status={page:number;total:number;zoom:number};
-type Props={source:string;title:string;filename?:string;text?:string;close?:ReactNode;ownerActions?:ReactNode;compact?:boolean};
-export function WordPagePreview({source,title,filename,text,close,ownerActions,compact}:Props){
+type Props={source:string;format:WordPreviewFormat;title:string;filename?:string;text?:string;close?:ReactNode;ownerActions?:ReactNode;compact?:boolean};
+export function WordPagePreview({source,format,title,filename,text,close,ownerActions,compact}:Props){
  const host=useRef<HTMLElement>(null);
  const frame=useRef<HTMLIFrameElement>(null);
  const {fullscreen,expanded,toggleFullscreen}=useViewerFullscreen(host);
@@ -53,12 +53,12 @@ export function WordPagePreview({source,title,filename,text,close,ownerActions,c
    const bytes=new Uint8Array(size);
    let offset=0;
    for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
-   if(!controller.signal.aborted)target.postMessage({type:'ca-word-open',buffer:bytes.buffer},rendererOrigin,[bytes.buffer]);
+   if(!controller.signal.aborted)target.postMessage({type:'ca-word-open',format,buffer:bytes.buffer},rendererOrigin,[bytes.buffer]);
   })().catch(cause=>{
    if(!controller.signal.aborted){stop();setError(cause instanceof Error?cause.message:'Word preview could not load.');}
   });
   return()=>{controller.abort();stop();window.removeEventListener('message',receive);};
- },[source,frameReady,attempt]);
+ },[source,format,frameReady,attempt]);
 
  const send=(tool:string,value?:number)=>frame.current?.contentWindow?.postMessage({type:'ca-word-tool',tool,value},rendererOrigin);
  const ready=Boolean(status&&!error);

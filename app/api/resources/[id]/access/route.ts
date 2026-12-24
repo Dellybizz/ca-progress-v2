@@ -2,7 +2,7 @@ import {getPublishedVideo} from '@/lib/resources/published-videos';
 import {isFileOwner} from '@/lib/resources/viewer-permissions';
 import {fileDisposition} from '@/lib/resources/file-disposition';
 import {getResourceR2Bucket} from '@/lib/resources/r2';
-import {isDocxMime,isSpreadsheetMime,mediaKind,mediaRange,WORD_PREVIEW_MAX_BYTES} from '@/lib/resources/media-kind';
+import {wordPreviewFormat,isSpreadsheetMime,mediaKind,mediaRange,WORD_PREVIEW_MAX_BYTES} from '@/lib/resources/media-kind';
 import {getHotD1Database} from '@/lib/data/d1/runtime';
 import {versionStorage} from '@/lib/resources/lifecycle';
 import {isWorkspaceTrashed} from '@/lib/resources/workspace';
@@ -49,8 +49,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     }
     if(query.get('preview')==='1'){
       const kind=mediaKind(String(row.mime_type)),size=Number(row.size_bytes);
-      const word=isDocxMime(String(row.mime_type));
-      if(word&&(!isFileOwner(row.owner_user_id,identity.id)||inspected?.state!=='ready'||!revision||!inspected.source_etag||size>WORD_PREVIEW_MAX_BYTES)){
+      const word=wordPreviewFormat(String(row.mime_type));
+      if(word&&(!isFileOwner(row.owner_user_id,identity.id)||!inspected||!(inspected.state==='ready'||word!=='docx'&&inspected.state==='unsupported')||!revision||!inspected.source_etag||size>WORD_PREVIEW_MAX_BYTES)){
         return NextResponse.json({error:'A verified Word preview is unavailable.'},{status:403,headers:{'Cache-Control':'private, no-store'}});
       }
       const spreadsheet=isSpreadsheetMime(String(row.mime_type));

@@ -1,15 +1,16 @@
 'use client';
 
+import type {WordPreviewFormat} from '@/lib/resources/media-kind';
 import {useRef,useState,type ReactNode} from 'react';
 import {ViewerHeader,ViewerSidebar,ViewerZoomControls,ViewerState} from './viewer-chrome';
 import {ViewerFullscreenButton} from './viewer-fullscreen-button';
 import {WordPagePreview} from './word-page-preview';
 import {useViewerFullscreen} from './use-viewer-fullscreen';
 
-type Props={pageSource?:string;title:string;filename?:string;text?:string;loaded:boolean;sourceError?:string;onRetry?:()=>void;recovery?:ReactNode;ownerActions?:ReactNode;close?:ReactNode;compact?:boolean};
-/** Verified extracted text only: no executable document markup, false Office editing or unverified file bytes. */
-export function UniversalDocumentViewer({pageSource,...props}:Props){
- return pageSource&&!props.sourceError?<WordPagePreview key={pageSource} source={pageSource} {...props}/>:<TextDocumentPreview {...props}/>;
+type Props={pagePreview?:{source:string;format:WordPreviewFormat};title:string;filename?:string;text?:string;loaded:boolean;sourceError?:string;onRetry?:()=>void;recovery?:ReactNode;ownerActions?:ReactNode;close?:ReactNode;compact?:boolean};
+/** Verified Word pages with extracted text fallback. */
+export function UniversalDocumentViewer({pagePreview,...props}:Props){
+ return pagePreview&&!props.sourceError?<WordPagePreview key={pagePreview.source} {...pagePreview} {...props}/>:<TextDocumentPreview {...props}/>;
 }
 function TextDocumentPreview({title,filename,text,loaded,sourceError,onRetry,recovery,ownerActions,close,compact}:Props){
  const host=useRef<HTMLElement>(null);

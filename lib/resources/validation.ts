@@ -17,6 +17,7 @@ export const MIME_BY_EXTENSION: Record<string, string[]> = {
   webp: ["image/webp"],
   doc: ["application/msword"],
   csv: ["text/csv"],
+  odt: ["application/vnd.oasis.opendocument.text"],
   ods: ["application/vnd.oasis.opendocument.spreadsheet"],
   xls: ["application/vnd.ms-excel"],
   xlsx: ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
@@ -63,7 +64,7 @@ function magicMatches(extension: string, bytes: Uint8Array) {
   if (extension === "webp") return startsWith(bytes, [0x52, 0x49, 0x46, 0x46]) && startsWith(bytes, [0x57, 0x45, 0x42, 0x50], 8);
   if (extension === "doc" || extension === "xls") return startsWith(bytes, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
   if(extension==="csv"){try{inspectCsv(bytes);return true;}catch{return false;}}
-  if (["docx","xlsx","pptx","ods"].includes(extension)) return startsWith(bytes, [0x50, 0x4b, 0x03, 0x04]) || startsWith(bytes, [0x50, 0x4b, 0x05, 0x06]) || startsWith(bytes, [0x50, 0x4b, 0x07, 0x08]);
+  if (["docx","xlsx","pptx","ods","odt"].includes(extension)) return startsWith(bytes, [0x50, 0x4b, 0x03, 0x04]) || startsWith(bytes, [0x50, 0x4b, 0x05, 0x06]) || startsWith(bytes, [0x50, 0x4b, 0x07, 0x08]);
   return false;
 }
 
@@ -73,9 +74,9 @@ export async function validateUploadFile(file: File): Promise<ValidatedUpload> {
   if (file.size <= 0) throw new Error("Empty files are not allowed.");
 
   const extension = extensionOf(file.name);
-  if (["csv","ods","xls"].includes(extension) && file.size > 10*1024*1024) throw new Error("CSV, ODS and XLS files are currently limited to 10 MB.");
+  if (["csv","ods","odt","xls"].includes(extension) && file.size > 10*1024*1024) throw new Error("CSV, ODS, ODT and XLS files are currently limited to 10 MB.");
   const acceptedMimes = MIME_BY_EXTENSION[extension];
-  if (!acceptedMimes) throw new Error("File type is not allowed. Use PDF, JPG, PNG, WebP, MP4, WebM, DOC, DOCX, XLS, XLSX, CSV, ODS or PPTX.");
+  if (!acceptedMimes) throw new Error("File type is not allowed. Use PDF, JPG, PNG, WebP, MP4, WebM, DOC, DOCX, ODT, XLS, XLSX, CSV, ODS or PPTX.");
   if (!acceptedMimes.includes(file.type)) throw new Error("File MIME type does not match the allowed extension.");
 
   const bytes = new Uint8Array(await file.arrayBuffer());

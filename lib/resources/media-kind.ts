@@ -1,5 +1,14 @@
 export const WORD_PREVIEW_MAX_BYTES=10*1024*1024;
-export function isDocxMime(mime:string){return mime.split(';')[0].trim().toLowerCase()==='application/vnd.openxmlformats-officedocument.wordprocessingml.document';}
+const wordFormats = {
+ 'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'docx',
+ 'application/msword':'doc',
+ 'application/vnd.oasis.opendocument.text':'odt',
+} as const;
+export type WordPreviewFormat=typeof wordFormats[keyof typeof wordFormats];
+export function wordPreviewFormat(mime:string):WordPreviewFormat|undefined {
+ const type=mime.split(';')[0].trim().toLowerCase();
+ return Object.hasOwn(wordFormats,type)?wordFormats[type as keyof typeof wordFormats]:undefined;
+}
 export function isSpreadsheetMime(mime:string){return ['application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.oasis.opendocument.spreadsheet','text/csv'].includes(mime.split(';')[0].trim().toLowerCase());}
 export function mediaKind(mime:string){const type=mime.split(';')[0].trim().toLowerCase();return type==='application/pdf'?'pdf':/^image\/(jpeg|png|webp|gif|avif)$/.test(type)?'image':/^video\/(mp4|webm)$/.test(type)?'video':'other';}
 /** One byte range only; malformed/unsatisfiable ranges fail closed. */
