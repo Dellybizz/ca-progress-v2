@@ -1,14 +1,15 @@
 import {DocxViewer} from './0.91.0/docx.mjs';
 
+const applicationOrigin='https://caprogress.zanisheluxe.in';
 const canvas=document.querySelector('canvas');
 let viewer;
 let busy=false;
-const emit=message=>window.parent.postMessage(message,'*');
+const emit=message=>window.parent.postMessage(message,applicationOrigin);
 function state(){
  emit({type:'ca-word-state',page:viewer.currentPage+1,total:viewer.pageCount,zoom:Math.round(viewer.getScale()*100)});
 }
 window.addEventListener('message',async event=>{
- if(event.source!==window.parent||event.origin!==new URL(location.href).origin||busy)return;
+ if(event.source!==window.parent||event.origin!==applicationOrigin||busy)return;
  const data=event.data;
  if(data?.type!=='ca-word-open'&&data?.type!=='ca-word-tool')return;
  busy=true;
