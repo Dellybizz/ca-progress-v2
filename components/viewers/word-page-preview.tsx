@@ -5,6 +5,9 @@ import {ViewerHeader,ViewerSidebar,ViewerState,ViewerZoomControls} from './viewe
 import {ViewerFullscreenButton} from './viewer-fullscreen-button';
 import {useViewerFullscreen} from './use-viewer-fullscreen';
 
+const rendererOrigin='https://ca-progress-word-preview.habeebaasif622.workers.dev';
+const rendererUrl=rendererOrigin+'/viewers/word/index.html';
+
 type Status={page:number;total:number;zoom:number};
 type Props={source:string;title:string;filename?:string;text?:string;close?:ReactNode;ownerActions?:ReactNode;compact?:boolean};
 export function WordPagePreview({source,title,filename,text,close,ownerActions,compact}:Props){
@@ -23,7 +26,7 @@ export function WordPagePreview({source,title,filename,text,close,ownerActions,c
   const stop=()=>window.clearTimeout(timer);
   const timer=window.setTimeout(()=>{controller.abort();setError('Word preview timed out.');},30000);
   const receive=(event:MessageEvent)=>{
-   if(event.source!==target||event.origin!=='null'||controller.signal.aborted)return;
+   if(event.source!==target||event.origin!==rendererOrigin||controller.signal.aborted)return;
    const data=event.data;
    if(data?.type==='ca-word-error'){stop();setError('This Word document could not be rendered.');}
    if(data?.type==='ca-word-state'&&Number.isInteger(data.page)&&Number.isInteger(data.total)&&Number.isFinite(data.zoom)){
@@ -50,14 +53,14 @@ export function WordPagePreview({source,title,filename,text,close,ownerActions,c
    const bytes=new Uint8Array(size);
    let offset=0;
    for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
-   if(!controller.signal.aborted)target.postMessage({type:'ca-word-open',buffer:bytes.buffer},'*',[bytes.buffer]);
+   if(!controller.signal.aborted)target.postMessage({type:'ca-word-open',buffer:bytes.buffer},rendererOrigin,[bytes.buffer]);
   })().catch(cause=>{
    if(!controller.signal.aborted){stop();setError(cause instanceof Error?cause.message:'Word preview could not load.');}
   });
   return()=>{controller.abort();stop();window.removeEventListener('message',receive);};
  },[source,frameReady,attempt]);
 
- const send=(tool:string,value?:number)=>frame.current?.contentWindow?.postMessage({type:'ca-word-tool',tool,value},'*');
+ const send=(tool:string,value?:number)=>frame.current?.contentWindow?.postMessage({type:'ca-word-tool',tool,value},rendererOrigin);
  const ready=Boolean(status&&!error);
  const retry=()=>{setFrameReady(false);setStatus(null);setError('');setAttempt(value=>value+1);};
  const zoom=status?.zoom??100;
@@ -72,8 +75,8 @@ export function WordPagePreview({source,title,filename,text,close,ownerActions,c
    <div className="ca-document-stage">
     {!ready&&<ViewerState loadingLabel="Rendering Word document" error={error||undefined} retry={retry}/>}
     {error&&text&&<article className="ca-document-page" aria-label="Extracted text fallback">{text}</article>}
-    <iframe key={attempt} ref={frame} title="Word document pages" sandbox="allow-scripts"
-     src="/viewers/word/index.html" onLoad={()=>setFrameReady(true)}
+    <iframe key={attempt} ref={frame} title="Word document pages" sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer"
+     src={rendererUrl} onLoad={()=>setFrameReady(true)}
      style={{border:0,width:'100%',height:'100%',minHeight:compact?320:480,visibility:ready?'visible':'hidden',display:error?'none':'block'}}/>
    </div>
   </div>
