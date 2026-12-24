@@ -29,7 +29,7 @@ export function WordPagePreview({source,title,filename,text,close,ownerActions,c
    if(event.source!==target||event.origin!==rendererOrigin||controller.signal.aborted)return;
    const data=event.data;
    if(data?.type==='ca-word-error'){stop();setError('This Word document could not be rendered.');}
-   if(data?.type==='ca-word-state'&&Number.isInteger(data.page)&&Number.isInteger(data.total)&&Number.isFinite(data.zoom)){
+   if(data?.type==='ca-word-state'&&Number.isInteger(data.page)&&Number.isInteger(data.total)&&data.page>=1&&data.page<=data.total&&Number.isFinite(data.zoom)&&data.zoom>0){
     stop();
     setStatus({page:data.page,total:data.total,zoom:data.zoom});
    }
