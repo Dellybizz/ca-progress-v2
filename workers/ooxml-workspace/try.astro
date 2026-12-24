@@ -155,7 +155,7 @@ const icons = {
     });
     let loadGeneration = 0;
     const embedded = new URLSearchParams(location.search).get('mode') === 'resource' && window.parent !== window;
-    const trustedOrigins = new Set(['https://caprogress.zanisheluxe.in','https://ca-progress-v2.habeebaasif622.workers.dev']);
+    const trustedOrigins = new Set(['https://caprogress.in','https://caprogress.zanisheluxe.in','https://ca-progress-v2.habeebaasif622.workers.dev']);
     let hostOrigin: string | undefined;
     const notifyHost = (type: string) => {
       if (hostOrigin) window.parent.postMessage({type},hostOrigin);

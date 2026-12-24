@@ -1,4 +1,4 @@
-const appOrigins=["https://caprogress.zanisheluxe.in","https://ca-progress-v2.habeebaasif622.workers.dev"];
+const appOrigins=["https://caprogress.in","https://caprogress.zanisheluxe.in","https://ca-progress-v2.habeebaasif622.workers.dev"];
 const types={html:'text/html; charset=utf-8',mjs:'text/javascript; charset=utf-8',js:'text/javascript; charset=utf-8',wasm:'application/wasm',woff2:'font/woff2',json:'application/json',md:'text/plain; charset=utf-8',txt:'text/plain; charset=utf-8'};
 const prefix='/viewers/word/';
 const wordPreviewWorker = {

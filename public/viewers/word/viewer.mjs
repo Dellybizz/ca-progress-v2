@@ -1,4 +1,4 @@
-const appOrigins=new Set(["https://caprogress.zanisheluxe.in","https://ca-progress-v2.habeebaasif622.workers.dev"]);
+const appOrigins=new Set(["https://caprogress.in","https://caprogress.zanisheluxe.in","https://ca-progress-v2.habeebaasif622.workers.dev"]);
 let applicationOrigin;
 let runtime;
 const getRuntime=()=>runtime??=import('./0.91.0/docx.mjs');
