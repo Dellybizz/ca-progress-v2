@@ -2,7 +2,7 @@ name: Release CA Progress V2
 on:
   push:
     branches: [release/current-project-state]
-    paths: [.github/workflows/release-current-website.yml, 'app/**', 'components/**', 'config/**', 'lib/**', 'd1/**', 'scripts/**', 'tests/**', 'public/**', next.config.ts, wrangler.jsonc, package.json, package-lock.json]
+    paths: [.github/workflows/release-current-website.yml, 'app/**', 'components/**', 'config/**', 'lib/**', 'd1/**', 'scripts/**', 'tests/**', 'public/**', 'workers/word-preview/**', next.config.ts, wrangler.jsonc, package.json, package-lock.json]
 permissions:
   contents: read
 concurrency:
@@ -74,6 +74,14 @@ jobs:
           npx --no-install wrangler deployments status --config wrangler.jsonc
           npx --no-install wrangler d1 execute ca-progress-v2-phase4-shadow --remote --config wrangler.jsonc --command "SELECT MAX(version) AS latest_version FROM _ca_schema_migrations;"
           npm run audit:product-consistency:phase10:gate
+      - name: Deploy the isolated Word renderer assets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          npx --no-install wrangler deploy --config workers/word-preview/wrangler.jsonc
+          origin=https://ca-progress-word-preview.habeebaasif622.workers.dev/viewers/word
+          curl --fail --silent --show-error --retry 5 "$origin/index.html" -o /dev/null
+          curl --fail --silent --show-error --retry 5 "$origin/0.91.0/docx.mjs" -o /dev/null
       - name: Apply retained migrations and deploy the website
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

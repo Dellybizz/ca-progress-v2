@@ -17,26 +17,39 @@ export function WordPagePreview({source,format,title,filename,text,close,ownerAc
  const [buffer,setBuffer]=useState<ArrayBuffer|null>(null);
  const transferred=useRef<ArrayBuffer|null>(null);
  const [frameReady,setFrameReady]=useState(false);
+ const [accepted,setAccepted]=useState(false);
  const [attempt,setAttempt]=useState(0);
  const [status,setStatus]=useState<Status|null>(null);
  const [error,setError]=useState('');
  useEffect(()=>{
-  if(!source)return;
   const target=frame.current?.contentWindow;
   if(!target)return;
-  const controller=new AbortController();
-  const stop=()=>window.clearTimeout(timer);
-  const timer=window.setTimeout(()=>{controller.abort();setError('Word preview timed out.');},30000);
   const receive=(event:MessageEvent)=>{
-   if(event.source!==target||event.origin!==rendererOrigin||controller.signal.aborted)return;
+   if(event.source!==target||event.origin!==rendererOrigin)return;
    const data=event.data;
-   if(data?.type==='ca-word-error'){stop();setError('This Word document could not be rendered.');}
+   if(data?.type==='ca-word-ready')setFrameReady(true);
+   if(data?.type==='ca-word-accepted')setAccepted(true);
+   if(data?.type==='ca-word-error')setError('The Word renderer could not read this file.');
    if(data?.type==='ca-word-state'&&Number.isInteger(data.page)&&Number.isInteger(data.total)&&data.page>=1&&data.page<=data.total&&Number.isFinite(data.zoom)&&data.zoom>0){
-    stop();
     setStatus({page:data.page,total:data.total,zoom:data.zoom,complete:data.complete!==false});
    }
   };
   window.addEventListener('message',receive);
+  target.postMessage({type:'ca-word-ping'},rendererOrigin);
+  return()=>window.removeEventListener('message',receive);
+ },[attempt]);
+ useEffect(()=>{
+  if(frameReady||error)return;
+  const timer=window.setTimeout(()=>setError('The Word viewer could not start. Try opening it again.'),20000);
+  return()=>window.clearTimeout(timer);
+ },[attempt,frameReady,error]);
+ useEffect(()=>{
+  if(!source)return;
+  const controller=new AbortController();
+  const timer=window.setTimeout(()=>{
+   controller.abort();
+   setError('The verified file did not finish downloading. Try again.');
+  },45000);
   void(async()=>{
    const response=await fetch(source,{signal:controller.signal,cache:'no-store'});
    if(!response.ok||!response.body)throw Error('The verified Word file is unavailable.');
@@ -57,9 +70,9 @@ export function WordPagePreview({source,format,title,filename,text,close,ownerAc
    for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
    if(!controller.signal.aborted)setBuffer(bytes.buffer);
   })().catch(cause=>{
-   if(!controller.signal.aborted){stop();setError(cause instanceof Error?cause.message:'Word preview could not load.');}
-  });
-  return()=>{controller.abort();stop();window.removeEventListener('message',receive);};
+   if(!controller.signal.aborted)setError(cause instanceof Error?cause.message:'Word preview could not load.');
+  }).finally(()=>window.clearTimeout(timer));
+  return()=>{controller.abort();window.clearTimeout(timer);};
  },[source,attempt]);
  useEffect(()=>{
   const target=frame.current?.contentWindow;
@@ -67,10 +80,20 @@ export function WordPagePreview({source,format,title,filename,text,close,ownerAc
   transferred.current=buffer;
   target.postMessage({type:'ca-word-open',format,buffer},rendererOrigin,[buffer]);
  },[format,frameReady,buffer,error]);
+ useEffect(()=>{
+  if(!frameReady||!buffer||accepted||status||error)return;
+  const timer=window.setTimeout(()=>setError('The Word viewer did not receive the file. Try again.'),10000);
+  return()=>window.clearTimeout(timer);
+ },[frameReady,buffer,accepted,status,error]);
+ useEffect(()=>{
+  if(!accepted||status||error)return;
+  const timer=window.setTimeout(()=>setError('This document is taking too long to format. Try again or download the original.'),60000);
+  return()=>window.clearTimeout(timer);
+ },[accepted,status,error]);
 
  const send=(tool:string,value?:number)=>frame.current?.contentWindow?.postMessage({type:'ca-word-tool',tool,value},rendererOrigin);
  const ready=Boolean(status&&!error);
- const retry=()=>{setBuffer(null);setFrameReady(false);setStatus(null);setError('');setAttempt(value=>value+1);};
+ const retry=()=>{setBuffer(null);setFrameReady(false);setAccepted(false);setStatus(null);setError('');setAttempt(value=>value+1);};
  const zoom=status?.zoom??100;
  return <section ref={host} className={'ca-viewer-shell ca-universal-document'+(compact?' ca-universal-document--compact':'')} data-viewer-expanded={expanded} aria-label={'Word preview: '+title}>
   <ViewerHeader title={filename||title} detail={ready?'Read only · Page '+status!.page+(status!.complete?' of '+status!.total:' · Paginating…'):undefined} close={close} actions={<>{ownerActions}<ViewerFullscreenButton active={fullscreen||expanded} disabled={!ready} onToggle={toggleFullscreen}/></>}/>
@@ -80,11 +103,15 @@ export function WordPagePreview({source,format,title,filename,text,close,ownerAc
     <button type="button" aria-label="Next page" disabled={!ready||status!.page>=status!.total} onClick={()=>send('next')}>›</button>
     <ViewerZoomControls percent={zoom} disabled={!ready} canZoomIn={zoom<200} canZoomOut={zoom>50} onZoom={value=>send('zoom',value)} onZoomIn={()=>send('zoom',zoom+25)} onZoomOut={()=>send('zoom',zoom-25)} onFit={()=>send('fit')} label="Page zoom" fitLabel="Fit page"/>
    </ViewerSidebar>
-   <div className="ca-document-stage">
-    {!ready&&<ViewerState loadingLabel="Rendering Word document" error={error||undefined} retry={retry}/>}
-    {error&&text&&<article className="ca-document-page" aria-label="Extracted text fallback">{text}</article>}
+   <div className="ca-document-stage" style={{position:'relative'}}>
+    {!ready&&<div style={{position:'absolute',inset:0,overflow:'auto'}}>
+     {text?<><p role={error?'alert':'status'} style={{margin:'12px 16px'}}>{error||'Showing extracted text while Word pages load.'}
+      {error&&<> <button className="ui-button" type="button" onClick={retry}>Retry preview</button></>}
+     </p><article className="ca-document-page" aria-label="Extracted text preview">{text}</article></>:
+      <ViewerState loadingLabel={!frameReady?'Starting Word viewer':!buffer?'Downloading verified file':'Formatting Word document'} error={error||undefined} retry={retry}/>}
+    </div>}
     <iframe key={attempt} ref={frame} title="Word document pages" sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer"
-     src={rendererUrl} onLoad={()=>setFrameReady(true)}
+     src={rendererUrl} onLoad={()=>frame.current?.contentWindow?.postMessage({type:'ca-word-ping'},rendererOrigin)}
      style={{border:0,width:'100%',height:'100%',minHeight:compact?320:480,visibility:ready?'visible':'hidden',display:error?'none':'block'}}/>
    </div>
   </div>

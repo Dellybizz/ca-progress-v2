@@ -16,7 +16,7 @@ const packages=[
 
 for(const {name,directory,entry,assets} of packages){
  const target=join(destination,directory);
- const marker=directory?'LICENSE.txt':'docx.mjs';
+ const marker='LICENSE.txt';
  if(await stat(join(target,marker)).then(file=>file.isFile()).catch(()=>false))continue;
  const temp=await mkdtemp(join(tmpdir(),'ca-word-'));
  try{
@@ -49,6 +49,6 @@ for(const {name,directory,entry,assets} of packages){
    }
   }
   await cp(join(pkg,'THIRD_PARTY_NOTICES.md'),join(target,'THIRD_PARTY_NOTICES.md'));
-  if(directory)await cp(join(pkg,'LICENSE'),join(target,'LICENSE.txt'));
+  await cp(join(pkg,'LICENSE'),join(target,'LICENSE.txt'));
  }finally{await rm(temp,{recursive:true,force:true});}
 }

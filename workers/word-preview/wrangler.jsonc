@@ -1,0 +1,14 @@
+{
+  "name": "ca-progress-word-preview",
+  "main": "./worker.mjs",
+  "compatibility_date": "2026-08-29",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "../../public/viewers/word",
+    "binding": "WORD_ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  }
+}
