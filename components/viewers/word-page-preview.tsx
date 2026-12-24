@@ -6,7 +6,7 @@ import {ViewerHeader,ViewerSidebar,ViewerState,ViewerZoomControls} from './viewe
 import {ViewerFullscreenButton} from './viewer-fullscreen-button';
 import {useViewerFullscreen} from './use-viewer-fullscreen';
 
-const rendererUrl=rendererOrigin+'/viewers/word/index.html';
+const rendererUrl=rendererOrigin+'/viewers/word/index.html?v=2';
 
 type Status={page:number;total:number;zoom:number;complete:boolean};
 type Props={source?:string;format:WordPreviewFormat;title:string;filename?:string;text?:string;close?:ReactNode;ownerActions?:ReactNode;compact?:boolean};
@@ -40,8 +40,10 @@ export function WordPagePreview({source,format,title,filename,text,close,ownerAc
  },[attempt]);
  useEffect(()=>{
   if(frameReady||error)return;
+  const ping=()=>frame.current?.contentWindow?.postMessage({type:'ca-word-ping'},rendererOrigin);
+  const poll=window.setInterval(ping,750);
   const timer=window.setTimeout(()=>setError('The Word viewer could not start. Try opening it again.'),20000);
-  return()=>window.clearTimeout(timer);
+  return()=>{window.clearInterval(poll);window.clearTimeout(timer);};
  },[attempt,frameReady,error]);
  useEffect(()=>{
   if(!source)return;

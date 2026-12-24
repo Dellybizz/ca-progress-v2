@@ -1,4 +1,4 @@
-const app='https://caprogress.zanisheluxe.in';
+const appOrigins=["https://caprogress.zanisheluxe.in","https://ca-progress-v2.habeebaasif622.workers.dev"];
 const types={html:'text/html; charset=utf-8',mjs:'text/javascript; charset=utf-8',js:'text/javascript; charset=utf-8',wasm:'application/wasm',woff2:'font/woff2',json:'application/json',md:'text/plain; charset=utf-8',txt:'text/plain; charset=utf-8'};
 const prefix='/viewers/word/';
 const wordPreviewWorker = {
@@ -17,8 +17,8 @@ const wordPreviewWorker = {
    'X-Content-Type-Options':'nosniff',
    'Referrer-Policy':'no-referrer',
    'Cache-Control':asset.startsWith('0.91.0/')?'public, max-age=31536000, immutable':'public, max-age=0, must-revalidate',
-   'Timing-Allow-Origin':app,
-   'Content-Security-Policy':"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self' blob:; img-src 'self' blob: data:; font-src 'self' blob: data:; style-src 'unsafe-inline'; frame-ancestors "+app+"; form-action 'none'; base-uri 'none'",
+   'Timing-Allow-Origin':appOrigins.join(', '),
+   'Content-Security-Policy':"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self' blob:; img-src 'self' blob: data:; font-src 'self' blob: data:; style-src 'unsafe-inline'; frame-ancestors "+appOrigins.join(" ")+"; form-action 'none'; base-uri 'none'",
   }});
  }
 };

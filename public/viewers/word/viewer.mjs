@@ -1,6 +1,7 @@
-import {DocxViewer} from './0.91.0/docx.mjs';
-
-const applicationOrigin='https://caprogress.zanisheluxe.in';
+const appOrigins=new Set(["https://caprogress.zanisheluxe.in","https://ca-progress-v2.habeebaasif622.workers.dev"]);
+let applicationOrigin;
+let runtime;
+const getRuntime=()=>runtime??=import('./0.91.0/docx.mjs');
 const canvas=document.querySelector('canvas');
 let viewer;
 let busy=false;
@@ -11,9 +12,14 @@ function state(){
  emit({type:'ca-word-state',page:viewer.currentPage+1,total:viewer.pageCount,zoom:Math.round(viewer.getScale()*100),complete});
 }
 window.addEventListener('message',async event=>{
- if(event.source!==window.parent||event.origin!==applicationOrigin)return;
+ if(event.source!==window.parent||!appOrigins.has(event.origin)||applicationOrigin&&event.origin!==applicationOrigin)return;
+ applicationOrigin=event.origin;
  const data=event.data;
- if(data?.type==='ca-word-ping'){emit({type:'ca-word-ready'});return;}
+ if(data?.type==='ca-word-ping'){
+  emit({type:'ca-word-ready'});
+  void getRuntime().catch(()=>{runtime=undefined;});
+  return;
+ }
  if(busy||data?.type!=='ca-word-open'&&data?.type!=='ca-word-tool')return;
  busy=true;
  try{
@@ -21,11 +27,12 @@ window.addEventListener('message',async event=>{
    if(viewer)return;
    if(!(data.buffer instanceof ArrayBuffer)||!data.buffer.byteLength||data.buffer.byteLength>10*1024*1024)throw Error('Invalid document bytes');
    emit({type:'ca-word-accepted'});
-   const options=data.format==='doc'
-    ?{legacyDoc:(await import('./0.91.0/legacy/doc.mjs')).legacyDoc}
+   const adapter=data.format==='doc'
+    ?import('./0.91.0/legacy/doc.mjs').then(({legacyDoc})=>({legacyDoc}))
     :data.format==='odt'
-     ?{odt:(await import('./0.91.0/opendocument/odt.mjs')).odt}
+     ?import('./0.91.0/opendocument/odt.mjs').then(({odt})=>({odt}))
      :{};
+   const [{DocxViewer},options]=await Promise.all([getRuntime(),adapter]);
    viewer=new DocxViewer(canvas,{
     ...options,
     progressiveLayout:data.format==='docx',
@@ -50,5 +57,4 @@ window.addEventListener('message',async event=>{
   emit({type:'ca-word-error'});
  }finally{busy=false;}
 });
-emit({type:'ca-word-ready'});
 window.addEventListener('pagehide',()=>viewer?.destroy(),{once:true});
