@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import {viewerHref} from '@/lib/resources/preview-navigation';
 import {Icon} from '@/components/ui/icon';
-import {filterMaterials,type Material,type PdfLink} from '@/lib/resources/material-rows';
+import {filterMaterials,intermediateSubjectLabels,type Material,type PdfLink} from '@/lib/resources/material-rows';
 import {MobileResourceFilters} from './mobile-resource-filters';
 import {PdfCover} from './pdf-cover';
 import styles from './academic-catalogue.module.css';
@@ -13,9 +13,6 @@ const param=(params:Params,key:string)=>typeof params[key]==='string'?params[key
 const unique=(values:string[])=>[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b));
 const paperTypes:Record<string,string>={pyq:'PYQ',rtp:'RTP',mtp:'MTP',study:'Study material',
  answers:'Suggested answer',amendments:'Amendment',mcq:'MCQ',notes:'Revision notes',reference:'Reference'};
-const abbreviations:Record<string,string>={'Advanced Accounting':'Accounts','Corporate and Other Laws':'Law',
- 'Taxation':'Tax','Cost and Management Accounting':'Cost','Auditing and Ethics':'Audit',
- 'Financial Management and Strategic Management':'FM & SM'};
 export function libraryHref(filters:Record<string,string>,changes:Record<string,string>={}){
  return '/resources?'+new URLSearchParams(Object.entries({...filters,...changes}).filter(([,value])=>value));
 }
@@ -38,7 +35,7 @@ export function AcademicCatalogue({materials,params,defaultLevel,unavailable=fal
  const levelRows=materials.filter(row=>filters.level==='all'||row.level===filters.level);
  const groupRows=levelRows.filter(row=>!filters.group||row.group===filters.group);
  const subjectRows=groupRows.filter(row=>!filters.subject||row.subject===filters.subject);
- const preferred=Object.keys(abbreviations);
+ const preferred=Object.keys(intermediateSubjectLabels);
  const subjects=unique([...groupRows.map(row=>row.subject),...(filters.level==='intermediate'&&!filters.group?preferred:[])])
   .sort((a,b)=>(preferred.indexOf(a)<0?99:preferred.indexOf(a))-(preferred.indexOf(b)<0?99:preferred.indexOf(b)));
  const series=[...new Set(subjectRows.flatMap(row=>row.series?[String(row.series)]:[]))].sort((a,b)=>Number(a)-Number(b));
@@ -85,7 +82,7 @@ export function AcademicCatalogue({materials,params,defaultLevel,unavailable=fal
    <nav className={styles.tabs} aria-label="Subjects">
     <Link aria-current={!filters.subject?'page':undefined} href={libraryHref(filters,{subject:'',chapter:'',topic:''})}>All subjects</Link>
     {subjects.map(subject=><Link key={subject} title={subject} aria-current={filters.subject===subject?'page':undefined}
-     href={libraryHref(filters,{subject,chapter:'',topic:''})}>{abbreviations[subject]??subject}</Link>)}
+     href={libraryHref(filters,{subject,chapter:'',topic:''})}>{intermediateSubjectLabels[subject]??subject}</Link>)}
    </nav>
    <MobileResourceFilters key={libraryHref(filters)} filters={filters} defaultLevel={defaultLevel??"intermediate"}
     facets={materials.map(({level,group,subject,attempt,series,chapters,topics})=>({level,group,subject,attempt,series,chapters,topics}))}/>
