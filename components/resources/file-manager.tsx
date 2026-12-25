@@ -1,3 +1,8 @@
+-encodedCommand
+dAByAGUAZQA=
+fatal: ambiguous argument 'dAByAGUAZQA=': unknown revision or path not in the working tree.
+Use '--' to separate paths from revisions, like this:
+'git <command> [<revision>...] -- [<file>...]'
 'use client';
 import {viewportToLayout} from '@/lib/ui/desktop-density';
 import {preconnect} from 'react-dom';
@@ -28,6 +33,7 @@ export type ManagerRemote={pending?:boolean;total:number;page:number;hasMore:boo
 const typeLabels:Record<FileKind,string>={note:'Notes',pdf:'PDF',image:'Images',video:'Videos',document:'Documents',link:'Official links',other:'Other'};
 const sizeLabel=(bytes:number|null)=>bytes===null?'—':bytes<1048576?`${Math.max(1,Math.round(bytes/1024))} KB`:`${(bytes/1048576).toFixed(1)} MB`;
 const dateLabel=(value:string)=>Number.isFinite(fileTimestamp(value))?new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}).format(new Date(fileTimestamp(value))):'—';
+const canWarmWordFile=(file:ManagedFile)=>file.key.startsWith('upload:')&&file.canManage&&!file.trashedAt&&/^(docx?|odt)$/i.test(file.extension)&&file.size!==null&&file.size<=1024*1024;
 export function FileManager({filesOnly=false,loading=false,files,title,actions,location,locationContent,subjects=[],academicContext,onContextChange,extraFilters,filterView,initialLayout='grid',preferenceKey,onLayoutChange,preview=false,remote,selectionActions,fileActions,onDragFiles,onTouchDragFiles,initialQuery,onOpenFile,onFileUpdated,onPaste,onFolderCut,onPasteFolder}:{filesOnly?:boolean;loading?:boolean;files:ManagedFile[];title:string;actions?:ReactNode;location?:ReactNode;locationContent?:ReactNode;subjects?:NoteSubjectOption[];academicContext?:Context;onContextChange?:(value:Context)=>void;extraFilters?:ReactNode|((restore:(query:ManagerQuery,view:string,folder?:string)=>void,close:()=>void)=>ReactNode);filterView?:{value:string;folder?:string;onApply:(view:string,query:ManagerQuery,folder?:string)=>void};initialLayout?:'grid'|'list'|'compact';preferenceKey?:string;onLayoutChange?:(layout:'grid'|'list'|'compact')=>void;preview?:boolean;remote?:ManagerRemote;selectionActions?:(files:ManagedFile[])=>ReactNode;fileActions?:(files:ManagedFile[])=>FileAction[];onDragFiles?:(event:React.DragEvent,files:ManagedFile[])=>void;onTouchDragFiles?:(keys:string[],phase:FileDragPhase,x:number,y:number)=>void;initialQuery?:ManagerQuery;onOpenFile?:(file:ManagedFile)=>void;onFileUpdated?:()=>void;onPaste?:()=>void;onFolderCut?:(id:string)=>void;onPasteFolder?:(id:string)=>void}) {
   const wordPreviewOwner=useStudentContext(true)?.userId||'';
   const [query,setQuery]=useState(initialQuery?.query??''),[types,setTypes]=useState<FileKind[]>(initialQuery?.types??[]),[sort,setSort]=useState<FileSort>(initialQuery?.sort??'modified'),[secondary,setSecondary]=useState<FileSort|'none'>(initialQuery?.secondary??'name'),[direction,setDirection]=useState<'asc'|'desc'>(initialQuery?.direction??'desc'),[layout,setLayout]=useState(initialLayout),[group,setGroup]=useState<'none'|'type'|'subject'>(initialQuery?.group??'none'),[important,setImportant]=useState(initialQuery?.important??false),[page,setPage]=useState(1),[pageSize]=useState(initialQuery?.limit??24),[selection,setSelection]=useState<SelectionState & {scope:string}>({scope:'',keys:[],anchor:null,rangeBase:[]}),[details,setDetails]=useState<string|null>(null);
@@ -67,6 +73,22 @@ export function FileManager({filesOnly=false,loading=false,files,title,actions,l
   const pages=Math.max(1,Math.ceil(filtered.length/pageSize)),current=Math.min(page,pages),visible=filtered.slice((current-1)*pageSize,current*pageSize);
   const awaitingRemote=Boolean(remote&&(remote.pending||serverQuery!==JSON.stringify(initialQuery??{})));
   const displayed=remote?(awaitingRemote?filtered:files):visible;const resultCount=remote?.total??filtered.length;const displayedPage=remote?.page??current;
+  const idleWordFile=wordPreviewOwner&&!preview&&!loading&&!awaitingRemote?displayed.find(canWarmWordFile):undefined;
+  const idleWordId=idleWordFile?.id,idleWordFilename=idleWordFile?.filename;
+  useEffect(()=>{
+    if(!idleWordId||!idleWordFilename)return;
+    const connection=(navigator as Navigator & {connection?:{saveData?:boolean}}).connection;
+    if(connection?.saveData)return;
+    const warm=()=>{
+      if(document.visibilityState==='visible')void warmWordFirstPage(wordPreviewOwner,idleWordId,idleWordFilename);
+    };
+    if(typeof window.requestIdleCallback==='function'){
+      const callback=window.requestIdleCallback(warm);
+      return ()=>window.cancelIdleCallback(callback);
+    }
+    const timer=window.setTimeout(warm,350);
+    return ()=>window.clearTimeout(timer);
+  },[wordPreviewOwner,idleWordId,idleWordFilename]);
   const groups=new Map<string,ManagedFile[]>();for(const file of displayed){const key=group==='type'?typeLabels[file.kind]:group==='subject'?file.subject:'';groups.set(key,[...(groups.get(key)||[]),file]);}
   const selectionScope=`${serverQuery}:${displayedPage}`;
   const selected=selection.scope===selectionScope?selection.keys.filter(key=>displayed.some(file=>file.key===key)):[];
@@ -87,7 +109,7 @@ export function FileManager({filesOnly=false,loading=false,files,title,actions,l
     if(file.kind==='pdf')warmPdfViewer();
     else if(file.key.startsWith('upload:')&&/^(docx?|odt)$/i.test(file.extension)){
       preconnect(wordWorkspaceOrigin);
-      if(file.canManage&&file.size!==null&&file.size<=1024*1024)void warmWordFirstPage(wordPreviewOwner,file.id,file.filename);
+      if(canWarmWordFile(file))void warmWordFirstPage(wordPreviewOwner,file.id,file.filename);
     }
   }
   function openFile(file:ManagedFile){if(detailDirty||organizationBusy){closeDetails();return;}if(!actionEligibility('open',[file],{collection:'my',online:true}).allowed||preview)return;warmFileViewer(file);onOpenFile?.(file);if(file.kind==='pdf'&&file.key.startsWith('upload:')&&!file.sourceUrl&&!file.trashedAt){warmPdfRuntime();setPdfFile(file);return;}if(file.kind==='image'&&file.key.startsWith('upload:')&&!file.sourceUrl&&!file.trashedAt){const gallery=[...groups.values()].flat().filter(item=>item.kind==='image'&&item.key.startsWith('upload:')&&!item.sourceUrl&&!item.trashedAt&&actionEligibility('open',[item],{collection:'my',online:true}).allowed);setPhotoGallery(gallery.some(item=>item.key===file.key)?gallery:[file,...gallery]);setPhotoFile(file);return;}if(file.sourceUrl)window.open(file.href,'_blank','noopener,noreferrer');else router.push(file.kind==='note'?file.href:resourceViewHref(file.id,title));}
