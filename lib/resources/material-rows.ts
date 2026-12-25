@@ -1,3 +1,13 @@
+export const intermediateSubjectLabels:Record<string,string>={'Advanced Accounting':'Accounts','Corporate and Other Laws':'Law',
+ 'Taxation':'Tax','Cost and Management Accounting':'Cost','Auditing and Ethics':'Audit',
+ 'Financial Management and Strategic Management':'FM & SM'};
+const intermediatePaperOrder = new Map(Object.keys(intermediateSubjectLabels).map((subject, index) => [subject, index]));
+
+function paperOrder(material: Material) {
+ return material.level === 'intermediate'
+  ? intermediatePaperOrder.get(material.subject) ?? intermediatePaperOrder.size
+  : intermediatePaperOrder.size;
+}
 export type PdfLink={view:string;coverSource?:string;download:string|null;original:string|null;label?:string};
 export type Material={id:string;title:string;subject:string;group:string;level:string;category:string;attempt:string;month:string;
  series:number|null;seriesLabel:string|null;chapters:string[];topics:string[];paper:PdfLink|null;answers:PdfLink[]};
@@ -34,7 +44,7 @@ export function filterMaterials(materials:Material[],filters:Record<string,strin
   (!filters.chapter||row.chapters.includes(filters.chapter))&&(!filters.topic||row.topics.includes(filters.topic))&&
   terms.every(term=>[row.title,row.subject,row.group,row.category,row.attempt,row.seriesLabel,...row.chapters,...row.topics].join(' ').toLowerCase().includes(term))
  ).sort((a,b)=>filters.sort==='title'?a.title.localeCompare(b.title):
-  (filters.sort==='oldest'?a.month.localeCompare(b.month):b.month.localeCompare(a.month))||a.title.localeCompare(b.title)||a.id.localeCompare(b.id));
+  (filters.sort==='oldest'?a.month.localeCompare(b.month):b.month.localeCompare(a.month))||paperOrder(a)-paperOrder(b)||a.title.localeCompare(b.title)||a.id.localeCompare(b.id));
 }
 
 type RegisteredIdentity={id:string;identity:string;paperId:string;schemeId:string;attemptId:string|null;series:number|null;kind:string|null};

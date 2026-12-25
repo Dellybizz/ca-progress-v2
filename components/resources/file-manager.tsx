@@ -1,8 +1,3 @@
--encodedCommand
-dAByAGUAZQA=
-fatal: ambiguous argument 'dAByAGUAZQA=': unknown revision or path not in the working tree.
-Use '--' to separate paths from revisions, like this:
-'git <command> [<revision>...] -- [<file>...]'
 'use client';
 import {viewportToLayout} from '@/lib/ui/desktop-density';
 import {preconnect} from 'react-dom';
@@ -176,3 +171,4 @@ export function FileManager({filesOnly=false,loading=false,files,title,actions,l
     {photoFile?<PhotoFileDialog key={photoFile.key} file={photoFile} files={photoGallery} onNavigate={onOpenFile} onClose={()=>setPhotoFile(null)}/>:null}
   </section>;
 }
+
