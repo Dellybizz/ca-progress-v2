@@ -16,4 +16,8 @@ The audit covers every previously implemented package. Its findings are recorded
 
 The pinned upstream `site/src/lib/try.ts` prewarms WASM parsers by opening sample files for several Office formats. CA Progress invoked that standalone behavior from the embedded Word route as well, including from hidden first-page preload frames. The embedded route now skips the sample warm-up and uses the same upstream `renderFile` for the authorized document. Standalone file-picker sessions retain upstream warm-up. No document parsing, rendering, authorization or cache contract changed.
 
-Production timing, browser verification and deployment are pending. No speedup is claimed without comparative measurements.
+On the existing production build, one authenticated My Files open of the compatibility DOCX recorded an authorized source after 1.505 s and formatted first content after 9.095 s, measured from viewer mount on 26 December 2026. This is a single pre-change sample. The corrected workspace's deployment and comparative benchmark are pending.
+
+## Photo source review
+
+Viewer.js `v1.11.7` implements inline mode and exposes native move, zoom, rotate and reset methods in `src/js/methods.js`. PhotoSwipe `v5.4.4` owns a slide data source, neighboring content lifecycle, and modal gallery gestures in `src/js/photoswipe.js` and `src/js/slide/slide.js`. Their movement and zoom capabilities overlap. A migration must choose one owner for those interactions and keep existing verified-file access during gallery navigation. Upstream reuse for this surface is still pending.
