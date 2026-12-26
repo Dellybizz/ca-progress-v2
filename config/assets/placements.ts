@@ -1,3 +1,4 @@
+import iconCatalog from "./icon-catalog.json";
 /** Approved default logo policy. Placement is semantic, never a one-off asset filename. */
 export const brandPlacements = {
   desktopNavigation: {variant:"horizontal",tone:"auto"},
@@ -12,4 +13,7 @@ export const brandPlacements = {
   documentWatermark: {variant:"symbol",tone:"mono"},
 } as const;
 export type BrandPlacement = keyof typeof brandPlacements;
-export const iconSizes = {tiny:14,small:16,normal:20,large:24,hero:32} as const;
+export const iconSizes = iconCatalog.metrics.sizes;
+
+/** Shared optical weights; viewer paths retain the PDF-compatible stroke. */
+export const iconStroke = iconCatalog.metrics.stroke;
