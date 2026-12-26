@@ -9,6 +9,7 @@ import {revokePreviewSource} from '@/lib/resources/video-presentation';
 import {fileHlsPlayback,type FileHlsPlayback} from '@/lib/resources/file-hls-client';
 import {wordPreviewFormat,isSpreadsheetMime,mediaKind} from '@/lib/resources/media-kind';
 import {photoPreviewCache} from '@/lib/resources/photo-preview-cache';
+import {requestPreviewMetadata} from '@/lib/resources/preview-metadata-request';
 import {FullscreenPdfPreview,PdfPreview} from './pdf-preview';
 import {UniversalPhotoViewer} from '@/components/viewers/universal-photo-viewer';
 import {FullscreenVideoPreview,UniversalVideoViewer} from '@/components/viewers/universal-video-viewer';
@@ -23,21 +24,21 @@ export function ResourcePreview(props:ResourceViewerProps&{loadFile?:(owner:stri
 }
 function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=savedFile,localOnly=false,photoOverlay=false,onClosePhoto,pdfOverlay=false,pdfClose,compact=false,restoreHref}:ResourceViewerProps&{owner:string;loadFile?:(owner:string,id:string)=>Promise<Blob|null>;localOnly?:boolean}){
  const [state,setState]=useState<FileHlsPlayback&{source?:string;canManage?:boolean;text?:string;local?:boolean;mime?:string;revision?:string;signIn?:boolean;error?:string}>({}),[retry,setRetry]=useState(0);
- useViewerTiming('resource',retry,{source:Boolean(state.source),error:Boolean(state.error)});
+ useViewerTiming('resource',retry,{authorization:state.canManage!==undefined&&!state.local,source:Boolean(state.source),error:Boolean(state.error)});
  const access='/api/resources/'+encodeURIComponent(id)+'/access',kind=mediaKind(state.mime||mimeType);
  useEffect(()=>{let active=true,url='';const controller=new AbortController();photoPreviewCache.selectAccount(owner);
   void(async()=>{
    const file=owner&&(localOnly||!navigator.onLine)?await loadFile(owner,id):null;if(!active)return;
    if(file){url=URL.createObjectURL(file);let text='';if(mediaKind(file.type||mimeType)==='other'&&!isSpreadsheetMime(file.type||mimeType)){try{const response=await fetch('/api/resources/'+encodeURIComponent(id)+'/preview?text=1',{signal:controller.signal});if(response.ok)text=(await response.json()).text||'';}catch{/* Original remains available even without extracted text. */}}if(active)setState({source:url,canManage:canManage===true,local:true,mime:file.type||mimeType,text,revision:(file as Blob & {previewRevision?:string}).previewRevision});return;}
    if(localOnly)throw Error('This file is not saved on this device. Download it before opening offline.');
-   const response=await fetch('/api/resources/'+encodeURIComponent(id)+'/preview?text=1',{signal:controller.signal,cache:'no-store'});
+   const {ok,status,info}=await requestPreviewMetadata(owner,id,controller.signal);
    if(!active)return;
-   if(response.status===401){photoPreviewCache.clear();if(active)setState({signIn:true,error:'Sign in again to open this file.'});return;}
-   const info=await response.json().catch(()=>({}));if(!response.ok)throw Error(info.error||'This preview is unavailable.');
+   if(status===401){photoPreviewCache.clear();setState({signIn:true,error:'Sign in again to open this file.'});return;}
+   if(!ok)throw Error(info.error||'This preview is unavailable.');
    if(active)setState(previous=>({...previous,canManage:info.canManage===true}));
-   if(['quarantined','failed'].includes(info.state))throw Error(info.message||'This file did not pass inspection.');
+   if(info.state==='quarantined'||info.state==='failed')throw Error(info.message||'This file did not pass inspection.');
    if(info.state==='unavailable')throw Error('A verified preview is unavailable. If you own the file, download or upload the original again.');
-   if(['queued','processing'].includes(info.state))throw Error('The file check has not finished. Try again later. If this persists, upload the original again if you own it.');
+   if(info.state==='queued'||info.state==='processing')throw Error('The file check has not finished. Try again later. If this persists, upload the original again if you own it.');
    if(info.downloadOnly)throw Error(info.message||'This file currently supports download only.');
    // Each open still obtains fresh authorization, inspection and the current R2 revision.
    // Only verified image bytes are retained in the current account's browser memory.

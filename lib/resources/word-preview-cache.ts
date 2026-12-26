@@ -1,6 +1,7 @@
 'use client';
 
 import {WORD_PREVIEW_MAX_BYTES,wordPreviewFormat} from './media-kind';
+import {requestPreviewMetadata} from './preview-metadata-request';
 
 export const wordWorkspaceOrigin='https://ca-progress-ooxml-workspace.habeebaasif622.workers.dev';
 export const wordWorkspaceUrl=wordWorkspaceOrigin+'/try/?mode=resource';
@@ -75,11 +76,10 @@ export async function warmWordFirstPage(owner:string,id:string,filename:string){
  const timeout=window.setTimeout(()=>controller.abort(),12000);
  try{
   const path='/api/resources/'+encodeURIComponent(id);
-  const res=await fetch(path+'/preview?text=1',{signal:controller.signal,cache:'no-store'});
-  if(!res.ok||account!==owner)return;
-  const info=await res.json();
+  const {ok,info}=await requestPreviewMetadata(owner,id,controller.signal);
+  if(!ok||account!==owner)return;
   const format=wordPreviewFormat(typeof info.mimeType==='string'?info.mimeType:'');
-  if(!format||info.canManage!==true||!['ready','unsupported'].includes(info.state)||info.downloadOnly||typeof info.revision!=='string'||!info.revision)return;
+  if(!format||info.canManage!==true||(info.state!=='ready'&&info.state!=='unsupported')||info.downloadOnly||typeof info.revision!=='string'||!info.revision)return;
   const source=path+'/access?preview=1&revision='+encodeURIComponent(info.revision);
   if(wordFirstPage(owner,source))return;
   await preloadFrame(owner,source,format,filename,controller.signal);

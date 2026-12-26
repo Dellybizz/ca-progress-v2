@@ -3,12 +3,17 @@
 import {useEffect,useRef} from 'react';
 
 type Media = 'pdf' | 'word' | 'spreadsheet' | 'photo' | 'video' | 'resource';
-type Milestone = 'source' | 'first-content' | 'controls' | 'page-opened' | 'playable-frame' | 'cached-cover-shown' | 'error';
+type Milestone = 'authorization' | 'source' | 'first-content' | 'controls' | 'page-opened' | 'playable-frame' | 'cached-cover-shown' | 'error';
 type MilestoneState = Partial<Record<Milestone, boolean>>;
 
 let nextAttempt = 0;
 const prefix = 'ca-viewer:';
 const retainedMeasures = 300;
+let reportToConsole = false;
+
+export function enableViewerTimingDiagnostics(){
+ reportToConsole ||= new URLSearchParams(window.location.search).get('viewerTiming')==='1';
+}
 
 /** Browser User Timing entries contain only media, phase and a page-local attempt number. */
 export function useViewerTiming(media:Media, attempt:number, milestones:MilestoneState, identity?:string){
@@ -16,13 +21,15 @@ export function useViewerTiming(media:Media, attempt:number, milestones:Mileston
  useEffect(()=>{
   if(!sample.current||sample.current.attempt!==attempt||sample.current.identity!==identity){
    sample.current={attempt,identity,id:++nextAttempt,start:performance.now(),seen:new Set()};
+   enableViewerTimingDiagnostics();
   }
   const {id,start,seen}=sample.current;
   let recorded=false;
   for(const [phase,reached] of Object.entries(milestones)){
    if(!reached||seen.has(phase))continue;
    seen.add(phase);
-   performance.measure(`${prefix}${media}:${phase}:${id}`,{start,end:performance.now()});
+   const measure=performance.measure(`${prefix}${media}:${phase}:${id}`,{start,end:performance.now()});
+   if(reportToConsole)console.info(`${measure.name} ${Math.round(measure.duration)}ms`);
    recorded=true;
   }
   if(!recorded)return;

@@ -70,6 +70,9 @@ function Video({source,title,filename,canManage=false,close,ownerActions,sourceE
  const [engineMounted,setEngineMounted]=useState(false),[ready,setReady]=useState(false),[error,setError]=useState(''),[retry,setRetry]=useState(0),[minimized,setMinimized]=useState(false);
  const [frameSource,setFrameSource]=useState('');
  useEffect(()=>{
+  if(mode==='file'&&!source&&!sourceError)void loadPlayer().catch(()=>{});
+ },[mode,source,sourceError]);
+ useEffect(()=>{
   const container=host.current;
   if(!container||!source||sourceError||minimized)return;
   const key=JSON.stringify([source.startsWith('blob:')?resourceKey||source:source,canManage===true,mode,adaptiveSource]);
