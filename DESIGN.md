@@ -20,6 +20,8 @@ First-party interface text inherits `--font-sans`. The Tailwind bridge and the i
 
 Use `text-caption`, `text-label`, `text-body`, `text-title`, `text-heading`, and `text-display` for the corresponding roles. Use the semantic CSS tokens when a shared component already owns its styles. Select HTML heading levels by content structure. Imported document typography is owned by the document renderer. Register new UI fonts centrally and keep the upstream license with the distributed font.
 
+The standalone OOXML workspace gets the same generated font face and interface stack for its chrome. The isolated legacy Word canvas renders the document itself, so its font selection stays with the document engine. Spreadsheet cell fonts come from the workbook when defined.
+
 ## Purpose
 
 This file is the working design contract for every current and future CA Progress page.
