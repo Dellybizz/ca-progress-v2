@@ -1,6 +1,6 @@
 .student-dashboard {
   display: grid;
-  gap: 18px;
+  gap: var(--size-18);
 }
 
 .student-dashboard .page-header {
@@ -18,8 +18,8 @@
 }
 
 .dashboard-header-link {
-  padding: 9px 12px;
-  border: 1px solid var(--color-border);
+  padding: 9px var(--size-12);
+  border: var(--border-width-thin) solid var(--color-border);
   border-radius: 11px;
   background: var(--color-surface);
 }
@@ -29,10 +29,10 @@
   overflow: hidden;
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(230px, .65fr);
-  gap: 28px;
-  padding: 28px;
+  gap: var(--size-28);
+  padding: var(--size-28);
   border-radius: var(--radius-xl);
-  color: #fff;
+  color: var(--palette-white);
   background: linear-gradient(135deg, #1e2342 0%, #383e82 56%, #6367dc 100%);
   box-shadow: var(--shadow-md);
 }
@@ -59,7 +59,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--size-10);
 }
 
 .smart-dashboard-hero__badges .ui-badge {
@@ -73,7 +73,7 @@
 }
 
 .smart-dashboard-hero__eyebrow {
-  margin: 24px 0 5px;
+  margin: var(--size-24) 0 5px;
   color: rgba(255, 255, 255, .7);
   font-size: 11px;
   font-weight: 800;
@@ -100,8 +100,8 @@
 .smart-dashboard-hero__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px 22px;
-  margin-top: 20px;
+  gap: var(--size-14) var(--size-22);
+  margin-top: var(--size-20);
   color: rgba(255, 255, 255, .76);
   font-size: 11px;
   font-weight: 700;
@@ -111,19 +111,19 @@
 .smart-dashboard-hero__meta a {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--size-6);
 }
 
 .smart-dashboard-hero__meta a {
-  color: #fff;
+  color: var(--palette-white);
 }
 
 .smart-dashboard-hero__summary {
   align-self: stretch;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 8px;
-  padding: 8px;
+  gap: var(--size-8);
+  padding: var(--size-8);
   border: 1px solid rgba(255, 255, 255, .14);
   border-radius: 18px;
   background: rgba(255, 255, 255, .08);
@@ -134,9 +134,9 @@
   display: flex;
   justify-content: space-between;
   align-items: end;
-  gap: 12px;
-  padding: 13px 14px;
-  border-radius: 12px;
+  gap: var(--size-12);
+  padding: 13px var(--size-14);
+  border-radius: var(--radius-lg);
   background: rgba(255, 255, 255, .07);
 }
 
@@ -154,7 +154,7 @@
 
 .smart-dashboard-grid {
   display: grid;
-  gap: 14px;
+  gap: var(--size-14);
 }
 
 .smart-dashboard-grid--top {
@@ -173,18 +173,18 @@
 
 .dashboard-side-stack {
   display: grid;
-  gap: 14px;
+  gap: var(--size-14);
 }
 
 .dashboard-today-metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--size-8);
 }
 
 .dashboard-future-metric {
   padding: 15px 13px;
-  border: 1px solid var(--color-border);
+  border: var(--border-width-thin) solid var(--color-border);
   border-radius: 13px;
   background: var(--color-bg-subtle);
 }
@@ -208,7 +208,7 @@
 }
 
 .dashboard-future-metric small {
-  margin-top: 4px;
+  margin-top: var(--size-4);
   color: var(--color-text-faint);
   font-size: 10px;
   line-height: 1.35;
@@ -218,8 +218,8 @@
   display: flex;
   align-items: flex-start;
   gap: 9px;
-  margin-top: 12px;
-  padding: 11px 12px;
+  margin-top: var(--size-12);
+  padding: 11px var(--size-12);
   border-radius: 11px;
   background: var(--color-brand-soft);
   color: var(--color-brand-strong);
@@ -234,11 +234,11 @@
 .dashboard-study-target {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--size-8);
 }
 
 .dashboard-study-target > div {
-  padding: 16px;
+  padding: var(--size-16);
   border-radius: 14px;
   background: var(--color-brand-soft);
 }
@@ -264,16 +264,16 @@
 
 .dashboard-study-secondary {
   display: grid;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--size-8);
+  margin-top: var(--size-12);
 }
 
 .dashboard-study-secondary > span {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 0;
-  border-top: 1px solid var(--color-border);
+  gap: var(--size-8);
+  padding: var(--size-10) 0;
+  border-top: var(--border-width-thin) solid var(--color-border);
   color: var(--color-text-soft);
   font-size: 11px;
 }
@@ -288,9 +288,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--size-12);
   padding-bottom: 15px;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: var(--border-width-thin) solid var(--color-border);
 }
 
 .dashboard-overall-progress strong,
@@ -303,7 +303,7 @@
 }
 
 .dashboard-overall-progress span {
-  margin-top: 4px;
+  margin-top: var(--size-4);
   color: var(--color-text-faint);
   font-size: 10px;
   line-height: 1.45;
@@ -311,7 +311,7 @@
 
 .dashboard-progress-groups {
   display: grid;
-  gap: 14px;
+  gap: var(--size-14);
   margin-top: 17px;
 }
 
@@ -319,7 +319,7 @@
   display: grid;
   grid-template-columns: minmax(120px, .8fr) minmax(120px, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: var(--size-12);
 }
 
 .dashboard-progress-row strong,
@@ -346,9 +346,9 @@
 .dashboard-progress-unknown {
   height: 8px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--color-bg-subtle);
-  border: 1px solid var(--color-border);
+  border: var(--border-width-thin) solid var(--color-border);
 }
 
 .dashboard-progress-unknown span {
@@ -366,10 +366,10 @@
 
 .dashboard-subject-card {
   display: grid;
-  gap: 6px;
+  gap: var(--size-6);
   min-height: 98px;
-  padding: 14px;
-  border: 1px solid var(--color-border);
+  padding: var(--size-14);
+  border: var(--border-width-thin) solid var(--color-border);
   border-radius: 13px;
   background: var(--color-surface);
   transition: border-color .18s ease, transform .18s ease;
@@ -414,13 +414,13 @@
 }
 
 .dashboard-recommendation-card h3 {
-  margin: 13px 0 6px;
+  margin: 13px 0 var(--size-6);
   font-size: 16px;
   letter-spacing: -.025em;
 }
 
 .dashboard-recommendation-card p {
-  margin: 0 0 16px;
+  margin: 0 0 var(--size-16);
   color: var(--color-text-soft);
   font-size: 11px;
   line-height: 1.6;
@@ -428,17 +428,17 @@
 
 .dashboard-quick-actions {
   display: grid;
-  gap: 8px;
+  gap: var(--size-8);
 }
 
 .dashboard-quick-action {
   display: grid;
   grid-template-columns: 38px 1fr auto;
   align-items: center;
-  gap: 10px;
-  padding: 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
+  gap: var(--size-10);
+  padding: var(--size-10);
+  border: var(--border-width-thin) solid var(--color-border);
+  border-radius: var(--radius-lg);
   transition: background .16s ease, border-color .16s ease;
 }
 
@@ -452,7 +452,7 @@
   height: 36px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   color: var(--color-brand);
   background: var(--color-brand-soft);
 }
@@ -478,8 +478,8 @@
 }
 
 .dashboard-update-item {
-  padding: 14px;
-  border: 1px solid var(--color-border);
+  padding: var(--size-14);
+  border: var(--border-width-thin) solid var(--color-border);
   border-radius: 13px;
 }
 
@@ -506,7 +506,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--size-8);
   margin-top: 11px;
   color: var(--color-text-faint);
   font-size: 9px;
@@ -515,7 +515,7 @@
 .dashboard-update-item footer a {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--size-4);
   color: var(--color-brand-strong);
   font-weight: 800;
 }
@@ -523,25 +523,25 @@
 .dashboard-verification-footer {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 12px 0 0;
+  gap: var(--size-6);
+  margin: var(--size-12) 0 0;
   color: var(--color-text-faint);
   font-size: 9px;
 }
 
 .dashboard-alert-list {
   display: grid;
-  gap: 8px;
+  gap: var(--size-8);
 }
 
 .dashboard-alert-item {
   display: grid;
   grid-template-columns: 36px 1fr;
   align-items: start;
-  gap: 10px;
+  gap: var(--size-10);
   padding: 11px;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border: var(--border-width-thin) solid var(--color-border);
+  border-radius: var(--radius-lg);
 }
 
 .dashboard-alert-item > span {
@@ -549,7 +549,7 @@
   height: 34px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   color: var(--color-text-soft);
   background: var(--color-bg-subtle);
 }
@@ -560,7 +560,7 @@
 }
 
 .dashboard-alert-item p {
-  margin: 4px 0 0;
+  margin: var(--size-4) 0 0;
   color: var(--color-text-faint);
   font-size: 10px;
   line-height: 1.5;
@@ -574,7 +574,7 @@
   display: grid;
   grid-template-columns: 50px 1fr auto;
   align-items: center;
-  gap: 16px;
+  gap: var(--size-16);
 }
 
 .dashboard-access-card__icon {
@@ -588,7 +588,7 @@
 }
 
 .dashboard-access-card h2 {
-  margin: 8px 0 5px;
+  margin: var(--size-8) 0 5px;
   font-size: 18px;
 }
 
@@ -607,7 +607,7 @@
 .dashboard-skeleton {
   position: relative;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--color-bg-subtle);
 }
 
@@ -635,7 +635,7 @@
   position: relative;
   overflow: hidden;
   min-height: 180px;
-  border: 1px solid var(--color-border);
+  border: var(--border-width-thin) solid var(--color-border);
   border-radius: var(--radius-xl);
   background: var(--color-surface);
 }
@@ -651,19 +651,19 @@
 .dashboard-skeleton--badge {
   width: 110px;
   height: 22px;
-  margin: 26px 0 0 26px;
+  margin: var(--size-26) 0 0 var(--size-26);
 }
 
 .dashboard-skeleton--hero-number {
   width: 220px;
   height: 56px;
-  margin: 22px 0 0 26px;
+  margin: var(--size-22) 0 0 var(--size-26);
 }
 
 .dashboard-skeleton--hero-copy {
   width: min(480px, 70%);
   height: 14px;
-  margin: 16px 0 0 26px;
+  margin: var(--size-16) 0 0 var(--size-26);
 }
 
 @keyframes dashboard-shimmer {
@@ -695,12 +695,12 @@
 
 @media (max-width: 720px) {
   .student-dashboard {
-    gap: 12px;
+    gap: var(--size-12);
   }
 
   .smart-dashboard-hero {
-    gap: 18px;
-    padding: 20px;
+    gap: var(--size-18);
+    padding: var(--size-20);
     border-radius: 18px;
   }
 
@@ -713,7 +713,7 @@
   }
 
   .smart-dashboard-hero__summary > div {
-    padding: 10px;
+    padding: var(--size-10);
   }
 
   .smart-dashboard-hero__summary strong {
@@ -771,7 +771,7 @@
   .dashboard-future-metric {
     display: grid;
     grid-template-columns: auto 1fr;
-    column-gap: 10px;
+    column-gap: var(--size-10);
     align-items: center;
   }
 

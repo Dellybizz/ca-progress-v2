@@ -20,7 +20,7 @@
   }
 
   .planner-summary {
-    margin-bottom: 12px;
+    margin-bottom: var(--size-12);
   }
 
   .planner-tasks-card {

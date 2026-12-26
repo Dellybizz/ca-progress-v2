@@ -6,7 +6,7 @@ test('student navigation stays outside routed content and uses a fixed responsiv
  const shell=read('components/shell/app-shell.tsx');
  assert.match(shell,/<header className="topbar">[\s\S]*?<\/header>\s*<main className="content-wrap">/);
  const css=read('app/styles/floating-navigation.css');
- assert.match(css,/--topbar-height:92px/);
+ assert.match(read('app/styles/tokens.css'),/--topbar-height:\s*(?:92px|var\(--size-92\))/);
  assert.match(css,/height:var\(--topbar-height\);\s*min-height:var\(--topbar-height\);\s*max-height:var\(--topbar-height\)/);
  assert.match(css,/\.floating-primary\[data-active=true\]::before/);
  assert.match(css,/prefers-reduced-motion: reduce/);

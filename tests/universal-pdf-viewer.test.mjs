@@ -103,18 +103,19 @@ test('photo controls reuse the PDF icon paths without importing the PDF module',
 
 test('loading sidebar shares the actual EmbedPDF geometry, icon order, and theme',()=>{
  const css=read('app/styles/workspace-presentation.css'),pending=read('components/viewers/pdf-loading-stage.tsx'),viewer=read('components/viewers/universal-pdf-viewer.tsx');
- assert.match(css,/--ca-viewer-sidebar-width:44px;--ca-viewer-tool-size:32px;--ca-viewer-sidebar-inset:16px/);
+ assert.match(css,/--ca-viewer-sidebar-width:var\(--size-44\);--ca-viewer-tool-size:var\(--size-32\);--ca-viewer-sidebar-inset:var\(--size-16\)/);
  assert.match(pending,/ca-viewer-sidebar ca-pdf-loading-sidebar/);
  assert.match(css,/\.ca-pdf-loading-slot\{[^}]*width:var\(--ca-viewer-tool-size\);height:var\(--ca-viewer-tool-size\)/);
  assert.match(css,/\.ca-pdf-loading-start,[^}]*gap:var\(--ca-viewer-gap\)/);
- assert.match(css,/--ca-viewer-zoom-width:38px;--ca-viewer-zoom-gap:3px;--ca-viewer-zoom-inset:4px/);
+ assert.match(css,/--ca-viewer-zoom-width:var\(--size-38\);--ca-viewer-zoom-gap:3px;--ca-viewer-zoom-inset:var\(--size-4\)/);
  assert.match(pending,/ca-viewer-zoom-group ca-pdf-loading-zoom/);
  assert.match(css,/\.ca-pdf-loading-percent\{height:24px/);
  assert.match(pending,/name="sidebar"\/><Slot name="viewSettings"/);
  assert.match(pending,/name="chevronDown"\/><Slot name="zoomOut"\/><Slot name="zoomIn"/);
  assert.match(pending,/canManage&&/);
  assert.match(viewer,/<PdfLoadingStage canManage=\{canManage===true\}/);
- assert.match(css,/\[data-theme=dark\] \.ca-viewer-shell \{--ca-pdf-toolbar-surface:#1f2937/);
+ assert.match(css,/--ca-pdf-toolbar-surface:var\(--viewer-toolbar-surface\)/);
+ assert.match(read('app/styles/tokens.css'),/--viewer-toolbar-surface:\s*#1f2937/);
 });
 test('both viewers have a single shared fullscreen control with a PDF icon',()=>{
  const control=read('components/viewers/viewer-fullscreen-button.tsx');

@@ -2,8 +2,8 @@
 .today-plan-schedule-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 7px;
+  gap: var(--size-4);
+  padding: var(--size-4) 7px;
   border-radius: var(--radius-full);
   background: var(--color-bg-subtle);
   color: var(--color-text-soft);

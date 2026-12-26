@@ -6,7 +6,7 @@ test("Student shell uses one native scale across all routes, including Notes",()
  const css=read("app/styles/desktop-density.css");
  assert.match(read("app/globals.css"),/@import ".\/styles\/desktop-density.css"/);
  assert.match(css,/@media \(min-width: 1200px\) and \(hover: hover\) and \(pointer: fine\)/);
- assert.match(css,/--desktop-interface-scale: 1/);
+ assert.match(read("app/styles/tokens.css"),/--desktop-interface-scale:\s*1/);
  assert.doesNotMatch(css,/\bzoom\s*:/);
  assert.doesNotMatch(css,/notes-v2-workspace/);
  assert.match(css,/data-progress-workspace[^\n]*height: var\(--interface-viewport-height\)/);

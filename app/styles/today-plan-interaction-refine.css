@@ -7,10 +7,10 @@
 .today-plan-completed-time {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 8px;
-  padding: 6px 8px;
-  border-radius: 8px;
+  gap: var(--size-6);
+  margin-top: var(--size-8);
+  padding: var(--size-6) var(--size-8);
+  border-radius: var(--radius-sm);
   color: var(--color-success, #0f8a5f);
   background: color-mix(in srgb, #16a36f 9%, var(--color-surface));
   font-size: 9px;

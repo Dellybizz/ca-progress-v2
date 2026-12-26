@@ -1,5 +1,13 @@
 # CA Progress Product Design Rules
 
+## Global design system — 1.01 (binding)
+
+`app/styles/tokens.css` is the single authoritative visual token registry for all CA Progress routes. Components consume semantic roles (`--color-*`, `--space-*`, `--radius-*`, `--shadow-*`, shared dimensions); only that registry chooses their values. The Open Props primitive layer is pinned and locally adapted. `public/design/tokens.css` is a generated mirror for independently rendered first-party surfaces, never a second source. A change to a role propagates to every consumer.
+
+This section supersedes older numeric and colour defaults in all design documents. All developers, human or AI, must use the same registry; do not create page palettes, duplicate root tokens, or hard-code UI values. Use `npm run design:sync` after editing tokens and `npm run design:check` before merging. Existing reviewed geometry exceptions are tracked by `config/design/legacy-css-literals.json`; do not regenerate it to conceal new violations. User-authored document content and measured rendering geometry are not design-system styling.
+
+Future categories (icons, motion, placement, components) will be added to this same governance contract deliberately, not independently per page.
+
 ## Purpose
 
 This file is the working design contract for every current and future CA Progress page.
@@ -58,7 +66,7 @@ language.
 ### Colour
 
 - Use a neutral grey, black and white foundation.
-- CA Progress purple is reserved for the primary action, active selection, focus state,
+- The selected CA Progress accent is reserved for the primary action, active selection, focus state,
   progress and occasional brand emphasis.
 - Do not flood large surfaces with purple.
 - Green, amber, red and blue communicate success, warning, danger and information only.
@@ -80,11 +88,9 @@ Canonical colour tokens live in `app/styles/tokens.css`.
 
 ### Spacing and density
 
-- Use the 4px spacing rhythm defined by `--space-*` tokens.
+- Use the shared `--space-*` scale and semantic shell/control dimensions.
 - Student surfaces are compact but scannable; administrative surfaces may be denser.
-- Desktop product content is visually scaled to **90%** where the migrated route calls
-  for the compact layout. Width compensation must preserve the original usable canvas;
-  scaling must not create artificial side padding or a narrow centred page.
+- Desktop uses the canonical native interface scale and density tokens; do not introduce route-specific UI zoom.
 - Mobile outer gutters are compact. Progress chapter cards use a small **6px inner side
   padding** so the first and last controls do not touch or clip against the card edge.
 - Large empty areas must have a functional purpose. Do not use whitespace to imitate a
@@ -92,8 +98,7 @@ Canonical colour tokens live in `app/styles/tokens.css`.
 
 ### Shape, borders and elevation
 
-- Default radii are 8–12px; 16–20px is reserved for larger dialogs or intentionally soft
-  feature surfaces.
+- Select the shared radius roles; larger dialog radii must use the central scale.
 - Hairline borders provide most grouping and hierarchy.
 - Ordinary cards and controls do not float or lift on hover.
 - Shadows are mainly for overlays, menus, popovers and modal separation.

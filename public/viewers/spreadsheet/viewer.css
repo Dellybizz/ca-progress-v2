@@ -1,29 +1,28 @@
-:root {color-scheme:light; background:#fff; color:#1f2937;font:13px system-ui,sans-serif}
-:root[data-theme=dark] {color-scheme:dark;background:#16202a;color:#e5e7eb}
+:root {background:var(--color-surface);color:var(--color-text);font:var(--text-sm) var(--font-sans)}
 html,body{margin:0;width:100%;height:100%;overflow:hidden}
 body{display:flex;flex-direction:column}
 #grid{min-height:0;flex:1;width:100%;overflow:hidden}
-#formula-bar{flex:none;display:flex;align-items:center;gap:8px;padding:0 8px;height:32px;box-sizing:border-box;border-bottom:1px solid #d1d5db}
+#formula-bar{flex:none;display:flex;align-items:center;gap:var(--size-8);padding:0 var(--size-8);height:32px;box-sizing:border-box;border-bottom:1px solid #d1d5db}
 #formula-address{min-width:52px;max-width:80px;font-variant-numeric:tabular-nums}
 #formula-value{white-space:nowrap;overflow:auto;min-width:0;flex:1;user-select:none}
 [data-theme=dark] #formula-bar{border-color:#394552}
 .jss_container{max-width:100%}
 .jtabs-add,.jtabs-create,.jtabs-add-button{display:none!important}
 .jss_worksheet td{font-family:inherit}
-[data-theme=dark] .jss_worksheet,[data-theme=dark] .jss_worksheet>tbody>tr>td{background:#fff;color:#1f2937;border-color:#d1d5db}
+[data-theme=dark] .jss_worksheet,[data-theme=dark] .jss_worksheet>tbody>tr>td{background:var(--palette-white);color:#1f2937;border-color:#d1d5db}
 [data-theme=dark] .jss_worksheet>thead>tr>td,[data-theme=dark] .jss_worksheet>tbody>tr>td:first-child,[data-theme=dark] .jtabs-headers{background:#263442;color:#e5e7eb;border-color:#394552}
 
-#tools{position:absolute;top:32px;right:0;bottom:0;width:min(360px,100%);background:#fff;color:#1f2937;box-shadow:-4px 0 16px #0002;z-index:30;display:flex;flex-direction:column;border-left:1px solid #d1d5db}
-#tools[hidden]{display:none}#tools>header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #d1d5db}
-#tools>header button{font-size:20px;padding:0 8px;min-height:30px}#tool-body{display:flex;flex-direction:column;gap:10px;padding:12px;overflow:auto;min-height:0}
-#tool-body form{display:grid;gap:8px}#tool-body p{margin:0;line-height:1.5}#tool-body h3{font-size:14px;margin:8px 0 0}
-.sheet-field{display:grid;gap:4px;font-size:12px}.sheet-field input,.sheet-field select,#tools button{font:inherit;color:inherit;background:transparent;border:1px solid #cbd5e1;border-radius:5px;padding:7px 9px;min-height:32px;box-sizing:border-box}
-#tools button{cursor:pointer;text-align:left}#tools button:hover{background:#e7f0eb}.sheet-actions{display:flex;gap:6px}.sheet-actions button{flex:1}
-.sheet-results{display:grid;gap:4px}.sheet-result{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sheet-status{color:#64748b;font-size:12px}
-.sheet-object{border:1px solid #cbd5e1;border-radius:6px;padding:8px;display:grid;gap:8px}.sheet-object img,.sheet-object canvas{max-width:100%;height:auto;display:block}.sheet-summary{overflow:auto}#tools table{border-collapse:collapse;width:100%;font-size:12px;table-layout:fixed}#tools td,#tools th{border:1px solid #cbd5e1;padding:5px;overflow-wrap:anywhere;text-align:left}
+#tools{position:absolute;top:32px;right:0;bottom:0;width:min(var(--size-360),100%);background:var(--color-surface);color:var(--color-text);box-shadow:var(--shadow-md);z-index:30;display:flex;flex-direction:column;border-left:1px solid #d1d5db}
+#tools[hidden]{display:none}#tools>header{display:flex;align-items:center;justify-content:space-between;padding:var(--size-10) var(--size-12);border-bottom:1px solid #d1d5db}
+#tools>header button{font-size:20px;padding:0 var(--size-8);min-height:30px}#tool-body{display:flex;flex-direction:column;gap:var(--size-10);padding:var(--size-12);overflow:auto;min-height:0}
+#tool-body form{display:grid;gap:var(--size-8)}#tool-body p{margin:0;line-height:1.5}#tool-body h3{font-size:14px;margin:var(--size-8) 0 0}
+.sheet-field{display:grid;gap:var(--size-4);font-size:12px}.sheet-field input,.sheet-field select,#tools button{font:inherit;color:inherit;background:transparent;border:1px solid #cbd5e1;border-radius:5px;padding:7px 9px;min-height:32px;box-sizing:border-box}
+#tools button{cursor:pointer;text-align:left}#tools button:hover{background:var(--color-surface-muted)}.sheet-actions{display:flex;gap:var(--size-6)}.sheet-actions button{flex:1}
+.sheet-results{display:grid;gap:var(--size-4)}.sheet-result{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sheet-status{color:var(--palette-slate-muted);font-size:12px}
+.sheet-object{border:1px solid #cbd5e1;border-radius:var(--radius-xs);padding:var(--size-8);display:grid;gap:var(--size-8)}.sheet-object img,.sheet-object canvas{max-width:100%;height:auto;display:block}.sheet-summary{overflow:auto}#tools table{border-collapse:collapse;width:100%;font-size:12px;table-layout:fixed}#tools td,#tools th{border:1px solid #cbd5e1;padding:5px;overflow-wrap:anywhere;text-align:left}
 .ca-frozen-row{position:sticky!important;z-index:3;box-shadow:0 1px 0 #cbd5e1}.jss_worksheet>thead>tr>td{z-index:7!important}
-[data-theme=dark] #tools{background:#16202a;color:#e5e7eb;border-color:#394552}[data-theme=dark] #tools button:hover{background:#263442}[data-theme=dark] #tools select{background:#16202a}[data-theme=dark] .sheet-status{color:#aab8c6}
-#selection-stats{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42%;color:#64748b}
+[data-theme=dark] #tools{border-color:var(--color-border)}[data-theme=dark] #tools button:hover{background:var(--color-surface-strong)}[data-theme=dark] #tools select{background:var(--color-surface)}[data-theme=dark] .sheet-status{color:#aab8c6}
+#selection-stats{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42%;color:var(--palette-slate-muted)}
 [data-theme=dark] #selection-stats{color:#aab8c6}
 .jss_content{position:relative}
 .ca-sheet-overlay{position:absolute;top:0;left:0;width:0;height:0;pointer-events:none;z-index:2}
@@ -47,7 +46,7 @@ body{display:flex;flex-direction:column}
 }
 
 /* Print projection uses the same safe presentation metadata, rather than a flat text table. */
-.sheet-print-table{width:100%;table-layout:fixed;border-collapse:collapse;background:#fff;color:#1f2937}
+.sheet-print-table{width:100%;table-layout:fixed;border-collapse:collapse;background:var(--palette-white);color:#1f2937}
 .sheet-print-table td{padding:3px;overflow-wrap:anywhere;vertical-align:middle;white-space:pre-wrap}
 .ca-sheet-drawing.ca-sheet-shape{background:transparent;border:0}
 .jss_worksheet.ca-gridlines-off>tbody>tr>td:not(:first-child){border-color:transparent}
@@ -74,21 +73,21 @@ body{width:var(--sheet-width,100%);height:var(--sheet-height,100%)}
 /* A document-sized print preview, distinct from the small inspection panels. */
 #tools[data-tool=print]{width:100%;border-left:0;box-shadow:none}
 #tools[data-tool=print] #tool-body{display:grid;grid-template-columns:minmax(180px,240px) minmax(0,1fr);padding:0;gap:0;flex:1;overflow:hidden}
-.sheet-print-settings{display:flex;flex-direction:column;gap:10px;padding:12px;overflow:auto;border-right:1px solid #d1d5db}
-.sheet-print-stage{overflow:auto;padding:20px;background:#e6ebef}
-.sheet-print-preview{max-height:none;background:#fff;color:#1f2937;margin:auto;padding:24px;box-sizing:border-box;box-shadow:0 2px 8px #0002;width:794px;min-height:400px}
+.sheet-print-settings{display:flex;flex-direction:column;gap:var(--size-10);padding:var(--size-12);overflow:auto;border-right:1px solid #d1d5db}
+.sheet-print-stage{overflow:auto;padding:var(--size-20);background:#e6ebef}
+.sheet-print-preview{max-height:none;background:var(--palette-white);color:#1f2937;margin:auto;padding:var(--size-24);box-sizing:border-box;box-shadow:0 2px 8px #0002;width:794px;min-height:400px}
 #tools[data-tool=print] .sheet-print-preview[data-orientation=landscape]{width:1123px}
 #tools[data-tool=print] .sheet-print-table{font-size:12px;width:100%}
 [data-theme=dark] .sheet-print-settings{border-color:#394552}
 [data-theme=dark] .sheet-print-stage{background:#101820}
-@media(max-width:600px){#tools[data-tool=print] #tool-body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.sheet-print-settings{border-right:0;border-bottom:1px solid #d1d5db;padding:8px;max-height:38vh}.sheet-print-stage{padding:8px}}
+@media(max-width:600px){#tools[data-tool=print] #tool-body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.sheet-print-settings{border-right:0;border-bottom:1px solid #d1d5db;padding:var(--size-8);max-height:38vh}.sheet-print-stage{padding:var(--size-8)}}
 body{position:relative}
 #tools{bottom:36px}
 .sheet-field:has(input[type=checkbox]){display:flex;align-items:center;justify-content:space-between}
 .sheet-field input[type=checkbox]{min-height:0;width:16px;height:16px}
 
 /* The preview and print output share physical page geometry and drawing positions. */
-#tools[data-tool=print] .sheet-print-preview{padding:0;min-height:0;box-shadow:none;background:transparent;overflow:visible;display:flex;flex-direction:column;gap:16px}
+#tools[data-tool=print] .sheet-print-preview{padding:0;min-height:0;box-shadow:none;background:transparent;overflow:visible;display:flex;flex-direction:column;gap:var(--size-16)}
 .sheet-print-page{flex:none;box-sizing:border-box;background:white;color:#1f2937;overflow:hidden;box-shadow:0 2px 8px #0002}
 .sheet-print-clip{position:relative;overflow:hidden}
 .sheet-print-surface{position:relative;transform-origin:top left;overflow:hidden}

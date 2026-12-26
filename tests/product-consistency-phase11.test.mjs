@@ -8,7 +8,8 @@ test("Phase 11 defines one canonical cool-paper and CA purple token language", (
   const tokens = read("app/styles/tokens.css");
   assert.match(tokens, /--color-bg:\s*#f6f7fa/);
   assert.match(tokens, /--color-text:\s*#172033/);
-  assert.match(tokens, /--color-brand:\s*#5b5bd6/);
+  assert.match(tokens, /--palette-accent-indigo:\s*#5b5bd6;/);
+  assert.match(tokens, /--color-brand:\s*var\(--palette-accent-indigo\)/);
   assert.match(tokens, /--color-success:/);
   assert.match(tokens, /--color-warning:/);
   assert.match(tokens, /--color-danger:/);

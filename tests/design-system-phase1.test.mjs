@@ -23,7 +23,8 @@ test("Phase 1 preserves the established token API while keeping geometry restrai
   assert.match(tokens, /--radius-md:\s*10px;/);
   assert.match(tokens, /--radius-lg:\s*12px;/);
   assert.match(tokens, /--shadow-xs:\s*0 1px 2px rgba\(17, 24, 39, \.035\);/);
-  assert.match(tokens, /--color-brand:\s*#5b5bd6;/);
+  assert.match(tokens, /--palette-accent-indigo:\s*#5b5bd6;/);
+  assert.match(tokens, /--color-brand:\s*var\(--palette-accent-indigo\)/);
   assert.match(tokens, /:root\[data-theme="dark"\]/);
   assert.match(tokens, /:root\[data-theme="dark"\]\[data-accent="violet"\]/);
   assert.match(tokens, /:root\[data-theme="dark"\]\[data-accent="emerald"\]/);

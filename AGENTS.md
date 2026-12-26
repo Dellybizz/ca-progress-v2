@@ -23,3 +23,12 @@ Read the [permanent Phase 2 UI and development instructions](docs/phase-02-pract
 ## Permanent public asset system
 
 Read [the asset system contract](docs/design/ASSET-SYSTEM.md) before adding or replacing logos, icons, fonts, illustrations, marketing artwork or other shared public visuals. Use semantic IDs in `config/assets/catalog.json` via `assetUrl` / `AssetImage`, approved placement policies via `BrandLogo`, and the canonical typed `Icon` component. Do not introduce duplicate logo paths, external asset hotlinks, or one-off icon libraries. Do not place any private files in public assets or cache them. Run `npm run assets:sync` for changed source files, commit the generated fingerprinted copies, and require `npm run assets:check` plus full CI. Existing academic PDFs and student file storage are not part of this catalogue.
+
+
+## Permanent global Design System 1.01 and future phases
+
+- `DESIGN.md` is binding for all page and feature work, regardless of author, tool or model. `app/styles/tokens.css` is the single source of truth for visual tokens; use its semantic roles and shared size scale, not separate page-level defaults.
+- Do not redefine reserved tokens outside the registry, add unmanaged static UI colours, spacing, borders, sizing or shadows, or bypass the system with inline UI styling. Dynamic measured geometry and user document contents are exceptions, not independent visual themes.
+- New independently rendered first-party surfaces must load the generated `/design/tokens.css` mirror and consume its roles; propagate the selected theme and accent. Do not edit the mirror directly.
+- Run `npm run design:sync` for registry edits, `npm run design:check` and the normal tests before merging. Do not edit `config/design/legacy-css-literals.json` to bypass the check. A deliberate reviewed exception must document why a shared token cannot express it.
+- Extend the same central contract for later categories (motion, icons, placement, components) as those phases are approved. Do not introduce competing design systems or new conflicting documentation.

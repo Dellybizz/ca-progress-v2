@@ -5,7 +5,7 @@ import { accentOptions, defaultUiPreferences, densityOptions, isUiPreferences, t
 import { APPEARANCE_STORAGE_KEY, saveAppearance } from "./appearance-runtime";
 
 const labels = { system: "System", light: "Light", dark: "Dark", comfortable: "Comfortable", compact: "Compact" } as const;
-const swatches = { indigo: "#5b5bd6", violet: "#7456cf", emerald: "#0e8a7b", rose: "#d94d6d" } as const;
+const swatches = { indigo: "var(--palette-accent-indigo)", violet: "var(--palette-accent-violet)", emerald: "var(--palette-accent-emerald)", rose: "var(--palette-accent-rose)" } as const;
 const defaultSnapshot = JSON.stringify(defaultUiPreferences);
 
 function subscribe(listener: () => void) {

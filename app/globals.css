@@ -48,22 +48,22 @@
 @import "./styles/desktop-density.css";
 @import "./styles/workspace-presentation.css";
 
-.offline-workspace { max-width: 1200px; margin: 0 auto; padding: 24px; }
-.offline-controls { padding: 16px 0; border-block: 1px solid var(--border, #e5e7eb); margin-bottom: 16px; }
+.offline-workspace { max-width: 1200px; margin: 0 auto; padding: var(--size-24); }
+.offline-controls { padding: var(--size-16) 0; border-block: 1px solid var(--border, #e5e7eb); margin-bottom: var(--size-16); }
 .offline-controls button { cursor: pointer; }
 
 /* Chapter Hub has two attachable resource sources: keep both tabs evenly aligned. */
 .chapter-hub-resource-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* Native release gates sit above the hosted shell and never expose stale controls. */
-.native-update-gate{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:24px;background:var(--background,#fff)}
-.native-update-gate>.ui-card{width:min(100%,440px);padding:24px}
-.native-update-notice{position:fixed;z-index:9999;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(76px,calc(env(safe-area-inset-bottom) + 64px));display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--card);box-shadow:var(--shadow-lg)}
+.native-update-gate{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:var(--size-24);background:var(--background,#fff)}
+.native-update-gate>.ui-card{width:min(100%,440px);padding:var(--size-24)}
+.native-update-notice{position:fixed;z-index:9999;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(76px,calc(env(safe-area-inset-bottom) + 64px));display:flex;align-items:center;gap:var(--size-12);padding:var(--size-12) var(--size-14);border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--card);box-shadow:var(--shadow-lg)}
 .native-update-notice span{flex:1}.native-update-notice button{border:0;background:none;font-size:20px;color:inherit}
 
 /* Shared brand marks, kept separate from the workspace accent preference. */
 .ca-brand-logo{display:block;max-width:100%;height:auto;flex-shrink:0;color:#181a1e;--brand-green:#3da422;}
-[data-theme=dark] .ca-brand-logo{color:#fff;--brand-green:#4fbd2b;}
-.ca-brand-logo[data-tone=light]{color:#fff;--brand-green:#4fbd2b;}
+[data-theme=dark] .ca-brand-logo{color:var(--palette-white);--brand-green:#4fbd2b;}
+.ca-brand-logo[data-tone=light]{color:var(--palette-white);--brand-green:#4fbd2b;}
 .ca-brand-logo[data-tone=mono]{color:currentColor;--brand-green:currentColor;}
 .floating-brand .ca-brand-logo{width:clamp(116px,12vw,166px);height:auto;max-height:32px;}
 .sidebar-brand__mark.brand-mark,.mobile-app-bar__mark.brand-mark{background:transparent!important;color:inherit;box-shadow:none;padding:3px;}
@@ -71,9 +71,9 @@
 .ca-onboarding-brand .ca-brand-logo,.ca-book-brand .ca-brand-logo{width:156px;margin-inline:auto;}
 
 .floating-brand>.ca-brand-logo{color:#181a1e;min-width:0;flex-shrink:1;}
-[data-theme=dark] .floating-brand>.ca-brand-logo{color:#fff;}
-.brand-status{display:flex;justify-content:center;margin:12px 0 18px;}
+[data-theme=dark] .floating-brand>.ca-brand-logo{color:var(--palette-white);}
+.brand-status{display:flex;justify-content:center;margin:var(--size-12) 0 var(--size-18);}
 .brand-status>.ca-brand-logo,.offline-workspace>.ca-brand-logo{width:155px;max-height:28px;}
-.offline-workspace>.ca-brand-logo{margin-bottom:14px;}
+.offline-workspace>.ca-brand-logo{margin-bottom:var(--size-14);}
 
 .brand-status > .ca-brand-logo[data-placement="loading"]{width:56px;max-height:28px;}

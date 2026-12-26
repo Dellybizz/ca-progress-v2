@@ -1,8 +1,8 @@
 /* Today Plan: make the study order obvious before the planning engine details. */
 .today-plan-page {
   max-width: 1220px;
-  gap: 14px;
-  padding-top: 18px;
+  gap: var(--size-14);
+  padding-top: var(--size-18);
 }
 
 .today-plan-page .ui-page-header {
@@ -23,26 +23,26 @@
 
 .today-plan-layout {
   grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 14px;
+  gap: var(--size-14);
 }
 
 .today-plan-layout .phase9-today-main,
 .today-plan-side {
-  gap: 10px;
+  gap: var(--size-10);
 }
 
 .today-plan-metrics {
-  gap: 8px;
+  gap: var(--size-8);
 }
 
 .today-plan-metrics .ui-card {
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   box-shadow: none;
 }
 
 .today-plan-metrics .ui-card__body {
   min-height: 72px;
-  gap: 10px;
+  gap: var(--size-10);
   padding: 11px 13px;
 }
 
@@ -50,7 +50,7 @@
   width: 32px;
   height: 32px;
   flex: 0 0 32px;
-  padding: 8px;
+  padding: var(--size-8);
   border-radius: 9px;
   background: var(--color-brand-soft);
 }
@@ -60,7 +60,7 @@
   grid-template-columns: auto auto;
   align-items: baseline;
   justify-content: start;
-  gap: 1px 6px;
+  gap: 1px var(--size-6);
 }
 
 .today-plan-metrics span {
@@ -88,7 +88,7 @@
 
 .today-plan-list-card > .ui-card__header,
 .today-plan-side .ui-card__header {
-  padding: 13px 14px 6px;
+  padding: 13px var(--size-14) var(--size-6);
 }
 
 .today-plan-list-card > .ui-card__header h2,
@@ -97,12 +97,12 @@
 }
 
 .today-plan-list-card > .ui-card__body {
-  padding: 4px 14px 12px;
+  padding: var(--size-4) var(--size-14) var(--size-12);
 }
 
 .today-plan-refresh {
   min-height: 32px;
-  padding-inline: 10px;
+  padding-inline: var(--size-10);
   border-radius: 9px;
   font-size: 10px;
 }
@@ -131,13 +131,13 @@
 
 .today-plan-item {
   margin-left: 7px;
-  padding: 11px 12px;
+  padding: 11px var(--size-12);
   border-radius: 11px;
   background: var(--color-surface);
 }
 
 .today-plan-item .phase9-plan-heading {
-  gap: 10px;
+  gap: var(--size-10);
 }
 
 .today-plan-item .phase9-kind {
@@ -157,7 +157,7 @@
 }
 
 .today-plan-item-meta {
-  gap: 4px;
+  gap: var(--size-4);
   margin-top: 5px;
   font-size: 9px;
 }
@@ -170,13 +170,13 @@
 .today-plan-chip-row .phase9-priority,
 .today-plan-chip-row .phase9-reason-chip,
 .today-plan-chip-row .phase9-manual-chip {
-  padding: 4px 7px;
+  padding: var(--size-4) 7px;
   font-size: 8.5px;
 }
 
 .today-plan-item .phase9-manual-note {
   margin-top: 7px;
-  padding: 6px 8px;
+  padding: var(--size-6) var(--size-8);
   font-size: 9px;
 }
 
@@ -188,15 +188,15 @@
 .today-plan-actions > button,
 .today-plan-actions .phase9-date-action button {
   min-height: 30px;
-  padding: 6px 8px;
-  border-radius: 8px;
+  padding: var(--size-6) var(--size-8);
+  border-radius: var(--radius-sm);
   font-size: 9.5px;
 }
 
 .today-plan-actions .phase9-date-action input {
   width: 118px;
   min-height: 30px;
-  padding: 4px 6px;
+  padding: var(--size-4) var(--size-6);
   font-size: 9.5px;
 }
 
@@ -206,7 +206,7 @@
 }
 
 .today-plan-side .ui-card__body {
-  padding: 8px 14px 14px;
+  padding: var(--size-8) var(--size-14) var(--size-14);
 }
 
 .today-plan-side .ui-card__header p {
@@ -224,17 +224,17 @@
 
 .today-plan-forecast-card .phase9-progress-track {
   height: 6px;
-  margin: 9px 0 10px;
+  margin: 9px 0 var(--size-10);
 }
 
 .today-plan-forecast-card .phase9-forecast-grid {
-  gap: 6px;
+  gap: var(--size-6);
   margin: 9px 0;
 }
 
 .today-plan-forecast-card .phase9-forecast-grid div {
-  padding: 7px 8px;
-  border-radius: 8px;
+  padding: 7px var(--size-8);
+  border-radius: var(--radius-sm);
 }
 
 .today-plan-forecast-card .phase9-forecast-grid dt {
@@ -247,7 +247,7 @@
 }
 
 .today-plan-forecast-card .phase9-estimate-note {
-  margin: 8px 0 10px;
+  margin: var(--size-8) 0 var(--size-10);
   font-size: 9px;
 }
 
@@ -256,11 +256,11 @@
 }
 
 .today-plan-weak-list {
-  gap: 6px;
+  gap: var(--size-6);
 }
 
 .today-plan-weak-list > div {
-  padding: 8px 9px;
+  padding: var(--size-8) 9px;
   border-radius: 9px;
   background: var(--color-surface-muted);
 }
@@ -276,14 +276,14 @@
 .today-plan-side-links {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: var(--size-6);
 }
 
 .today-plan-side-links a {
   justify-content: center;
   min-height: 34px;
-  padding: 7px 8px;
-  border-radius: 10px;
+  padding: 7px var(--size-8);
+  border-radius: var(--radius-md);
   font-size: 9px;
 }
 
@@ -305,8 +305,8 @@
 
 @media (max-width: 720px) {
   .today-plan-page {
-    gap: 12px;
-    padding-top: 14px;
+    gap: var(--size-12);
+    padding-top: var(--size-14);
   }
 
   .today-plan-page .ui-page-header h1 {
@@ -315,7 +315,7 @@
 
   .today-plan-metrics {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 6px;
+    gap: var(--size-6);
   }
 
   .today-plan-metrics > *:last-child {
@@ -365,7 +365,7 @@
   }
 
   .today-plan-item {
-    padding: 10px;
+    padding: var(--size-10);
   }
 
   .today-plan-actions {

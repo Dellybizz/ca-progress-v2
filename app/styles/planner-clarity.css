@@ -2,8 +2,8 @@
 
 .planner-page {
   max-width: 1220px;
-  gap: 16px;
-  padding-top: 18px;
+  gap: var(--size-16);
+  padding-top: var(--size-18);
 }
 
 .planner-page .ui-page-header {
@@ -23,19 +23,19 @@
 }
 
 .planner-header-links {
-  gap: 8px;
+  gap: var(--size-8);
 }
 
 .planner-header-links a {
   min-height: 36px;
-  padding: 0 12px;
-  border-radius: 10px;
+  padding: 0 var(--size-12);
+  border-radius: var(--radius-md);
   font-size: 12px;
 }
 
 .planner-layout {
   grid-template-columns: minmax(0, 1.55fr) minmax(330px, .7fr);
-  gap: 16px;
+  gap: var(--size-16);
 }
 
 /* Desktop keeps the left Planner column continuous. The Add task card spans
@@ -49,8 +49,8 @@
       "summary add"
       "tasks add";
     align-items: start;
-    column-gap: 16px;
-    row-gap: 12px;
+    column-gap: var(--size-16);
+    row-gap: var(--size-12);
   }
 
   .planner-summary {
@@ -71,11 +71,11 @@
 }
 
 .planner-main {
-  gap: 12px;
+  gap: var(--size-12);
 }
 
 .planner-summary {
-  gap: 10px;
+  gap: var(--size-10);
 }
 
 .planner-summary .ui-card {
@@ -84,15 +84,15 @@
 }
 
 .planner-summary .ui-card__body {
-  gap: 10px;
-  padding: 13px 14px;
+  gap: var(--size-10);
+  padding: 13px var(--size-14);
 }
 
 .planner-summary svg {
   width: 34px;
   height: 34px;
-  padding: 8px;
-  border-radius: 10px;
+  padding: var(--size-8);
+  border-radius: var(--radius-md);
 }
 
 .planner-summary strong {
@@ -125,7 +125,7 @@
 
 .planner-tasks-card > .ui-card__header,
 .planner-add-card > .ui-card__header {
-  padding: 15px 16px 8px;
+  padding: 15px var(--size-16) var(--size-8);
 }
 
 .planner-tasks-card > .ui-card__header h2,
@@ -135,14 +135,14 @@
 
 .planner-tasks-card > .ui-card__body,
 .planner-add-card > .ui-card__body {
-  padding: 4px 16px 16px;
+  padding: var(--size-4) var(--size-16) var(--size-16);
 }
 
 .planner-empty {
   min-height: 210px;
   align-content: center;
   gap: 7px;
-  padding: 24px 16px;
+  padding: var(--size-24) var(--size-16);
 }
 
 .planner-empty__icon {
@@ -165,14 +165,14 @@
 }
 
 .planner-side {
-  gap: 12px !important;
+  gap: var(--size-12) !important;
 }
 
 .planner-task {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 16px;
-  padding: 14px 0;
+  gap: var(--size-16);
+  padding: var(--size-14) 0;
 }
 
 .planner-task__content {
@@ -183,14 +183,14 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
+  gap: var(--size-6);
   flex-wrap: wrap;
 }
 
 .planner-task-action {
   min-height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--color-border);
+  padding: 0 var(--size-10);
+  border: var(--border-width-thin) solid var(--color-border);
   border-radius: 9px;
   background: var(--color-surface);
   color: var(--color-text);
@@ -226,7 +226,7 @@
 .planner-form__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--size-10);
 }
 
 .planner-form label {
@@ -256,7 +256,7 @@
   min-height: 42px;
   padding: 9px 11px;
   box-sizing: border-box;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   font-size: 12px;
 }
 
@@ -277,7 +277,7 @@
 .planner-schedule__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--size-10);
   min-width: 0;
 }
 
@@ -307,7 +307,7 @@
 
 .planner-add-button {
   min-height: 44px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   font-size: 12px;
   font-weight: 800;
 }
@@ -331,7 +331,7 @@
   z-index: 120;
   display: grid;
   place-items: center;
-  padding: 20px;
+  padding: var(--size-20);
   background: rgb(15 23 42 / 38%);
   backdrop-filter: blur(3px);
 }
@@ -340,10 +340,10 @@
   width: min(420px, 100%);
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);
-  gap: 12px;
-  padding: 20px;
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
+  gap: var(--size-12);
+  padding: var(--size-20);
+  border: var(--border-width-thin) solid var(--color-border);
+  border-radius: var(--radius-xl);
   background: var(--color-surface);
   box-shadow: 0 22px 60px rgb(15 23 42 / 18%);
 }
@@ -353,7 +353,7 @@
   height: 44px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   color: var(--color-danger);
   background: var(--color-danger-soft);
 }
@@ -379,8 +379,8 @@
   grid-column: 1 / -1;
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 4px;
+  gap: var(--size-8);
+  margin-top: var(--size-4);
 }
 
 .planner-delete-confirm {
@@ -405,7 +405,7 @@
 
 @media (max-width: 720px) {
   .planner-page {
-    padding-top: 14px;
+    padding-top: var(--size-14);
   }
 
   .planner-page .ui-page-header h1 {
@@ -419,7 +419,7 @@
   .planner-layout {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--size-12);
   }
 
   .planner-main,
@@ -443,7 +443,7 @@
   .planner-mobile-links {
     order: 4;
     display: grid;
-    gap: 8px;
+    gap: var(--size-8);
     margin-top: 0;
   }
 
@@ -451,7 +451,7 @@
     display: grid;
     justify-items: start;
     gap: 5px;
-    padding: 10px;
+    padding: var(--size-10);
   }
 
   .planner-summary strong {
@@ -464,7 +464,7 @@
 
   .planner-task {
     grid-template-columns: 1fr;
-    gap: 10px;
+    gap: var(--size-10);
   }
 
   .planner-task__actions {
@@ -474,7 +474,7 @@
 
   .planner-task-action {
     min-height: 38px;
-    padding: 0 8px;
+    padding: 0 var(--size-8);
   }
 
   .planner-form__grid {
@@ -505,19 +505,19 @@
     display: grid;
     grid-template-columns: 36px minmax(0, 1fr) 18px;
     align-items: center;
-    gap: 10px;
+    gap: var(--size-10);
     min-height: 62px;
-    padding: 10px 12px;
-    border: 1px solid var(--color-border);
-    border-radius: 12px;
+    padding: var(--size-10) var(--size-12);
+    border: var(--border-width-thin) solid var(--color-border);
+    border-radius: var(--radius-lg);
     background: var(--color-surface);
   }
 
   .planner-mobile-links a > svg:first-child {
     width: 36px;
     height: 36px;
-    padding: 8px;
-    border-radius: 10px;
+    padding: var(--size-8);
+    border-radius: var(--radius-md);
     color: var(--color-brand-strong);
     background: var(--color-brand-soft);
   }
@@ -541,7 +541,7 @@
   }
 
   .planner-delete-dialog {
-    padding: 16px;
+    padding: var(--size-16);
   }
 
   .planner-delete-dialog__actions {

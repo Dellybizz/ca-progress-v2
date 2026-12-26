@@ -2,9 +2,9 @@
 
 ## Status
 
-This document is the canonical design direction for the CA Progress agency-quality UI programme.
+Historical agency-quality redesign reference. `DESIGN.md` and `app/styles/tokens.css` now govern the whole site; any conflicting numeric, palette or token instructions here are superseded.
 
-Phase 0 was added after the first Phase 1/2 implementation. Its baseline commit `9e991b08c413240e070119c42ec18aeefa8d041b` is retained as a historical comparison point. The reimplemented Phase 1/2 architecture is now canonical: `tokens.css` owns design tokens, `components.css` owns reusable primitives, and `shell.css` owns application chrome. There is no late Phase 2 override stylesheet.
+Phase 0 was added after the first Phase 1/2 implementation. Its baseline commit `9e991b08c413240e070119c42ec18aeefa8d041b` is retained as a historical comparison point. The historical Phase 1/2 architecture established that `tokens.css` owns design tokens, `components.css` owns reusable primitives, and `shell.css` owns application chrome. There is no late Phase 2 override stylesheet.
 
 The executable baseline lives in `config/design-visual-baseline.mjs`.
 

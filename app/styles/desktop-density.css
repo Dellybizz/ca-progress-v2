@@ -1,7 +1,6 @@
 /* Keep the shell and canvas/viewer coordinate systems at native CSS scale.
    Compact navigation uses explicit dimensions rather than route-dependent root zoom.
    Retain the scale token for existing viewport and overlay helpers. */
-:root { --desktop-interface-scale: 1; --interface-viewport-height: 100dvh; }
 @media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
   :root:has(.app-shell--floating) body { min-height: var(--interface-viewport-height); }
   .app-shell--floating { min-height: var(--interface-viewport-height); }

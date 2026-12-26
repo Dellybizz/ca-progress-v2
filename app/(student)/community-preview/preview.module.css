@@ -2,8 +2,8 @@
   align-content: center;
   justify-items: center;
   display: grid;
-  gap: 8px;
-  padding: 24px;
+  gap: var(--size-8);
+  padding: var(--size-24);
   text-align: center;
   background: var(--color-surface-muted);
 }
@@ -26,7 +26,7 @@
   place-items: center;
   width: 70px;
   height: 70px;
-  margin-bottom: 8px;
+  margin-bottom: var(--size-8);
   border-radius: 22px;
   color: var(--color-brand);
   background: var(--color-brand-soft);
@@ -58,8 +58,8 @@
   grid-template-columns: clamp(200px, 24%, 320px) minmax(0, 1fr);
   min-height: 0;
   margin: var(--app-content-inset, 2px) var(--app-content-right, 8px) var(--app-content-inset, 2px) var(--app-content-left, 8px);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border: var(--border-width-thin) solid var(--color-border);
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
@@ -69,7 +69,7 @@
   overscroll-behavior-y: contain;
   overflow: auto;
   background: var(--color-surface);
-  border-inline-end: 1px solid var(--color-border);
+  border-inline-end: var(--border-width-thin) solid var(--color-border);
 }
 
 .sidebar h1 { margin: 0; font-size: 22px; }
@@ -116,12 +116,12 @@
   min-height: 0;
   overflow: hidden;
   background: var(--color-surface-muted);
-  padding: 16px;
+  padding: var(--size-16);
 }
 
 .chatSkeleton > div {
   display: grid;
-  gap: 14px;
+  gap: var(--size-14);
 }
 
 .chatSkeleton span {
@@ -151,20 +151,20 @@
   to { opacity: 0.32; }
 }
 
-.sidebarSkeleton { padding: 12px; }
+.sidebarSkeleton { padding: var(--size-12); }
 
 .sidebarSkeleton > div {
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
+  gap: var(--size-10);
   min-height: 52px;
 }
 
 .sidebarSkeleton span {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--color-surface-muted);
 }
 
