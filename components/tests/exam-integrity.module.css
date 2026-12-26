@@ -39,7 +39,7 @@
 .writtenWorkspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px}.writtenWorkspace>*{min-width:0}
 @media(max-width:730px){.paperLayout{display:flex;flex-direction:column}.palette{position:static;width:100%;order:2}.questions{width:100%}}
 @media(max-width:900px){.writtenWorkspace{grid-template-columns:minmax(0,1fr)}}
-.workspace{--surface:var(--color-surface);--border:var(--color-border);--bg:var(--color-bg-subtle);--muted:var(--color-text-soft);color:var(--color-text)}
+.workspace{--bg:var(--color-bg-subtle);color:var(--color-text)}
 .workspace[data-focused=true] .panel{
  display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,1.45fr) auto auto;gap:10px;
  align-items:center;padding:10px;box-shadow:0 4px 14px rgb(20 40 70 / 7%);

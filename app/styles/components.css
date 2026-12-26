@@ -91,7 +91,7 @@
 .ui-card__header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--size-12); padding: var(--size-16) var(--size-16) 0; }
 .ui-card__header h2 { margin: 0; font-size: 14px; font-weight: 650; letter-spacing: -.015em; }
 .ui-card__header p { margin: 5px 0 0; color: var(--color-text-faint); font-size: 11px; line-height: 1.5; }
-.ui-card__body { padding: var(--size-16); }
+.ui-card__body { @apply ca:p-s16; }
 .card-copy { margin: 0; color: var(--color-text-soft); font-size: 13px; line-height: 1.6; }
 
 /* Badges */
@@ -136,7 +136,7 @@
 .ui-empty__icon { flex: 0 0 auto; width: 36px; height: 36px; display: grid; place-items: center; border: var(--border-width-thin) solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text-soft); }
 .ui-empty h3 { margin: 1px 0 var(--size-4); font-size: 13px; font-weight: 650; }
 .ui-empty p { margin: 0; color: var(--color-text-soft); font-size: 12px; line-height: 1.55; }
-.ui-empty__action { margin-top: var(--size-12); }
+.ui-empty__action { @apply ca:mt-s12; }
 
 /* Tabs */
 .ui-tabs { display: grid; gap: var(--size-14); }
@@ -242,7 +242,7 @@
 .ui-status-state__icon { width: 36px; height: 36px; flex: 0 0 auto; display: grid; place-items: center; border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text-soft); }
 .ui-status-state strong { font-size: var(--text-sm); }
 .ui-status-state p { margin: var(--size-4) 0 0; color: var(--color-text-soft); font-size: var(--text-xs); line-height: 1.5; }
-.ui-status-state__action { margin-top: var(--size-10); }
+.ui-status-state__action { @apply ca:mt-s10; }
 .ui-status-state--error { border-color: color-mix(in srgb,var(--color-danger) 25%,var(--color-border)); }
 .ui-status-state--error .ui-status-state__icon { background: var(--color-danger-soft); color: var(--color-danger); }
 .ui-status-state--offline .ui-status-state__icon { background: var(--color-info-soft); color: var(--color-info); }

@@ -228,6 +228,9 @@
   --desktop-interface-scale: 1;
   --interface-viewport-height: 100dvh;
   --mobile-rail-width: var(--size-76);
+  --viewport-tablet: 720px;
+  --viewport-desktop: 900px;
+  --viewport-wide: 1200px;
   --color-primary: var(--color-brand);
   --color-surface-subtle: var(--color-surface-muted);
   --background: var(--color-bg);
@@ -430,3 +433,7 @@
 @media (max-width: 719px) and (orientation: landscape) and (max-height: 520px) {
   :root { --topbar-height: var(--size-52); --bottom-nav-height: var(--size-54); }
 }
+
+/* Document paper has a separate fixed presentation, not a page UI theme. */
+/* Paper remains light and legible when the surrounding app uses dark mode. */
+.note-register .note-register-content,.note-register-print-flow{--color-text:#172033;--color-text-muted:#64748b;--color-text-faint:#94a3b8;--color-surface:#ffffff;--color-bg-subtle:#f8fafc;--color-border:#cbd5e1;--color-border-strong:#94a3b8}

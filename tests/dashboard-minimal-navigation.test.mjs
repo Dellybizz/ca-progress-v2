@@ -83,7 +83,7 @@ test("legacy dashboard styling cannot override the canonical application shell",
   assert.match(globals, /shell\.css/);
   assert.ok(globals.indexOf("shell.css") > globals.indexOf("dashboard-a1.css"));
   assert.match(shell, /\.mobile-bottom-nav\s*\{/);
-  assert.match(shell, /border-top:\s*1px solid var\(--color-border\)/);
+  assert.match(shell, /border-top:\s*var\(--border-width-thin\) solid var\(--color-border\)/);
   assert.match(shell, /box-shadow:\s*none/);
 });
 

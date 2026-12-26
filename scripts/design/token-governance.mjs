@@ -16,7 +16,7 @@ function walk(dir) {
     return entry.isDirectory() ? walk(path) : entry.name.endsWith(".css") ? [path] : [];
   });
 }
-const managed = [...walk("app"), ...walk("components"), "public/viewers/spreadsheet/viewer.css"].map(path => relative(root, join(root, path)).replaceAll("\\", "/")).filter(path => path !== tokenPath).sort();
+const managed = [...walk("app"), ...walk("components"), "public/viewers/spreadsheet/viewer.css"].map(path => relative(root, join(root, path)).replaceAll("\\", "/")).filter(path => path !== tokenPath && path !== "app/styles/framework.css").sort();
 const reserved = new Set([...source.matchAll(/(--[\w-]+)\s*:/g)].map(match => match[1]));
 const visual = /^(?:--[\w-]+|(?:min-|max-)?(?:width|height|inline-size|block-size)|(?:row-|column-)?gap|padding(?:-[\w-]+)?|margin(?:-[\w-]+)?|border(?:-[\w-]+)?|outline(?:-[\w-]+)?|background(?:-color|-image)?|color|box-shadow|fill|stroke)$/;
 function literalLedger() {

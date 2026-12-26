@@ -30,7 +30,7 @@ test("Phase 4 handles safe areas, software keyboards, landscape and tablets", ()
 
 test("Phase 4 gives mobile, tablet and desktop distinct shell compositions", () => {
   const css = read("app/styles/shell.css");
-  assert.match(css, /--mobile-rail-width: 76px/);
+  assert.match(read("app/styles/tokens.css"), /--mobile-rail-width: var\(--size-76\)/);
   assert.match(css, /grid-template-columns: 1fr/);
   assert.match(css, /@media \(min-width: 900px\)/);
   assert.match(css, /grid-template-columns: var\(--sidebar-width\)/);
@@ -59,7 +59,7 @@ test("Phase 4 preserves zoom accessibility, reduced motion and touch targets", (
   const tokens = read("app/styles/tokens.css");
   const css = read("app/styles/shell.css");
   assert.doesNotMatch(layout, /maximumScale|userScalable/);
-  assert.match(tokens, /--touch-target: 44px/);
+  assert.match(tokens, /--touch-target: var\(--size-44\)/);
   assert.match(css, /prefers-reduced-motion: reduce/);
   assert.match(css, /touch-action: manipulation/);
 });

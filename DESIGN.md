@@ -8,6 +8,12 @@ This section supersedes older numeric and colour defaults in all design document
 
 Future categories (icons, motion, placement, components) will be added to this same governance contract deliberately, not independently per page.
 
+## Global styling architecture — 1.02 (binding)
+
+The root stylesheet `app/globals.css` is the single website entrypoint. It imports the canonical token registry and the generated Tailwind v4 utility bridge before the existing component and page cascade. The utility compiler exposes prefixed `ca:` classes backed by CA Progress tokens; it imports neither the external default palette nor its Preflight reset. New page and feature code uses shared primitives, named utilities and scoped CSS modules, not new global overrides. The compatibility cascade remains in its existing order to avoid regressions; its global file membership is reviewed in `config/design/style-entrypoints.json`.
+
+The generated bridge is never edited directly. Run `npm run design:sync` after registry changes and `npm run design:check` before merging. Detailed ownership, examples and limitations are recorded in `docs/design/STYLE-ARCHITECTURE.md`. This section supersedes conflicting old instructions about CSS entrypoints and utilities.
+
 ## Purpose
 
 This file is the working design contract for every current and future CA Progress page.
