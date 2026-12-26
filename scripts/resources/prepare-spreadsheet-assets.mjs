@@ -10,7 +10,9 @@ const destination=resolve('public/viewers/spreadsheet',release);
 const packages=[
  {name:'jspreadsheet-ce',version:'5.0.4',license:'MIT',files:{'dist/index.js':'jspreadsheet.js','dist/jspreadsheet.css':'jspreadsheet.css'}},
  {name:'jsuites',version:'5.12.0',license:'MIT',files:{'dist/jsuites.js':'jsuites.js','dist/jsuites.css':'jsuites.css'}},
- {name:'xlsx',version:'0.20.3',license:'Apache-2.0',url:'https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz',files:{'dist/xlsx.full.min.js':'xlsx.js'}}
+ {name:'xlsx',version:'0.20.3',license:'Apache-2.0',url:'https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz',files:{'dist/xlsx.full.min.js':'xlsx.js'}},
+ // Chart.js is the actual chart engine used by Odoo o-spreadsheet 20.0; no second worksheet grid.
+ {name:'chart.js',version:'4.5.0',license:'MIT',integrity:'sha512-aYeC/jDgSEx8SHWZvANYMioYMZ2KX02W6f6uVfyteuCGcadDLcYVHdfdygsTQkQ4TKn5lghoojAsPj5pu0SnvQ==',files:{'dist/chart.umd.min.js':'chartjs-4.5.0.js'}}
 ];
 export async function prepareSpreadsheetAssets(){
  const marker=join(destination,'.release');
@@ -24,7 +26,7 @@ export async function prepareSpreadsheetAssets(){
    const args=['pack',p.url||p.name+'@'+p.version,'--ignore-scripts','--json'];
    const output=process.env.npm_execpath?execFileSync(process.execPath,[process.env.npm_execpath,...args],{cwd:dir,encoding:'utf8'}):execFileSync('npm',args,{cwd:dir,encoding:'utf8'});
    const [packed]=JSON.parse(output),archive=join(dir,packed.filename);
-   if('sha512-'+createHash('sha512').update(await readFile(archive)).digest('base64')!==packed.integrity)throw Error('Spreadsheet archive integrity mismatch');
+   if('sha512-'+createHash('sha512').update(await readFile(archive)).digest('base64')!==(p.integrity||packed.integrity)||p.integrity&&p.integrity!==packed.integrity)throw Error('Spreadsheet archive integrity mismatch');
    execFileSync('tar',['-xzf',archive,'-C',dir]);
    const pkg=join(dir,'package'),manifest=JSON.parse(await readFile(join(pkg,'package.json'),'utf8'));
    if(packed.name!==p.name||packed.version!==p.version||manifest.name!==p.name||manifest.version!==p.version)throw Error('Unexpected upstream spreadsheet package: '+JSON.stringify({requested:p.name,version:p.version,packed:packed.name,packedVersion:packed.version,manifest:manifest.name,manifestVersion:manifest.version,license:manifest.license}));
@@ -46,3 +48,4 @@ export async function prepareSpreadsheetAssets(){
  }finally{await rm(temp,{recursive:true,force:true});await rm(staging,{recursive:true,force:true});}
 }
 if(process.argv[1]&&resolve(process.argv[1])===new URL(import.meta.url).pathname)await prepareSpreadsheetAssets();
+

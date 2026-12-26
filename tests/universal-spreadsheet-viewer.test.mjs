@@ -283,3 +283,31 @@ test('scatter value scale uses saved vertical axis regardless of XML axis order'
  const object={type:'scatter',axes:[{id:'y',position:'l',min:-10,max:50},{id:'x',position:'b',min:100,max:200}],series:[{axisId:'y',values:[1,3],xValues:[120,160]}]};
  const p=batch4.charts.chartLayout(object);assert.equal(p.min,-10);assert.equal(p.max,50);assert.equal(p.secondary,false);
 });
+
+
+test('reference-first chart projection delegates standard charts to the pinned native engine',()=>{
+ const prep=read('scripts/resources/prepare-spreadsheet-assets.mjs'),viewer=read('public/viewers/spreadsheet/viewer.js'),charts=read('public/viewers/spreadsheet/charts.js');
+ assert.match(prep,/name:'chart\.js',version:'4\.5\.0',license:'MIT',integrity:'sha512-/);
+ assert.match(viewer,/d\.objects\.some\(o=>o\.kind==='chart'&&o\.type!=='stock'\)\)\)await loadChartEngine/);
+ assert.match(viewer,/chartjs-4\.5\.0\.js/);
+ assert.match(charts,/new root\.Chart\(scratch,nativeConfig\(o\)\)/);
+ assert.match(charts,/finally\{chart\.destroy\(\);\}/);
+ assert.match(charts,/renderStock\(canvas,o\)/);
+ assert.doesNotMatch(read('public/viewers/spreadsheet/index.html'),/chartjs-4\.5\.0\.js/);
+});
+test('native datasets preserve charts, secondary axes, signed percentages and bubble coordinates',()=>{
+ const base={title:'Actual source data',legend:true,series:[{name:'A',type:'bar',values:[10,-3],categories:['Q1','Q2'],axisId:'1'},{name:'B',type:'line',values:[.5,.25],axisId:'2'}],axes:[{id:'1',position:'l',min:-100,max:100},{id:'2',position:'r',min:0,max:1,format:'0%'}]};
+ const combo=batch4.charts.nativeConfig({...base,type:'combo'});
+ assert.equal(combo.type,'bar');assert.equal(combo.data.datasets[1].type,'line');assert.equal(combo.data.datasets[1].yAxisID,'y2');assert.equal(combo.options.scales.y2.max,1);assert.equal(combo.options.scales.y2.ticks.callback(.25),'25%');
+ assert.equal(combo.options.animation,false);assert.equal(combo.options.responsive,false);assert.equal(combo.options.events.length,0);
+ const normalized=batch4.charts.nativeConfig({...base,type:'bar',grouping:'percentStacked',axes:[],series:[base.series[0],{...base.series[0],values:[30,-9]}]});
+ assert.deepEqual([...normalized.data.datasets[0].data],[25,-25]);assert.deepEqual([...normalized.data.datasets[1].data],[75,-75]);
+ const bubble=batch4.charts.nativeConfig({type:'bubble',title:'Points',series:[{name:'Series',values:[4,null],xValues:[2,3],sizes:[9,12]}],axes:[]});
+ assert.equal(bubble.data.datasets[0].data.length,1);assert.equal(bubble.data.datasets[0].data[0].x,2);assert.equal(bubble.data.datasets[0].data[0].y,4);
+});
+test('empty drawing sheets do not attach a scroll listener or request drawing layout frames',()=>{
+ const viewer=read('public/viewers/spreadsheet/viewer.js');
+ assert.match(viewer,/if\(objectFrame\|\|!overlay\?\.childElementCount\)return/);
+ assert.ok(viewer.indexOf('if(!overlay.childElementCount){overlay=null;return;}')<viewer.indexOf("scrollHost.addEventListener('scroll',scheduleObjects"));
+ assert.match(viewer,/cancelAnimationFrame\(objectFrame\)/);
+});

@@ -21,7 +21,7 @@ function visibility(index){
  model.worksheets[index].columns.forEach((_,i)=>{if(hiddenCols[index].has(i)){nextCols.add(i);if(!oldCols.has(i))ch.push(i);}else if(oldCols.has(i))cs.push(i);});
  if(rs.length)instance.showRow(rs);if(rh.length)instance.hideRow(rh);if(cs.length)instance.showColumn(cs);if(ch.length)instance.hideColumn(ch);appliedRows[index]=nextRows;appliedCols[index]=nextCols;scheduleObjects();
 }
-function scheduleObjects(){if(objectFrame)return;objectFrame=requestAnimationFrame(()=>{objectFrame=0;positionObjects();});}
+function scheduleObjects(){if(objectFrame||!overlay?.childElementCount)return;objectFrame=requestAnimationFrame(()=>{objectFrame=0;positionObjects();});}
 function positionObjects(){
  const instance=instances[active],content=instance?.content;if(!content?.isConnected||!overlay||scrollHost!==content)return;
  const bounds=content.getBoundingClientRect(),zoom=content.offsetWidth?bounds.width/content.offsetWidth:1;
@@ -38,10 +38,12 @@ function positionObjects(){
   const drawSize=Math.round(width)+'x'+Math.round(height);if(!item.firstChild||item.dataset.renderSize!==drawSize){item.replaceChildren();item.dataset.renderSize=drawSize;if(o.kind==='chart'||o.kind==='shape'){const canvas=make('canvas');canvas.setAttribute('role','img');canvas.setAttribute('aria-label',o.title);item.append(canvas);if(o.kind==='shape')window.caSheetCharts.shape(canvas,o);else chart(canvas,o);canvas.title=o.title;}else {const image=make('img');image.alt=o.title;image.src=o.src;item.append(image);}}
  }
 }
+function detachObjects(){if(objectFrame){cancelAnimationFrame(objectFrame);objectFrame=0;}if(scrollHost)scrollHost.removeEventListener('scroll',scheduleObjects);overlay?.remove();overlay=null;scrollHost=null;}
 function attachObjects(){
- if(scrollHost)scrollHost.removeEventListener('scroll',scheduleObjects);overlay?.remove();overlay=null;
+ detachObjects();
  scrollHost=instances[active]?.content;if(!scrollHost)return;overlay=make('div',undefined,'ca-sheet-overlay');overlay.setAttribute('aria-label','Worksheet drawings');
  model.details[active].objects.forEach((o,i)=>{if(o.geometry&&['chart','image','shape'].includes(o.kind)){const div=make('div',undefined,'ca-sheet-drawing');div.hidden=true;div.dataset.index=String(i);if(o.kind==='shape')div.classList.add('ca-sheet-shape');overlay.append(div);}});
+ if(!overlay.childElementCount){overlay=null;return;}
  scrollHost.append(overlay);scrollHost.addEventListener('scroll',scheduleObjects,{passive:true});scheduleObjects();
 }
 function freezeRows(instance,sheet){
@@ -53,7 +55,7 @@ function freezeRows(instance,sheet){
   top+=(row.getBoundingClientRect().height||24*sheetZoom)/sheetZoom;
  }
 }
-function setActive(index){if(!Number.isInteger(index)||index<0||index>=model.worksheets.length)return;active=index;clearSelection();applySparkImages(index);instances[index]?.table?.classList.toggle('ca-gridlines-off',!model.details[index].showGridLines);if(scrollHost!==instances[index]?.content||!overlay)attachObjects();requestAnimationFrame(()=>freezeRows(instances[index],index));if(panel&&panel!=='search')drawPanel();}
+function setActive(index){if(!Number.isInteger(index)||index<0||index>=model.worksheets.length)return;active=index;clearSelection();applySparkImages(index);instances[index]?.table?.classList.toggle('ca-gridlines-off',!model.details[index].showGridLines);if(scrollHost!==instances[index]?.content)attachObjects();requestAnimationFrame(()=>freezeRows(instances[index],index));if(panel&&panel!=='search')drawPanel();}
 // Native CE's open callback does not always supply a numeric sheet index.
 // Observe only its header selection, not the entire virtualized worksheet DOM.
 function syncActive(){
@@ -78,7 +80,7 @@ function configFor(index){
  const d=model.details[index];if(Object.keys(d.icons).length)result.data.forEach((row,r)=>row.forEach((value,c)=>{const icon=d.icons[adv.address(order[r],c)];if(icon)row[c]=icon+'  '+value;}));result.columns=result.columns.map(c=>({...c}));for(const r of Object.values(result.rows))if(typeof r.height==='number')r.height=r.height+'px';return result;
 }
 function buildGrid(target=0,after){
- const started=performance.now(),version=++renderVersion;busy=true;if(observer)observer.disconnect();tabObserver?.disconnect();if(scrollHost)scrollHost.removeEventListener('scroll',scheduleObjects);overlay?.remove();overlay=null;
+ const started=performance.now(),version=++renderVersion;busy=true;if(observer)observer.disconnect();tabObserver?.disconnect();detachObjects();
  if(host.spreadsheet)window.jspreadsheet.destroy(host,true);
  appliedRows=[];appliedCols=[];const worksheets=model.worksheets.map((_,i)=>configFor(i));
  instances=window.jspreadsheet(host,{worksheets,tabs:true,toolbar:false,about:false,allowExport:false,autoIncrement:false,parseFormulas:false,parseHTML:false,contextMenu:()=>[],onbeforepaste:()=>false,allowDeleteWorksheet:false,allowRenameWorksheet:false,allowMoveWorksheet:false,
@@ -247,6 +249,16 @@ function drawPrint(){
  render();
 }
 function drawPanel(){if(panel!=='print')id('print-output').replaceChildren();body.replaceChildren();if(panel==='search')drawSearch();else if(panel==='data')drawData();else if(panel==='objects')drawObjects();else if(panel==='navigation')drawNavigation();else if(panel==='print')drawPrint();}
+// Load the real Odoo/Chart.js chart engine only for workbooks with supported charts.
+function loadChartEngine(){
+ if(window.Chart)return Promise.resolve(true);
+ return new Promise(resolve=>{
+  const script=document.createElement('script');let finished=false;
+  const done=ok=>{if(finished)return;finished=true;clearTimeout(timer);script.onload=script.onerror=null;resolve(ok);};
+  const timer=setTimeout(()=>done(false),8000);
+  script.src='./5.0.4-0.20.3-cp1/chartjs-4.5.0.js';script.onload=()=>done(!!window.Chart);script.onerror=()=>done(false);document.head.append(script);
+ });
+}
 async function parseOffThread(buffer,format){
  if(typeof Worker==='undefined'||typeof Blob==='undefined')return null;
  // Worker stays inside the opaque-origin sandbox. It imports only the same pinned parser.
@@ -262,8 +274,9 @@ window.addEventListener('message',async event=>{
  if(opened||message?.type!=='ca-sheet-open'||!(message.buffer instanceof ArrayBuffer))return;
  opened=true;owner=message.owner===true;resizeSurface();document.documentElement.dataset.theme=message.theme==='dark'?'dark':'light';
  try{if(!window.XLSX||!window.jspreadsheet||!adv||!fit)throw Error('Spreadsheet engine could not load.');
-  const started=performance.now(),parsed=await parseOffThread(message.buffer,message.format),adapted=performance.now();model=window.caSpreadsheetWorkbookOptions(window.XLSX,message.buffer,message.format,parsed);Object.assign(timing,{format:message.format,bytes:message.buffer.byteLength,worker:!!parsed,parseAndAdaptMs:performance.now()-started,workerMs:parsed?adapted-started:null});hiddenRows=model.details.map(d=>new Set(d.rowMeta.flatMap((m,i)=>m.hidden?[i]:[])));hiddenCols=model.details.map(d=>new Set(d.colMeta.flatMap((m,i)=>m.hidden?[i]:[])));orders=model.worksheets.map(w=>w.data.map((_,i)=>i));views=orders.map(()=>null);filters=orders.map(()=>[]);sorting=orders.map(()=>null);tableSelections=orders.map(()=>null);buildGrid();
+  const started=performance.now(),parsed=await parseOffThread(message.buffer,message.format),adapted=performance.now();model=window.caSpreadsheetWorkbookOptions(window.XLSX,message.buffer,message.format,parsed);Object.assign(timing,{format:message.format,bytes:message.buffer.byteLength,worker:!!parsed,parseAndAdaptMs:performance.now()-started,workerMs:parsed?adapted-started:null});if(model.details.some(d=>d.objects.some(o=>o.kind==='chart'&&o.type!=='stock')))await loadChartEngine();hiddenRows=model.details.map(d=>new Set(d.rowMeta.flatMap((m,i)=>m.hidden?[i]:[])));hiddenCols=model.details.map(d=>new Set(d.colMeta.flatMap((m,i)=>m.hidden?[i]:[])));orders=model.worksheets.map(w=>w.data.map((_,i)=>i));views=orders.map(()=>null);filters=orders.map(()=>[]);sorting=orders.map(()=>null);tableSelections=orders.map(()=>null);buildGrid();
  }catch(error){send('ca-sheet-error',{message:error instanceof Error?error.message:'Spreadsheet could not load.'});}
 });
 document.addEventListener('copy',event=>{if(!owner){event.preventDefault();event.stopImmediatePropagation();}},true);
 document.addEventListener('keydown',event=>{if(!owner&&(event.ctrlKey||event.metaKey)&&['c','x','s','p'].includes(event.key.toLowerCase())){event.preventDefault();event.stopImmediatePropagation();}},true);
+
