@@ -75,6 +75,9 @@ const icons = {
       renderFile,
       prewarmEngines,
     } from '../lib/try';
+    // Hot standby — prime the WASM engines + fonts on idle so the first dropped
+    // file renders without the cold parser-load cost.
+    prewarmEngines();
     const dz = document.getElementById('dropzone') as HTMLButtonElement;
     const input = document.getElementById('file') as HTMLInputElement;
     const empty = document.getElementById('empty') as HTMLElement;
@@ -152,9 +155,6 @@ const icons = {
     });
     let loadGeneration = 0;
     const embedded = new URLSearchParams(location.search).get('mode') === 'resource' && window.parent !== window;
-    // Upstream's optional demo warm-up loads several Office formats. The
-    // embedded viewer already opens a known file as soon as its host is ready.
-    if (!embedded) prewarmEngines();
     const trustedOrigins = new Set(['https://caprogress.in','https://caprogress.zanisheluxe.in','https://ca-progress-v2.habeebaasif622.workers.dev']);
     let hostOrigin: string | undefined;
     const notifyHost = (type: string) => {
