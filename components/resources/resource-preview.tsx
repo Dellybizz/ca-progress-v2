@@ -50,8 +50,7 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
    if(owner&&info.state==='ready'&&mediaKind(verifiedMime)==='image'&&typeof info.revision==='string'&&/^[0-9a-f]{64}$/.test(info.revision)){
     if(retry>0)photoPreviewCache.invalidate(owner,id);
     let blob=photoPreviewCache.get(owner,id,info.revision);
-    if(!blob){
-     if(info.hasThumbnail&&Number(info.sourceBytes)>=1024*1024&&canPrefetchViewer()){
+    if(!blob&&info.hasThumbnail&&Number(info.sourceBytes)>=1024*1024&&canPrefetchViewer()){
       const previewController=new AbortController();
       thumbnailRequest=previewController;
       const thumbnail='/api/resources/'+encodeURIComponent(id)+'/preview?thumbnailOnly=1&revision='+encodeURIComponent(info.revision);
@@ -60,7 +59,8 @@ function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=save
        thumbnailUrl=URL.createObjectURL(image);
        setState(previous=>({...previous,thumbnail:thumbnailUrl}));
       }).catch(()=>{});
-     }
+    }
+    if(!blob){
      const imageResponse=await fetch(source,{signal:controller.signal,cache:'no-store'});
      if(!imageResponse.ok)throw Error('Unable to load this photo. Retry the preview.');
      blob=await imageResponse.blob();
