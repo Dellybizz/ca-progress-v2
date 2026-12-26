@@ -1,4 +1,12 @@
 /* Generated from app/styles/tokens.css. Do not edit this copy. */
+@font-face {
+  font-family: "CA Progress Inter";
+  src: url("/assets/v1/b061bd20102cf1c4fb03f6a81bde8dcfc16e2ba1/fonts/inter-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
 /* CA Progress Design System 1.01 — authoritative, Open Props primitives + semantic roles.
    Upstream: https://github.com/argyleink/open-props/tree/f39ab7c377a0e047f930982e3611bbc95254a260
    Selected Open Props declarations are MIT licensed; notice is retained below.
@@ -245,8 +253,24 @@
   --panel: var(--color-surface);
 
   color-scheme: light;
-  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "CA Progress Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --font-document: "CA Progress Inter", "Noto Sans Devanagari", Arial, sans-serif;
+  --font-size-caption: var(--text-xs);
+  --font-size-label: var(--text-sm);
+  --font-size-body: 1rem;
+  --font-size-title: var(--text-xl);
+  --font-size-heading: var(--text-2xl);
+  --font-size-display: var(--text-hero);
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.2;
+  --line-height-label: 1.35;
+  --line-height-body: 1.5;
+  --letter-spacing-heading: -.02em;
+  --font-numeric-tabular: tabular-nums;
 
   /* Neutral product surfaces */
   --color-bg: #f6f7fa;
@@ -313,13 +337,13 @@
   --shadow-lg: 0 22px 52px rgba(17, 24, 39, .10);
 
   /* Type scale */
-  --text-xs: 12px;
-  --text-sm: 13px;
-  --text-md: 15px;
-  --text-lg: 17px;
-  --text-xl: 21px;
-  --text-2xl: clamp(26px, 4vw, 36px);
-  --text-hero: clamp(34px, 5vw, 52px);
+  --text-xs: .75rem;
+  --text-sm: .8125rem;
+  --text-md: .9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.3125rem;
+  --text-2xl: clamp(1.625rem, 4vw, 2.25rem);
+  --text-hero: clamp(2.125rem, 5vw, 3.25rem);
 
   --page-gutter: var(--size-16);
   --sidebar-width: var(--size-248);

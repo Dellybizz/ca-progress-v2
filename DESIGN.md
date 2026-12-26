@@ -14,6 +14,14 @@ The root stylesheet `app/globals.css` is the single website entrypoint. It impor
 
 The generated bridge is never edited directly. Run `npm run design:sync` after registry changes and `npm run design:check` before merging. Detailed ownership, examples and limitations are recorded in `docs/design/STYLE-ARCHITECTURE.md`. This section supersedes conflicting old instructions about CSS entrypoints and utilities.
 
+## Typography and fonts — 1.03
+
+First-party interface text inherits `--font-sans`. The Tailwind bridge and the independent-viewer token mirror generate the same Inter registration from the fingerprinted asset catalogue. The installed Latin binary supports weights 400–700. System fallbacks supply characters outside its coverage, including ₹, ≤, ≥ and Devanagari. Notes also retain their packaged Noto Sans Devanagari face. Use `--font-mono` for code and `--font-numeric-tabular` for aligned numeric displays.
+
+Use `text-caption`, `text-label`, `text-body`, `text-title`, `text-heading`, and `text-display` for the corresponding roles. Use the semantic CSS tokens when a shared component already owns its styles. Select HTML heading levels by content structure. Imported document typography is owned by the document renderer. Register new UI fonts centrally and keep the upstream license with the distributed font.
+
+The standalone OOXML workspace gets the same generated font face and interface stack for its chrome. The isolated legacy Word canvas renders the document itself, so its font selection stays with the document engine. Spreadsheet cell fonts come from the workbook when defined.
+
 ## Purpose
 
 This file is the working design contract for every current and future CA Progress page.

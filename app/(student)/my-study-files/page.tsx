@@ -1,4 +1,3 @@
-import { assetUrl } from '@/lib/assets/catalog';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -29,7 +28,6 @@ export default async function MyStudyFilesPage({searchParams}:{searchParams:Prom
     <OfflineSnapshot kind="resources" data={model}/><StorageCleanupWarning/>
     <ResourceCollections model={model} initialLevel={param(params.level) ?? selection?.level} initialTab={tab} initialAcademicContext={{subjectId:param(params.subjectId),chapterId:param(params.chapterId)}} initialOfficialContext={{subject:requestedSubject,type:param(params.type)}}/>
   </>:tab==='icai'?<CuratedLibrary initialLevel={param(params.level) ?? selection?.level} initialCategory={param(params.type)}/>:<div className="resource-hub-guest"><LoginRequired next={studyFilesDestination(params,tab)} title="Sign in to open My Study Files"/><p>Published study material is available without signing in. <Link href={'/resources'}>Browse Resource Library →</Link></p></div>;
-  return <div className="resource-hub resource-workspace" style={{fontFamily:'"My Files Inter", var(--font-sans)'}}>
-    <style>{`@font-face{font-family:"My Files Inter";src:url("${assetUrl('font.filesInter')}") format("woff2");font-style:normal;font-weight:100 900;font-display:swap}`}</style>
+  return <div className="resource-hub resource-workspace">
     <ResourceViewport/><aside className="resource-workspace-sidebar"><div className="fm-sidebar-title"><span>My Study Files</span></div><ResourceHubTabs tab={tab} params={params}/><div id="fm-view-navigation"/><Link href="/updates" className="fm-updates-link">ICAI updates ↗</Link></aside><div className="resource-workspace-content">{content}</div><div id="fm-utility-dock" className="fm-utility-dock"/></div>;
 }

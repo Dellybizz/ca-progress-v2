@@ -106,10 +106,31 @@
   --text-ui-2xl: var(--text-2xl);
   --text-ui-hero: var(--text-hero);
   --font-ui: var(--font-sans);
+  --font-ui-mono: var(--font-mono);
+  --text-ui-caption: var(--font-size-caption);
+  --text-ui-label: var(--font-size-label);
+  --text-ui-body: var(--font-size-body);
+  --text-ui-title: var(--font-size-title);
+  --text-ui-heading: var(--font-size-heading);
+  --text-ui-display: var(--font-size-display);
+  --font-weight-ui-regular: var(--font-weight-regular);
+  --font-weight-ui-medium: var(--font-weight-medium);
+  --font-weight-ui-semibold: var(--font-weight-semibold);
+  --font-weight-ui-bold: var(--font-weight-bold);
+  --leading-ui-tight: var(--line-height-tight);
+  --leading-ui-label: var(--line-height-label);
+  --leading-ui-body: var(--line-height-body);
   --spacing-touch: var(--touch-target);
   --spacing-gutter: var(--page-gutter);
   --spacing-content: var(--content-max);
   --breakpoint-tablet: 720px;
   --breakpoint-desktop: 900px;
   --breakpoint-wide: 1200px;
+}
+@font-face {
+  font-family: "CA Progress Inter";
+  src: url("/assets/v1/b061bd20102cf1c4fb03f6a81bde8dcfc16e2ba1/fonts/inter-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
 }
