@@ -1,4 +1,5 @@
 'use client';
+import {Icon} from '@/components/ui/icon';
 import {Suspense,useEffect,useRef,useState,type ReactNode} from 'react';
 import {usePathname,useSearchParams} from 'next/navigation';
 import {isFullSizeWorkspace} from '@/lib/shell/workspace-presentation';
@@ -44,7 +45,7 @@ function FullscreenControl({directNotesHref}:{directNotesHref?:string}){
  return <div ref={control} data-fullscreen-workspace data-expanded={expanded} className="workspace-mode-control">
   {directNotesHref&&!expanded?<button type="button" className="workspace-fullscreen-toggle" onClick={()=>window.location.assign(directNotesHref)} title="Open the standalone Notes editor if the canvas is not displaying">Open standalone</button>:null}
   {!directNotesHref?<button type="button" className="workspace-fullscreen-toggle" aria-pressed={expanded} onClick={()=>setExpanded(value=>!value)} title={expanded?'Exit fullscreen (Esc)':'Fullscreen'}>
-   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{expanded?<path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/>:<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>}</svg>
+   <Icon name={expanded?'fullscreenExit':'fullscreen'} size="small"/>
    {expanded?'Exit fullscreen':'Fullscreen'}
   </button>:null}
  </div>;

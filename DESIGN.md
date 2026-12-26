@@ -14,6 +14,12 @@ The root stylesheet `app/globals.css` is the single website entrypoint. It impor
 
 The generated bridge is never edited directly. Run `npm run design:sync` after registry changes and `npm run design:check` before merging. Detailed ownership, examples and limitations are recorded in `docs/design/STYLE-ARCHITECTURE.md`. This section supersedes conflicting old instructions about CSS entrypoints and utilities.
 
+## Central icons and branding — 1.04 (binding)
+
+All first-party interface glyphs resolve by semantic name through `config/assets/icon-catalog.json` and the canonical `Icon` component or its compatibility adapters. Use centrally named dimensions and stroke policy, inheriting semantic foreground colors. The selected, locally stored Lucide, Tabler and Phosphor glyphs are not independent page themes. Preserve the approved CA Progress academic glyphs and EmbedPDF toolbar geometry. Use `BrandLogo` and the approved asset registry for logos, with semantic placement and theme rules.
+
+The icon and asset governance check rejects new duplicated UI SVGs and alternate icon-library imports. Independent HTML surfaces use generated registry-backed SVG markers. See `docs/design/ICON-SYSTEM.md` for the source selection, accessibility, provenance, exceptions and change workflow. This contract supersedes conflicting page icon and logo defaults.
+
 ## Purpose
 
 This file is the working design contract for every current and future CA Progress page.

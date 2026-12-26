@@ -11,5 +11,6 @@ export function brandSvg(variant,ink=brandColors.ink,green=brandColors.green){
 }
 export function brandPdfMark(){
  const pdfPath=p=>p.split("Z").filter(Boolean).map(s=>s.slice(1).split(" ").map((v,i)=>v.replace(","," ")+" "+(i?"l":"m")).join("\n")+"\nh").join("\n")+"\nf*";
- return "q\n0.075 0 0 -0.075 531 765 cm\n0.094 0.102 0.118 rg\n"+pdfPath(brandSymbolPath)+"\n0.239 0.643 0.133 rg\n"+pdfPath(brandGreenPath)+"\nQ";
+ const rgb=hex=>hex.slice(1).match(/../g).map(channel=>(parseInt(channel,16)/255).toFixed(3)).join(" ");
+ return "q\n0.075 0 0 -0.075 531 765 cm\n"+rgb(brandColors.ink)+" rg\n"+pdfPath(brandSymbolPath)+"\n"+rgb(brandColors.green)+" rg\n"+pdfPath(brandGreenPath)+"\nQ";
 }

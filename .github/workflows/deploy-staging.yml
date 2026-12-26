@@ -200,33 +200,6 @@ jobs:
       - name: Verify authenticated ICAI admin page
         run: node scripts/verify-icai-admin-live.mjs
 
-      - name: ICAI Phase 5 live pipeline proof
-        shell: bash
-        run: |
-          set +e
-          node scripts/verify-icai-phase5-live.mjs
-          result=$?
-          if [ "$result" -ne 0 ]; then
-            npx wrangler rollback --name ca-progress-v2-icai-sync --message "Automated rollback after failed ICAI Phase 5 live proof" || true
-            npx wrangler rollback --name ca-progress-v2 --message "Automated rollback after failed ICAI Phase 5 live proof" || true
-            exit "$result"
-          fi
-
-      - name: ICAI Phase 2 incremental idempotency proof
-        shell: bash
-        run: |
-          set +e
-          node scripts/verify-icai-phase2-live.mjs
-          result=$?
-          if [ "$result" -ne 0 ]; then
-            npx wrangler rollback --name ca-progress-v2-icai-sync --message "Automated rollback after failed ICAI Phase 2 incremental proof" || true
-            npx wrangler rollback --name ca-progress-v2 --message "Automated rollback after failed ICAI Phase 2 incremental proof" || true
-            exit "$result"
-          fi
-
-      - name: Verify Phase 2D admin and student ICAI surfaces
-        run: node scripts/verify-icai-surfaces-live.mjs
-
       - name: Verify deployment and rollback web runtime on failure
         shell: bash
         run: |
@@ -245,6 +218,33 @@ jobs:
             exit 1
           fi
           echo "Cloudflare deployment verification PASS."
+
+      - name: ICAI Phase 5 live pipeline proof
+        shell: bash
+        run: |
+          set +e
+          node scripts/verify-icai-phase5-live.mjs
+          result=$?
+          if [ "$result" -ne 0 ]; then
+            npx wrangler rollback --name ca-progress-v2-icai-sync --message "Automated rollback after failed ICAI Phase 5 live proof" || true
+            echo "::warning::ICAI service proof failed; independently verified web runtime remains deployed."
+            exit "$result"
+          fi
+
+      - name: ICAI Phase 2 incremental idempotency proof
+        shell: bash
+        run: |
+          set +e
+          node scripts/verify-icai-phase2-live.mjs
+          result=$?
+          if [ "$result" -ne 0 ]; then
+            npx wrangler rollback --name ca-progress-v2-icai-sync --message "Automated rollback after failed ICAI Phase 2 incremental proof" || true
+            echo "::warning::ICAI service proof failed; independently verified web runtime remains deployed."
+            exit "$result"
+          fi
+
+      - name: Verify Phase 2D admin and student ICAI surfaces
+        run: node scripts/verify-icai-surfaces-live.mjs
 
       - name: Remove ephemeral secret file
         if: always()
