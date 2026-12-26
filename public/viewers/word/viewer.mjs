@@ -15,6 +15,10 @@ window.addEventListener('message',async event=>{
  if(event.source!==window.parent||!appOrigins.has(event.origin)||applicationOrigin&&event.origin!==applicationOrigin)return;
  applicationOrigin=event.origin;
  const data=event.data;
+ if(data?.type==='ca-word-theme'&&(data.theme==='light'||data.theme==='dark')){
+  document.documentElement.dataset.theme=data.theme;
+  return;
+ }
  if(data?.type==='ca-word-ping'){
   emit({type:'ca-word-ready'});
   void getRuntime().catch(()=>{runtime=undefined;});

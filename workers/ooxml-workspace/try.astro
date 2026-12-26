@@ -169,6 +169,8 @@ const icons = {
         if (data?.type === 'ca-word-ping') {
           hostOrigin = event.origin;
           notifyHost('ca-word-ready');
+        } else if (data?.type === 'ca-word-theme' && hostOrigin && (data.theme === 'light' || data.theme === 'dark')) {
+          document.documentElement.dataset.theme = data.theme;
         } else if (data?.type === 'ca-word-open' && hostOrigin && !started) {
           const {buffer,format,filename} = data;
           if (!(buffer instanceof ArrayBuffer) || !buffer.byteLength || buffer.byteLength > 10*1024*1024 || !['doc','docx','odt'].includes(format)) {

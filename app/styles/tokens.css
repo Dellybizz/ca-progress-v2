@@ -233,6 +233,11 @@
   --color-primary: var(--color-brand);
   --color-surface-subtle: var(--color-surface-muted);
   --background: var(--color-bg);
+  --foreground: var(--color-text);
+  --primary: var(--color-brand);
+  --primary-foreground: var(--color-brand-contrast);
+  --card-foreground: var(--color-text);
+  --ring: var(--color-focus);
   --surface: var(--color-surface);
   --card: var(--color-surface);
   --text: var(--color-text);
