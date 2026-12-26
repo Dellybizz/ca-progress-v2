@@ -14,12 +14,6 @@ The root stylesheet `app/globals.css` is the single website entrypoint. It impor
 
 The generated bridge is never edited directly. Run `npm run design:sync` after registry changes and `npm run design:check` before merging. Detailed ownership, examples and limitations are recorded in `docs/design/STYLE-ARCHITECTURE.md`. This section supersedes conflicting old instructions about CSS entrypoints and utilities.
 
-## Appearance — 1.05
-
-`lib/preferences/appearance-controller.ts` owns Light, Dark, and System. The root installs it before hydration. Settings subscribe to that same controller. The existing device preference key remains the source for storage and cross-tab updates, and the operating system is consulted in System mode.
-
-CA Progress follows shadcn’s paired semantic token convention. `--background` and `--foreground`, `--card` and `--card-foreground`, and `--primary` and `--primary-foreground` resolve through the existing CA Progress palette. Use the existing theme-aware roles and Tailwind bridge in components. Independent viewer chrome follows the resolved host theme where embedded. The renderer retains document paper, ink, and file-authored styles.
-
 ## Purpose
 
 This file is the working design contract for every current and future CA Progress page.
@@ -74,6 +68,12 @@ language.
     intentionally designed.
 
 ## Visual language
+
+### Appearance — 1.05
+
+`lib/preferences/appearance-controller.ts` owns Light, Dark, and System. The root installs it before hydration. Settings subscribe to that same controller. The existing device preference key remains the source for storage and cross-tab updates, and the operating system is consulted in System mode.
+
+CA Progress follows shadcn’s paired semantic token convention. `--background` and `--foreground`, `--card` and `--card-foreground`, and `--primary` and `--primary-foreground` resolve through the existing CA Progress palette. Use the existing theme-aware roles and Tailwind bridge in components. Independent viewer chrome follows the resolved host theme where embedded. The renderer retains document paper, ink, and file-authored styles.
 
 ### Colour
 
