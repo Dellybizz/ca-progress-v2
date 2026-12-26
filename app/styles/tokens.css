@@ -23,15 +23,6 @@
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
 */
-/* Inter's existing catalogued Latin font is distributed under public/fonts/inter-OFL.txt. */
-@font-face {
-  font-family: "CA Progress Inter";
-  src: url("/fonts/inter-latin.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-}
-
 :root {
   /* Selected primitives; do not use upstream names directly in features. */
   --op-size-px-1: 4px;
@@ -236,6 +227,9 @@
   --desktop-interface-scale: 1;
   --interface-viewport-height: 100dvh;
   --mobile-rail-width: var(--size-76);
+  --viewport-tablet: 720px;
+  --viewport-desktop: 900px;
+  --viewport-wide: 1200px;
   --color-primary: var(--color-brand);
   --color-surface-subtle: var(--color-surface-muted);
   --background: var(--color-bg);
@@ -455,6 +449,10 @@
   :root { --topbar-height: var(--size-52); --bottom-nav-height: var(--size-54); }
 }
 
+/* Document paper has a separate fixed presentation, not a page UI theme. */
+/* Paper remains light and legible when the surrounding app uses dark mode. */
+.note-register .note-register-content,.note-register-print-flow{--color-text:#172033;--color-text-muted:#64748b;--color-text-faint:#94a3b8;--color-surface:#ffffff;--color-bg-subtle:#f8fafc;--color-border:#cbd5e1;--color-border-strong:#94a3b8}
+
 /* END SHARED TOKENS — generated public mirror stops here. */
 
 * { box-sizing: border-box; }
@@ -471,7 +469,6 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-
 /* Roles can be applied to any semantic element. Heading levels still follow document structure. */
 .text-caption { font-size: var(--font-size-caption); line-height: var(--line-height-label); }
 .text-label { font-size: var(--font-size-label); font-weight: var(--font-weight-medium); line-height: var(--line-height-label); }

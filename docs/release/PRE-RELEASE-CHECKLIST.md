@@ -123,3 +123,12 @@ Final release 51274042367 passed (1,813 passed, 0 failed, 2 skipped). REL-SHEET-
 
 
 Live acceptance observed 2026-12-26 after successful Batch 6 workflows 51307879117 and 51308482216. Authenticated regression XLSX (15 sheets, 95,980 preview cells, 353 KiB): A4 portrait 3 pages (793.69 × 1122.52 CSS px), landscape 2 pages (1122.52 × 793.69 CSS px), fit-to-one-page landscape 1 page. Drawings and notes print preview included both shapes and a raster, all loaded; Charts A generated loaded chart rasters on intersecting pages. Owner-only diagnostics: worker parse/adaptation 1002 ms, initial grid 487 ms; tall sheet 20 scroll-to-two-frame samples median 401 ms, p95 2037 ms, worst 2066 ms; wide sheet median 1527 ms, p95 2059 ms, worst 2065 ms; 100 mounted rows on each. These are one remote Chrome session, not a device-specific performance claim. Performance acceptance failed; precise desktop Excel PDF comparison, real dual-axis visual comparison, mobile and cross-format fidelity, large virtualized freeze and edit/recalculation remain open. No source edit performed.
+
+
+### Global design system release checks (2026-12-26)
+
+| ID | Requirement | Acceptance evidence | Status |
+| --- | --- | --- | --- |
+| REL-DESIGN-001 | Canonical tokens loaded across every website route; no duplicate root token definitions, mirror in sync and complete CSS inventory scanned. | 1.01 hosted run 51959495978 failed six tests; full-inventory repair and original regressions pass in focused local verification. | Full hosted rerun and live desktop/mobile review pending |
+| REL-DESIGN-002 | One Tailwind/PostCSS build pipeline, generated token-only theme, registered global CSS order, source discovery and scoped feature styling. | 54 focused tests passed including actual root CSS compilation; no stock palette or reset; no database impacts. | Full hosted build and representative live route inspection pending |
+| REL-DESIGN-003 | Remaining legacy inline styles and independently rendered vendor interfaces adopt shared styling where appropriate without altering document contents. | Known scope boundaries documented in the styling architecture. | Open |

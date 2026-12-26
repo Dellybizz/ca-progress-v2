@@ -32,3 +32,11 @@ Read [the asset system contract](docs/design/ASSET-SYSTEM.md) before adding or r
 - New independently rendered first-party surfaces must load the generated `/design/tokens.css` mirror and consume its roles; propagate the selected theme and accent. Do not edit the mirror directly.
 - Run `npm run design:sync` for registry edits, `npm run design:check` and the normal tests before merging. Do not edit `config/design/legacy-css-literals.json` to bypass the check. A deliberate reviewed exception must document why a shared token cannot express it.
 - Extend the same central contract for later categories (motion, icons, placement, components) as those phases are approved. Do not introduce competing design systems or new conflicting documentation.
+
+
+## Permanent global styling architecture — Design System 1.02
+
+- Real Tailwind CSS v4 is the website-wide build-time utility compiler. Use the `ca:` prefix and the theme bridge generated from the central token registry. Never import the Tailwind default theme or Preflight, another utility framework, or a page-specific Tailwind configuration.
+- Use existing shared primitives first, then static named utilities (examples: `ca:bg-ui-surface ca:text-ui-text ca:p-4 ca:rounded-ui-md`); use scoped CSS modules for complex feature composition and existing dynamic geometry. Keep UI colour, spacing, sizing, border and shadow values token-driven.
+- Existing global selectors remain in the reviewed compatibility cascade. Do not introduce a new global stylesheet/import or unscoped override without deliberately updating `config/design/style-entrypoints.json` and explaining ownership. No arbitrary-value, important-flag or dynamically constructed Tailwind classes.
+- `npm run design:sync` regenerates both mirrors; `npm run design:check` validates tokens, the generated Tailwind bridge and the architecture. Normal tests compile the real root stylesheet. See `docs/design/STYLE-ARCHITECTURE.md` for the contract. This is mandatory for every author.

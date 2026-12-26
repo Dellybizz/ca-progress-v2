@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import {fontFaces} from './font-faces.mjs';
 
 const root = process.cwd();
 const tokenPath = "app/styles/tokens.css";
@@ -16,7 +17,7 @@ function walk(dir) {
     return entry.isDirectory() ? walk(path) : entry.name.endsWith(".css") ? [path] : [];
   });
 }
-const managed = [...walk("app"), ...walk("components"), "public/viewers/spreadsheet/viewer.css"].map(path => relative(root, join(root, path)).replaceAll("\\", "/")).filter(path => path !== tokenPath).sort();
+const managed = [...walk("app"), ...walk("components"), "public/viewers/spreadsheet/viewer.css"].map(path => relative(root, join(root, path)).replaceAll("\\", "/")).filter(path => path !== tokenPath && path !== "app/styles/framework.css").sort();
 const reserved = new Set([...source.matchAll(/(--[\w-]+)\s*:/g)].map(match => match[1]));
 const visual = /^(?:--[\w-]+|(?:min-|max-)?(?:width|height|inline-size|block-size)|(?:row-|column-)?gap|padding(?:-[\w-]+)?|margin(?:-[\w-]+)?|border(?:-[\w-]+)?|outline(?:-[\w-]+)?|background(?:-color|-image)?|color|box-shadow|fill|stroke)$/;
 function literalLedger() {
@@ -40,7 +41,7 @@ function literalLedger() {
   }
   return { ledger, collisions };
 }
-const expectedMirror = "/* Generated from app/styles/tokens.css. Do not edit this copy. */\n" + source.split(marker)[0].trimEnd() + "\n";
+const expectedMirror = "/* Generated from app/styles/tokens.css. Do not edit this copy. */\n" + fontFaces + "\n\n" + source.split(marker)[0].trimEnd() + "\n";
 if (!source.includes(marker)) throw Error("Canonical token boundary missing");
 const {ledger, collisions} = literalLedger();
 if (collisions.length) throw Error("Reserved design tokens are declared outside the central registry:\n" + collisions.join("\n"));

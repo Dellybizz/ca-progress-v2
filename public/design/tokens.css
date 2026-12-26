@@ -1,4 +1,12 @@
 /* Generated from app/styles/tokens.css. Do not edit this copy. */
+@font-face {
+  font-family: "CA Progress Inter";
+  src: url("/assets/v1/b061bd20102cf1c4fb03f6a81bde8dcfc16e2ba1/fonts/inter-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
 /* CA Progress Design System 1.01 — authoritative, Open Props primitives + semantic roles.
    Upstream: https://github.com/argyleink/open-props/tree/f39ab7c377a0e047f930982e3611bbc95254a260
    Selected Open Props declarations are MIT licensed; notice is retained below.
@@ -24,15 +32,6 @@
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
 */
-/* Inter's existing catalogued Latin font is distributed under public/fonts/inter-OFL.txt. */
-@font-face {
-  font-family: "CA Progress Inter";
-  src: url("/fonts/inter-latin.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-}
-
 :root {
   /* Selected primitives; do not use upstream names directly in features. */
   --op-size-px-1: 4px;
@@ -237,6 +236,9 @@
   --desktop-interface-scale: 1;
   --interface-viewport-height: 100dvh;
   --mobile-rail-width: var(--size-76);
+  --viewport-tablet: 720px;
+  --viewport-desktop: 900px;
+  --viewport-wide: 1200px;
   --color-primary: var(--color-brand);
   --color-surface-subtle: var(--color-surface-muted);
   --background: var(--color-bg);
@@ -455,3 +457,7 @@
 @media (max-width: 719px) and (orientation: landscape) and (max-height: 520px) {
   :root { --topbar-height: var(--size-52); --bottom-nav-height: var(--size-54); }
 }
+
+/* Document paper has a separate fixed presentation, not a page UI theme. */
+/* Paper remains light and legible when the surrounding app uses dark mode. */
+.note-register .note-register-content,.note-register-print-flow{--color-text:#172033;--color-text-muted:#64748b;--color-text-faint:#94a3b8;--color-surface:#ffffff;--color-bg-subtle:#f8fafc;--color-border:#cbd5e1;--color-border-strong:#94a3b8}

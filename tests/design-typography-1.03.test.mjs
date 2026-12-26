@@ -19,11 +19,13 @@ test('Inter uses one local variable face with its registered binary and license'
  assert.equal(entry.source,'fonts/inter-latin.woff2');
  assert.ok(existsSync(join('public',entry.source)));
  assert.match(read('public/fonts/inter-OFL.txt'),/The Inter Project Authors[\s\S]+SIL Open Font License/);
- const css=read(registry);
- assert.match(css,/@font-face\s*\{[^}]*\/fonts\/inter-latin\.woff2[^}]*font-weight:\s*100 900;[^}]*font-display:\s*swap;/);
- assert.match(read('public/design/tokens.css'),/@font-face\s*\{[^}]*CA Progress Inter/);
+ for(const path of ['app/styles/framework.css','public/design/tokens.css']){
+  const css=read(path);
+  assert.match(css,/@font-face\s*\{[^}]*\/fonts\/inter-latin\.woff2[^}]*font-weight:\s*400 700;[^}]*font-display:\s*swap;/);
+  assert.ok(css.includes(`url("${entry.url}")`));
+ }
  for(const path of [...sourceFiles('app'),...sourceFiles('components')]){
-  if(path.replaceAll('\\','/')===registry)continue;
+  if(path.replaceAll('\\','/')==='app/styles/framework.css')continue;
   assert.doesNotMatch(read(path),/@font-face\s*\{[^}]*\binter\b|font-family\s*:\s*["']?(?:CA Progress )?Inter\b|My Files Inter|fonts\/inter-latin\.woff2/i,path);
  }
 });

@@ -8,9 +8,15 @@ This section supersedes older numeric and colour defaults in all design document
 
 Future categories (icons, motion, placement, components) will be added to this same governance contract deliberately, not independently per page.
 
+## Global styling architecture — 1.02 (binding)
+
+The root stylesheet `app/globals.css` is the single website entrypoint. It imports the canonical token registry and the generated Tailwind v4 utility bridge before the existing component and page cascade. The utility compiler exposes prefixed `ca:` classes backed by CA Progress tokens; it imports neither the external default palette nor its Preflight reset. New page and feature code uses shared primitives, named utilities and scoped CSS modules, not new global overrides. The compatibility cascade remains in its existing order to avoid regressions; its global file membership is reviewed in `config/design/style-entrypoints.json`.
+
+The generated bridge is never edited directly. Run `npm run design:sync` after registry changes and `npm run design:check` before merging. Detailed ownership, examples and limitations are recorded in `docs/design/STYLE-ARCHITECTURE.md`. This section supersedes conflicting old instructions about CSS entrypoints and utilities.
+
 ## Typography and fonts — 1.03
 
-First-party interface text inherits `--font-sans`. The shared stylesheet registers the existing local variable Inter font with `font-display: swap`. Independent first-party frames that import `/design/tokens.css` get the same face and tokens. UI uses `--font-mono` for code, `--font-document` when the editable document requires the existing Devanagari fallback, and `--font-numeric-tabular` for aligned numeric displays.
+First-party interface text inherits `--font-sans`. The Tailwind bridge and the independent-viewer token mirror generate the same Inter registration from the fingerprinted asset catalogue. The installed Latin binary supports weights 400–700. System fallbacks supply characters outside its coverage, including ₹, ≤, ≥ and Devanagari. Notes also retain their packaged Noto Sans Devanagari face. Use `--font-mono` for code and `--font-numeric-tabular` for aligned numeric displays.
 
 Use `text-caption`, `text-label`, `text-body`, `text-title`, `text-heading`, and `text-display` for the corresponding roles. Use the semantic CSS tokens when a shared component already owns its styles. Select HTML heading levels by content structure. Imported document typography is owned by the document renderer. Register new UI fonts centrally and keep the upstream license with the distributed font.
 

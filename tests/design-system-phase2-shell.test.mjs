@@ -82,7 +82,7 @@ test("Phase 2 admin mobile navigation keeps all operational areas reachable", ()
 test("Phase 2 mobile chrome is flat, edge-to-edge and respects fixed-nav clearance", () => {
   assert.match(shellCss, /\.mobile-bottom-nav\s*\{[\s\S]*?left:\s*0;/);
   assert.match(shellCss, /\.mobile-bottom-nav\s*\{[\s\S]*?right:\s*0;/);
-  assert.match(shellCss, /\.mobile-bottom-nav\s*\{[\s\S]*?border-top:\s*1px solid var\(--color-border\);/);
+  assert.match(shellCss, /\.mobile-bottom-nav\s*\{[\s\S]*?border-top:\s*var\(--border-width-thin\) solid var\(--color-border\);/);
   assert.match(shellCss, /\.mobile-bottom-nav\s*\{[\s\S]*?box-shadow:\s*none;/);
   assert.match(mobileScroll, /padding-bottom:\s*calc\(var\(--bottom-nav-height\)/);
   assert.match(mobileScroll, /left:\s*0 !important;/);
