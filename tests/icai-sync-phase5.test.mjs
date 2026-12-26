@@ -102,6 +102,8 @@ test("Phase 5 is a permanent focused gate in CI, retirement closure and deployme
     assert.match(workflow, /npm run test:icai:phase5/);
   }
   const deployment = read(".github/workflows/deploy-staging.yml");
+  assert.ok(deployment.indexOf("- name: Verify deployment and rollback web runtime on failure") > deployment.indexOf("- name: Deploy web runtime"));
+  assert.ok(deployment.indexOf("- name: Verify deployment and rollback web runtime on failure") < deployment.indexOf("- name: ICAI Phase 5 live pipeline proof"), "Verify the independent web deployment before isolating ICAI proof failures.");
   assert.match(deployment, /ICAI Phase 5 live pipeline proof/);
   assert.match(deployment, /verify-icai-phase5-live\.mjs/);
   assert.match(deployment, /rollback --name ca-progress-v2-icai-sync/);
