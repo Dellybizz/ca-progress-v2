@@ -8,6 +8,12 @@ This section supersedes older numeric and colour defaults in all design document
 
 Future categories (icons, motion, placement, components) will be added to this same governance contract deliberately, not independently per page.
 
+## Typography and fonts — 1.03
+
+First-party interface text inherits `--font-sans`. The shared stylesheet registers the existing local variable Inter font with `font-display: swap`. Independent first-party frames that import `/design/tokens.css` get the same face and tokens. UI uses `--font-mono` for code, `--font-document` when the editable document requires the existing Devanagari fallback, and `--font-numeric-tabular` for aligned numeric displays.
+
+Use `text-caption`, `text-label`, `text-body`, `text-title`, `text-heading`, and `text-display` for the corresponding roles. Use the semantic CSS tokens when a shared component already owns its styles. Select HTML heading levels by content structure. Imported document typography is owned by the document renderer. Register new UI fonts centrally and keep the upstream license with the distributed font.
+
 ## Purpose
 
 This file is the working design contract for every current and future CA Progress page.
