@@ -5,6 +5,7 @@ import {useCallback,useEffect,useRef,useState,type KeyboardEvent,type MouseEvent
 import {ViewerHeader,ViewerSidebar,ViewerTool,ViewerZoomControls,ViewerState} from './viewer-chrome';
 import {useViewerFullscreen} from './use-viewer-fullscreen';
 import {ViewerFullscreenButton} from './viewer-fullscreen-button';
+import {useViewerTiming} from './use-viewer-timing';
 import {canPan,clampPose,fitPhoto,fitScale,initialPhotoPose,rotatePhoto,zoomPhoto,type PhotoPose,type Point,type Size} from '@/lib/resources/photo-geometry';
 
 type PhotoProps={
@@ -28,6 +29,7 @@ function PhotoPreview({source,title,filename,close,ownerActions,sourceError,onRe
  const [dragging,setDragging]=useState(false);
  const {fullscreen,expanded,toggleFullscreen}=useViewerFullscreen(host);
  const ready=loaded&&!failed&&!sourceError;
+ useViewerTiming('photo',attempt,{source:Boolean(source),'first-content':ready,controls:ready,error:failed||Boolean(sourceError)});
  const update=useCallback((next:PhotoPose)=>{
   pose.current=next;setView(next);
  },[]);

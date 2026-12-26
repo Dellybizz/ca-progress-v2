@@ -6,6 +6,7 @@ import {type WordPreviewFormat} from '@/lib/resources/media-kind';
 import {ViewerHeader,ViewerSidebar,ViewerState,ViewerZoomControls} from './viewer-chrome';
 import {ViewerFullscreenButton} from './viewer-fullscreen-button';
 import {useViewerFullscreen} from './use-viewer-fullscreen';
+import {useViewerTiming} from './use-viewer-timing';
 
 
 type Status={page:number;total:number;zoom:number;complete:boolean};
@@ -105,6 +106,7 @@ export function WordPagePreview({source,owner='',format,title,filename,close,own
 
  const send=(tool:string,value?:number)=>frame.current?.contentWindow?.postMessage({type:'ca-word-tool',tool,value},rendererOrigin);
  const ready=Boolean((workspaceReady||status)&&!error);
+ useViewerTiming('word',attempt,{source:Boolean(source),'cached-cover-shown':Boolean(cover&&!ready&&!error),'first-content':ready,controls:ready,error:Boolean(error)});
  const retry=()=>{setUseLegacy(true);setWorkspaceReady(false);setBuffer(null);setFrameReady(false);setAccepted(false);setStatus(null);setError('');setAttempt(value=>value+1);};
  const zoom=status?.zoom??100;
  return <section ref={host} className={'ca-viewer-shell ca-universal-document'+(compact?' ca-universal-document--compact':'')} data-viewer-expanded={expanded} aria-label={'Word preview: '+title}>

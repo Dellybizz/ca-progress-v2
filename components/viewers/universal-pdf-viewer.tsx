@@ -7,6 +7,7 @@ import {ViewerIcon} from './viewer-icon';
 import {ViewerFullscreenButton} from './viewer-fullscreen-button';
 import {ViewerHeader,ViewerState} from './viewer-chrome';
 import {useViewerFullscreen} from './use-viewer-fullscreen';
+import {useViewerTiming} from './use-viewer-timing';
 import {PdfLoadingStage} from './pdf-loading-stage';
 import {loadPdfViewer,warmPdfRuntime} from '@/lib/resources/pdf-viewer-loader';
 
@@ -58,6 +59,8 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
  const [ready,setReady]=useState(false);
  const [error,setError]=useState(false);
  const [originalActive,setOriginalActive]=useState(false);
+ const [openedSource,setOpenedSource]=useState('');
+ useViewerTiming('pdf',retry,{source:Boolean(source),'page-opened':Boolean(source&&openedSource===source),controls:ready&&originalActive,error:Boolean(sourceError||error)},source);
  const [asking,setAsking]=useState(false);
  // Engine code may start loading before any protected document URL is returned.
  useEffect(()=>{warmPdfRuntime();},[]);
@@ -143,6 +146,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
      setError(false);
      stopOpened=viewer.documents.onOpened(({documentId})=>{
       if(!alive||documentId!==source)return;
+      setOpenedSource(source);
       const stage=viewer.forDocument(source).get('stage');
       const target=Math.min(Math.max(0,startingPage-1),Math.max(0,stage.getPageCount()-1));
       if(target>0)stage.goToPage(target);
@@ -204,7 +208,7 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
   </>}/>
   {asking&&originalActive&&resourceAi&&<PdfQuestion {...resourceAi} page={page} onPage={jump}/>}
   <div className="ca-pdf-stage-frame">
-   {(sourceError||error)&&<ViewerState loadingLabel="Loading PDF" error={sourceError||"The PDF viewer could not start."} recovery={sourceRecovery} retry={sourceError?onSourceRetry:()=>{setStartingPage(page);setError(false);setReady(false);setOriginalActive(false);setRetry(value=>value+1);}}/>}
+   {(sourceError||error)&&<ViewerState loadingLabel="Loading PDF" error={sourceError||"The PDF viewer could not start."} recovery={sourceRecovery} retry={sourceError?onSourceRetry:()=>{setStartingPage(page);setError(false);setReady(false);setOpenedSource('');setOriginalActive(false);setRetry(value=>value+1);}}/>}
    <div ref={host} className="ca-universal-pdf-host" hidden={error||!!sourceError}/>
    {!ready&&!error&&!sourceError&&<PdfLoadingStage canManage={canManage===true}/>}
   </div>

@@ -1,4 +1,5 @@
 "use client";
+import {useViewerTiming} from '@/components/viewers/use-viewer-timing';
 import {useEffect,useState,type ReactNode} from 'react';
 import Link from 'next/link';
 import {ViewerCloseLink} from './viewer-close-link';
@@ -22,6 +23,7 @@ export function ResourcePreview(props:ResourceViewerProps&{loadFile?:(owner:stri
 }
 function Preview({id,title,filename,mimeType,owner,canManage=false,loadFile=savedFile,localOnly=false,photoOverlay=false,onClosePhoto,pdfOverlay=false,pdfClose,compact=false,restoreHref}:ResourceViewerProps&{owner:string;loadFile?:(owner:string,id:string)=>Promise<Blob|null>;localOnly?:boolean}){
  const [state,setState]=useState<FileHlsPlayback&{source?:string;canManage?:boolean;text?:string;local?:boolean;mime?:string;revision?:string;signIn?:boolean;error?:string}>({}),[retry,setRetry]=useState(0);
+ useViewerTiming('resource',retry,{source:Boolean(state.source),error:Boolean(state.error)});
  const access='/api/resources/'+encodeURIComponent(id)+'/access',kind=mediaKind(state.mime||mimeType);
  useEffect(()=>{let active=true,url='';const controller=new AbortController();photoPreviewCache.selectAccount(owner);
   void(async()=>{

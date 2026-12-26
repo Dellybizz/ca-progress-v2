@@ -1,4 +1,5 @@
 'use client';
+import {useViewerTiming} from './use-viewer-timing';
 import {createAdaptivePlayback,type VideoQuality} from '@/lib/resources/video-adaptive';
 import {bindPlayerQuality} from '@/lib/resources/video-quality-control';
 import {bindVideoResume} from '@/lib/resources/video-study';
@@ -67,6 +68,7 @@ async function createSession(source:string,key:string,title:string,canManage:boo
 function Video({source,title,filename,canManage=false,close,ownerActions,sourceError,onSourceRetry,sourceRecovery,resourceKey,restoreHref,mode='published',onMedia,exitHref,resumeKey,adaptiveSource,adaptiveHeights,poster,onQuality}:VideoProps){
  const host=useRef<HTMLDivElement>(null),mini=useVideoMiniPlayer(),full=Boolean(close||exitHref);
  const [engineMounted,setEngineMounted]=useState(false),[ready,setReady]=useState(false),[error,setError]=useState(''),[retry,setRetry]=useState(0),[minimized,setMinimized]=useState(false);
+ const [frameSource,setFrameSource]=useState('');
  useEffect(()=>{
   const container=host.current;
   if(!container||!source||sourceError||minimized)return;
@@ -76,6 +78,7 @@ function Video({source,title,filename,canManage=false,close,ownerActions,sourceE
   const timer=window.setTimeout(()=>{if(active)setError('The video player could not start.');},30000);
   const onError=()=>{if(active){window.clearTimeout(timer);setError('This video could not play. Its format or codec may be unsupported on this device.');}};
   const onMetadata=()=>{if(active){window.clearTimeout(timer);session?.player.querySelector('video-skin')?.removeAttribute('data-ca-loading');setReady(true);setError('');}};
+  const onFrame=()=>{if(active)setFrameSource(source);};
   void(async()=>{
    const current=location.pathname+location.search+location.hash;
    const resume=restoreHref||(full?current:'');
@@ -84,10 +87,12 @@ function Video({source,title,filename,canManage=false,close,ownerActions,sourceE
    mini?.discardOther(key);
    session.attachment=attachment;session.minimized=false;
    session.video.addEventListener('error',onError);session.video.addEventListener('loadedmetadata',onMetadata);
+   session.video.addEventListener('loadeddata',onFrame);
    if(!session.player.isConnected){session.moveTo(container);if(session.adaptive)void session.adaptive.start();else session.video.src=source;}
    if(onQuality&&session.adaptive)unsubscribe=session.adaptive.subscribe(onQuality);
    setEngineMounted(true);onMedia?.(session.video);
    if(session.video.readyState>=1)onMetadata();
+   if(session.video.readyState>=2)onFrame();
    const skin=session.player.querySelector('video-skin');
    const button=skin?.shadowRoot?.querySelector<HTMLButtonElement>('.ca-video-mini-button');
    if(button){
@@ -104,17 +109,19 @@ function Video({source,title,filename,canManage=false,close,ownerActions,sourceE
    active=false;window.clearTimeout(timer);unsubscribe?.();onQuality?.(null);onMedia?.(null);
    if(session){
     session.video.removeEventListener('loadedmetadata',onMetadata);session.video.removeEventListener('error',onError);
+    session.video.removeEventListener('loadeddata',onFrame);
     if(session.attachment===attachment&&!session.minimized)session.dispose();
    }
   };
  },[source,title,canManage,retry,sourceError,mini,full,resourceKey,restoreHref,minimized,mode,exitHref,onMedia,resumeKey,adaptiveSource,adaptiveHeights,poster,onQuality]);
  const failure=sourceError||error;
+ useViewerTiming('video',retry,{source:Boolean(source),controls:ready&&!failure,'playable-frame':Boolean(source&&frameSource===source&&!failure),error:Boolean(failure)},source);
  return <section className={'ca-universal-video ca-universal-video--'+mode+(close?'':' ca-universal-video--inline')+(minimized?' ca-universal-video--minimized':'')} aria-label={'Video player: '+title}>
   {(mode==='file'||close)&&<ViewerHeader title={filename||title} actions={canManage===true&&ownerActions} close={close}/>}
   <div className="ca-universal-video-stage">
    {!ready&&!failure&&!minimized&&<div className="ca-video-loader" role="status"><span className="ca-video-loading-ring" aria-hidden="true"/><span className="ca-video-sr-only">Loading video…</span></div>}
    {!engineMounted&&!failure&&!minimized&&<div className="ca-video-loading-chrome" aria-hidden="true"><div className="ca-video-loading-track"/><div className="ca-video-loading-row"><span className="ca-video-loading-controls"><i/><i/><span>0:00 / –:––</span></span><span className="ca-video-loading-controls"><i/><i/><i/></span></div></div>}
-   {failure&&<div className="ca-universal-video-status" role="alert"><p>{failure}</p>{sourceError&&sourceRecovery}<button type="button" onClick={sourceError&&onSourceRetry?onSourceRetry:()=>{setError('');setReady(false);setEngineMounted(false);setRetry(value=>value+1);}}>Retry video player</button></div>}
+   {failure&&<div className="ca-universal-video-status" role="alert"><p>{failure}</p>{sourceError&&sourceRecovery}<button type="button" onClick={sourceError&&onSourceRetry?onSourceRetry:()=>{setError('');setReady(false);setFrameSource('');setEngineMounted(false);setRetry(value=>value+1);}}>Retry video player</button></div>}
    <div ref={host} className="ca-universal-video-host" hidden={!!failure||minimized}/>
   </div>
  </section>;

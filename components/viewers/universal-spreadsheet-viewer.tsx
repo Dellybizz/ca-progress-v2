@@ -1,4 +1,5 @@
 'use client';
+import {useViewerTiming} from './use-viewer-timing';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {ViewerHeader,ViewerSidebar,ViewerZoomControls,ViewerState,ViewerTool} from './viewer-chrome';
 import {ViewerFullscreenButton} from './viewer-fullscreen-button';
@@ -46,6 +47,7 @@ function SpreadsheetSession({source,title,mimeType,filename,canManage=false,sour
  const retry=()=>{setReady(false);setError('');setLimited(false);setFrameLoaded(false);setAttempt(value=>value+1);onRetry?.();};
  const zoom=(value:number)=>setPercent(Math.max(50,Math.min(200,Math.round(value))));
  const failure=sourceError||error;
+ useViewerTiming('spreadsheet',attempt,{source:Boolean(source),'first-content':ready&&!failure,controls:ready&&!failure,error:Boolean(failure)});
  return <section ref={host} className={'ca-viewer-shell ca-universal-spreadsheet'+(compact?' ca-universal-spreadsheet--compact':'')} data-viewer-expanded={expanded} aria-label={'Spreadsheet preview: '+title}>
   <ViewerHeader title={filename||title} detail={limited?'Read only · limited workbook features':'Read only'} close={close} actions={<>{canManage===true&&ownerActions}<ViewerFullscreenButton active={fullscreen||expanded} disabled={!ready||Boolean(failure)} onToggle={toggleFullscreen}/></>}/>
   <div className="ca-viewer-body">
