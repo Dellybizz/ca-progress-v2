@@ -1,5 +1,9 @@
 # CA Progress V2 Design System - Phase 1
 
+## Status — historical only
+
+This document describes the original Phase 1 prototype, not current implementation policy. `DESIGN.md` and the central token, typography, styling and asset contracts supersede every conflicting instruction below. Do not use this historical document to select modern layouts, colors, icons, or feature behavior.
+
 ## Purpose
 Phase 1 establishes the reusable UX language before feature logic is connected. The old CA Progress UI is reference-only and is not copied into V2.
 

@@ -385,7 +385,7 @@ function PracticeQuestion({model,owner,bookmarked,initialUpload,navigationError,
           </div>
           <button ref={showAnswerButton} className={styles.outlineButton} type="button" aria-expanded={answerOpen} aria-controls="practice-answer-viewer"
             disabled={!question||busy} onClick={()=>answerOpen?closeAnswer():void showAnswer()}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+            <Icon name="eye" size="small"/>
             {answerOpen?"Hide Answer":"Show Answer"}
           </button>
           <button className={styles.closeButton} aria-label="Close question" disabled={busy||uploading} onClick={closeQuestion}><Icon name="close" size={15}/></button>
