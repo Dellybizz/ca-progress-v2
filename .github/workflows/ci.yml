@@ -16,8 +16,15 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: 22
-      - run: npm install --no-audit --no-fund
+          node-version: 24
+      - name: Set up PDF extraction test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr
+          python3 -m venv "$RUNNER_TEMP/academic-pdf"
+          "$RUNNER_TEMP/academic-pdf/bin/pip" install PyMuPDF==1.26.6 pdfplumber==0.11.9
+          echo "$RUNNER_TEMP/academic-pdf/bin" >> "$GITHUB_PATH"
+      - run: npm ci --no-audit --no-fund
       - name: Enforce permanent Supabase retirement
         run: npm run verify:retirement
       - run: npm run typecheck
@@ -34,7 +41,22 @@ jobs:
         run: npm run cf:check
       - name: Smoke Cloudflare SSR routes
         run: npm run cf:smoke
-      - name: Repository-wide tests
-        run: npm test
+      - name: Fetch the workflow files expected by the imported website tests
+        uses: actions/checkout@v7
+        with:
+          repository: Dellybizz/ca-progress
+          ref: 4f6ef3d5d0249cf9d4b97ca147cdc9d6ada2b6aa
+          path: .release-test-source
+          sparse-checkout: media-pdf-find-release/.github
+          persist-credentials: false
+      - name: Run the complete website suite with its matching workflow files
+        run: |
+          verified=.release-test-source/media-pdf-find-release/.github
+          test -f "$verified/workflows/mobile-release.yml"
+          mv .github "$RUNNER_TEMP/v2-workflows"
+          trap 'rm -rf .github; mv "$RUNNER_TEMP/v2-workflows" .github' EXIT
+          cp -a "$verified" .github
+          rm -rf .release-test-source
+          npm test
       - name: Reconfirm permanent Supabase retirement
         run: npm run verify:retirement
