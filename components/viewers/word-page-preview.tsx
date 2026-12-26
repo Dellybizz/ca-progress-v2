@@ -30,11 +30,13 @@ export function WordPagePreview({source,owner='',format,title,filename,close,own
  useEffect(()=>{
   const target=frame.current?.contentWindow;
   if(!target)return;
+  const root=document.documentElement;
+  const syncTheme=()=>target.postMessage({type:'ca-word-theme',theme:root.dataset.theme==='dark'?'dark':'light'},rendererOrigin);
   const receive=(event:MessageEvent)=>{
    if(event.source!==target||event.origin!==rendererOrigin)return;
    const data=event.data;
    if(data?.type==='ca-word-first-page'&&source&&data.blob instanceof Blob)rememberWordFirstPage(owner,source,data.blob);
-   if(data?.type==='ca-word-ready')setFrameReady(true);
+   if(data?.type==='ca-word-ready'){syncTheme();setFrameReady(true);}
    if(data?.type==='ca-office-rendered')setWorkspaceReady(true);
    if(data?.type==='ca-word-accepted')setAccepted(true);
    if(data?.type==='ca-word-error')setError('The Word renderer could not read this file.');
@@ -43,8 +45,10 @@ export function WordPagePreview({source,owner='',format,title,filename,close,own
    }
   };
   window.addEventListener('message',receive);
+  const appearance=new MutationObserver(syncTheme);
+  appearance.observe(root,{attributes:true,attributeFilter:['data-theme']});
   target.postMessage({type:'ca-word-ping'},rendererOrigin);
-  return()=>window.removeEventListener('message',receive);
+  return()=>{appearance.disconnect();window.removeEventListener('message',receive);};
  },[attempt,rendererOrigin,owner,source]);
  useEffect(()=>{
   if(frameReady||error)return;

@@ -1,0 +1,59 @@
+import type {UiPreferences} from './contract';
+
+type Options = {
+ key:string;
+ defaults:UiPreferences;
+ themes:readonly UiPreferences['theme'][];
+ accents:readonly UiPreferences['accent'][];
+ densities:readonly UiPreferences['density'][];
+};
+
+/** The early browser script serializes this self-contained factory. */
+export function createAppearanceController(browser:Window, options:Options){
+ const root=browser.document.documentElement;
+ const media=browser.matchMedia('(prefers-color-scheme: dark)');
+ const listeners=new Set<()=>void>();
+ let preferences=read();
+
+ function normalize(value:unknown):UiPreferences {
+  const input=value&&typeof value==='object'?value as Partial<UiPreferences>:{};
+  return {
+   theme:input.theme&&options.themes.includes(input.theme)?input.theme:options.defaults.theme,
+   accent:input.accent&&options.accents.includes(input.accent)?input.accent:options.defaults.accent,
+   density:input.density&&options.densities.includes(input.density)?input.density:options.defaults.density,
+   reduceMotion:typeof input.reduceMotion==='boolean'?input.reduceMotion:options.defaults.reduceMotion,
+  };
+ }
+ function read(){
+  try{return normalize(JSON.parse(browser.localStorage.getItem(options.key)||'null'));}
+  catch{return normalize(null);}
+ }
+ function apply(){
+  root.dataset.theme=preferences.theme==='system'?(media.matches?'dark':'light'):preferences.theme;
+  root.dataset.themePreference=preferences.theme;
+  root.dataset.accent=preferences.accent;
+  root.dataset.density=preferences.density;
+  root.dataset.reduceMotion=String(preferences.reduceMotion);
+ }
+ function update(next:UiPreferences){
+  preferences=next;
+  apply();
+  for(const listener of listeners)listener();
+ }
+ apply();
+ media.addEventListener('change',()=>{
+  if(preferences.theme==='system')apply();
+ });
+ browser.addEventListener('storage',event=>{
+  if(event.key===null||event.key===options.key)update(read());
+ });
+ return {
+  getSnapshot:()=>preferences,
+  subscribe(listener:()=>void){listeners.add(listener);return ()=>{listeners.delete(listener);};},
+  set(next:UiPreferences){
+   const value=normalize(next);
+   try{browser.localStorage.setItem(options.key,JSON.stringify(value));}catch{/* Keep the selection for this page session. */}
+   update(value);
+  },
+ };
+}
