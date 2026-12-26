@@ -3,7 +3,7 @@
 import {useEffect,useRef} from 'react';
 
 type Media = 'pdf' | 'word' | 'spreadsheet' | 'photo' | 'video' | 'resource';
-type Milestone = 'authorization' | 'source' | 'first-content' | 'controls' | 'page-opened' | 'playable-frame' | 'cached-cover-shown' | 'thumbnail-visible' | 'error';
+type Milestone = 'authorization' | 'source' | 'first-content' | 'controls' | 'page-opened' | 'playable-frame' | 'cached-cover-shown' | 'thumbnail-visible' | 'parallel-start' | 'engine-loaded' | 'bytes-ready' | 'error';
 type MilestoneState = Partial<Record<Milestone, boolean>>;
 
 let nextAttempt = 0;
