@@ -1,5 +1,5 @@
 import {readFileSync, readdirSync} from "node:fs";
-import {join} from "node:path";
+import {join, sep} from "node:path";
 const read = p => readFileSync(p,"utf8");
 const config = JSON.parse(read("config/design/style-entrypoints.json"));
 const imports = [...read(config.root).matchAll(/@import\s+["']([^"']+)["']\s*;/g)].map(m=>m[1]);
@@ -10,7 +10,7 @@ if(imports[0]!=="./styles/tokens.css" || imports[1]!=="./styles/framework.css")
 const approved = new Set(config.approvedGlobalFiles);
 function walk(dir) {
   return readdirSync(dir,{withFileTypes:true}).flatMap(e=>{
-    const path=join(dir,e.name);
+    const path=join(dir,e.name).split(sep).join("/");
     return e.isDirectory()?walk(path):[path];
   });
 }
