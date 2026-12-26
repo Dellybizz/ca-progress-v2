@@ -9,7 +9,7 @@ import {useViewerTiming} from './use-viewer-timing';
 import {canPan,clampPose,fitPhoto,fitScale,initialPhotoPose,rotatePhoto,zoomPhoto,type PhotoPose,type Point,type Size} from '@/lib/resources/photo-geometry';
 
 type PhotoProps={
- source:string;title:string;filename?:string;close?:ReactNode;ownerActions?:ReactNode;
+ source:string;title:string;filename?:string;close?:ReactNode;ownerActions?:ReactNode;thumbnail?:string;previewKey?:string;
  sourceError?:string;onRetry?:()=>void;recovery?:ReactNode;compact?:boolean;
 };
 const emptySize:Size={width:0,height:0};
@@ -17,19 +17,29 @@ const midpoint=(a:Point,b:Point)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y);
 
 export function UniversalPhotoViewer(props:PhotoProps){
- return <PhotoPreview key={props.source} {...props}/>;
+ return <PhotoPreview key={props.previewKey??props.source} {...props}/>;
 }
 
-function PhotoPreview({source,title,filename,close,ownerActions,sourceError,onRetry,recovery,compact=false}:PhotoProps){
+function PhotoPreview({source,title,filename,close,ownerActions,sourceError,onRetry,recovery,thumbnail,compact=false}:PhotoProps){
  const host=useRef<HTMLElement>(null),stage=useRef<HTMLDivElement>(null);
  const imageSize=useRef<Size>(emptySize),stageSize=useRef<Size>(emptySize),pose=useRef<PhotoPose>(initialPhotoPose);
  const pointers=useRef(new Map<number,Point>());
  const [view,setView]=useState<PhotoPose>(initialPhotoPose),[size,setSize]=useState<Size>(emptySize),[viewport,setViewport]=useState<Size>(emptySize);
  const [loaded,setLoaded]=useState(false),[failed,setFailed]=useState(false),[attempt,setAttempt]=useState(0);
  const [dragging,setDragging]=useState(false);
+ const [displayedThumbnail,setDisplayedThumbnail]=useState('');
+ useEffect(()=>{
+  if(!thumbnail)return;
+  let active=true;
+  const image=new Image();
+  image.src=thumbnail;
+  void image.decode().then(()=>{if(active)setDisplayedThumbnail(thumbnail);}).catch(()=>{});
+  return()=>{active=false;};
+ },[thumbnail]);
  const {fullscreen,expanded,toggleFullscreen}=useViewerFullscreen(host);
  const ready=loaded&&!failed&&!sourceError;
- useViewerTiming('photo',attempt,{source:Boolean(source),'first-content':ready,controls:ready,error:failed||Boolean(sourceError)});
+ const hasThumbnail=Boolean(thumbnail&&thumbnail===displayedThumbnail&&!sourceError&&!failed);
+ useViewerTiming('photo',attempt,{source:Boolean(source),'first-content':ready||hasThumbnail,'thumbnail-visible':hasThumbnail,controls:ready,error:failed||Boolean(sourceError)});
  const update=useCallback((next:PhotoPose)=>{
   pose.current=next;setView(next);
  },[]);
@@ -126,10 +136,11 @@ function PhotoPreview({source,title,filename,close,ownerActions,sourceError,onRe
     <ViewerTool name="rotateClockwise" label="Rotate right (R)" disabled={!ready} onClick={()=>rotate(90)}/>
    </ViewerSidebar>
   <div ref={stage} className="ca-photo-v2-stage" tabIndex={0} aria-label="Image area. Scroll or pinch to zoom, drag to pan. Keyboard: plus, minus, zero to fit, one for actual size, R to rotate." data-pan={pannable} data-dragging={dragging} onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop} onDoubleClick={doubleClick} onKeyDown={keyboard}>
+   {hasThumbnail&&!ready&&<div role="img" aria-label={title} style={{position:'absolute',inset:0,backgroundImage:`url(${thumbnail})`,backgroundPosition:'center',backgroundSize:'contain',backgroundRepeat:'no-repeat',pointerEvents:'none'}}/>}
    {source&&!failed&&!sourceError&&<img key={attempt} src={source} alt={title} draggable={false} className="ca-photo-v2-image" data-loaded={loaded} style={{width:size.width||undefined,height:size.height||undefined,visibility:loaded?'visible':'hidden',transform:`translate(-50%, -50%) translate(${view.x}px, ${view.y}px) rotate(${view.rotation}deg) scale(${view.scale})`}} onLoad={event=>{
     const next={width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight};imageSize.current=next;setSize(next);setLoaded(true);setFailed(false);update(fitPhoto(initialPhotoPose,next,stageSize.current));
    }} onError={()=>{imageSize.current=emptySize;setLoaded(false);setFailed(true);}}/>}
-   {!ready&&<div className="ca-photo-v2-state" onPointerDown={event=>event.stopPropagation()}>
+   {!ready&&!hasThumbnail&&<div className="ca-photo-v2-state" onPointerDown={event=>event.stopPropagation()}>
     <ViewerState loadingLabel="Loading photo" error={sourceError||(failed?'Unable to display this photo.':undefined)} retry={onRetry||source?retry:undefined} recovery={recovery}/>
    </div>}
   </div>

@@ -1,6 +1,6 @@
 type PreviewInfo = {
  canManage?:boolean;downloadOnly?:boolean;state?:string;mimeType?:string;revision?:string;
- message?:string;error?:string;text?:string;stream?:unknown;
+ message?:string;error?:string;text?:string;stream?:unknown;hasThumbnail?:boolean;sourceBytes?:number;
 };
 type PreviewResponse = {ok:boolean;status:number;info:PreviewInfo};
 type PendingPreview = {controller:AbortController;result:Promise<PreviewResponse>;readers:number};

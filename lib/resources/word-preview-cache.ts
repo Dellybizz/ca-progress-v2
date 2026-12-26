@@ -13,11 +13,14 @@ const covers=new Map<string,{blob:Blob;until:number}>();
 const pending=new Map<string,Promise<ArrayBuffer>>();
 export const wordFirstPageChange='ca-word-first-page-cached';
 let account='';
-let warming=false;
+let warmController:AbortController|undefined;
 let warmAfter=0;
 
-function select(owner:string){
+export function selectWordPreviewAccount(owner:string){
  if(account===owner)return;
+ warmController?.abort();
+ warmController=undefined;
+ warmAfter=0;
  account=owner;
  files.clear();
  covers.clear();
@@ -29,7 +32,7 @@ function retain<T>(map:Map<string,T>,key:string,value:T){
  if(map.size>limit){const first=map.keys().next().value;if(first)map.delete(first);}
 }
 export function wordFirstPage(owner:string,source:string){
- select(owner);
+ selectWordPreviewAccount(owner);
  const item=covers.get(source);
  return item&&item.until>Date.now()?item.blob:undefined;
 }
@@ -39,7 +42,7 @@ export function rememberWordFirstPage(owner:string,source:string,blob:Blob){
   window.dispatchEvent(new Event(wordFirstPageChange));
  }
 }
-async function readWordBytes(source:string,signal?:AbortSignal){
+async function readWordBytes(source:string,signal?:AbortSignal,maxBytes=WORD_PREVIEW_MAX_BYTES){
  const response=await fetch(source,{signal,cache:'no-store'});
  if(!response.ok||!response.body)throw Error('The verified Word file is unavailable.');
  const reader=response.body.getReader();
@@ -50,7 +53,7 @@ async function readWordBytes(source:string,signal?:AbortSignal){
    const {done,value}=await reader.read();
    if(done)break;
    size+=value.byteLength;
-   if(size>WORD_PREVIEW_MAX_BYTES)throw Error('Word preview is limited to 10 MB.');
+   if(size>maxBytes)throw Error('The Word file exceeds the preview byte limit.');
    chunks.push(value);
   }
  }finally{await reader.cancel().catch(()=>{});}
@@ -60,36 +63,38 @@ async function readWordBytes(source:string,signal?:AbortSignal){
  return bytes.buffer;
 }
 export async function loadWordPreviewBytes(owner:string,source:string,signal:AbortSignal){
- select(owner);
+ selectWordPreviewAccount(owner);
  const saved=files.get(source);
  const bytes=saved&&saved.until>Date.now()?saved.bytes:await (pending.get(source)?.catch(()=>readWordBytes(source,signal))??readWordBytes(source,signal));
- if(signal.aborted)throw new DOMException('Preview cancelled','AbortError');
+ if(signal.aborted||account!==owner)throw new DOMException('Preview cancelled','AbortError');
  if(owner&&account===owner&&!source.startsWith('blob:'))retain(files,source,{bytes,until:Date.now()+hold});
  return bytes.slice(0);
 }
 export async function warmWordFirstPage(owner:string,id:string,filename:string){
- select(owner);
- if(!owner||warming||Date.now()<warmAfter)return;
- warming=true;
+ if(!owner)return;
+ selectWordPreviewAccount(owner);
+ if(warmController||Date.now()<warmAfter)return;
  warmAfter=Date.now()+850;
  const controller=new AbortController();
+ warmController=controller;
  const timeout=window.setTimeout(()=>controller.abort(),12000);
  try{
   const path='/api/resources/'+encodeURIComponent(id);
   const {ok,info}=await requestPreviewMetadata(owner,id,controller.signal);
   if(!ok||account!==owner)return;
+  if(typeof info.sourceBytes==='number'&&info.sourceBytes>smallFile)return;
   const format=wordPreviewFormat(typeof info.mimeType==='string'?info.mimeType:'');
   if(!format||info.canManage!==true||(info.state!=='ready'&&info.state!=='unsupported')||info.downloadOnly||typeof info.revision!=='string'||!info.revision)return;
   const source=path+'/access?preview=1&revision='+encodeURIComponent(info.revision);
   if(wordFirstPage(owner,source))return;
   await preloadFrame(owner,source,format,filename,controller.signal);
  }catch{/* Speculative previews must never block opening a file. */}
- finally{window.clearTimeout(timeout);warming=false;}
+ finally{window.clearTimeout(timeout);if(warmController===controller)warmController=undefined;}
 }
 async function preloadFrame(owner:string,source:string,format:string,filename:string,signal:AbortSignal){
  if(signal.aborted||owner!==account)return;
  const existing=files.get(source);
- const work=existing&&existing.until>Date.now()?Promise.resolve(existing.bytes):pending.get(source)??readWordBytes(source,signal);
+ const work=existing&&existing.until>Date.now()?Promise.resolve(existing.bytes):pending.get(source)??readWordBytes(source,signal,smallFile);
  pending.set(source,work);
  const frame=document.createElement('iframe');
  frame.src=wordWorkspaceUrl;

@@ -3,6 +3,7 @@ import {viewportToLayout} from '@/lib/ui/desktop-density';
 import {preconnect} from 'react-dom';
 import {enableViewerTimingDiagnostics} from '@/components/viewers/use-viewer-timing';
 import {warmWordFirstPage,wordWorkspaceOrigin} from '@/lib/resources/word-preview-cache';
+import {canPrefetchViewer} from '@/lib/resources/viewer-prefetch-policy';
 import {useStudentContext} from '@/components/academic/student-context-provider';
 import {resourceViewHref} from '@/lib/resources/preview-navigation';
 import {useCallback,useEffect,useMemo,useState,useRef,useId,type KeyboardEvent,type ReactNode} from 'react';
@@ -74,10 +75,8 @@ export function FileManager({filesOnly=false,loading=false,files,title,actions,l
   const idleWordId=idleWordFile?.id,idleWordFilename=idleWordFile?.filename;
   useEffect(()=>{
     if(!idleWordId||!idleWordFilename)return;
-    const connection=(navigator as Navigator & {connection?:{saveData?:boolean}}).connection;
-    if(connection?.saveData)return;
     const warm=()=>{
-      if(document.visibilityState==='visible')void warmWordFirstPage(wordPreviewOwner,idleWordId,idleWordFilename);
+      if(canPrefetchViewer())void warmWordFirstPage(wordPreviewOwner,idleWordId,idleWordFilename);
     };
     if(typeof window.requestIdleCallback==='function'){
       const callback=window.requestIdleCallback(warm);
@@ -102,7 +101,7 @@ export function FileManager({filesOnly=false,loading=false,files,title,actions,l
   const [menu,setMenu]=useState<{origin:string;scope:string;keys:string[];x:number;y:number;trigger:HTMLElement}|null>(null);
   const closeMenu=useCallback((restore:boolean)=>{if(restore&&menu?.trigger.isConnected)menu.trigger.focus();setMenu(null);},[menu]);
   function warmFileViewer(file:ManagedFile){
-    if(preview||file.trashedAt)return;
+    if(preview||file.trashedAt||!canPrefetchViewer())return;
     if(file.kind==='pdf')warmPdfViewer();
     else if(file.key.startsWith('upload:')&&/^(docx?|odt)$/i.test(file.extension)){
       preconnect(wordWorkspaceOrigin);
