@@ -452,3 +452,7 @@ Viewport roles and component/container roles are centrally governed in `app/styl
 ## Adaptive content layouts — 2.04 (binding)
 
 The shared [adaptive layout contract](docs/design/ADAPTIVE-LAYOUTS.md) governs cards, metric grids, grouped fields and common headers across current and future features. Reuse the native Tailwind named container variants and Shadcn-derived responsive field structure. Intrinsic grids depend on real content width; the shell remains governed by 2.01–2.03. Do not maintain parallel desktop/mobile controls or add route-specific grid breakpoints for these shared patterns.
+
+## Component foundation — 3.01 (binding)
+
+The shared component layer is based on the upstream Shadcn UI registry, its actual CVA and Radix primitives, and the corresponding Shadcn Svelte component pattern for the independent Notes editor. The foundation is not a second visual theme: central CA Progress tokens, semantic CSS classes, asset registry and responsive architecture remain the source of appearance. See [the component foundation contract](docs/design/COMPONENT-FOUNDATION.md) for pinned sources, supported slots, adoption and explicit boundaries.

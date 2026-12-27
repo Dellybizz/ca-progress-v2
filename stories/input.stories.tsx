@@ -9,3 +9,16 @@ export const Default: Story = { play: async ({canvasElement}) => { const input=w
 export const Error: Story = { args: { label: "Email", type: "email", error: "Enter a valid email address.", defaultValue: "invalid" } };
 export const LeadingIcon: Story = { args: { leading: <Icon name="search" size="small"/> } };
 export const Disabled: Story = { args: { disabled: true } };
+
+export const IndependentFieldIds: Story = {
+  render: () => <><p id="external-field-help">Shared guidance.</p><Input name="same" label="First field" hint="First hint" aria-describedby="external-field-help"/><Input name="same" label="Second field" error="Second error" aria-invalid={false}/></>,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const first = canvas.getByRole("textbox", {name:"First field"});
+    const second = canvas.getByRole("textbox", {name:"Second field"});
+    await expect(first.id).not.toBe(second.id);
+    await expect(first).toHaveAccessibleDescription("Shared guidance. First hint");
+    await expect(second).toHaveAccessibleDescription("Second error");
+    await expect(second).toHaveAttribute("aria-invalid","true");
+  },
+};

@@ -1,16 +1,19 @@
-import type { InputHTMLAttributes, ReactNode } from "react";
+"use client";
 
-export function Input({ label, hint, error, leading, className = "", id, ...props }: InputHTMLAttributes<HTMLInputElement> & { label?: string; hint?: string; error?: string; leading?: ReactNode }) {
-  const controlId = id || props.name;
-  const helpId = controlId ? `${controlId}-help` : undefined;
+import type { ComponentProps, ReactNode } from "react";
+import { useFieldIds } from "../../lib/design/field";
+
+export function Input({ label, hint, error, leading, className = "", id, "aria-describedby": describedBy, "aria-invalid": invalid, ...props }: ComponentProps<"input"> & { label?: string; hint?: string; error?: string; leading?: ReactNode }) {
+  const help = error || hint;
+  const { controlId, helpId, describedBy: descriptionIds } = useFieldIds(id, help, describedBy);
   return (
-    <label className={`ui-field ${className}`}>
-      {label ? <span className="ui-field__label">{label}</span> : null}
+    <div data-slot="field" className={`ui-field ${className}`}>
+      {label ? <label htmlFor={controlId} data-slot="field-label" className="ui-field__label">{label}</label> : null}
       <span className={`ui-input-wrap ${error ? "is-error" : ""}`}>
-        {leading ? <span className="ui-input-leading">{leading}</span> : null}
-        <input id={controlId} className="ui-input" aria-invalid={Boolean(error) || undefined} aria-describedby={(hint || error) ? helpId : undefined} {...props} />
+        {leading ? <span className="ui-input-leading" aria-hidden="true">{leading}</span> : null}
+        <input {...props} data-slot="input" id={controlId} className="ui-input" aria-invalid={error ? true : invalid} aria-describedby={descriptionIds} />
       </span>
-      {(hint || error) ? <span id={helpId} className={`ui-field__help ${error ? "is-error" : ""}`}>{error || hint}</span> : null}
-    </label>
+      {help ? <span data-slot="field-description" id={helpId} className={`ui-field__help ${error ? "is-error" : ""}`}>{help}</span> : null}
+    </div>
   );
 }

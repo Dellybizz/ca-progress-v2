@@ -1,6 +1,11 @@
-import type { HTMLAttributes } from "react";
+import type { ComponentProps } from "react";
+import { Slot } from "@radix-ui/react-slot";
+import { badgeVariants, type BadgeTone } from "../../lib/design/component-variants";
 
-export type BadgeTone = "neutral" | "brand" | "success" | "warning" | "danger" | "info";
-export function Badge({ tone = "neutral", className = "", ...props }: HTMLAttributes<HTMLSpanElement> & { tone?: BadgeTone }) {
-  return <span className={`ui-badge ui-badge--${tone} ${className}`} {...props} />;
+export { badgeVariants };
+export type { BadgeTone };
+
+export function Badge({ tone = "neutral", className, asChild = false, ...props }: ComponentProps<"span"> & { tone?: BadgeTone; asChild?: boolean }) {
+  const Comp = asChild ? Slot : "span";
+  return <Comp {...props} data-slot="badge" data-variant={tone} className={badgeVariants({ tone, className })} />;
 }

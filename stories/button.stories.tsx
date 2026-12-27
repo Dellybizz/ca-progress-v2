@@ -13,3 +13,22 @@ export const Loading: Story = { args: { isLoading: true, loadingLabel: "Savingâ€
 export const Disabled: Story = { args: { disabled: true } };
 export const Small: Story = { args: { size: "sm" } };
 export const Large: Story = { args: { size: "lg" } };
+
+export const ComposedLink: Story = {
+  args: { asChild: true, children: <a href="#button-link-target">Open resource</a> },
+  play: async ({ canvasElement }) => {
+    const link = within(canvasElement).getByRole("link", { name: "Open resource" });
+    await expect(link).toHaveAttribute("data-slot", "button");
+    await expect(link).toHaveClass("ui-button--primary");
+  },
+};
+export const DisabledComposedLink: Story = {
+  args: { asChild: true, disabled: true, onClick: fn(), children: <a href="#disabled-button-target">Unavailable resource</a> },
+  play: async ({ canvasElement, args }) => {
+    const link = within(canvasElement).getByRole("link", { name: "Unavailable resource" });
+    await expect(link).toHaveAttribute("aria-disabled", "true");
+    await expect(link).toHaveAttribute("tabindex", "-1");
+    await userEvent.click(link);
+    await expect(args.onClick).not.toHaveBeenCalled();
+  },
+};
