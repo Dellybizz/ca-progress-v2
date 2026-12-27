@@ -22,7 +22,7 @@ function queueCover(work:()=>Promise<void>){
  pending=pending.then(work).catch(()=>{});
 }
 
-export function PdfCover({source}:{source?:string}){
+export function PdfCover({source,className=""}:{source?:string;className?:string}){
  const frame=useRef<HTMLSpanElement>(null);
  const canvas=useRef<HTMLCanvasElement>(null);
  const [renderedSource,setRenderedSource]=useState<string>();
@@ -82,7 +82,7 @@ export function PdfCover({source}:{source?:string}){
   return()=>{active=false;observer.disconnect();stop?.();};
  },[source]);
 
- return <span ref={frame} className={styles.cover} aria-hidden="true">
+ return <span ref={frame} className={className ? styles.cover+" "+className : styles.cover} aria-hidden="true">
   {!ready&&<Icon name="notes" size={18}/>}
   <canvas ref={canvas} hidden={!ready}/>
  </span>;

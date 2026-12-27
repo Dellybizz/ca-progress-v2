@@ -12,7 +12,7 @@ const meta = {
       group: "Group II", level: "intermediate", category: "pyq", attempt: "May 2026",
       month: "2026-05", series: null, seriesLabel: null, chapters: [], topics: [],
       paper: { view: "/resources/library/audit-preview", download: null, original: null },
-      answers: [],
+      answers: [{ view: "/resources/library/audit-preview?kind=answer", download: null, original: null }],
     }],
   },
 } satisfies Meta<typeof ResourcesPreview>;
@@ -26,10 +26,17 @@ export const BrowseAndOrganise: Story = {
     await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Course" }), "foundation");
     await expect(canvas.getByText("No matching resources")).toBeVisible();
     await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Course" }), "intermediate");
+    await expect(canvas.queryByRole("combobox", { name: "Subject" })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("combobox", { name: "Attempt" })).not.toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: "Suggested answer" })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "More filters" }));
     const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Filter resources" });
     await userEvent.selectOptions(within(sheet).getByRole("combobox", { name: "Group" }), "Group II");
+    await userEvent.selectOptions(within(sheet).getByRole("combobox", { name: "Subject" }), "Auditing and Ethics");
+    await userEvent.selectOptions(within(sheet).getByRole("combobox", { name: "Attempt" }), "May 2026");
     await userEvent.click(within(sheet).getByRole("button", { name: "Apply filters" }));
+    await expect(canvas.getByRole("button", { name: "Remove filter Audit" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Remove filter May 2026" })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Remove filter Group II" }));
     const search = canvas.getByRole("searchbox", { name: "Search resources" });
     await userEvent.type(search, "unmatched");
