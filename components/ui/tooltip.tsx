@@ -4,9 +4,11 @@ import { cloneElement, useEffect, useId, useLayoutEffect, useRef, useState, type
 import { createPortal } from "react-dom";
 import { DismissableLayer } from "@radix-ui/react-dismissable-layer";
 import { positionFloating } from "@/lib/design/floating";
+import { isHoverPointer, isKeyboardVisibleFocus, usePointerInput } from "@/lib/design/pointer-input";
 import styles from "./tooltip.module.css";
 
 export function Tooltip({ label, children }: { label: string; children: ReactElement<{ "aria-describedby"?: string }> }) {
+  usePointerInput();
   const tooltipId = useId();
   const reference = useRef<HTMLSpanElement>(null);
   const content = useRef<HTMLSpanElement>(null);
@@ -24,14 +26,14 @@ export function Tooltip({ label, children }: { label: string; children: ReactEle
 
   const describedBy = [children.props["aria-describedby"], open ? tooltipId : undefined].filter(Boolean).join(" ") || undefined;
   return <span ref={reference} className={styles.reference}
-    onPointerEnter={event => { if (event.pointerType !== "touch") startHover(); }}
-    onPointerLeave={endHover}
-    onFocus={() => { setDismissed(false); setFocused(true); }} onBlur={() => setFocused(false)}>
+    onPointerEnter={event => { if (isHoverPointer(event)) startHover(); }}
+    onPointerLeave={event => { if (event.pointerType !== "touch") endHover(); }}
+    onFocus={event => { if (isKeyboardVisibleFocus(event.target)) { setDismissed(false); setFocused(true); } }} onBlur={() => setFocused(false)}>
     {cloneElement(children, { "aria-describedby": describedBy })}
     {open && createPortal(<DismissableLayer asChild
       onEscapeKeyDown={event => { event.preventDefault(); setDismissed(true); }}
       onPointerDownOutside={event => event.preventDefault()}
       onFocusOutside={event => event.preventDefault()}><span id={tooltipId} ref={content} role="tooltip" className={styles.tooltip}
-      onPointerEnter={startHover} onPointerLeave={() => setHovered(false)}>{label}</span></DismissableLayer>, document.fullscreenElement ?? document.body)}
+      onPointerEnter={event => { if (isHoverPointer(event)) startHover(); }} onPointerLeave={endHover}>{label}</span></DismissableLayer>, document.fullscreenElement ?? document.body)}
   </span>;
 }

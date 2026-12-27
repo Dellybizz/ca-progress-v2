@@ -24,3 +24,17 @@ export const Keyboard: StoryObj<typeof meta> = {
     await expect(trigger).toHaveFocus();
   },
 };
+ 
+export const Touch: StoryObj<typeof meta> = {
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole("button", { name: "Tooltip trigger" });
+    const body = within(canvasElement.ownerDocument.body);
+    trigger.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch", bubbles: true }));
+    trigger.dispatchEvent(new PointerEvent("pointerup", { pointerType: "touch", bubbles: true }));
+    trigger.dispatchEvent(new PointerEvent("pointerover", { pointerType: "mouse", bubbles: true }));
+    trigger.focus();
+    await expect(trigger).toHaveFocus();
+    await expect(body.queryByRole("tooltip")).not.toBeInTheDocument();
+    trigger.blur();
+  },
+};
