@@ -1,13 +1,15 @@
 "use client";
-import { useCallback, useEffect, useLayoutEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { createContext, useContext, useCallback, useEffect, useLayoutEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
 import { DismissableLayer } from "@radix-ui/react-dismissable-layer";
 import { positionFloating } from "@/lib/design/floating";
+
+const PopoverCloseContext = createContext<() => void>(() => {});
 
 type PopoverTriggerProps = { controlsId: string; expanded: boolean };
 type PopoverProps = {
   open: boolean; onClose: () => void; label: string;
   trigger: (props: PopoverTriggerProps) => ReactNode;
-  children: ReactNode | ((closeAndRestoreFocus: () => void) => ReactNode);
+  children: ReactNode;
   role?: "dialog" | "menu";
 };
 
@@ -30,7 +32,7 @@ export function Popover({ open, onClose, label, trigger, children, role = "dialo
       }}
       onDismiss={onClose}>
       <section ref={panel} id={panelId} className="ui-popover" style={{ opacity: 0, overflow: "auto" }} role={role} aria-label={label}>
-        {typeof children === "function" ? children(closeAndRestoreFocus) : children}
+        <PopoverCloseContext.Provider value={closeAndRestoreFocus}>{children}</PopoverCloseContext.Provider>
       </section>
     </DismissableLayer> : null}
   </div>;
@@ -66,11 +68,20 @@ export function Menu({ label, trigger, items }: { label: string; trigger: (props
       initial.current = event.key === "ArrowUp" ? "last" : "first";
       setOpen(true);
     } })}>
-    {closeAndRestoreFocus => <div className="ui-menu" ref={menuRef} onKeyDown={event => {
-      if (event.key === "Tab" && event.shiftKey) { event.preventDefault(); closeAndRestoreFocus(); return; }
-      onKeyDown(event);
-    }}>
-      {items.map(item => <button type="button" role="menuitem" tabIndex={-1} key={item.id} disabled={item.disabled} onClick={() => { closeAndRestoreFocus(); item.onSelect(); }}>{item.label}</button>)}
-    </div>}
+    <MenuContent menuRef={menuRef} items={items} onKeyDown={onKeyDown}/>
   </Popover>;
+}
+
+function MenuContent({ menuRef, items, onKeyDown }: {
+  menuRef: RefObject<HTMLDivElement | null>;
+  items: readonly MenuItem[];
+  onKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
+}) {
+  const closeAndRestoreFocus = useContext(PopoverCloseContext);
+  return <div className="ui-menu" ref={menuRef} onKeyDown={event => {
+    if (event.key === "Tab" && event.shiftKey) { event.preventDefault(); closeAndRestoreFocus(); return; }
+    onKeyDown(event);
+  }}>
+    {items.map(item => <button type="button" role="menuitem" tabIndex={-1} key={item.id} disabled={item.disabled} onClick={() => { closeAndRestoreFocus(); item.onSelect(); }}>{item.label}</button>)}
+  </div>;
 }
