@@ -16,7 +16,9 @@ export const ExerciseSharedControls: Story = {
     open.focus();
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(body.getByRole("dialog", { name: "Sample dialog" })).toBeVisible());
+    await expect(getComputedStyle(canvasElement.ownerDocument.body).overflowY).toBe("hidden");
     await userEvent.click(body.getByRole("button", { name: "Confirm sample action" }));
+    await waitFor(() => expect(canvasElement.ownerDocument.body).not.toHaveAttribute("data-scroll-locked"));
     await waitFor(() => expect(open).toHaveFocus());
     await waitFor(() => expect(canvas.getByText("Sample action confirmed")).toBeVisible());
     await userEvent.click(canvas.getByRole("button", { name: "Dismiss notification" }));
