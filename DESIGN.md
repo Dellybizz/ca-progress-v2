@@ -475,3 +475,8 @@ Use the shared LoadingRegion, Skeleton, EmptyState, StatusState and StatusPanel 
 ## Selection, focus and keyboard navigation — 4.03 (binding)
 
 Use [the shared selection and focus contract](docs/design/SELECTION-AND-FOCUS.md) rather than independent keyboard and range-selection logic. Preserve scoped collection state, focus visibility, native activation and independently accessible secondary actions.
+
+
+## Pointer interaction and drag-and-drop — 4.02 / 4.04 (binding)
+
+Use the [shared pointer policy](docs/design/POINTER-INTERACTIONS.md) and [drag-and-drop contract](docs/design/DRAG-AND-DROP.md). Separate pointer, touch and keyboard activation, preserve scoped permission and undo semantics, require a valid drop target, and provide non-drag alternatives. Specialist file-transfer and document geometry engines retain their distinct responsibilities.

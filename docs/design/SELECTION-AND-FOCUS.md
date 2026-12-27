@@ -11,3 +11,5 @@ CA Progress adapts those behavior contracts using its existing file-selection al
 - The shared SelectionGroup uses native pressed buttons, one primary tab stop, explicit selected-state feedback and skips disabled candidates. The Collections tab in the design system test page exercises its production implementation with synthetic data.
 
 Verification: pure selection regression tests, existing file-manager selection tests, and Storybook keyboard tests for tab entry/exit, disabled skipping, arrow movement, Space, range extension and contraction, select-all, Escape, Home and End. No schema changes.
+
+The folder tiles also use the central tab-stop helper with a location-scoped focused key, independently of selection. Folder menus remain independently keyboard reachable.

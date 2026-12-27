@@ -1,5 +1,6 @@
 "use client";
 import Link from 'next/link';
+import {DismissableLayer} from '@radix-ui/react-dismissable-layer';
 import {usePathname} from 'next/navigation';
 import {useCallback,useEffect,useId,useRef,useState,type ReactNode,type CSSProperties,type MouseEvent} from 'react';
 import {Icon} from '@/components/ui/icon';
@@ -33,25 +34,6 @@ function DockDisclosure({open,pinned,label,active,icon,compact=false,onOpen,onTo
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
   const cancel=()=>{if(timer.current!==null)clearTimeout(timer.current);timer.current=null;};
   useEffect(()=>()=>{if(timer.current!==null)clearTimeout(timer.current);},[]);
-  useEffect(()=>{
-    if(!open)return;
-    const outside=(event:PointerEvent)=>{if(!root.current?.contains(event.target as Node))onClose();};
-    const escape=(event:KeyboardEvent)=>{
-      if(event.key!=='Escape')return;
-      if(root.current?.contains(document.activeElement)){
-        event.preventDefault();
-        trigger.current?.focus();
-      }
-      onClose();
-    };
-    document.addEventListener('pointerdown',outside);
-    document.addEventListener('keydown',escape);
-    return ()=>{
-      document.removeEventListener('pointerdown',outside);
-      document.removeEventListener('keydown',escape);
-    };
-  },[open,onClose]);
-
   return <div ref={root} className="ui-popover-root dock-disclosure"
     onPointerEnter={event=>{
       if(!isHoverPointer(event)||event.pointerType!=='mouse'||!window.matchMedia('(hover: hover) and (pointer: fine)').matches)return;
@@ -64,15 +46,18 @@ function DockDisclosure({open,pinned,label,active,icon,compact=false,onOpen,onTo
       if(open&&!pinned&&!root.current?.contains(document.activeElement))
         timer.current=setTimeout(onClose,160);
     }}
-    onBlur={event=>{
-      if(!event.currentTarget.contains(event.relatedTarget)) {cancel();if(open)onClose();}
-    }}>
+    >
     <div><button ref={trigger} type="button" className={`${compact?'floating-more ':''}${active?'is-active':''}`}
       aria-label={label} aria-expanded={open} aria-controls={open?id:undefined}
       onClick={()=>{cancel();onToggle();}}>
       <Icon name={icon} size={compact?21:19}/>{!compact&&<span>{label}</span>}
     </button></div>
-    {open&&<div className="dock-panel-bridge"><section id={id} className="ui-popover" aria-label={label}>{children}</section></div>}
+    {open&&<DismissableLayer asChild
+      onEscapeKeyDown={event=>{event.preventDefault();cancel();if(root.current?.contains(document.activeElement))trigger.current?.focus();onClose();}}
+      onInteractOutside={event=>{if(event.target instanceof Node&&root.current?.contains(event.target))event.preventDefault();}}
+      onDismiss={()=>{cancel();onClose();}}>
+      <div className="dock-panel-bridge"><section id={id} className="ui-popover" aria-label={label}>{children}</section></div>
+    </DismissableLayer>}
   </div>;
 }
 

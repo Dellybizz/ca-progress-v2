@@ -1,13 +1,18 @@
 "use client";
 
 import {
-  closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors,
+  closestCenter, pointerWithin, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors,
 } from "@dnd-kit/core";
 import {
   SortableContext, sortableKeyboardCoordinates, useSortable, rectSwappingStrategy,
 } from "@dnd-kit/sortable";
-import type { Active, Over } from "@dnd-kit/core";
+import type { Active, Over, CollisionDetection } from "@dnd-kit/core";
 import type { ReactNode } from "react";
+import { Icon } from "./icon";
+import { Button } from "./button";
+
+// Pointer drops require an actual hit. Keyboard sensors have no pointer coordinates.
+export const sortableCollision: CollisionDetection = args => args.pointerCoordinates ? pointerWithin(args) : closestCenter(args);
 
 function labelOf(item: Active | Over) {
   return typeof item.data.current?.label === "string" ? item.data.current.label : "item";
@@ -23,7 +28,7 @@ export function SortableGroup({ ids, onMove, children }: {
     useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
-  return <DndContext sensors={sensors} collisionDetection={closestCenter}
+  return <DndContext sensors={sensors} collisionDetection={sortableCollision}
     accessibility={{ announcements: {
       onDragStart: ({ active }) => labelOf(active) + " picked up.",
       onDragOver: ({ active, over }) => over && active.id !== over.id ? labelOf(active) + " over " + labelOf(over) + "." : undefined,
@@ -39,19 +44,21 @@ export function SortableGroup({ ids, onMove, children }: {
   </DndContext>;
 }
 
-export function SortableRow({ id, label, children }: {
+export function SortableRow({ id, label, children, as: Element = "div", className }: {
   id: string;
   label: string;
   children: (handle: ReactNode) => ReactNode;
+  as?: "div" | "article";
+  className?: string;
 }) {
   const { setNodeRef, setActivatorNodeRef, transform, transition, isDragging, attributes, listeners } = useSortable({ id, data: { label } });
-  return <div ref={setNodeRef} style={{
+  return <Element ref={setNodeRef} className={className} style={{
     transform: transform ? `translate3d(${transform.x}px,${transform.y}px,0)` : undefined,
     transition: transition,
     position: isDragging ? "relative" : undefined,
     zIndex: isDragging ? 1 : undefined,
   }}>
-    {children(<button ref={setActivatorNodeRef} type="button" {...attributes} {...listeners}
-      aria-label={label} title={label} className="ca:cursor-grab ca:touch-none"><span aria-hidden="true">⠿</span></button>)}
-  </div>;
+    {children(<Button ref={setActivatorNodeRef} type="button" variant="ghost" {...attributes} {...listeners}
+      aria-label={label} title={label} className="ca:cursor-grab ca:touch-none"><Icon name="sort" aria-hidden="true"/></Button>)}
+  </Element>;
 }

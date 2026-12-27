@@ -45,8 +45,8 @@ export function useFileGestures(options:Options){
    if(gesture){latest.current.onTouchDrag?.(gesture.keys,'cancel',event.clientX,event.clientY);clear();return;}
    if(latest.current.blocked||event.button!==0||!(event.target instanceof Element))return;
    const row=event.target.closest<HTMLElement>('[data-file-key]');
-   if(event.pointerType==='touch'&&row&&latest.current.onTouchDrag&&!event.target.closest('.fm-file-info,input,a')){
-    const key=row.dataset.fileKey!;gesture={id:event.pointerId,start:point(event),point:point(event),kind:'touch',active:false,keys:latest.current.selected.includes(key)?latest.current.selected:[key],base:[],scroll:{x:0,y:0}};
+   if(event.pointerType==='touch'&&row?.dataset.touchDraggable==='true'&&latest.current.onTouchDrag&&!event.target.closest('.fm-file-info,input,a')){
+    const key=row.dataset.fileKey!;const eligible=new Set(Array.from(canvas.querySelectorAll<HTMLElement>('[data-touch-draggable="true"]')).map(node=>node.dataset.fileKey));if(latest.current.selected.includes(key)&&latest.current.selected.some(id=>!eligible.has(id)))return;gesture={id:event.pointerId,start:point(event),point:point(event),kind:'touch',active:false,keys:latest.current.selected.includes(key)?latest.current.selected:[key],base:[],scroll:{x:0,y:0}};
     timer=window.setTimeout(()=>{if(!gesture||latest.current.blocked)return;gesture.active=true;latest.current.onSelection(gesture.keys);document.body.dataset.resourceTouchdrag='true';setDragPreview({...gesture.point,count:gesture.keys.length});latest.current.onTouchDrag?.(gesture.keys,'start',gesture.point.x,gesture.point.y);frame=requestAnimationFrame(scroll);},350);return;
    }
    if(event.pointerType!=='mouse'||row||!event.target.closest('.fm-groups')||event.target.closest('button,input,a,select'))return;
@@ -54,6 +54,7 @@ export function useFileGestures(options:Options){
   };
   const move=(event:PointerEvent)=>{
    if(!gesture||event.pointerId!==gesture.id)return;
+   if(latest.current.blocked){if(gesture.active&&gesture.kind==='touch')latest.current.onTouchDrag?.(gesture.keys,'cancel',event.clientX,event.clientY);if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);clear();return;}
    gesture.point=point(event);
    if(!gesture.active&&Math.hypot(event.clientX-gesture.start.x,event.clientY-gesture.start.y)<7)return;
    if(gesture.kind==='touch'){
@@ -62,7 +63,7 @@ export function useFileGestures(options:Options){
    }
    if(!gesture.active){gesture.active=true;previousFrame=0;frame=requestAnimationFrame(scroll);}updateMarquee();
   };
-  const finish=(event:PointerEvent)=>{if(!gesture||event.pointerId!==gesture.id)return;if(gesture.active){suppressUntil=performance.now()+400;if(gesture.kind==='touch')latest.current.onTouchDrag?.(gesture.keys,event.type==='pointercancel'?'cancel':'drop',event.clientX,event.clientY);}if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);clear();};
+  const finish=(event:PointerEvent)=>{if(!gesture||event.pointerId!==gesture.id)return;if(gesture.active){suppressUntil=performance.now()+400;if(gesture.kind==='touch')latest.current.onTouchDrag?.(gesture.keys,event.type==='pointercancel'||latest.current.blocked?'cancel':'drop',event.clientX,event.clientY);}if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);clear();};
   const touchmove=(event:TouchEvent)=>{if(gesture?.kind==='touch'&&gesture.active&&event.touches.length===1)event.preventDefault();};
   const click=(event:MouseEvent)=>{if(performance.now()<suppressUntil){event.preventDefault();event.stopPropagation();suppressUntil=0;}};
   const context=(event:MouseEvent)=>{if(gesture?.kind==='touch'&&gesture.active){event.preventDefault();event.stopPropagation();}};

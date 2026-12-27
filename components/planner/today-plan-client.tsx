@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { SortableGroup, SortableRow } from "@/components/ui/sortable";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import type { TodayPlanInteractionAction, TodayPlanItem, TodayPlanReadyModel } from "@/lib/smart-planner/types";
@@ -146,6 +147,7 @@ export function TodayPlanClient({ model, redesign }: {
     return ordered;
   }, [hiddenIds, model.items, orderIds]);
 
+  const flexibleIds = visibleItems.filter(item=>item.status==="planned"&&item.scheduleState==="planned"&&runningTask?.itemId!==item.id&&!item.startedAt).map(item=>item.id);
   const activeItems = visibleItems.filter((item) => item.status === "planned").length;
 
   async function requestPlanner(action: TodayPlanInteractionAction) {
@@ -241,25 +243,21 @@ export function TodayPlanClient({ model, redesign }: {
     await postPlanner(pending.action, pending.item.id, pending.hideAfter);
   }
 
-  function moveFlexible(itemId: string, direction: -1 | 1) {
-    const currentIndex = orderIds.indexOf(itemId);
-    if (currentIndex < 0) return;
-    const itemById = new Map(model.items.map((item) => [item.id, item]));
-    const current = itemById.get(itemId);
-    if (!current || current.status !== "planned" || current.scheduleState !== "planned") return;
-    let targetIndex = currentIndex + direction;
-    while (targetIndex >= 0 && targetIndex < orderIds.length) {
-      const target = itemById.get(orderIds[targetIndex]);
-      if (target?.status === "planned" && target.scheduleState === "planned") break;
-      targetIndex += direction;
-    }
-    if (targetIndex < 0 || targetIndex >= orderIds.length) return;
-    setOrderHistory((history) => [...history, orderIds]);
-    setOrderIds((currentOrder) => {
+  function swapFlexible(source: string, target: string) {
+    if (busyId || source === target || !flexibleIds.includes(source) || !flexibleIds.includes(target)) return;
+    const currentIndex = orderIds.indexOf(source), targetIndex = orderIds.indexOf(target);
+    if (currentIndex < 0 || targetIndex < 0) return;
+    setOrderHistory(history => [...history, orderIds]);
+    setOrderIds(currentOrder => {
       const next = [...currentOrder];
       [next[currentIndex], next[targetIndex]] = [next[targetIndex], next[currentIndex]];
       return next;
     });
+  }
+
+  function moveFlexible(itemId: string, direction: -1 | 1) {
+    const index = flexibleIds.indexOf(itemId);
+    if (index >= 0) swapFlexible(itemId, flexibleIds[index + direction] ?? itemId);
   }
 
   function undoOrder() {
@@ -336,13 +334,14 @@ export function TodayPlanClient({ model, redesign }: {
         <Card className="today-plan-list-card">
           <CardHeader title={redesign ? "Study queue" : "Study order"} action={<div className="today-plan-header-actions"><button className="ui-button ui-button--secondary today-plan-refresh" disabled={!model.canUndo || Boolean(busyId)} onClick={() => void postPlanner({ action: "undo" }, "undo")}>{busyId === "undo" ? "Undoing…" : "Undo"}</button><button className="ui-button ui-button--secondary today-plan-refresh" disabled={Boolean(busyId)} onClick={() => setOrganising((value) => !value)}>{organising ? "Close organiser" : "Organise"}</button><button className="ui-button ui-button--secondary today-plan-refresh" disabled={Boolean(busyId)} onClick={() => void postPlanner({ action: "refresh" })}>{busyId === "refresh" ? "Refreshing…" : "Refresh plan"}</button></div>}/>
           <CardBody>
-            {organising ? <div className="today-plan-organiser"><div><Icon name="layers" size={18}/><span><strong>Organise flexible work</strong><small>Use the arrows to reorder flexible study. Scheduled tasks stay anchored to their assigned time.</small></span></div><div><button disabled={!orderHistory.length || Boolean(busyId)} onClick={undoOrder}>Undo move</button><button className="is-primary" disabled={Boolean(busyId)} onClick={() => void saveOrder()}>{busyId === "organise" ? "Saving…" : "Save order"}</button></div></div> : null}
-            {visibleItems.length ? <div className="phase9-timeline today-plan-timeline">{visibleItems.map((item, index) => {
+            {organising ? <div className="today-plan-organiser"><div><Icon name="layers" size={18}/><span><strong>Organise flexible work</strong><small>Drag a handle or use the arrows to reorder flexible study. Scheduled tasks stay anchored to their assigned time.</small></span></div><div><button disabled={!orderHistory.length || Boolean(busyId)} onClick={undoOrder}>Undo move</button><button className="is-primary" disabled={Boolean(busyId)} onClick={() => void saveOrder()}>{busyId === "organise" ? "Saving…" : "Save order"}</button></div></div> : null}
+            {visibleItems.length ? <SortableGroup ids={organising&&!busyId?flexibleIds:[]} onMove={swapFlexible}><div className="phase9-timeline today-plan-timeline">{visibleItems.map((item, index) => {
               const schedule = scheduleCopy(item, model.timezone);
               const isRunning = runningTask?.itemId === item.id;
               const startedAt = isRunning && runningTask ? runningTask.startedAt : item.startedAt;
               const expectedFinish = isRunning && runningTask ? runningTask.expectedEndAt : startedAt ? expectedEnd(startedAt, item.estimatedMinutes) : null;
-              return <article key={item.id} className={`phase9-plan-item phase9-plan-item--${item.status} ${item.manualOverride ? "is-manual" : ""} ${item.scheduleState === "overdue" ? "is-time-overdue" : ""} ${isRunning ? "is-running" : ""}`}>
+              const className = `phase9-plan-item phase9-plan-item--${item.status} ${item.manualOverride ? "is-manual" : ""} ${item.scheduleState === "overdue" ? "is-time-overdue" : ""} ${isRunning ? "is-running" : ""}`;
+              const content = (handle?:ReactNode) => <>
                 <div className="phase9-timeline-marker"><span>{index + 1}</span></div>
                 <div className="phase9-plan-content today-plan-item">
                   <div className="phase9-plan-heading"><div><span className={`phase9-kind phase9-kind--${item.itemKind}`}>{item.itemKind.replace("_", " ")}</span><h3>{item.displayTitle ?? item.title}</h3></div><strong>{item.estimatedMinutes}m</strong></div>
@@ -352,10 +351,13 @@ export function TodayPlanClient({ model, redesign }: {
                   {item.status === "planned" && startedAt && expectedFinish ? <div className="today-plan-running"><Icon name="timer" size={16}/><div><strong>{isRunning ? "In progress" : "Started"}</strong><span>Started {formatClock(startedAt, model.timezone)} · expected finish {formatClock(expectedFinish, model.timezone)}</span></div></div> : null}
                   {item.status === "completed" && (startedAt || item.completedAt) ? <div className="today-plan-completed-time"><Icon name="check" size={15}/><span>{startedAt ? `Started ${formatClock(startedAt, model.timezone)}` : ""}{startedAt && item.completedAt ? " · " : ""}{item.completedAt ? `Completed ${formatClock(item.completedAt, model.timezone)}` : ""}</span></div> : null}
                   {item.manualNote && item.manualNote !== "Order adjusted" && item.manualNote !== "Order adjusted by student" ? <div className="phase9-manual-note">{item.manualNote}</div> : null}
-                  {organising && item.status === "planned" ? <div className="today-plan-order-controls"><span>{item.scheduleState === "planned" ? "Flexible" : "Time fixed"}</span><div><button aria-label="Move task earlier" disabled={item.scheduleState !== "planned" || Boolean(busyId)} onClick={() => moveFlexible(item.id, -1)}>↑</button><button aria-label="Move task later" disabled={item.scheduleState !== "planned" || Boolean(busyId)} onClick={() => moveFlexible(item.id, 1)}>↓</button></div></div> : actions(item)}
+                  {organising && item.status === "planned" ? <div className="today-plan-order-controls"><span>{item.scheduleState === "planned" ? "Flexible" : "Time fixed"}</span><div>{handle}<button aria-label="Move task earlier" disabled={!flexibleIds.includes(item.id) || flexibleIds.indexOf(item.id)===0 || Boolean(busyId)} onClick={() => moveFlexible(item.id, -1)}>↑</button><button aria-label="Move task later" disabled={!flexibleIds.includes(item.id) || flexibleIds.indexOf(item.id)===flexibleIds.length-1 || Boolean(busyId)} onClick={() => moveFlexible(item.id, 1)}>↓</button></div></div> : actions(item)}
                 </div>
-              </article>;
-            })}</div> : <div className="phase9-empty"><Icon name="check"/><strong>Your plan is clear</strong><p>Nothing needs your attention right now. Add a task if you want to plan more study.</p><Link href="/planner">Open planner</Link></div>}
+              </>;
+              return organising&&!busyId&&flexibleIds.length>1&&flexibleIds.includes(item.id)
+                ? <SortableRow key={item.id} as="article" className={className} id={item.id} label={"Reorder "+(item.displayTitle??item.title)}>{content}</SortableRow>
+                : <article key={item.id} className={className}>{content()}</article>;
+            })}</div></SortableGroup> : <div className="phase9-empty"><Icon name="check"/><strong>Your plan is clear</strong><p>Nothing needs your attention right now. Add a task if you want to plan more study.</p><Link href="/planner">Open planner</Link></div>}
           </CardBody>
         </Card>
       </div>

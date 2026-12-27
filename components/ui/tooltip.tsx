@@ -26,6 +26,7 @@ export function Tooltip({ label, children }: { label: string; children: ReactEle
 
   const describedBy = [children.props["aria-describedby"], open ? tooltipId : undefined].filter(Boolean).join(" ") || undefined;
   return <span ref={reference} className={styles.reference}
+    onPointerDown={event => { if (event.pointerType === "touch") { clearTimeout(leave.current); setHovered(false); setFocused(false); setDismissed(true); } }}
     onPointerEnter={event => { if (isHoverPointer(event)) startHover(); }}
     onPointerLeave={event => { if (event.pointerType !== "touch") endHover(); }}
     onFocus={event => { if (isKeyboardVisibleFocus(event.target)) { setDismissed(false); setFocused(true); } }} onBlur={() => setFocused(false)}>
