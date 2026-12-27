@@ -8,7 +8,7 @@ type Options = {
  densities:readonly UiPreferences['density'][];
 };
 
-/** The early browser script serializes this self-contained factory. */
+/** This self-contained factory also supplies the generated early browser script. */
 export function createAppearanceController(browser:Window, options:Options){
  const root=browser.document.documentElement;
  const media=browser.matchMedia('(prefers-color-scheme: dark)');
