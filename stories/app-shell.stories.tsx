@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { AppShell } from "../components/shell/app-shell";
 
 const meta = {
@@ -33,5 +33,16 @@ export const Operations: Story = {
     const desktop = canvasElement.querySelector(".desktop-sidebar");
     await expect(desktop?.querySelector('[data-sidebar="content"] nav')).toBeInTheDocument();
     await expect(desktop?.querySelector('[data-sidebar="footer"] .shell-identity')).toBeInTheDocument();
+    const canvas = within(canvasElement);
+    if (getComputedStyle(desktop!).display === "none") {
+      await expect(canvas.queryByRole("separator", { name: "Resize operations sidebar" })).not.toBeInTheDocument();
+      return;
+    }
+    const separator = canvas.getByRole("separator", { name: "Resize operations sidebar" });
+    const width = desktop!.getBoundingClientRect().width;
+    separator.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await waitFor(() => expect(desktop!.getBoundingClientRect().width).toBeGreaterThan(width));
+  
   },
 };
