@@ -13,7 +13,7 @@ export const Dismissal:StoryObj<typeof meta>={
   const canvas=within(canvasElement),trigger=canvas.getByRole("combobox",{name:"Completion"});
   trigger.focus();
   await userEvent.keyboard("{ArrowDown}");
-  await expect(canvas.getByRole("listbox")).toBeVisible();
+  await waitFor(()=>expect(canvas.getByRole("listbox")).toBeVisible());
   await userEvent.keyboard("{ArrowDown}{Enter}");
   await expect(trigger).toHaveTextContent("Completed");
   await userEvent.keyboard("{Enter}");

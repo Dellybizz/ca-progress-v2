@@ -124,7 +124,7 @@
 .today-plan-confirm__actions button.is-primary {
   border-color: var(--color-brand);
   background: var(--color-brand);
-  color: var(--palette-white);
+  color: var(--color-brand-contrast);
 }
 
 .today-plan-organiser button:disabled,

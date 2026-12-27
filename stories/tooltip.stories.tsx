@@ -44,7 +44,8 @@ export const HybridInput: StoryObj<typeof meta> = {
     const trigger = within(canvasElement).getByRole("button", { name: "Tooltip trigger" });
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.hover(trigger);
-    await expect(await body.findByRole("tooltip")).toBeVisible();
+    const hint = await body.findByRole("tooltip");
+    await waitFor(()=>expect(hint).toBeVisible());
     trigger.dispatchEvent(new PointerEvent("pointerdown", {pointerType:"touch",bubbles:true}));
     await waitFor(()=>expect(body.queryByRole("tooltip")).not.toBeInTheDocument());
     await userEvent.unhover(trigger);
