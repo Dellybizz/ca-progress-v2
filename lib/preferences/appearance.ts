@@ -1,4 +1,5 @@
 import {createAppearanceController} from './appearance-controller';
+import {appearanceControllerSource} from './appearance-bootstrap.generated';
 import {accentOptions,defaultUiPreferences,densityOptions,themeOptions} from './contract';
 
 const options={
@@ -7,7 +8,7 @@ const options={
 };
 type AppearanceWindow=Window & {caProgressAppearance?:ReturnType<typeof createAppearanceController>};
 
-export const appearanceBootScript=`window.caProgressAppearance??=(${createAppearanceController.toString()})(window,${JSON.stringify(options)});`;
+export const appearanceBootScript=`window.caProgressAppearance??=(${appearanceControllerSource})(window,${JSON.stringify(options)});`;
 
 export function browserAppearance(){
  const browser=window as AppearanceWindow;
