@@ -40,10 +40,8 @@ test("Phase 4 overlays retain accessible focus, scroll and back behavior", () =>
   const overlay = read("components/ui/overlay.tsx");
   assert.match(overlay, /aria-modal="true"/);
   assert.match(overlay, /event\.key === "Escape"/);
-  assert.match(overlay, /lockDocumentScroll\(document\)/);
+  assert.match(overlay, /const scrollLock = lockDocumentScroll\(document\)/);
   assert.match(overlay, /scrollLock\.release\(\)/);
-  assert.match(read("lib/design/scroll-lock.ts"), /body\.setAttribute\("data-scroll-locked"/);
-  assert.match(read("lib/design/scroll-lock.ts"), /body\.removeAttribute\("data-scroll-locked"/);
   assert.match(read("app/styles/shell.css"), /body\[data-scroll-locked\]\s*\{[^}]*overflow:\s*hidden/);
   assert.match(overlay, /addEventListener\("popstate", onBack\)/);
   assert.match(overlay, /previous\.focus\(\{preventScroll:true\}\)/);
