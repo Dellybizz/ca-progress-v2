@@ -28,7 +28,8 @@ test('dock animation only uses compositor properties and actual aria-current fol
  assert.doesNotMatch(css,/transition:left 220ms/);
  assert.match(css,/translate3d\(calc\(var\(--dock-active-index/);
  assert.match(component,/data-selected=\{routeIsActive\(item,visualPath\)\}/);
- assert.match(component,/aria-current=\{routeIsActive\(item,pathname\)/);
+ assert.match(component,/activeHref=activeNavigationItem\("student",pathname\)\?\.href/);
+ assert.match(component,/aria-current=\{item\.href===activeHref/);
  assert.match(component,/setIntent\(item.href===pathname/);
 });
 test('heavy Progress groups retain every row and skip off-screen browser layout',()=>{
