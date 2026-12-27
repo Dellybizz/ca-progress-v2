@@ -29,7 +29,7 @@ export function SortableGroup({ ids, onMove, children }: {
       onDragOver: ({ active, over }) => over && active.id !== over.id ? labelOf(active) + " over " + labelOf(over) + "." : undefined,
       onDragEnd: ({ active, over }) => over && active.id !== over.id ? labelOf(active) + " moved to " + labelOf(over) + "." : "Order unchanged.",
       onDragCancel: () => "Reorder cancelled.",
-    }}
+    }}}
     onDragEnd={({ active, over }) => {
       if (!over || active.id === over.id) return;
       const source = String(active.id), target = String(over.id);
