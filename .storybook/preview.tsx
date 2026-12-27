@@ -3,6 +3,7 @@ import { useLayoutEffect, type ReactNode } from "react";
 import { createAppearanceController } from "../lib/preferences/appearance-controller";
 import { themeOptions, accentOptions, densityOptions, defaultUiPreferences, type UiPreferences } from "../lib/preferences/contract";
 import "../app/globals.css";
+import "./preview-utilities.css";
 
 let controller: ReturnType<typeof createAppearanceController> | undefined;
 function AppearancePreview({ preferences, children }: { preferences: UiPreferences; children: ReactNode }) {

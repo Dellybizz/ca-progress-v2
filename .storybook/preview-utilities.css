@@ -1,0 +1,6 @@
+/* Use the existing Tailwind design-system configuration for story layout utilities
+   without adding story-only source directories to the production CSS build. */
+@reference "../app/styles/framework.css";
+@source "../stories";
+@source ".";
+@tailwind utilities;

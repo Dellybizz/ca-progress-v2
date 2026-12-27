@@ -3,7 +3,7 @@
 ## Canonical environment
 Use upstream [Storybook](https://github.com/storybookjs/storybook), pinned at 11.1.0 with its official Next.js/Vite framework, Docs, Accessibility and Vitest addons. The compatible Vitest/Playwright dependencies are pinned in the lockfile. Do not reimplement the explorer, controls, accessibility scanner or test runner. Upstream packages retain their license notices.
 
-The preview imports `app/globals.css`, production components, the central icon catalog and the same appearance controller/contract as the application. Theme, accent, density and reduced-motion controls alter the actual production CSS attributes; the preview has its own storage key. The native viewport toolbar supports small phone, phone, tablet and desktop. It is a development environment, not a student-facing feature or a separate design system.
+The preview imports `app/globals.css`, production components, the central icon catalog and the same appearance controller/contract as the application. Theme, accent, density and reduced-motion controls alter the actual production CSS attributes; the preview has its own storage key. Story-only layout utilities are generated from a Tailwind reference to the same production framework, without scanning story directories in production. The native viewport toolbar supports small phone, phone, tablet and desktop. It is a development environment, not a student-facing feature or a separate design system.
 
 ## Run locally
 

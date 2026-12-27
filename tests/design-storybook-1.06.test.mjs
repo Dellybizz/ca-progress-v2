@@ -23,6 +23,7 @@ test("Storybook uses upstream framework, addons and native browser tests", () =>
 });
 test("Preview uses the production styling and appearance contract", () => {
   const preview = read(".storybook/preview.tsx");
+  assert.match(read(".storybook/preview-utilities.css"), /@reference "\.\.\/app\/styles\/framework\.css"/);
   for (const required of ["../app/globals.css", "createAppearanceController", "themeOptions", "accentOptions", "densityOptions", "ca-progress:storybook:appearance", 'test: "error"']) assert.ok(preview.includes(required), required);
 });
 test("All shared UI modules have stories importing their production implementation", () => {
