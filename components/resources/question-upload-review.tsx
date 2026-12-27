@@ -1,5 +1,6 @@
 "use client";
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/data-view";
 import {Fragment,useEffect,useState} from "react";
 import {StructuredParts} from "@/components/questions/structured-question";
 import type {AcademicPart} from "@/lib/academic/question-bank/server.mjs";
@@ -120,17 +121,17 @@ export function QuestionUploadReview(){
     <button className="ui-button" disabled={working} onClick={()=>void changeDeletion(selectedRemovable,true)}>Confirm delete</button>
    </div>
   </section>}
-  <div className={styles.scroll}><table className={manager.table}>
-   <thead><tr>{canPublish&&<th scope="col"><input type="checkbox" aria-label="Select all manageable revisions on this page" disabled={working||loading||!selectable.length} checked={selectable.length>0&&selectable.every(row=>selected.includes(pin(row)))} onChange={e=>setSelected(e.target.checked?selectable.map(pin):[])}/></th>}<th scope="col">Question</th><th scope="col">Revision</th><th scope="col">Status</th><th scope="col">Review</th></tr></thead>
-   <tbody>{rows.map(row=><Fragment key={pin(row)}><tr>
-    {canPublish&&<td>{["draft","deleted","published","archived"].includes(row.state)&&<input aria-label={"Select "+row.title} type="checkbox" disabled={working||loading} checked={selected.includes(pin(row))} onChange={e=>setSelected(e.target.checked?[...selected,pin(row)]:selected.filter(key=>key!==pin(row)))}/>}</td>}
-    <th scope="row">{row.title}<small>{row.chapter}{row.attempt&&" · "+row.attempt}</small></th><td>{row.revision}</td><td><span className={manager.badge} data-state={row.state}>{row.state}</span></td>
-    <td><div className={styles.rowActions}><button type="button" className="ui-button" disabled={working||loading} onClick={()=>void openPreview(row)}>Preview</button>
+  <Table label="Question upload review" layout="scroll" scrollClassName={styles.scroll} className={manager.table}>
+   <TableHeader><TableRow>{canPublish&&<TableHead scope="col"><input type="checkbox" aria-label="Select all manageable revisions on this page" disabled={working||loading||!selectable.length} checked={selectable.length>0&&selectable.every(row=>selected.includes(pin(row)))} onChange={e=>setSelected(e.target.checked?selectable.map(pin):[])}/></TableHead>}<TableHead scope="col">Question</TableHead><TableHead scope="col">Revision</TableHead><TableHead scope="col">Status</TableHead><TableHead scope="col">Review</TableHead></TableRow></TableHeader>
+   <TableBody>{rows.map(row=><Fragment key={pin(row)}><TableRow>
+    {canPublish&&<TableCell>{["draft","deleted","published","archived"].includes(row.state)&&<input aria-label={"Select "+row.title} type="checkbox" disabled={working||loading} checked={selected.includes(pin(row))} onChange={e=>setSelected(e.target.checked?[...selected,pin(row)]:selected.filter(key=>key!==pin(row)))}/>}</TableCell>}
+    <TableHead scope="row">{row.title}<small>{row.chapter}{row.attempt&&" · "+row.attempt}</small></TableHead><TableCell>{row.revision}</TableCell><TableCell><span className={manager.badge} data-state={row.state}>{row.state}</span></TableCell>
+    <TableCell><div className={styles.rowActions}><button type="button" className="ui-button" disabled={working||loading} onClick={()=>void openPreview(row)}>Preview</button>
      {canPublish&&["draft","published"].includes(row.state)&&<button type="button" className="ui-button" disabled={working||loading} onClick={()=>{setDeleteTarget(row);setMessage("");}} aria-expanded={deleteTarget!==null&&pin(deleteTarget)===pin(row)}>{row.state==="published"?"Delete published question":"Delete draft"}</button>}
      {canPublish&&["deleted","archived"].includes(row.state)&&<button type="button" className="ui-button" disabled={working||loading} onClick={()=>void changeDeletion([row],false)}>Restore question</button>}
-    </div></td>
-   </tr>
-   {deleteTarget&&pin(deleteTarget)===pin(row)&&<tr><td colSpan={canPublish?6:5}>
+    </div></TableCell>
+   </TableRow>
+   {deleteTarget&&pin(deleteTarget)===pin(row)&&<TableRow><TableCell colSpan={canPublish?6:5}>
     <section className={styles.preview} aria-labelledby="delete-draft-heading">
      <h3 id="delete-draft-heading">Delete this question?</h3>
      <p>{row.title} · revision {row.revision}. You can restore it from the Deleted or Archived filter.</p>
@@ -139,9 +140,9 @@ export function QuestionUploadReview(){
       <button className="ui-button" disabled={working} onClick={()=>void changeDeletion([row],true)}>Confirm delete</button>
      </div>
     </section>
-   </td></tr>}
-   </Fragment>)}</tbody>
-  </table></div>
+   </TableCell></TableRow>}
+   </Fragment>)}</TableBody>
+  </Table>
   {!loading&&!rows.length&&<p>No matching question revisions.</p>}
   <div className={styles.controls}>
    <button className="ui-button" disabled={!offset||working||loading} onClick={()=>{setOffset(offset-50);resetView();}}>Previous</button>
@@ -155,3 +156,4 @@ export function QuestionUploadReview(){
   </form>}
  </section>;
 }
+

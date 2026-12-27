@@ -86,3 +86,7 @@ Use the canonical adaptive grid and responsive field components described in [AD
 ## Permanent UI component foundation — Design System 3.01
 
 Use the production shared primitives in `components/ui/` and the upstream shadcn-derived contracts in `lib/design/component-contract.ts` and `component-variants.ts`. Prefer the actual upstream accessible engine (Radix, native controls and CVA) over rebuilding interactions. Compose through named slots, use canonical semantic variants and maintain the site-owned token stylesheet. Do not install a second shadcn registry theme, Tailwind configuration or route-local duplicate primitives. The separately built Svelte Notes editor receives its framework adapter from `scripts/notes/ui/` and the same bundled variant definitions and canonical component CSS; keep framework-specific interaction adapters distinct and token/style ownership common. See [COMPONENT-FOUNDATION.md](docs/design/COMPONENT-FOUNDATION.md). New and changed behavior must pass the shared Storybook and package-specific regression gates.
+
+## Permanent collection system — 3.03
+
+Use the [central collection contract](docs/design/COLLECTIONS.md) for cards, lists, tables and grids across future and maintained application UI. Use the canonical shared primitives and token-governed responsive CSS; do not create parallel desktop/mobile trees or independent collection themes. Preserve genuine specialist document, canvas and matrix geometry.

@@ -8,9 +8,9 @@ import { Accordion, FilterSheet, MobileSummary, StickyActionArea } from "@/compo
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card, CardAction, CardBody, CardDescription, CardFooter, CardHeader, CardSection, CardTitle } from "@/components/ui/card";
 import { ChartFrame } from "@/components/ui/chart-frame";
-import { DataList, DataListItem, DataTable } from "@/components/ui/data-view";
+import { DataList, DataListActions, DataListContent, DataListDescription, DataListItem, DataListMedia, DataListTitle, DataTable } from "@/components/ui/data-view";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
@@ -148,6 +148,30 @@ function ScrollFullscreenExample() {
   </Card>;
 }
 
+function CollectionsExample() {
+  const [narrow, setNarrow] = useState(false);
+  return <div className="ca:grid ca:gap-3">
+    <AdaptiveGrid flow="fill" equalRows density="compact">
+      {subjects.map(row => <Card key={row.name}><CardHeader><div><CardTitle>{row.name}</CardTitle><CardDescription>{row.status}</CardDescription></div><CardAction><Badge>{row.value}%</Badge></CardAction></CardHeader><CardSection className="ca:bg-ui-bg-subtle ca:p-3"><Progress label={row.name} value={row.value}/></CardSection><CardFooter>Sample subject</CardFooter></Card>)}
+    </AdaptiveGrid>
+    <Card><CardHeader title="Structured list"/><CardBody><DataList label="Sample study items">{subjects.map(row => <DataListItem key={row.name} variant="outline" size="compact"><DataListMedia><Icon name="book"/></DataListMedia><DataListContent><DataListTitle>{row.name}</DataListTitle><DataListDescription>{row.status}</DataListDescription></DataListContent><DataListActions><Badge>{row.value}%</Badge></DataListActions></DataListItem>)}</DataList></CardBody></Card>
+    <Card><CardHeader title="Responsive table" description="Type a draft and constrain the table. Your input should stay exactly as entered." action={<Button variant="secondary" aria-pressed={narrow} onClick={() => setNarrow(value => !value)}>Constrain table</Button>}/>
+      <CardBody><div className={narrow ? "ca:desktop:w-1/2" : undefined}><DataTable caption="Editable sample subjects" rows={subjects} rowKey={row => row.name} framed highlightOnHover columns={[
+        {key:"name",label:"Subject",render:row=>row.name,priority:"primary"},
+        {key:"status",label:"Status",render:row=><Badge>{row.status}</Badge>},
+        {key:"draft",label:"Draft",render:row=><Input name={row.name+"-draft"} label={row.name+" draft"}/>},
+      ]}/></div></CardBody>
+    </Card>
+    <Card><CardHeader title="Scrollable matrix" description="Tab into the region to scroll horizontally on narrow screens."/><CardBody>
+      <DataTable caption="Sample progress matrix" layout="scroll" width="wide" density="compact" framed stickyHeader striped="odd" highlightOnHover rows={subjects} rowKey={row=>row.name} columns={[
+        {key:"name",label:"Subject",render:row=>row.name},
+        {key:"status",label:"Review state",render:row=>row.status},
+        {key:"value",label:"Completion",render:row=>row.value+"%"},
+      ]}/>
+    </CardBody></Card>
+  </div>;
+}
+
 function LayoutExample() {
   const [narrow, setNarrow] = useState(false);
   const [sampleText, setSampleText] = useState("");
@@ -210,7 +234,9 @@ export function DesignSystemTest() {
       { value: "appearance", label: "Appearance", content: <div className="ca:grid ca:gap-3"><AppearanceExample/></div> },
       { value: "controls", label: "Controls", content: <div className="ca:grid ca:gap-3"><ControlsExample/><SampleForm/></div> },
       { value: "states", label: "States", content: <FeedbackExample/> },
+      { value: "collections", label: "Collections", content: <CollectionsExample/> },
       { value: "layouts", label: "Layouts", content: <div className="ca:grid ca:gap-3"><LayoutExample/><ScrollFullscreenExample/></div> },
     ]}/>
   </section>;
 }
+

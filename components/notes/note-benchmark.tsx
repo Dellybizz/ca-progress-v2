@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/data-view";
 import {useEffect,useState,type MutableRefObject} from 'react';
 import type {Editor} from '@tiptap/core';
 import {measureNote,noteTreeMetrics} from '@/lib/notes/benchmark';
@@ -128,25 +129,26 @@ export function NoteBenchmark({recorder,snapshot,onClose}:{recorder:NoteBenchmar
    <button type="button" onClick={()=>setMeasured(documentMetrics(snapshot,true))}>Measure HTML</button>
    <button type="button" onClick={()=>{recorder.reset();setMeasured(undefined);setReport(recorder.report());}}>Reset recording</button>
   </div>
-  <div className="note-benchmark-history"><table>
-   <caption>Load after each edit</caption>
-   <thead><tr><th scope="col">Edit</th><th scope="col">Document bytes</th><th scope="col">Byte change</th><th scope="col">Strokes</th><th scope="col">Cuts</th><th scope="col">SVG written</th><th scope="col">Transaction</th><th scope="col">Register layout</th><th scope="col">Next frame</th></tr></thead>
-   <tbody>{edits.map(({data})=>{const load=editRender.get(Number(data.edit));return <tr key={String(data.edit)}>
-    <th scope="row">{data.edit}. {data.label}</th><td>{format(Number(data.bytes))}</td>
-    <td>{Number(data.deltaBytes)>0?'+':''}{format(Number(data.deltaBytes))}</td>
-    <td>{data.strokes}</td><td>{data.cuts}</td><td>{format(load?.svgBytes??null)}</td><td>{data.transactionMs} ms</td>
-    <td>{load?.layoutMs?`${load.layoutMs.toFixed(2)} ms`:'—'}</td>
-    <td>{load?.nextFrameMs===undefined?'—':`${load.nextFrameMs} ms`}</td>
-   </tr>;})}</tbody>
-  </table></div>
-  <div className="note-benchmark-history"><table>
-   <caption>Latest recorded events</caption>
-   <thead><tr><th scope="col">Time</th><th scope="col">Event</th><th scope="col">Measurements</th></tr></thead>
-   <tbody>{report.events.slice(-20).reverse().map(({atMs,kind,data},i)=><tr key={i}>
-    <td>{(atMs/1000).toFixed(2)} s</td><th scope="row">{kind}</th>
-    <td>{Object.entries(data).map(([key,value])=>`${key} ${value}`).join(' · ')}</td>
-   </tr>)}</tbody>
-  </table></div>
+  <Table label="Load after each edit" layout="scroll" scrollClassName="note-benchmark-history">
+   <TableCaption>Load after each edit</TableCaption>
+   <TableHeader><TableRow><TableHead scope="col">Edit</TableHead><TableHead scope="col">Document bytes</TableHead><TableHead scope="col">Byte change</TableHead><TableHead scope="col">Strokes</TableHead><TableHead scope="col">Cuts</TableHead><TableHead scope="col">SVG written</TableHead><TableHead scope="col">Transaction</TableHead><TableHead scope="col">Register layout</TableHead><TableHead scope="col">Next frame</TableHead></TableRow></TableHeader>
+   <TableBody>{edits.map(({data})=>{const load=editRender.get(Number(data.edit));return <TableRow key={String(data.edit)}>
+    <TableHead scope="row">{data.edit}. {data.label}</TableHead><TableCell>{format(Number(data.bytes))}</TableCell>
+    <TableCell>{Number(data.deltaBytes)>0?'+':''}{format(Number(data.deltaBytes))}</TableCell>
+    <TableCell>{data.strokes}</TableCell><TableCell>{data.cuts}</TableCell><TableCell>{format(load?.svgBytes??null)}</TableCell><TableCell>{data.transactionMs} ms</TableCell>
+    <TableCell>{load?.layoutMs?`${load.layoutMs.toFixed(2)} ms`:'—'}</TableCell>
+    <TableCell>{load?.nextFrameMs===undefined?'—':`${load.nextFrameMs} ms`}</TableCell>
+   </TableRow>;})}</TableBody>
+  </Table>
+  <Table label="Latest recorded events" layout="scroll" scrollClassName="note-benchmark-history">
+   <TableCaption>Latest recorded events</TableCaption>
+   <TableHeader><TableRow><TableHead scope="col">Time</TableHead><TableHead scope="col">Event</TableHead><TableHead scope="col">Measurements</TableHead></TableRow></TableHeader>
+   <TableBody>{report.events.slice(-20).reverse().map(({atMs,kind,data},i)=><TableRow key={i}>
+    <TableCell>{(atMs/1000).toFixed(2)} s</TableCell><TableHead scope="row">{kind}</TableHead>
+    <TableCell>{Object.entries(data).map(([key,value])=>`${key} ${value}`).join(' · ')}</TableCell>
+   </TableRow>)}</TableBody>
+  </Table>
   </div>
  </aside>;
 }
+

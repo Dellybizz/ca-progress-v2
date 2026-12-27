@@ -456,3 +456,7 @@ The shared [adaptive layout contract](docs/design/ADAPTIVE-LAYOUTS.md) governs c
 ## Component foundation — 3.01 (binding)
 
 The shared component layer is based on the upstream Shadcn UI registry, its actual CVA and Radix primitives, and the corresponding Shadcn Svelte component pattern for the independent Notes editor. The foundation is not a second visual theme: central CA Progress tokens, semantic CSS classes, asset registry and responsive architecture remain the source of appearance. See [the component foundation contract](docs/design/COMPONENT-FOUNDATION.md) for pinned sources, supported slots, adoption and explicit boundaries.
+
+## Collection components — 3.03 (binding)
+
+Cards, lists, tables and grids use the [central collection contract](docs/design/COLLECTIONS.md). Shadcn's native slots and CVA patterns and Mantine's collection behaviors are integrated into the existing component foundation. One mounted semantic table responds to container width; dense matrices scroll without sacrificing row/column relationships. The same global design tokens control appearance and intrinsic spacing.

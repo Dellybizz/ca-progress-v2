@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/data-view";
 import Link from 'next/link';
 import type {ReactNode} from 'react';
 import type {JSONContent} from '@tiptap/core';
@@ -80,10 +81,10 @@ export async function ExamResult({result,user}:{result:Result;user:string}){
     })}
    </section>
    <section className={styles.panel}><h2>Question-wise marks</h2>
-    <div className={styles.scroll} tabIndex={0} role="region" aria-label="Question-wise marks table"><table><thead><tr><th>Question</th><th>Topic</th><th>Evaluation</th><th>Marks</th></tr></thead><tbody>
-    {lines.map(line=><tr key={line.key}><th scope="row"><a href={'#question-'+line.questionId}>{line.label}</a></th><td>{line.title}</td>
-     <td>{labels[line.method]}</td><td>{marks(line.awarded)} / {marks(line.maximum)}</td></tr>)}
-    </tbody></table></div>
+    <Table label="Question-wise marks" layout="scroll" scrollClassName={styles.scroll} scrollLabel="Question-wise marks table"><TableHeader><TableRow><TableHead>Question</TableHead><TableHead>Topic</TableHead><TableHead>Evaluation</TableHead><TableHead>Marks</TableHead></TableRow></TableHeader><TableBody>
+    {lines.map(line=><TableRow key={line.key}><TableHead scope="row"><a href={'#question-'+line.questionId}>{line.label}</a></TableHead><TableCell>{line.title}</TableCell>
+     <TableCell>{labels[line.method]}</TableCell><TableCell>{marks(line.awarded)} / {marks(line.maximum)}</TableCell></TableRow>)}
+    </TableBody></Table>
    </section>
   </>}
   <section className={styles.panel}><h2>Review submitted answers</h2>
@@ -127,3 +128,4 @@ export async function ExamResult({result,user}:{result:Result;user:string}){
   </section>
  </article>;
 }
+

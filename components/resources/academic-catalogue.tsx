@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/data-view";
 import Link from 'next/link';
 import {viewerHref} from '@/lib/resources/preview-navigation';
 import {Icon} from '@/components/ui/icon';
@@ -91,14 +92,14 @@ export function AcademicCatalogue({materials,params,defaultLevel,unavailable=fal
      <option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title A–Z</option>
     </select></label></div>
    <div className={styles.table}>
-    <table><thead><tr><th scope="col">Material</th>{filters.category!=='answers'&&<th scope="col">{['pyq','rtp','mtp',''].includes(filters.category)?'Question paper / PDF':'Document'}</th>}<th scope="col">Suggested answer</th></tr></thead>
-     <tbody>{rows.map(row=>{
+    <Table label="Study material catalogue" layout="scroll"><TableHeader><TableRow><TableHead scope="col">Material</TableHead>{filters.category!=='answers'&&<TableHead scope="col">{['pyq','rtp','mtp',''].includes(filters.category)?'Question paper / PDF':'Document'}</TableHead>}<TableHead scope="col">Suggested answer</TableHead></TableRow></TableHeader>
+     <TableBody>{rows.map(row=>{
       const document=(filters.category==='answers'?row.answers[0]:row.paper??row.answers[0]);
       const title=row.attempt||row.title;
       const detail=row.attempt&&row.title!==row.attempt&&
        !(row.title.startsWith(row.subject)&&row.title.endsWith(row.attempt))?row.title:'';
       const type=filters.category==='answers'?'answers':row.category;
-      return <tr key={row.id}><th scope="row">
+      return <TableRow key={row.id}><TableHead scope="row">
        <div className={styles.material}>
         {document&&<Link prefetch={false} href={viewerHref(document.view,origin)} className={styles.coverLink}
          aria-label={`View ${row.title} PDF cover`}><PdfCover source={document.coverSource}/></Link>}
@@ -108,11 +109,11 @@ export function AcademicCatalogue({materials,params,defaultLevel,unavailable=fal
          </div>
          <small>{[detail,row.subject,row.seriesLabel||(row.series?'Series '+row.series:'')].filter(Boolean).join(' · ')}</small>
         </div>
-       </div></th>
-       {filters.category!=='answers'&&<td>{row.category==='answers'?<span className={styles.unavailable}>—</span>:<Documents origin={origin} links={row.paper?[row.paper]:[]} kind="document"/>}</td>}
-       <td>{['pyq','rtp','mtp','answers'].includes(row.category)||row.answers.length?<Documents origin={origin} links={row.answers} kind="answer"/>:<span className={styles.unavailable}>—</span>}</td>
-      </tr>;
-     })}</tbody></table>
+       </div></TableHead>
+       {filters.category!=='answers'&&<TableCell>{row.category==='answers'?<span className={styles.unavailable}>—</span>:<Documents origin={origin} links={row.paper?[row.paper]:[]} kind="document"/>}</TableCell>}
+       <TableCell>{['pyq','rtp','mtp','answers'].includes(row.category)||row.answers.length?<Documents origin={origin} links={row.answers} kind="answer"/>:<span className={styles.unavailable}>—</span>}</TableCell>
+      </TableRow>;
+     })}</TableBody></Table>
     {!rows.length&&<p className={styles.empty}>{unavailable?'The catalogue is temporarily unavailable.':'No published materials match these filters.'}{' '}<Link href={unavailable?libraryHref(filters):libraryHref({level:filters.level})}>{unavailable?'Retry':'Reset filters'}</Link></p>}
    </div>
    {last>1&&<nav className={styles.paging} aria-label="Material pages">
@@ -121,3 +122,4 @@ export function AcademicCatalogue({materials,params,defaultLevel,unavailable=fal
   </section>
  </main>;
 }
+

@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/data-view";
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { insightsHref, questionHref } from "./destinations";
@@ -42,9 +43,9 @@ export function QuestionInsights({data,id,revision,target}:{data:Insights;id:str
     </section>
     <section className={styles.divided}><h2>Previous appearances</h2>
       {sources.length?<><p className={styles.hint}>RTP {metrics.rtpAppearances} · MTP {metrics.mtpAppearances}{data.target&&` · Through ${month(data.target)}`}</p>
-        <div className={styles.tableWrap}><table><thead><tr><th scope="col">Attempt</th><th scope="col">Source</th><th scope="col">Question</th></tr></thead>
-          <tbody>{sources.map(row=><tr key={row.id}><td>{month(row.attempt)}</td><td>{row.sourceType}{row.series!=null&&` · Series ${row.series}`}</td><td>{row.originalNumber}</td></tr>)}</tbody>
-        </table></div>
+        <Table label="Question source occurrences" layout="scroll" scrollClassName={styles.tableWrap}><TableHeader><TableRow><TableHead scope="col">Attempt</TableHead><TableHead scope="col">Source</TableHead><TableHead scope="col">Question</TableHead></TableRow></TableHeader>
+          <TableBody>{sources.map(row=><TableRow key={row.id}><TableCell>{month(row.attempt)}</TableCell><TableCell>{row.sourceType}{row.series!=null&&` · Series ${row.series}`}</TableCell><TableCell>{row.originalNumber}</TableCell></TableRow>)}</TableBody>
+        </Table>
         {metrics.totalVerifiedOccurrences>sources.length&&<p className={styles.hint}>Showing the {sources.length} latest verified appearances.</p>}
       </>:<p className={styles.hint}>No verified source appearances are available for this selection.</p>}
       <p className={styles.hint}>{applicability? `Target applicability · ${readable(applicability)}`:"Choose a target attempt in Smart Practice to check applicability."}</p>
@@ -63,3 +64,4 @@ export function QuestionInsights({data,id,revision,target}:{data:Insights;id:str
     <Link href={questionHref(id,revision)}>Preview question</Link>
   </section>;
 }
+

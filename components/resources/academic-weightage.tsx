@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/data-view";
 import Link from 'next/link';
 import {getAcademicWeightage,type WeightageFilters} from '@/lib/resources/academic-weightage';
 import {libraryHref} from './academic-catalogue';
@@ -69,12 +70,12 @@ export function WeightageView({model,filters}:{model:Model;filters:WeightageFilt
     </details>)}
    </section>
    <section className={styles.panel}><h2>Attempt-wise distribution</h2>
-    <div className={styles.scroll} tabIndex={0} role="region" aria-label="Scrollable attempt matrix"><table><thead><tr><th scope="col">{filters.chapter?'Topic':'Chapter'}</th>{report.papers.map(paper=>
-     <th key={paper.id} scope="col">{paper.label}{paper.series?' · S'+paper.series:''}</th>)}</tr></thead><tbody>
-     {report.rows.map(row=><tr key={row.name}><th scope="row">{row.name}</th>{row.cells.map((cell,index)=>
-      <td key={report.papers[index].id} data-intensity={cell.marks&&cell.complete?Math.min(3,Math.ceil(cell.marks/12)):undefined}>
-       {cell.marks===null?'Unknown':marks(cell.marks)+(cell.complete?'':'*')}</td>)}</tr>)}
-     </tbody></table></div><p className={styles.note}>* Partial evidence. 0 is a confirmed non-appearance in a fully analysed paper.</p>
+    <Table label="Attempt-wise distribution" layout="scroll" scrollClassName={styles.scroll} scrollLabel="Scrollable attempt matrix"><TableHeader><TableRow><TableHead scope="col">{filters.chapter?'Topic':'Chapter'}</TableHead>{report.papers.map(paper=>
+     <TableHead key={paper.id} scope="col">{paper.label}{paper.series?' · S'+paper.series:''}</TableHead>)}</TableRow></TableHeader><TableBody>
+     {report.rows.map(row=><TableRow key={row.name}><TableHead scope="row">{row.name}</TableHead>{row.cells.map((cell,index)=>
+      <TableCell key={report.papers[index].id} data-intensity={cell.marks&&cell.complete?Math.min(3,Math.ceil(cell.marks/12)):undefined}>
+       {cell.marks===null?'Unknown':marks(cell.marks)+(cell.complete?'':'*')}</TableCell>)}</TableRow>)}
+     </TableBody></Table><p className={styles.note}>* Partial evidence. 0 is a confirmed non-appearance in a fully analysed paper.</p>
    </section>
    {selectedTrend&&<section className={styles.panel}><h2>{selectedTrend.name} trend</h2>
     <div className={styles.chart}>{selectedTrend.cells.map((cell,index)=><div key={report.papers[index].id}>
@@ -86,12 +87,12 @@ export function WeightageView({model,filters}:{model:Model;filters:WeightageFilt
   </>}
   <section className={styles.panel}><h2>Source papers and coverage</h2>
    {!report.papers.length&&<p>No registered attempts match this selection.</p>}
-   <div className={styles.scroll} tabIndex={0} role="region" aria-label="Scrollable source papers"><table><thead><tr><th scope="col">Paper</th><th scope="col">Evidence</th><th scope="col">Offered marks</th>
-    <th scope="col">Compulsory marks</th><th scope="col">Attemptable marks</th></tr></thead><tbody>
-    {report.papers.map(paper=><tr key={paper.id}><th scope="row">{paper.href?<Link href={paper.href}>{paper.label}</Link>:paper.label}
-     {paper.series?' · Series '+paper.series:''}</th><td>{paper.complete?'Fully analysed':paper.rows.length?'Partial':paper.available?'PDF available · analysis pending':'Unavailable'}</td>
-     <td>{marks(paper.offered)}</td><td>{marks(paper.compulsory)}</td><td>{marks(paper.attemptable)}</td></tr>)}
-    </tbody></table></div>
+   <Table label="Source papers" layout="scroll" scrollClassName={styles.scroll} scrollLabel="Scrollable source papers"><TableHeader><TableRow><TableHead scope="col">Paper</TableHead><TableHead scope="col">Evidence</TableHead><TableHead scope="col">Offered marks</TableHead>
+    <TableHead scope="col">Compulsory marks</TableHead><TableHead scope="col">Attemptable marks</TableHead></TableRow></TableHeader><TableBody>
+    {report.papers.map(paper=><TableRow key={paper.id}><TableHead scope="row">{paper.href?<Link href={paper.href}>{paper.label}</Link>:paper.label}
+     {paper.series?' · Series '+paper.series:''}</TableHead><TableCell>{paper.complete?'Fully analysed':paper.rows.length?'Partial':paper.available?'PDF available · analysis pending':'Unavailable'}</TableCell>
+     <TableCell>{marks(paper.offered)}</TableCell><TableCell>{marks(paper.compulsory)}</TableCell><TableCell>{marks(paper.attemptable)}</TableCell></TableRow>)}
+    </TableBody></Table>
   </section>
  </main>;
 }
@@ -104,3 +105,4 @@ export async function AcademicWeightage({level='intermediate',params}:{level?:st
   to:numberOf(read('to')),target:read('target'),chapter:read('chapter')};
  return <WeightageView model={await getAcademicWeightage(filters)} filters={filters}/>;
 }
+

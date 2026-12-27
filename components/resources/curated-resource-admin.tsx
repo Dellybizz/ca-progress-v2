@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/data-view";
 import {useState, type FormEvent} from 'react';
 import manager from "./resource-manager.module.css";
 import {ResourcePdfCover} from "./resource-pdf-cover";
@@ -126,14 +127,14 @@ export function CuratedResourceAdmin({resources,coverage,revisions}: {resources:
         <label>Attempt<select value={attempt} onChange={e=>setAttempt(e.target.value)}><option value="">All attempts</option>{attempts.map(value=><option key={value}>{value}</option>)}</select></label>
         <label>Status<select value={state} onChange={e=>setState(e.target.value)}><option value="">All statuses</option><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
       </div>
-      {visible.length===0?<p className={manager.empty}>No materials match these filters.</p>:<div className={manager.scroll}><table className={manager.table}>
-       <thead><tr><th scope="col">Material</th><th scope="col">Details</th><th scope="col">Status</th><th scope="col">Last updated</th><th scope="col">Actions</th></tr></thead>
-       <tbody>{visible.map(item => <tr key={item.id}>
-        <th scope="row"><div className={manager.material}><ResourcePdfCover key={item.updated_at} className={manager.cover} source={'/api/curated-resources/'+encodeURIComponent(item.id)+'/paper?draft=1&v='+encodeURIComponent(item.updated_at)}/><span>{item.title}</span></div></th>
-        <td><span className={manager.tag}>{item.session} {item.year}</span> <span className={manager.tag}>{resourceCategories[item.category]}</span><small>{item.subject} · {item.scheme}</small></td>
-        <td><span className={manager.badge} data-state={item.state}>{item.state}</span></td>
-        <td><time dateTime={item.updated_at}>{item.updated_at.slice(0,10)}</time></td>
-        <td><div className={styles.links}>
+      {visible.length===0?<p className={manager.empty}>No materials match these filters.</p>:<Table label="Manage materials" layout="scroll" scrollClassName={manager.scroll} className={manager.table}>
+       <TableHeader><TableRow><TableHead scope="col">Material</TableHead><TableHead scope="col">Details</TableHead><TableHead scope="col">Status</TableHead><TableHead scope="col">Last updated</TableHead><TableHead scope="col">Actions</TableHead></TableRow></TableHeader>
+       <TableBody>{visible.map(item => <TableRow key={item.id}>
+        <TableHead scope="row"><div className={manager.material}><ResourcePdfCover key={item.updated_at} className={manager.cover} source={'/api/curated-resources/'+encodeURIComponent(item.id)+'/paper?draft=1&v='+encodeURIComponent(item.updated_at)}/><span>{item.title}</span></div></TableHead>
+        <TableCell><span className={manager.tag}>{item.session} {item.year}</span> <span className={manager.tag}>{resourceCategories[item.category]}</span><small>{item.subject} · {item.scheme}</small></TableCell>
+        <TableCell><span className={manager.badge} data-state={item.state}>{item.state}</span></TableCell>
+        <TableCell><time dateTime={item.updated_at}>{item.updated_at.slice(0,10)}</time></TableCell>
+        <TableCell><div className={styles.links}>
           {item.source_url && <a href={item.source_url} rel="noreferrer">Official source</a>}
           {item.correction_id && <a href={`/resources/library/${item.correction_id}?draft=1`}>Preview correction</a>}
           <a href={`/resources/library/${item.id}?draft=1`}>Preview PDF</a>
@@ -157,8 +158,8 @@ export function CuratedResourceAdmin({resources,coverage,revisions}: {resources:
             <input type="hidden" name="state" value={item.state === 'published' ? 'archived' : 'published'}/>
             <button disabled={busy}>{item.state === 'published' ? 'Archive' : 'Publish'}</button>
           </form>
-        </div></td>
-      </tr>)}</tbody></table></div>}
+        </div></TableCell>
+      </TableRow>)}</TableBody></Table>}
     </section>
 
     <details id="resource-cover-editor" className={styles.panel}>
@@ -239,7 +240,7 @@ export function CuratedResourceAdmin({resources,coverage,revisions}: {resources:
           <button disabled={busy}>Save coverage</button>
         </form>
       </details>
-      {coverageRows.length ? <div className={styles.archiveTable}><table><thead><tr><th scope="col">Subject</th><th scope="col">Attempt / scheme</th><th scope="col">Document</th><th scope="col">Coverage</th></tr></thead><tbody>{coverageRows.map(([key,row]) => <tr key={key}><td>{row.subject}</td><td>{row.session} {row.year} � {row.scheme}</td><td>{resourceCategories[row.category]}{row.kind === 'answer' ? ' � Answer' : ''}</td><td>{row.displayStatus ?? coverageStatuses[pending.has(key) && row.status==='missing' ? 'awaiting_verification' : row.status]}</td></tr>)}</tbody></table></div> : <p>No coverage records match these filters.</p>}
+      {coverageRows.length ? <Table label="Material coverage" layout="scroll" scrollClassName={styles.archiveTable}><TableHeader><TableRow><TableHead scope="col">Subject</TableHead><TableHead scope="col">Attempt / scheme</TableHead><TableHead scope="col">Document</TableHead><TableHead scope="col">Coverage</TableHead></TableRow></TableHeader><TableBody>{coverageRows.map(([key,row]) => <TableRow key={key}><TableCell>{row.subject}</TableCell><TableCell>{row.session} {row.year} � {row.scheme}</TableCell><TableCell>{resourceCategories[row.category]}{row.kind === 'answer' ? ' � Answer' : ''}</TableCell><TableCell>{row.displayStatus ?? coverageStatuses[pending.has(key) && row.status==='missing' ? 'awaiting_verification' : row.status]}</TableCell></TableRow>)}</TableBody></Table> : <p>No coverage records match these filters.</p>}
     </section>
     <section className={styles.panel}>
       <h2>Version history</h2>
@@ -253,3 +254,4 @@ export function CuratedResourceAdmin({resources,coverage,revisions}: {resources:
     </section>
   </main>;
 }
+

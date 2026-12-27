@@ -37,20 +37,26 @@ export const ViewportAndContainer: Story = {
       else await expect(canvas.getByTestId(role)).not.toBeVisible();
     }
     const panel = canvas.getByTestId("panel");
-    const table = panel.querySelector(".ui-data-table-wrap")!;
-    const cards = panel.querySelector(".ui-data-cards")!;
-    await waitFor(() => expect(cards).toBeVisible());
-    await expect(table).not.toBeVisible();
-    await userEvent.click(canvas.getByRole("button",{name:"Expand panel"}));
-    await waitFor(async () => {
+    const table = canvas.getByRole("table",{name:"Example resources"});
+    const row = table.querySelector("tbody tr")!;
+    const label = row.querySelector('[data-slot="table-cell-label"]')!;
+    const check = async () => {
       const width = panel.getBoundingClientRect().width;
       const available = panel.parentElement!.getBoundingClientRect().width;
-      await expect(width).toBeCloseTo(Math.min(available, containerWidths["data-table"]), 0);
-      if(width >= containerWidths["data-table"]) { await expect(table).toBeVisible(); await expect(cards).not.toBeVisible(); }
-      else { await expect(cards).toBeVisible(); await expect(table).not.toBeVisible(); }
-    });
+      const wide = width >= containerWidths["data-table"];
+      await expect(width).toBeLessThanOrEqual(available + 1);
+      await expect(table).toBeVisible();
+      await expect(getComputedStyle(row).display).toBe(wide ? "table-row" : "grid");
+      if(wide) await expect(label).not.toBeVisible();
+      else await expect(label).toBeVisible();
+      await expect(canvas.getByRole("table",{name:"Example resources"})).toBe(table);
+      await expect(table.querySelectorAll("tbody tr").length).toBe(rows.length);
+    };
+    await waitFor(check);
+    await userEvent.click(canvas.getByRole("button",{name:"Expand panel"}));
+    await waitFor(check);
     await userEvent.click(canvas.getByRole("button",{name:"Narrow panel"}));
-    await waitFor(() => expect(cards).toBeVisible());
-    await expect(table).not.toBeVisible();
+    await waitFor(check);
   },
 };
+

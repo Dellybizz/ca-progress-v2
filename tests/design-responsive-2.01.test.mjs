@@ -26,5 +26,6 @@ test("2.01 upstream Tailwind emits actual responsive and named container queries
   assert.ok(css.includes("@container data-view (width >= "+r.containers["data-table"]+"px)"));
   assert.match(css,/container-type:\s*inline-size/);
   assert.match(css,/container-name:\s*data-view/);
-  assert.match(read("components/ui/data-view.tsx"),/ca:@data-table\/data-view:block/);
+  assert.match(read("components/ui/data-view.tsx"),/ca:@container\/data-view/);
+  assert.ok(css.includes("@container data-view (width < "+r.containers["data-table"]+"px)"));
 });
