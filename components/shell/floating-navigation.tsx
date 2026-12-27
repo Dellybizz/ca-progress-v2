@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import {useCallback,useEffect,useId,useRef,useState,type ReactNode,type CSSProperties,type MouseEvent} from 'react';
 import {Icon} from '@/components/ui/icon';
+import {isHoverPointer,usePointerInput} from '@/lib/design/pointer-input';
 import {nextDockIndicator,visualDockPath,isPlainDockClick,DOCK_INTENT_TIMEOUT,type DockIntent,type DockIndicator} from '@/lib/shell/dock-motion';
 import {AttemptSwitcher} from './attempt-switcher';
 import {activeNavigationItem,routeIsActive,shellNavigation,type ShellNavItem} from './navigation-contract';
@@ -53,7 +54,7 @@ function DockDisclosure({open,pinned,label,active,icon,compact=false,onOpen,onTo
 
   return <div ref={root} className="ui-popover-root dock-disclosure"
     onPointerEnter={event=>{
-      if(event.pointerType!=='mouse'||!window.matchMedia('(hover: hover) and (pointer: fine)').matches)return;
+      if(!isHoverPointer(event)||event.pointerType!=='mouse'||!window.matchMedia('(hover: hover) and (pointer: fine)').matches)return;
       cancel();
       if(!open)timer.current=setTimeout(onOpen,100);
     }}
@@ -76,6 +77,7 @@ function DockDisclosure({open,pinned,label,active,icon,compact=false,onOpen,onTo
 }
 
 export function FloatingNavigation({context,attempts=[]}:{context?:StudentContextContract;attempts?:AttemptOption[]}) {
+  usePointerInput();
   const pathname=usePathname();
   const activeHref=activeNavigationItem("student",pathname)?.href;
   const [intent,setIntent]=useState<DockIntent|null>(null);
