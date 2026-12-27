@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/data-view";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Phase9ActionableAnalytics } from "@/components/analytics/phase9-actionable";
@@ -68,18 +69,16 @@ export default async function AnalyticsPreviewPage() {
           <h2 id="subjects-heading">Subject progress</h2>
           <span>{analytics.stagesAddedLast7Days} stages added in the last 7 days</span>
         </header>
-        {analytics.subjects.length ? <div className={styles.tableScroll}>
-          <table className={styles.subjectTable}>
-            <thead><tr><th scope="col">Subject</th><th scope="col">Overall</th><th scope="col">Completion</th><th scope="col">Revision</th><th scope="col">Tests</th></tr></thead>
-            <tbody>{analytics.subjects.map((subject) => (
-              <tr key={subject.id}>
-                <th scope="row"><Link href={`/subjects/${subject.slug}/progress`}>{subject.title}</Link><small>{subject.groupName} · {subject.chapterCount} chapters</small></th>
-                <td><strong>{subject.overallPercent}%</strong><progress value={subject.overallPercent} max={100} aria-label={`${subject.title} overall progress`} /></td>
-                <td>{subject.completionPercent}%</td><td>{subject.revisionPercent}%</td><td>{subject.testPercent}%</td>
-              </tr>
-            ))}</tbody>
-          </table>
-        </div> : <p>No subject progress available.</p>}
+        {analytics.subjects.length ? <Table label="Subject progress" layout="scroll" scrollClassName={styles.tableScroll} className={styles.subjectTable}>
+            <TableHeader><TableRow><TableHead scope="col">Subject</TableHead><TableHead scope="col">Overall</TableHead><TableHead scope="col">Completion</TableHead><TableHead scope="col">Revision</TableHead><TableHead scope="col">Tests</TableHead></TableRow></TableHeader>
+            <TableBody>{analytics.subjects.map((subject) => (
+              <TableRow key={subject.id}>
+                <TableHead scope="row"><Link href={`/subjects/${subject.slug}/progress`}>{subject.title}</Link><small>{subject.groupName} · {subject.chapterCount} chapters</small></TableHead>
+                <TableCell><strong>{subject.overallPercent}%</strong><progress value={subject.overallPercent} max={100} aria-label={`${subject.title} overall progress`} /></TableCell>
+                <TableCell>{subject.completionPercent}%</TableCell><TableCell>{subject.revisionPercent}%</TableCell><TableCell>{subject.testPercent}%</TableCell>
+              </TableRow>
+            ))}</TableBody>
+          </Table> : <p>No subject progress available.</p>}
       </section>
       <div className={styles.detailsGrid}>
         {activity && <section className={styles.panel}>
@@ -106,3 +105,4 @@ export default async function AnalyticsPreviewPage() {
     </div>
   );
 }
+

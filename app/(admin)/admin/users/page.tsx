@@ -1,3 +1,4 @@
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/data-view";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdminPageCapability } from "@/lib/authorization/server";
@@ -29,21 +30,19 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
     </form>
 
     <div className="admin-page__summary" role="status">{result.total.toLocaleString("en-IN")} matching users · page {result.page} of {result.totalPages}</div>
-    <div className="data-view">
-      <table className="data-table">
-        <thead><tr>
-          {['User','Role / state','CA profile','Plan','Last seen','Created'].map((label) => <th key={label}>{label}</th>)}
-        </tr></thead>
-        <tbody>{result.users.length ? result.users.map((user) => <tr key={user.userId}>
-          <td data-label="User"><strong><Link href={`/admin/users/${encodeURIComponent(user.userId)}`}>{user.displayName ?? "Unnamed user"}</Link></strong><small>{user.email ?? "No email on current identity"}</small><code>{user.userId}</code></td>
-          <td data-label="Role / state"><strong>{user.role.replaceAll("_", " ")}</strong><small>{user.accountState}</small></td>
-          <td data-label="CA profile">{user.caLevel ?? "—"}<small>{[user.groupChoice, user.attemptKey].filter(Boolean).join(" · ") || "—"}</small></td>
-          <td data-label="Plan">{user.planName ?? "Free / no active paid subscription"}</td>
-          <td data-label="Last seen">{when(user.lastSeenAt)}</td>
-          <td data-label="Created">{when(user.createdAt)}</td>
-        </tr>) : <tr><td colSpan={6} data-label="Results">No users matched this search.</td></tr>}</tbody>
-      </table>
-    </div>
+    <Table label="User results" framed>
+        <TableHeader><TableRow>
+          {['User','Role / state','CA profile','Plan','Last seen','Created'].map((label) => <TableHead key={label}>{label}</TableHead>)}
+        </TableRow></TableHeader>
+        <TableBody>{result.users.length ? result.users.map((user) => <TableRow key={user.userId}>
+          <TableCell label="User"><strong><Link href={`/admin/users/${encodeURIComponent(user.userId)}`}>{user.displayName ?? "Unnamed user"}</Link></strong><small>{user.email ?? "No email on current identity"}</small><code>{user.userId}</code></TableCell>
+          <TableCell label="Role / state"><strong>{user.role.replaceAll("_", " ")}</strong><small>{user.accountState}</small></TableCell>
+          <TableCell label="CA profile">{user.caLevel ?? "—"}<small>{[user.groupChoice, user.attemptKey].filter(Boolean).join(" · ") || "—"}</small></TableCell>
+          <TableCell label="Plan">{user.planName ?? "Free / no active paid subscription"}</TableCell>
+          <TableCell label="Last seen">{when(user.lastSeenAt)}</TableCell>
+          <TableCell label="Created">{when(user.createdAt)}</TableCell>
+        </TableRow>) : <TableRow><TableCell colSpan={6} label="Results">No users matched this search.</TableCell></TableRow>}</TableBody>
+      </Table>
 
     <nav aria-label="User results pages" className="data-pagination">
       {result.page > 1 ? <Link href={pageHref(result.page - 1)}>← Previous</Link> : <span/>}

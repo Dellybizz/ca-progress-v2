@@ -62,3 +62,18 @@ export const ReflowAndState: Story = {
     await expect(canvas.getByRole("button",{name:"Review progress"})).toBeEnabled();
   },
 };
+
+export const IntrinsicFill: Story = {
+  render: () => <div style={{width:960,maxWidth:"100%"}} className="ca:grid ca:gap-3"><AdaptiveGrid layout="metrics" flow="fit" data-testid="fit"><Card><CardBody>One</CardBody></Card><Card><CardBody>Two</CardBody></Card></AdaptiveGrid><AdaptiveGrid layout="metrics" flow="fill" equalRows density="compact" data-testid="fill"><Card><CardBody>One</CardBody></Card><Card><CardBody>Two</CardBody></Card></AdaptiveGrid></div>,
+  play: async ({canvasElement}) => {
+    const canvas=within(canvasElement);
+    const fit=canvas.getByTestId("fit");
+    const fill=canvas.getByTestId("fill");
+    await expect(fit).toHaveAttribute("data-auto-cols","auto-fit");
+    await expect(fill).toHaveAttribute("data-auto-cols","auto-fill");
+    await expect(fill).toHaveAttribute("data-equal-rows","true");
+    await expect(fill.childElementCount).toBe(2);
+    await expect(fit.childElementCount).toBe(2);
+    await expect(fill.scrollWidth).toBeLessThanOrEqual(fill.clientWidth+1);
+  },
+};

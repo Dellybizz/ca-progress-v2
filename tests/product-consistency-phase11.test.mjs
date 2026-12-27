@@ -30,13 +30,14 @@ test("Phase 11 standardizes uncertain, error, permission and stale states", () =
 });
 
 test("Phase 11 data views retain every labeled field in purpose-built mobile rows", () => {
-  const css = read("app/styles/product-consistency-phase11.css");
+  assert.doesNotMatch(read("app/styles/product-consistency-phase11.css"), /\.data-table(?:[- ]|\s*\{)/);
   const users = read("app/(admin)/admin/users/page.tsx");
   const billing = read("app/(student)/billing/page.tsx");
-  assert.match(css, /\.data-table td::before\s*\{\s*content:\s*attr\(data-label\)/);
-  assert.match(users, /className="data-table"/);
-  assert.match(users, /data-label="CA profile"/);
-  assert.match(billing, /data-label="Details"/);
+  assert.match(read("app/styles/components.css"), /\[data-slot="table-cell-label"\][\s\S]*display: block/);
+  assert.match(users, /<Table label="User results" framed>/);
+  assert.match(users, /<TableCell label="User">/);
+  assert.match(users, /label="CA profile"/);
+  assert.match(billing, /label="Details"/);
   assert.match(billing, /<p>Payment reference<\/p>/);
 });
 

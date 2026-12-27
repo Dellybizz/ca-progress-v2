@@ -1,8 +1,8 @@
 import type { HTMLAttributes } from "react";
 
-/** Native intrinsic grid, with no duplicate responsive trees or JS resize listeners. */
-export function AdaptiveGrid({ layout = "cards", className = "", ...props }: HTMLAttributes<HTMLDivElement> & { layout?: "cards" | "metrics" }) {
-  return <div {...props} data-slot="adaptive-grid" data-layout={layout} className={`ui-layout-grid ${className}`}/>;
+/** Mantine SimpleGrid auto-fit/auto-fill using the existing intrinsic token-driven tracks. */
+export function AdaptiveGrid({ layout = "cards", flow = "fit", density = "normal", equalRows = false, className = "", ...props }: HTMLAttributes<HTMLDivElement> & { layout?: "cards" | "metrics"; flow?: "fit" | "fill"; density?: "normal" | "compact"; equalRows?: boolean }) {
+  return <div {...props} data-slot="adaptive-grid" data-layout={layout} data-auto-cols={flow === "fill" ? "auto-fill" : "auto-fit"} data-density={density} data-equal-rows={equalRows || undefined} className={`ui-layout-grid ${className}`}/>;
 }
 
 /** Adapted from shadcn/ui FieldGroup and responsive Field orientation (MIT). */

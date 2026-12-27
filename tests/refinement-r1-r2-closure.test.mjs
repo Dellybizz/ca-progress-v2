@@ -32,13 +32,15 @@ test("R2 exposes every promised common primitive family with mobile outcome pari
   const popover = read("components/ui/popover.tsx");
   const css = read("app/styles/components.css");
   assert.match(avatar, /role="img"[\s\S]*aria-label/);
-  assert.match(data, /<table[\s\S]*<caption[\s\S]*role="list"/);
+  assert.match(data, /role="list"/);
+  assert.match(data, /<table[\s\S]*<caption/);
   assert.match(status, /error[\s\S]*offline[\s\S]*stale/);
   for (const behavior of ["pointerdown", "Escape", "ArrowDown", "ArrowUp", "Home", "End"]) assert.match(popover, new RegExp(behavior));
   // 2.01: preserve outcome parity based on available component width, not the viewport.
   assert.match(data, /className="ui-data-view ca:@container\/data-view\b/);
-  assert.match(data, /className="ui-data-table-wrap ca:hidden ca:@data-table\/data-view:block"/);
-  assert.match(data, /className="ui-data-cards ca:grid ca:@data-table\/data-view:hidden"/);
+  assert.match(data, /data-slot="table-container"/);
+  assert.match(css, /@container data-view \(width < 700px\)/);
+  assert.equal((data.match(/rows\.map\(/g)||[]).length, 1, "render each row once for both layouts");
   assert.match(data, /role="listitem"/);
   assert.doesNotMatch(css, /\.ui-data-table-wrap\s*\{\s*display:\s*none/);
   assert.match(css, /safe-area-inset-bottom/);
