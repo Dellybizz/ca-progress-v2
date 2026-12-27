@@ -10,7 +10,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 async function render(entry, name, props) {
   const dir = await mkdtemp(path.join(process.cwd(), '.profile-test-'));
   try {
-    const result = await build({entryPoints:[entry],bundle:true,write:false,platform:'node',format:'esm',jsx:'automatic',external:['react','react-dom'],plugins:[{name:'router',setup(b){
+    const result = await build({entryPoints:[entry],bundle:true,write:false,platform:'node',format:'esm',jsx:'automatic',external:['react','react-dom','@radix-ui/react-dialog'],plugins:[{name:'router',setup(b){
       b.onResolve({filter:/^next\/image$/},()=>({path:'image',namespace:'mock-image'}));
       b.onLoad({filter:/.*/,namespace:'mock-image'},()=>({contents:'import React from "react"; export default ({unoptimized, ...props}) => React.createElement("img", props)'}));
       b.onResolve({filter:/^next\/navigation$/},()=>({path:'router',namespace:'mock'}));
