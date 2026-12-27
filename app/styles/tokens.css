@@ -253,11 +253,17 @@
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --font-document: "CA Progress Inter", "Noto Sans Devanagari", Arial, sans-serif;
   --font-size-caption: var(--text-xs);
+  --font-size-micro: .625rem;
+  --font-size-caption: .6875rem;
+  --font-size-small: var(--text-xs);
+  --font-size-control: .875rem;
   --font-size-label: var(--text-sm);
   --font-size-body: 1rem;
   --font-size-title: var(--text-xl);
   --font-size-heading: var(--text-2xl);
   --font-size-display: var(--text-hero);
+  --font-weight-label: 550;
+  --font-weight-heading: 650;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;

@@ -2,18 +2,20 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {runInNewContext} from 'node:vm';
 import {createAppearanceController} from '../lib/preferences/appearance-controller.ts';
-import {appearanceControllerSource} from '../lib/preferences/appearance-bootstrap.generated.ts';
+import {appearanceControllerSource,browserThemeColors} from '../lib/preferences/appearance-bootstrap.generated.ts';
 import {themeOptions,accentOptions,densityOptions,defaultUiPreferences} from '../lib/preferences/contract.ts';
 
-const options={key:'ca-progress:appearance',themes:themeOptions,accents:accentOptions,densities:densityOptions,defaults:defaultUiPreferences};
+const options={key:'ca-progress:appearance',themes:themeOptions,accents:accentOptions,densities:densityOptions,defaults:defaultUiPreferences,browserThemeColors};
 
 function browserFixture(stored=null){
  const events=new EventTarget();
  const media=new EventTarget();
  const root={dataset:{}};
+ const themeColor=new Map();
  media.matches=false;
  return {
-  document:{documentElement:root},
+  document:{documentElement:root,getElementById:id=>id==="ca-browser-theme"?{setAttribute:(name,value)=>themeColor.set(name,value)}:null},
+  themeColor,
   localStorage:{getItem:()=>stored,setItem:(_key,value)=>{stored=value;}},
   get stored(){return stored;},
   matchMedia:()=>media,
@@ -29,6 +31,7 @@ test('first-paint controller restores valid fields and resolves system mode imme
  // The generated literal is the exact script body shipped before hydration.
  runInNewContext(`window.caProgressAppearance??=(${appearanceControllerSource})(window,options);`,{window:fixture,options});
  assert.equal(fixture.caProgressAppearance.getSnapshot().theme,'system');
+ assert.equal(fixture.themeColor.get('content'),browserThemeColors.dark);
  assert.deepEqual(fixture.document.documentElement.dataset,{theme:'dark',themePreference:'system',accent:'emerald',density:'compact',reduceMotion:'true'});
 });
 
@@ -43,10 +46,12 @@ test('explicit modes override the OS, then switching to System restores live upd
  controller.set({...defaultUiPreferences,theme:'light'});
  fixture.osDark(true);
  assert.equal(root.dataset.theme,'light');
+ assert.equal(fixture.themeColor.get('content'),browserThemeColors.light);
  controller.set(defaultUiPreferences);
  assert.equal(root.dataset.theme,'dark');
  fixture.osDark(false);
  assert.equal(root.dataset.theme,'light');
+ assert.equal(fixture.themeColor.get('content'),browserThemeColors.light);
 });
 
 test('cross-tab updates and storage clears notify controls, and blocked storage still permits changes',()=>{
