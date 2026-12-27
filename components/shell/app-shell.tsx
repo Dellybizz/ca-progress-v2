@@ -1,3 +1,4 @@
+import { SkipToWorkspaceContent } from "./skip-to-content";
 import { WorkspacePresentation } from "./workspace-presentation";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import Link from "next/link";
@@ -25,7 +26,7 @@ export function AppShell({ children, area = "student", viewer, studentContext, a
   const academicLabel=selection?`${selection.level} · ${attemptLabel}`:undefined;
   return <ViewerProvider viewer={viewer}>
     <AdaptiveShellRuntime/><MobileOverscrollGuard/><EnvironmentBanner/>
-    <a className="shell-skip-link" href="#workspace-content">Skip to content</a>
+    <SkipToWorkspaceContent/>
     <div data-slot="workspace-shell" className={`app-shell app-shell--r3${area==='student'?' app-shell--floating':''}`}>
       {area==='admin'?<aside className="desktop-sidebar" aria-label={`${area} workspace`}>
         <div data-sidebar="header"><Link href={homeHref} className="sidebar-brand"><span className="sidebar-brand__mark brand-mark"><BrandLogo placement="adminNavigation" decorative/></span><span><strong>CA Progress</strong><small>{workspaceLabel}</small></span></Link></div>
