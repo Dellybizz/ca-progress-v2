@@ -6,12 +6,12 @@ const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8"
 
 test("R2 resolves System Light and Dark before first paint", () => {
   const layout = read("app/layout.tsx");
-  const runtime = read("components/preferences/appearance-runtime.tsx");
+  const runtime = read("lib/preferences/appearance-controller.ts");
   assert.match(layout, /appearanceBootScript/);
-  assert.match(layout, /prefers-color-scheme: dark/);
+  assert.match(runtime, /prefers-color-scheme: dark/);
   assert.match(layout, /suppressHydrationWarning/);
-  assert.match(runtime, /addEventListener\("change"/);
-  assert.match(runtime, /addEventListener\("storage"/);
+  assert.match(runtime, /addEventListener\('change'/);
+  assert.match(runtime, /addEventListener\('storage'/);
 });
 
 test("R2 preserves canonical preference options and exposes accessible controls", () => {

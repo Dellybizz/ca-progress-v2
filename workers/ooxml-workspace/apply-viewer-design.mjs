@@ -1,7 +1,18 @@
-import {copyFile,readFile,writeFile} from 'node:fs/promises';
+import {copyFile,mkdir,readFile,writeFile} from 'node:fs/promises';
+import {fontFaces,interAssetPath} from '../../scripts/design/font-faces.mjs';
 
 const upstream=new URL('../../vendor/office-open-xml-viewer/site/',import.meta.url);
-await copyFile(new URL('./try.astro',import.meta.url),new URL('src/pages/try.astro',upstream));
+const root=new URL('../../',import.meta.url);
+const registry=await readFile(new URL('app/styles/tokens.css',root),'utf8');
+const interfaceFont=registry.match(/--font-sans:\s*([^;]+);/)?.[1];
+if(!interfaceFont)throw Error('Shared interface font is missing');
+const application=await readFile(new URL('./try.astro',import.meta.url),'utf8');
+const typography=`<style is:global>\n${fontFaces}\n.cp-nav,.cp-viewer {--font-sans:${interfaceFont}}\n</style>\n`;
+await writeFile(new URL('src/pages/try.astro',upstream),application+'\n'+typography);
+const font=interAssetPath.slice(1);
+await mkdir(new URL('public/'+font.slice(0,font.lastIndexOf('/')+1),upstream),{recursive:true});
+await copyFile(new URL('public/'+font,root),new URL('public/'+font,upstream));
+await copyFile(new URL('public/fonts/inter-OFL.txt',root),new URL('public/inter-OFL.txt',upstream));
 
 const renderer=new URL('src/lib/try.ts',upstream);
 let source=await readFile(renderer,'utf8');

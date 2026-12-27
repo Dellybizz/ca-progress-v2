@@ -93,12 +93,13 @@ test('PDF startup warms only public viewer assets before metadata and reserves a
  assert.match(read('components/resources/pdf-file-dialog.tsx'),/<PdfPreview source="" title=\{file.name\}/);
 });
 test('photo controls reuse the PDF icon paths without importing the PDF module',()=>{
- const icons=read('components/viewers/viewer-icon.tsx'),photo=read('components/viewers/universal-photo-viewer.tsx');
+ const icons=read('config/assets/icon-catalog.json'),adapter=read('components/viewers/viewer-icon.tsx'),photo=read('components/viewers/universal-photo-viewer.tsx');
  for(const name of ['zoomIn','zoomOut','fitToPage','rotateClockwise','rotateCounterClockwise','fullscreen','fullscreenExit'])assert.match(icons,new RegExp('"'+name+'"'));
  assert.match(photo,/<ViewerZoomControls/);
  assert.match(read('components/viewers/viewer-chrome.tsx'),/ViewerTool name="zoomIn"/);
  assert.match(read('components/viewers/viewer-chrome.tsx'),/ViewerTool name="zoomOut"/);
- assert.doesNotMatch(icons,/import\(|loadPdfViewer|warmPdfViewer/);
+ assert.doesNotMatch(adapter,/import\(|loadPdfViewer|warmPdfViewer/);
+ assert.match(adapter,/<Icon name=/);
 });
 
 test('loading sidebar shares the actual EmbedPDF geometry, icon order, and theme',()=>{

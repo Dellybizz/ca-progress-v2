@@ -53,3 +53,19 @@ For concurrent authors, work on separate package branches, check current refs an
 Interrupt the owner only for unavailable credentials or required platform approvals, irreversible loss of important data or out-of-scope actions, genuinely unresolved product decisions that cannot reasonably be inferred, external blockers preventing meaningful progress, or material financial, legal, privacy or security consequences that require authorization. Exhaust reasonable authorized alternatives first. Do not misconstrue this protocol as overriding platform security, consent, or approval requirements.
 
 Stop at the assigned package boundary, not an intermediate milestone. Report actual completion, integration and deployment evidence and all remaining limitations or blockers. Never invent verification. Do not start unrelated packages without assignment.
+
+## Permanent icon and branding system — Design System 1.04
+
+- `config/assets/icon-catalog.json` is the authoritative semantic icon registry and size/stroke policy; `components/ui/icon.tsx` renders it. Use named size roles for new work. Do not import alternate icon libraries, duplicate glyph paths or create page-specific icon sets.
+- Use `BrandLogo`, `AssetImage`, `assetUrl` and the approved centralized geometry, palette and placements for branding. Preserve the CA Progress academic glyphs and approved brand identity. Viewer adapters resolve through the same registry; preserve established viewer geometry and permissions.
+- Independently rendered first-party pages use generated icon markers where React is not available. Run `npm run assets:sync` and `npm run assets:check`. Read [the icon system contract](docs/design/ICON-SYSTEM.md) before extending the registry. This policy is binding across all future features and all authors.
+
+## Permanent reference-first unification protocol
+
+This protocol applies to the current website-wide unification and production-readiness initiative, beginning with Phase 1 packages 1.01, 1.02, 1.03, 1.04 and onward, and to its subsequent phases. Reopen a historical viewer, editor, backend system, or development package only when a specific assigned unification requirement requires changing it.
+
+Treat owner-supplied open-source repositories and libraries as implementation foundations. Inspect actual pinned source, licensing and compatibility before designing. Directly reuse proven upstream engines, components, interactions, algorithms and optimizations wherever practical. When supplied references complement one another, choose the strongest compatible implementation per capability and give each capability one owner. Preserve notices and attribution; avoid duplicate engines and unnecessary dependencies.
+
+Customize only where needed for CA Progress branding, shared tokens and components, accessibility, responsive behavior, permissions, data contracts and performance, or for functionality the reference does not supply. Preserve approved behavior and user-authored file contents and formatting. Shared standards belong in the existing central architecture, with reusable adapters, configuration and automated enforcement. Remove obsolete implementations only after migration and regression testing.
+
+Retrospectively review every completed and ongoing unification package from 1.01 onward in dependency order. Compare requirements and actual upstream source to the implementation, correct unnecessary rebuilds, omissions and duplicates, and verify site-wide adoption. Record source revision, reuse, replacements, justified exceptions, and actual test, deployment and live verification evidence. Follow the permanent autonomous and parallel-development rules. Keep unrelated historical projects outside the audit and preserve their records.

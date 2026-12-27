@@ -169,6 +169,8 @@ const icons = {
         if (data?.type === 'ca-word-ping') {
           hostOrigin = event.origin;
           notifyHost('ca-word-ready');
+        } else if (data?.type === 'ca-word-theme' && hostOrigin && (data.theme === 'light' || data.theme === 'dark')) {
+          document.documentElement.dataset.theme = data.theme;
         } else if (data?.type === 'ca-word-open' && hostOrigin && !started) {
           const {buffer,format,filename} = data;
           if (!(buffer instanceof ArrayBuffer) || !buffer.byteLength || buffer.byteLength > 10*1024*1024 || !['doc','docx','odt'].includes(format)) {
@@ -338,7 +340,7 @@ const icons = {
 </Base>
 
 <style>
-  .cp-nav,.cp-viewer {font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  .cp-nav,.cp-viewer {font-family:var(--font-sans,system-ui)}
   .cp-nav {height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(14px,3vw,36px);background:var(--bg-elev);border-bottom:1px solid var(--border);font-size:14px}
   .cp-brand {display:inline-flex;align-items:center;gap:9px;font-weight:750}
   .cp-mark {display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#eef5ee;color:#294738;font-size:12px;font-weight:850}

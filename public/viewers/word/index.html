@@ -9,7 +9,8 @@
 html,body{margin:0;min-height:100%;background:#e5e9ef}
 main{box-sizing:border-box;height:calc(100vh - 32px);margin:16px;display:grid;place-items:start center}
 canvas{background:white;box-shadow:0 2px 14px #17243824}
-@media(prefers-color-scheme:dark){html,body{background:#202631}}
+html[data-theme="dark"],html[data-theme="dark"] body{background:#202631}
+@media(prefers-color-scheme:dark){html:not([data-theme]),html:not([data-theme]) body{background:#202631}}
 </style>
 <link rel="modulepreload" href="./0.91.0/docx.mjs">
 <script type="module" src="./viewer.mjs?v=2"></script>

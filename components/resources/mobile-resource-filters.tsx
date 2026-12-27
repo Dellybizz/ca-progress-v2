@@ -12,9 +12,7 @@ const extraKeys=['group','attempt','series','chapter','topic'] as const;
 const unique=(values:string[])=>[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b));
 
 function FilterGlyph(){
- return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
-  <path d="M3 4h18v2l-7 7v6l-4 2v-8L3 6z"/>
- </svg>;
+ return <Icon name="filter"/>;
 }
 
 export function MobileResourceFilters({filters,defaultLevel,facets}:{filters:Filters;defaultLevel:string;facets:Facet[]}){

@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import {fontFaces} from './font-faces.mjs';
 const registry = readFileSync("app/styles/tokens.css", "utf8");
 const output = "app/styles/framework.css";
 const names = new Set([...registry.matchAll(/(--[\w-]+)\s*:/g)].map(m => m[1]));
@@ -20,6 +21,10 @@ const tokens = [
   ...[...names].filter(name => /^--shadow-(xs|sm|md|lg)$/.test(name)).map(name => alias(name.replace("--shadow-", "--shadow-ui-"), name)),
   ...[...names].filter(name => /^--text-(xs|sm|md|lg|xl|2xl|hero)$/.test(name)).map(name => alias(name.replace("--text-", "--text-ui-"), name)),
   alias("--font-ui", "--font-sans"),
+  alias("--font-ui-mono", "--font-mono"),
+  ...["caption","label","body","title","heading","display"].map(role => alias("--text-ui-" + role,"--font-size-" + role)),
+  ...["regular","medium","semibold","bold"].map(role => alias("--font-weight-ui-" + role,"--font-weight-" + role)),
+  ...["tight","label","body"].map(role => alias("--leading-ui-" + role,"--line-height-" + role)),
   alias("--spacing-touch", "--touch-target"),
   alias("--spacing-gutter", "--page-gutter"),
   alias("--spacing-content", "--content-max"),
@@ -37,6 +42,7 @@ const expected = [
   ...tokens,
   ...breakpoints,
   "}",
+  fontFaces,
   "",
 ].join("\n");
 if (process.argv.includes("--sync")) writeFileSync(output, expected);

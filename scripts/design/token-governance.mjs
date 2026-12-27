@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import {fontFaces} from './font-faces.mjs';
 
 const root = process.cwd();
 const tokenPath = "app/styles/tokens.css";
@@ -40,7 +41,7 @@ function literalLedger() {
   }
   return { ledger, collisions };
 }
-const expectedMirror = "/* Generated from app/styles/tokens.css. Do not edit this copy. */\n" + source.split(marker)[0].trimEnd() + "\n";
+const expectedMirror = "/* Generated from app/styles/tokens.css. Do not edit this copy. */\n" + fontFaces + "\n\n" + source.split(marker)[0].trimEnd() + "\n";
 if (!source.includes(marker)) throw Error("Canonical token boundary missing");
 const {ledger, collisions} = literalLedger();
 if (collisions.length) throw Error("Reserved design tokens are declared outside the central registry:\n" + collisions.join("\n"));

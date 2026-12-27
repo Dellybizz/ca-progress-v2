@@ -14,6 +14,20 @@ The root stylesheet `app/globals.css` is the single website entrypoint. It impor
 
 The generated bridge is never edited directly. Run `npm run design:sync` after registry changes and `npm run design:check` before merging. Detailed ownership, examples and limitations are recorded in `docs/design/STYLE-ARCHITECTURE.md`. This section supersedes conflicting old instructions about CSS entrypoints and utilities.
 
+## Typography and fonts — 1.03
+
+First-party interface text inherits `--font-sans`. The Tailwind bridge and the independent-viewer token mirror generate the same Inter registration from the fingerprinted asset catalogue. The installed Latin binary supports weights 400–700. System fallbacks supply characters outside its coverage, including ₹, ≤, ≥ and Devanagari. Notes also retain their packaged Noto Sans Devanagari face. Use `--font-mono` for code and `--font-numeric-tabular` for aligned numeric displays.
+
+Use `text-caption`, `text-label`, `text-body`, `text-title`, `text-heading`, and `text-display` for the corresponding roles. Use the semantic CSS tokens when a shared component already owns its styles. Select HTML heading levels by content structure. Imported document typography is owned by the document renderer. Register new UI fonts centrally and keep the upstream license with the distributed font.
+
+The standalone OOXML workspace gets the same generated font face and interface stack for its chrome. The isolated legacy Word canvas renders the document itself, so its font selection stays with the document engine. Spreadsheet cell fonts come from the workbook when defined.
+
+## Central icons and branding — 1.04 (binding)
+
+All first-party interface glyphs resolve by semantic name through `config/assets/icon-catalog.json` and the canonical `Icon` component or its compatibility adapters. Use centrally named dimensions and stroke policy, inheriting semantic foreground colors. The selected, locally stored Lucide, Tabler and Phosphor glyphs are not independent page themes. Preserve the approved CA Progress academic glyphs and EmbedPDF toolbar geometry. Use `BrandLogo` and the approved asset registry for logos, with semantic placement and theme rules.
+
+The icon and asset governance check rejects new duplicated UI SVGs and alternate icon-library imports. Independent HTML surfaces use generated registry-backed SVG markers. See `docs/design/ICON-SYSTEM.md` for the source selection, accessibility, provenance, exceptions and change workflow. This contract supersedes conflicting page icon and logo defaults.
+
 ## Purpose
 
 This file is the working design contract for every current and future CA Progress page.
@@ -68,6 +82,12 @@ language.
     intentionally designed.
 
 ## Visual language
+
+### Appearance — 1.05
+
+`lib/preferences/appearance-controller.ts` owns Light, Dark, and System. The root installs it before hydration. Settings subscribe to that same controller. The existing device preference key remains the source for storage and cross-tab updates, and the operating system is consulted in System mode.
+
+CA Progress follows shadcn’s paired semantic token convention. `--background` and `--foreground`, `--card` and `--card-foreground`, and `--primary` and `--primary-foreground` resolve through the existing CA Progress palette. Use the existing theme-aware roles and Tailwind bridge in components. Independent viewer chrome follows the resolved host theme where embedded. The renderer retains document paper, ink, and file-authored styles.
 
 ### Colour
 
