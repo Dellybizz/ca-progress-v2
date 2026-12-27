@@ -6,6 +6,8 @@ import {useEditorState,type Editor} from '@tiptap/react';
 import {Fragment,type Node as NoteNode} from '@tiptap/pm/model';
 import {closeHistory} from '@tiptap/pm/history';
 import {Icon} from '@/components/ui/icon';
+import {SortableGroup, SortableRow} from '@/components/ui/sortable';
+import type {ReactNode} from 'react';
 import {paperBackground,paperLinesFor} from '@/lib/notes/page-paper';
 import {paperMetrics,registerPageAt,registerPageOffset} from '@/lib/notes/object-placement';
 import {notePageSize,type NoteLayout} from '@/lib/notes/structured-document';
@@ -88,7 +90,6 @@ export function NotesNavigator({editor,layout,noteKey,expanded,onToggle,onInsert
  useEffect(()=>{
   if(expanded&&tab==='Pages')pagesPanel.current?.querySelector('[aria-current="page"]')?.scrollIntoView({block:'nearest'});
  },[activePage,expanded,tab]);
- const drag=useRef<Entry|null>(null);
  const [focused,setFocused]=useState(''),[showHidden,setShowHidden]=useState(false);
  const highlight=useRef<number|undefined>(undefined);
  const storage='ca-progress:notes-navigator:'+noteKey;
@@ -215,20 +216,18 @@ export function NotesNavigator({editor,layout,noteKey,expanded,onToggle,onInsert
  }
  const selected=all.find(entry=>entry.id===prefs.active);
  const results=query.trim()?all.filter(entry=>((prefs.labels[entry.id]??entry.label)+' '+entry.text).toLowerCase().includes(query.trim().toLowerCase())):null;
- const render=(entries:Entry[],level=0)=>entries.map((entry,index)=>{
+ function render(entries:Entry[],level=0):ReactNode {
+  const canSort=tab==='Outline'&&!results&&editor.isEditable;
+  const sortable = entries.filter(entry=>canSort&&(showHidden||!prefs.hidden.includes(entry.id))&&editor.state.doc.resolve(entry.pos).depth===0);
+  const rows = entries.map((entry,index)=>{
   if(tab==='Outline'&&!showHidden&&prefs.hidden.includes(entry.id))return null;
   const open=!prefs.collapsed.includes(entry.id);
-  return <div key={entry.id}><div className="note-navigator-row" style={{paddingInlineStart:level*12}}
-   onDragOver={event=>{if(drag.current&&entries.some(item=>item.id===drag.current?.id)&&drag.current.id!==entry.id)event.preventDefault();}}
-   onDrop={event=>{
-    event.preventDefault();
-    const source=entries.find(item=>item.id===drag.current?.id);drag.current=null;
-    if(source&&source.id!==entry.id)move(source,entry,source.pos<entry.pos?1:-1);
-   }}>
+  const row = (handle?: ReactNode) => <><div className="note-navigator-row" style={{paddingInlineStart:level*12}}>
    {entry.children.length?<button type="button" className="note-navigator-chevron" aria-label={(open?'Collapse ':'Expand ')+entry.label} aria-expanded={open} onClick={()=>remember({...prefs,collapsed:open?[...prefs.collapsed,entry.id]:prefs.collapsed.filter(id=>id!==entry.id)})}>{open?'⌄':'›'}</button>:null}
    <button type="button" aria-current={prefs.active===entry.id?'location':undefined} onClick={()=>jump(entry)}><Icon name="list" size={14}/>{prefs.labels[entry.id]??entry.label}</button>
+   {handle}
    {tab==='Outline'&&!results&&editor.isEditable&&editor.state.doc.resolve(entry.pos).depth===0?<details className="note-navigator-actions">
-    <summary aria-label={'Actions for '+entry.label}><span className="note-navigator-grip" draggable title="Drag to move within this section" onDragStart={event=>{drag.current=entry;event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',entry.label);}} onDragEnd={()=>{drag.current=null;}}>⠿</span> ⋯</summary>
+    <summary aria-label={'Actions for '+entry.label}>⋯</summary>
     <div>
      {entry.level>0&&editor.state.doc.nodeAt(entry.pos)?.type.name==='heading'&&!editor.state.doc.nodeAt(entry.pos)?.attrs.caOwner?<button type="button" onClick={()=>{
       const name=window.prompt('Rename heading',entry.label)?.trim();
@@ -256,8 +255,17 @@ export function NotesNavigator({editor,layout,noteKey,expanded,onToggle,onInsert
      <button type="button" onClick={()=>remember({...prefs,bookmarks:prefs.bookmarks.includes(entry.id)?prefs.bookmarks.filter(id=>id!==entry.id):[...prefs.bookmarks,entry.id]})}>{prefs.bookmarks.includes(entry.id)?'Remove bookmark':'Bookmark'}</button>
     </div>
    </details>:null}
-  </div>{open&&!results?render(entry.children,level+1):null}</div>;
+  </div>{open&&!results?render(entry.children,level+1):null}</>;
+  return sortable.length>1&&sortable.includes(entry)
+    ? <SortableRow key={entry.id} id={entry.id} label={"Reorder "+entry.label}>{row}</SortableRow>
+    : <div key={entry.id}>{row()}</div>;
  });
+ if(sortable.length<2)return rows;
+ return <SortableGroup ids={sortable.map(entry=>entry.id)} onMove={(source,target)=>{
+  const entry=sortable.find(item=>item.id===source),neighbor=sortable.find(item=>item.id===target);
+  if(entry&&neighbor&&editor.isEditable)move(entry,neighbor,entry.pos<neighbor.pos?1:-1);
+ }}>{rows}</SortableGroup>;
+ }
  return <aside className="note-navigator" aria-label="Notes Navigator" data-expanded={expanded}>
   <header><strong>{expanded?'Notes Navigator':null}</strong><button type="button" aria-label={expanded?'Collapse Navigator':'Expand Navigator'} aria-expanded={expanded} onClick={onToggle}>{expanded?'◧':'☰'}</button></header>
   {expanded?<><label className="note-navigator-search"><Icon name="search" size={14}/><input aria-label="Find in note outline" placeholder="Find anything in this note…" value={query} onChange={event=>setQuery(event.target.value)}/></label>
