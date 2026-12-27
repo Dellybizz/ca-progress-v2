@@ -1,33 +1,40 @@
 "use client";
-import { useCallback, useEffect, useLayoutEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
-
+import { createContext, useContext, useCallback, useEffect, useLayoutEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
+import { DismissableLayer } from "@radix-ui/react-dismissable-layer";
 import { positionFloating } from "@/lib/design/floating";
 
+const PopoverCloseContext = createContext<() => void>(() => {});
+
 type PopoverTriggerProps = { controlsId: string; expanded: boolean };
-export function Popover({ open, onClose, label, trigger, children }: { open: boolean; onClose: () => void; label: string; trigger: (props: PopoverTriggerProps) => ReactNode; children: ReactNode }) {
-  const rootRef = useRef<HTMLDivElement>(null);
+type PopoverProps = {
+  open: boolean; onClose: () => void; label: string;
+  trigger: (props: PopoverTriggerProps) => ReactNode;
+  children: ReactNode;
+  role?: "dialog" | "menu";
+};
+
+export function Popover({ open, onClose, label, trigger, children, role = "dialog" }: PopoverProps) {
   const triggerRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const panel = useRef<HTMLElement>(null);
+  const restoreFocus = () => triggerRef.current?.querySelector<HTMLElement>("button:not(:disabled),[href],[tabindex]:not([tabindex='-1'])")?.focus({ preventScroll: true });
+  const closeAndRestoreFocus = () => { restoreFocus(); onClose(); };
   useLayoutEffect(() => {
     if (open && triggerRef.current && panel.current) return positionFloating(triggerRef.current, panel.current, "bottom-end");
   }, [open]);
-  useEffect(() => {
-    if (!open) return;
-    const triggerNode = triggerRef.current;
-    const onPointer = (event: PointerEvent) => { if (!rootRef.current?.contains(event.target as Node)) onClose(); };
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") { event.preventDefault(); onClose(); } };
-    document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-      triggerNode?.querySelector<HTMLElement>("button,[href],[tabindex]")?.focus();
-    };
-  }, [open, onClose]);
-  return <div className="ui-popover-root" ref={rootRef}>
+  return <div className="ui-popover-root">
     <div ref={triggerRef}>{trigger({ controlsId: panelId, expanded: open })}</div>
-    {open ? <section ref={panel} id={panelId} className="ui-popover" style={{ opacity: 0, overflow: "auto" }} role="dialog" aria-label={label}>{children}</section> : null}
+    {open ? <DismissableLayer asChild
+      onEscapeKeyDown={event => { event.preventDefault(); closeAndRestoreFocus(); }}
+      onInteractOutside={event => {
+        // Let the opener toggle itself; outside pointerdown/focus must not steal the new target's focus.
+        if (event.target instanceof Node && triggerRef.current?.contains(event.target)) event.preventDefault();
+      }}
+      onDismiss={onClose}>
+      <section ref={panel} id={panelId} className="ui-popover" style={{ opacity: 0, overflow: "auto" }} role={role} aria-label={label}>
+        <PopoverCloseContext.Provider value={closeAndRestoreFocus}>{children}</PopoverCloseContext.Provider>
+      </section>
+    </DismissableLayer> : null}
   </div>;
 }
 
@@ -53,7 +60,7 @@ export function Menu({ label, trigger, items }: { label: string; trigger: (props
     const match = ordered.find(button => button.textContent?.trim().toLowerCase().startsWith(event.key.toLowerCase()));
     if (match) { event.preventDefault(); match.focus(); }
   };
-  return <Popover open={open} onClose={close} label={label} trigger={({ controlsId }) => trigger({ open, controlsId, toggle: () => { initial.current = "first"; setOpen(value => !value); },
+  return <Popover open={open} onClose={close} label={label} role="menu" trigger={({ controlsId }) => trigger({ open, controlsId, toggle: () => { initial.current = "first"; setOpen(value => !value); },
     onKeyDown: event => {
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
       event.preventDefault();
@@ -61,8 +68,20 @@ export function Menu({ label, trigger, items }: { label: string; trigger: (props
       initial.current = event.key === "ArrowUp" ? "last" : "first";
       setOpen(true);
     } })}>
-    <div className="ui-menu" role="menu" aria-label={label} ref={menuRef} onKeyDown={onKeyDown}>
-      {items.map(item => <button type="button" role="menuitem" tabIndex={-1} key={item.id} disabled={item.disabled} onClick={() => { item.onSelect(); close(); }}>{item.label}</button>)}
-    </div>
+    <MenuContent menuRef={menuRef} items={items} onKeyDown={onKeyDown}/>
   </Popover>;
+}
+
+function MenuContent({ menuRef, items, onKeyDown }: {
+  menuRef: RefObject<HTMLDivElement | null>;
+  items: readonly MenuItem[];
+  onKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
+}) {
+  const closeAndRestoreFocus = useContext(PopoverCloseContext);
+  return <div className="ui-menu" ref={menuRef} onKeyDown={event => {
+    if (event.key === "Tab" && event.shiftKey) { event.preventDefault(); closeAndRestoreFocus(); return; }
+    onKeyDown(event);
+  }}>
+    {items.map(item => <button type="button" role="menuitem" tabIndex={-1} key={item.id} disabled={item.disabled} onClick={() => { closeAndRestoreFocus(); item.onSelect(); }}>{item.label}</button>)}
+  </div>;
 }
