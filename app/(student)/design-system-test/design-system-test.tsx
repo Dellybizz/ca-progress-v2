@@ -74,7 +74,7 @@ function ControlsExample() {
           <Input name="subject-search" label="Filter subjects" leading={<Icon name="search" size="small"/>} value={query} onChange={event => setQuery(event.target.value)}/>
           <Select name="subject-select" label="Subject" value={subject} onChange={event => setSubject(event.target.value)}>{subjectOptions}</Select>
           {filtered.length ? <DataList label="Filtered subjects">{filtered.map(row => <DataListItem key={row.name}>{row.name}</DataListItem>)}</DataList>
-            : <EmptyState title="No matching subjects" action={<Button variant="secondary" onClick={() => { setQuery(""); setSubject("all"); }}>Clear filters</Button>}/>}
+            : <EmptyState title="No matching subjects" description="Clear the filters to see all sample subjects." action={<Button variant="secondary" onClick={() => { setQuery(""); setSubject("all"); }}>Clear filters</Button>}/>}
           <div className="ca:flex ca:flex-wrap ca:gap-2">
             <Button onClick={() => setSurface("dialog")}>Open dialog</Button>
             <Button variant="secondary" onClick={() => setSurface("drawer")}>Open drawer</Button>
@@ -115,7 +115,7 @@ function FeedbackExample() {
         {state === "loading" ? <div className="ca:grid ca:gap-2" role="status" aria-label="Loading sample"><Skeleton width="60%"/><Skeleton/><Skeleton width="80%"/></div>
           : state === "empty" ? <EmptyState title="No resources" description="There are no sample results in this state."/>
           : state === "ready" ? <Progress label="Sample progress" value={65} showValue/>
-          : <StatusState state={state} title={{ error: "Sample load error", offline: "Sample offline state", stale: "Sample update available" }[state]} action={<Button onClick={() => setState("ready")}>Restore sample</Button>}/>}
+          : <StatusState state={state} description="Restore the sample to return to the ready state." title={{ error: "Sample load error", offline: "Sample offline state", stale: "Sample update available" }[state]} action={<Button onClick={() => setState("ready")}>Restore sample</Button>}/>}
       </div>
     </CardBody>
   </Card>;
