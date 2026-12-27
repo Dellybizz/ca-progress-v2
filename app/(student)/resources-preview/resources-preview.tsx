@@ -133,7 +133,7 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
             <Icon name="book" size={17} />
             <Badge>{categories[material.category] ?? material.category}</Badge>
           </div>
-          <CardTitle as="h3">{materialTitle(material)}</CardTitle>
+          <CardTitle>{materialTitle(material)}</CardTitle>
           <CardDescription>{material.subject}</CardDescription>
         </div>
         <CardAction>{handle ?? saveButton(material)}</CardAction>
