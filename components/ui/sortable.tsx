@@ -44,15 +44,14 @@ export function SortableRow({ id, label, children }: {
   label: string;
   children: (handle: ReactNode) => ReactNode;
 }) {
-  const item = useSortable({ id, data: { label } });
-  const transform = item.transform;
-  return <div ref={item.setNodeRef} style={{
+  const { setNodeRef, setActivatorNodeRef, transform, transition, isDragging, attributes, listeners } = useSortable({ id, data: { label } });
+  return <div ref={setNodeRef} style={{
     transform: transform ? `translate3d(${transform.x}px,${transform.y}px,0)` : undefined,
-    transition: item.transition,
-    position: item.isDragging ? "relative" : undefined,
-    zIndex: item.isDragging ? 1 : undefined,
+    transition: transition,
+    position: isDragging ? "relative" : undefined,
+    zIndex: isDragging ? 1 : undefined,
   }}>
-    {children(<button ref={item.setActivatorNodeRef} type="button" {...item.attributes} {...item.listeners}
+    {children(<button ref={setActivatorNodeRef} type="button" {...attributes} {...listeners}
       aria-label={label} title={label} className="ca:cursor-grab ca:touch-none"><span aria-hidden="true">⠿</span></button>)}
   </div>;
 }
