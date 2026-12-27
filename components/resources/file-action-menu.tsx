@@ -1,6 +1,6 @@
 'use client';
 import {Icon,type IconName} from '@/components/ui/icon';
-import {viewportToLayout} from '@/lib/ui/desktop-density';
+import {pointReference,positionFloating} from "@/lib/design/floating";
 import {useEffect,useLayoutEffect,useRef,Fragment,type KeyboardEvent} from 'react';
 import {createPortal} from 'react-dom';
 export type FileAction={id:string;label:string;disabled?:boolean;reason?:string;danger?:boolean;shortcut?:'Enter'|'F2'|'Delete'|'Ctrl+C'|'Ctrl+X'|'Ctrl+V';execute:()=>void};
@@ -12,20 +12,10 @@ export function FileActionMenu({id,actions:items,x,y,anchor,onClose,label='File 
  const menu=useRef<HTMLDivElement>(null);
  useLayoutEffect(()=>{
   const node=menu.current;if(!node)return;
-  node.style.maxHeight=`${viewportToLayout(window.innerHeight-24)}px`;
-  const bounds=node.getBoundingClientRect(),trigger=anchor.getBoundingClientRect();
-  const left=Math.max(8,Math.min(x,window.innerWidth-bounds.width-8));
-  let top=Math.max(8,Math.min(y,window.innerHeight-bounds.height-8));
-  const overlaps=left<trigger.right&&left+bounds.width>trigger.left&&top<trigger.bottom&&top+bounds.height>trigger.top;
-  if(overlaps){
-   const above=Math.max(0,trigger.top-12),below=Math.max(0,window.innerHeight-trigger.bottom-12);
-   if(below>=bounds.height)top=trigger.bottom+4;
-   else if(above>=bounds.height)top=trigger.top-bounds.height-4;
-   else if(above>=below){node.style.maxHeight=`${viewportToLayout(Math.max(40,above))}px`;top=8;}
-   else{node.style.maxHeight=`${viewportToLayout(Math.max(40,below))}px`;top=trigger.bottom+4;}
-  }
-  node.style.left=`${viewportToLayout(left)}px`;node.style.top=`${viewportToLayout(top)}px`;
- },[x,y,actions,anchor]);
+  const bounds=anchor.getBoundingClientRect();
+  const inside=x>=bounds.left&&x<=bounds.right&&y>=bounds.top&&y<=bounds.bottom;
+  return positionFloating(inside?anchor:pointReference(x,y,anchor),node,"bottom-start");
+ },[x,y,anchor]);
  useLayoutEffect(()=>{menu.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({preventScroll:true});},[id]);
  useLayoutEffect(()=>{const escape=(event:globalThis.KeyboardEvent)=>{if(event.key!=='Escape')return;event.preventDefault();event.stopPropagation();onClose(true);};document.addEventListener('keydown',escape,true);return()=>document.removeEventListener('keydown',escape,true);},[onClose]);
  useEffect(()=>{
@@ -43,5 +33,5 @@ export function FileActionMenu({id,actions:items,x,y,anchor,onClose,label='File 
   event.preventDefault();const buttons=Array.from(menu.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')??[]);const index=buttons.indexOf(document.activeElement as HTMLButtonElement);
   const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:(index+(event.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length;buttons[next]?.focus();
  }
- return createPortal(<div id={id} ref={menu} role="menu" aria-label={label} className="fm-action-menu" style={{left:Math.max(8,Math.min(x,window.innerWidth-272)),top:Math.max(8,Math.min(y,window.innerHeight-Math.min(actions.length*40+16,window.innerHeight-24)))}} onKeyDown={keyboard}>{actions.map((action,index)=><Fragment key={action.id}>{index>0&&actionGroup(actions[index-1].id)!==actionGroup(action.id)?<div role="separator" className="fm-menu-separator"/>:null}<button role="menuitem" type="button" disabled={action.disabled} title={action.reason} aria-keyshortcuts={action.shortcut?.replace('Ctrl+','Control+')} className={action.danger?'is-danger':undefined} onClick={()=>{onClose(true);action.execute();}}><FileActionGlyph action={action.id}/><span className="fm-menu-label">{action.label}{action.disabled&&action.reason?<small>{action.reason}</small>:null}</span>{action.shortcut?<kbd aria-hidden="true">{action.shortcut==='Delete'?'Del':action.shortcut}</kbd>:null}</button></Fragment>)}</div>,document.body);
+ return createPortal(<div id={id} ref={menu} role="menu" aria-label={label} className="fm-action-menu" style={{opacity:0}} onKeyDown={keyboard}>{actions.map((action,index)=><Fragment key={action.id}>{index>0&&actionGroup(actions[index-1].id)!==actionGroup(action.id)?<div role="separator" className="fm-menu-separator"/>:null}<button role="menuitem" type="button" disabled={action.disabled} title={action.reason} aria-keyshortcuts={action.shortcut?.replace('Ctrl+','Control+')} className={action.danger?'is-danger':undefined} onClick={()=>{onClose(true);action.execute();}}><FileActionGlyph action={action.id}/><span className="fm-menu-label">{action.label}{action.disabled&&action.reason?<small>{action.reason}</small>:null}</span>{action.shortcut?<kbd aria-hidden="true">{action.shortcut==='Delete'?'Del':action.shortcut}</kbd>:null}</button></Fragment>)}</div>,document.body);
 }

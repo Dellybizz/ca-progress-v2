@@ -1,0 +1,39 @@
+"use client";
+
+import { cloneElement, useEffect, useId, useLayoutEffect, useRef, useState, type ReactElement } from "react";
+import { createPortal } from "react-dom";
+import { positionFloating } from "@/lib/design/floating";
+import styles from "./tooltip.module.css";
+
+export function Tooltip({ label, children }: { label: string; children: ReactElement<{ "aria-describedby"?: string }> }) {
+  const tooltipId = useId();
+  const reference = useRef<HTMLSpanElement>(null);
+  const content = useRef<HTMLSpanElement>(null);
+  const leave = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(leave.current), []);
+  const startHover = () => { clearTimeout(leave.current); setDismissed(false); setHovered(true); };
+  const endHover = () => { clearTimeout(leave.current); leave.current = setTimeout(() => setHovered(false), 120); };
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const open = !dismissed && (hovered || focused);
+  useLayoutEffect(() => {
+    if (open && reference.current && content.current) return positionFloating(reference.current, content.current, "top");
+  }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setDismissed(true); };
+    document.addEventListener("keydown", escape);
+    return () => document.removeEventListener("keydown", escape);
+  }, [open]);
+
+  const describedBy = [children.props["aria-describedby"], open ? tooltipId : undefined].filter(Boolean).join(" ") || undefined;
+  return <span ref={reference} className={styles.reference}
+    onPointerEnter={event => { if (event.pointerType !== "touch") startHover(); }}
+    onPointerLeave={endHover}
+    onFocus={() => { setDismissed(false); setFocused(true); }} onBlur={() => setFocused(false)}>
+    {cloneElement(children, { "aria-describedby": describedBy })}
+    {open && createPortal(<span id={tooltipId} ref={content} role="tooltip" className={styles.tooltip}
+      onPointerEnter={startHover} onPointerLeave={() => setHovered(false)}>{label}</span>, document.fullscreenElement ?? document.body)}
+  </span>;
+}

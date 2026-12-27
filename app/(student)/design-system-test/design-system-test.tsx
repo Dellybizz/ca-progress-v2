@@ -26,6 +26,7 @@ import { StatusState } from "@/components/ui/status-state";
 import { Tabs } from "@/components/ui/tabs";
 import { useViewerFullscreen } from "@/components/viewers/use-viewer-fullscreen";
 import { SampleForm } from "./sample-form";
+import { Tooltip } from "@/components/ui/tooltip";
 import { Toast } from "@/components/ui/toast";
 
 const subjects = [
@@ -86,6 +87,7 @@ function ControlsExample() {
             <Button variant="secondary" onClick={() => setSurface("drawer")}>Open drawer</Button>
             <Button variant="danger" onClick={() => setToast("Danger button activated")}>Try danger button</Button>
             <Button disabled>Disabled button</Button>
+            <Tooltip label="Hover or focus to see this keyboard-accessible hint."><Button variant="secondary" type="button">Tooltip example</Button></Tooltip>
             <Menu label="Sample actions" trigger={({ open, controlsId, toggle, onKeyDown }) => <Button variant="ghost" type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={controlsId} onKeyDown={onKeyDown} onClick={toggle}>Sample actions</Button>}
               items={[
                 { id: "notify", label: "Show notification", onSelect: () => setToast("Sample notification") },

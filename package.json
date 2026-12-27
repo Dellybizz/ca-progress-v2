@@ -92,6 +92,7 @@
     "test:storybook": "vitest run --config vitest.storybook.config.ts"
   },
   "dependencies": {
+    "@floating-ui/dom": "1.8.0",
     "@ca-progress/capacitor-file-vault": "file:packages/capacitor-file-vault",
     "@ca-progress/capacitor-local-database": "file:packages/capacitor-local-database",
     "@ca-progress/capacitor-secure-session": "file:packages/capacitor-secure-session",
