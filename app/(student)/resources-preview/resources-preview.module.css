@@ -162,12 +162,15 @@
   display: flex;
   border-radius: var(--radius-sm);
   background: var(--color-surface);
+}
+
+.cardAction [data-slot="button"]:not(.bookmark) {
   opacity: 0;
   pointer-events: none;
 }
 
-.card:hover .cardAction[data-slot="card-action"],
-.card:focus-within .cardAction[data-slot="card-action"] {
+.card:hover .cardAction [data-slot="button"],
+.card:focus-within .cardAction [data-slot="button"] {
   opacity: 1;
   pointer-events: auto;
 }
@@ -235,3 +238,38 @@
   padding: var(--size-4);
 }
 
+
+.bookmark[data-slot="button"] {
+  min-width: var(--size-36);
+  padding-inline: var(--size-4);
+}
+
+.bookmark[aria-pressed="true"] {
+  color: var(--color-brand);
+}
+
+.bookmark[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+.resourceList [data-slot="item"].resourceRow {
+  padding-inline: var(--size-8);
+}
+
+.resourceList [data-slot="item-title"] {
+  font-size: var(--font-size-control);
+}
+
+.resourceList [data-slot="item-description"] {
+  font-size: var(--font-size-small);
+}
+
+.resourceList [data-slot="item-actions"] {
+  flex: 1 1 auto;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.resourceList [data-slot="item-actions"] > :last-child {
+  margin-inline-start: auto;
+}
