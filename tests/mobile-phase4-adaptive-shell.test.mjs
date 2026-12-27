@@ -39,12 +39,13 @@ test("Phase 4 gives mobile, tablet and desktop distinct shell compositions", () 
 test("Phase 4 overlays retain accessible focus, scroll and back behavior", () => {
   const overlay = read("components/ui/overlay.tsx");
   assert.match(overlay, /aria-modal="true"/);
-  assert.match(overlay, /event\.key === "Escape"/);
+  assert.match(overlay, /onEscapeKeyDown=/);
   assert.match(overlay, /const scrollLock = lockDocumentScroll\(document\)/);
   assert.match(overlay, /scrollLock\.release\(\)/);
   assert.match(read("app/styles/shell.css"), /body\[data-scroll-locked\]\s*\{[^}]*overflow:\s*hidden/);
   assert.match(overlay, /addEventListener\("popstate", onBack\)/);
-  assert.match(overlay, /previous\.focus\(\{preventScroll:true\}\)/);
+  assert.match(overlay, /onCloseAutoFocus=/);
+  assert.match(overlay, /returnFocus\.current\.focus\(\{ preventScroll: true \}\)/);
 });
 
 test("Phase 4 reports connectivity while preserving offline ownership isolation", () => {

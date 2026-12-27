@@ -102,6 +102,7 @@
     "@capacitor/status-bar": "^8.0.0",
     "@fontsource/noto-sans-devanagari": "5.3.0",
     "@noble/hashes": "1.8.0",
+    "@radix-ui/react-dialog": "1.1.15",
     "@radix-ui/react-slot": "1.2.4",
     "@radix-ui/react-tabs": "1.1.13",
     "@tiptap/core": "3.32.0",

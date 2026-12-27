@@ -1,4 +1,5 @@
 'use client';
+import {lockDocumentScroll} from "@/lib/design/scroll-lock";
 import {lazy,Suspense,useEffect,useRef,useState,type KeyboardEvent} from 'react';
 import type {ManagedFile} from '@/lib/resources/file-manager';
 import {ViewerIcon} from '@/components/viewers/viewer-icon';
@@ -22,7 +23,9 @@ export function PhotoFileDialog({file,files,onNavigate,onClose}:{file:ManagedFil
   if(!element)return;
   const previous=document.activeElement;
   element.showModal();
+  const scrollLock=lockDocumentScroll(element.ownerDocument);
   return()=>{
+   scrollLock.release();
    window.clearTimeout(closeTimer.current);
    if(element.open)element.close();
    if(previous instanceof HTMLElement&&previous.isConnected)previous.focus({preventScroll:true});

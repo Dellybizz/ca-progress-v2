@@ -1,46 +1,70 @@
 "use client";
 
-import { useEffect, useEffectEvent, useId, useRef, type ReactNode } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { lockDocumentScroll } from "@/lib/design/scroll-lock";
 import { Icon } from "./icon";
 
-import { lockDocumentScroll } from "@/lib/design/scroll-lock";
-
 type OverlayProps = { open: boolean; onClose: () => void; title: string; children: ReactNode };
-function Overlay({ open, onClose, title, children, kind }: OverlayProps & { kind: "modal" | "drawer" | "sheet" }) {
-  const effectClose=useEffectEvent(onClose);
-  const dialogRef = useRef<HTMLElement>(null);
-  const titleId = useId();
+type Kind = "modal" | "drawer" | "sheet";
+
+function Overlay({ open, onClose, title, children, kind }: OverlayProps & { kind: Kind }) {
+  const effectClose = useEffectEvent(onClose);
   const pathname = usePathname();
-  const routeRef = useRef(pathname);
-  useEffect(() => { if (routeRef.current !== pathname) { routeRef.current = pathname; if (open) effectClose(); } }, [pathname, open]);
+  const previousPath = useRef(pathname);
+  const returnFocus = useRef<HTMLElement>(null);
+  const lock = useRef<ReturnType<typeof lockDocumentScroll> | null>(null);
+
+  useEffect(() => {
+    if (previousPath.current === pathname) return;
+    previousPath.current = pathname;
+    if (open) effectClose();
+  }, [pathname, open]);
+
   useEffect(() => {
     if (!open) return;
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const scrollLock = lockDocumentScroll(document);
-    const dialog = dialogRef.current;
-    const focusable = () => Array.from(dialog?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])') ?? []).filter(element => element.tabIndex >= 0 && element.getAttribute("aria-disabled") !== "true" && !element.closest("[hidden], [inert]"));
-    (focusable()[0] ?? dialog)?.focus();
-    const isTop=scrollLock.isTop;
-    const onKey = (event: KeyboardEvent) => {
-      if(!isTop())return;
-      if (event.key === "Escape") { event.preventDefault();event.stopPropagation();effectClose(); return; }
-      if (event.key !== "Tab") return;
-      const items = focusable();
-      if (!items.length) { event.preventDefault(); dialog?.focus(); return; }
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-    };
-    const onBack = () => {if(isTop())effectClose();};
-    window.addEventListener("keydown", onKey);
+    lock.current = scrollLock;
+    const onBack = () => { if (scrollLock.isTop()) effectClose(); };
     window.addEventListener("popstate", onBack);
-    return () => { scrollLock.release(); window.removeEventListener("keydown", onKey); window.removeEventListener("popstate", onBack); if(previous?.isConnected)previous.focus({preventScroll:true}); };
+    return () => {
+      window.removeEventListener("popstate", onBack);
+      scrollLock.release();
+      lock.current = null;
+    };
   }, [open]);
-  if (!open) return null;
-  return <div className={`ui-overlay ui-overlay--${kind}`} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section ref={dialogRef} tabIndex={-1} className={`ui-dialog ui-dialog--${kind}`} role="dialog" aria-modal="true" aria-labelledby={titleId}><header><div><span className="ui-dialog__eyebrow">CA Progress</span><h2 id={titleId}>{title}</h2></div><button className="ui-icon-button" aria-label={`Close ${title}`} onClick={onClose}><Icon name="close" /></button></header><div className="ui-dialog__body">{children}</div></section></div>;
+
+  const fullscreenHost = open && typeof document !== "undefined"
+    ? document.fullscreenElement as HTMLElement | null
+    : null;
+
+  return <Dialog.Root open={open} onOpenChange={next => { if (!next) onClose(); }}>
+    <Dialog.Portal container={fullscreenHost ?? undefined}>
+      <Dialog.Overlay data-slot="dialog-overlay" className={`ui-overlay ui-overlay--${kind}`}>
+        <Dialog.Content asChild aria-describedby={undefined} aria-modal="true"
+          onEscapeKeyDown={event => { if (lock.current && !lock.current.isTop()) event.preventDefault(); }}
+          onOpenAutoFocus={() => {
+            returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          }}
+          onCloseAutoFocus={event => {
+            event.preventDefault();
+            if (returnFocus.current?.isConnected) returnFocus.current.focus({ preventScroll: true });
+            returnFocus.current = null;
+          }}>
+          <section data-slot="dialog-content" className={`ui-dialog ui-dialog--${kind}`}>
+            <header>
+              <div><span className="ui-dialog__eyebrow">CA Progress</span><Dialog.Title asChild><h2>{title}</h2></Dialog.Title></div>
+              <Dialog.Close asChild><button type="button" className="ui-icon-button" aria-label={`Close ${title}`}><Icon name="close" /></button></Dialog.Close>
+            </header>
+            <div className="ui-dialog__body">{children}</div>
+          </section>
+        </Dialog.Content>
+      </Dialog.Overlay>
+    </Dialog.Portal>
+  </Dialog.Root>;
 }
+
 export function Modal(props: OverlayProps) { return <Overlay {...props} kind="modal" />; }
 export function Drawer(props: OverlayProps) { return <Overlay {...props} kind="drawer" />; }
 export function BottomSheet(props: OverlayProps) { return <Overlay {...props} kind="sheet" />; }

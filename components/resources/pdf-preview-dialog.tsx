@@ -1,4 +1,5 @@
 'use client';
+import {lockDocumentScroll} from "@/lib/design/scroll-lock";
 
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {ViewerIcon} from '@/components/viewers/viewer-icon';
@@ -17,7 +18,8 @@ export function PdfPreviewDialog({title,onClose,closeLabel="Close PDF preview",c
   const previous=document.activeElement;
   warmPdfRuntime();
   element.showModal();
-  return()=>{window.clearTimeout(timer.current);if(element.open)element.close();if(previous instanceof HTMLElement&&previous.isConnected)previous.focus({preventScroll:true});};
+  const scrollLock=lockDocumentScroll(element.ownerDocument);
+  return()=>{scrollLock.release();window.clearTimeout(timer.current);if(element.open)element.close();if(previous instanceof HTMLElement&&previous.isConnected)previous.focus({preventScroll:true});};
  },[]);
  function requestClose(){
   if(closingRef.current)return;
