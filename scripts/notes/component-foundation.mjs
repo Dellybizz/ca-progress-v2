@@ -42,6 +42,7 @@ export function installNotesComponentFoundation(source) {
   writeFileSync(join(target, "button.css"), notesButtonCss(readFileSync(resolve("app/styles/tokens.css"), "utf8"), readFileSync(resolve("app/styles/components.css"), "utf8")));
   cpSync(resolve("docs/design/shadcn-svelte-LICENSE.txt"), join(source, "static/SHADCN-SVELTE-LICENSE.txt"));
   cpSync(resolve("docs/design/shadcn-ui-LICENSE.txt"), join(source, "static/SHADCN-UI-LICENSE.txt"));
+  cpSync(resolve("public/licenses/shadcn-variant-engine-LICENSE.txt"), join(source, "static/SHADCN-VARIANT-ENGINE-LICENSE.txt"));
   for (const name of ["ConfirmDialog", "RenameDialog"]) {
     const file = join(source, "src/lib/ui/dialogs", name + ".svelte");
     let value = readFileSync(file, "utf8");
