@@ -9,7 +9,10 @@ concurrency:
   group: ca-progress-v2-production
   cancel-in-progress: false
 jobs:
+  storybook:
+    uses: ./.github/workflows/design-storybook.yml
   release:
+    needs: storybook
     if: github.repository == 'Dellybizz/ca-progress-v2' && github.ref == 'refs/heads/release/current-project-state'
     runs-on: ubuntu-latest
     environment: v2-staging

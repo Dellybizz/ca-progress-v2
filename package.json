@@ -86,7 +86,10 @@
     "viewers:spreadsheet:prepare": "node scripts/resources/prepare-spreadsheet-assets.mjs",
     "viewers:word:prepare": "node scripts/resources/prepare-word-assets.mjs",
     "predev": "npm run viewers:pdf:prepare && npm run viewers:video:prepare && npm run viewers:spreadsheet:prepare && npm run viewers:word:prepare",
-    "prebuild": "npm run viewers:pdf:prepare && npm run viewers:video:prepare && npm run viewers:spreadsheet:prepare && npm run viewers:word:prepare"
+    "prebuild": "npm run viewers:pdf:prepare && npm run viewers:video:prepare && npm run viewers:spreadsheet:prepare && npm run viewers:word:prepare",
+    "storybook": "storybook dev --host 127.0.0.1 -p 6006",
+    "build-storybook": "storybook build --output-dir storybook-static",
+    "test:storybook": "vitest run --config vitest.storybook.config.ts"
   },
   "dependencies": {
     "@ca-progress/capacitor-file-vault": "file:packages/capacitor-file-vault",
@@ -125,17 +128,26 @@
     "@capacitor/cli": "^8.5.2",
     "@capacitor/ios": "^8.5.2",
     "@opennextjs/cloudflare": "1.20.19",
+    "@storybook/addon-a11y": "11.1.0",
+    "@storybook/addon-docs": "11.1.0",
+    "@storybook/addon-vitest": "11.1.0",
+    "@storybook/nextjs-vite": "11.1.0",
     "@tailwindcss/postcss": "4.1.18",
     "@types/katex": "0.16.8",
     "@types/node": "^22.18.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "@vitest/browser-playwright": "4.0.18",
     "esbuild": "0.25.4",
     "eslint": "^9.39.0",
     "eslint-config-next": "16.4.6",
+    "playwright": "1.58.2",
     "postcss": "8.5.23",
+    "storybook": "11.1.0",
     "tailwindcss": "4.1.18",
     "typescript": "^5.9.2",
+    "vite": "7.3.1",
+    "vitest": "4.0.18",
     "wrangler": "^4.127.1"
   },
   "overrides": {

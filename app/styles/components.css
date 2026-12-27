@@ -42,7 +42,7 @@
 .ui-button--secondary:hover:not(:disabled) { border-color: var(--color-border-strong); background: var(--color-surface-muted); }
 .ui-button--ghost { background: transparent; color: var(--color-text-soft); }
 .ui-button--ghost:hover:not(:disabled) { background: var(--color-surface-muted); color: var(--color-text); }
-.ui-button--danger { background: var(--color-danger); color: var(--palette-white); }
+.ui-button--danger { background: var(--color-danger); color: var(--color-danger-contrast); }
 .ui-button--danger:hover:not(:disabled) { filter: brightness(.96); }
 .ui-button--sm { min-height: var(--size-36); padding-inline: 11px; border-radius: var(--radius-sm); font-size: 12px; }
 .ui-button--lg { min-height: var(--size-48); padding-inline: var(--size-18); border-radius: var(--radius-md); font-size: 14px; }
