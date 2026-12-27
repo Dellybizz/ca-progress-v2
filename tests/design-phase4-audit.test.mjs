@@ -27,3 +27,11 @@ test("folder tiles have a scoped tab stop and touch moves require eligible rows"
 test("every Phase 4 package is governed permanently",()=>{
  for(const file of ["AGENTS.md","DESIGN.md"])for(const doc of ["CORE-INTERACTIONS","POINTER-INTERACTIONS","SELECTION-AND-FOCUS","DRAG-AND-DROP"])assert.ok(read(file).includes(doc),file+" missing "+doc);
 });
+
+test("Today only reorders flexible tasks through its existing draft and save path",()=>{
+ const today=read("components/planner/today-plan-client.tsx");
+ assert.match(today,/<SortableGroup ids=\{organising&&!busyId\?flexibleIds:\[\]\} onMove=\{swapFlexible\}/);
+ assert.match(today,/item.status==="planned"&&item.scheduleState==="planned"&&runningTask\?\.itemId!==item.id/);
+ assert.match(today,/requestPlanner\(\{ action: "reorder", itemIds \}\)/);
+ assert.match(today,/setOrderHistory\(history => \[\.\.\.history, orderIds\]\)/);
+});

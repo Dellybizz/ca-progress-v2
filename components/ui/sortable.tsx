@@ -44,13 +44,15 @@ export function SortableGroup({ ids, onMove, children }: {
   </DndContext>;
 }
 
-export function SortableRow({ id, label, children }: {
+export function SortableRow({ id, label, children, as: Element = "div", className }: {
   id: string;
   label: string;
   children: (handle: ReactNode) => ReactNode;
+  as?: "div" | "article";
+  className?: string;
 }) {
   const { setNodeRef, setActivatorNodeRef, transform, transition, isDragging, attributes, listeners } = useSortable({ id, data: { label } });
-  return <div ref={setNodeRef} style={{
+  return <Element ref={setNodeRef} className={className} style={{
     transform: transform ? `translate3d(${transform.x}px,${transform.y}px,0)` : undefined,
     transition: transition,
     position: isDragging ? "relative" : undefined,
@@ -58,5 +60,5 @@ export function SortableRow({ id, label, children }: {
   }}>
     {children(<Button ref={setActivatorNodeRef} type="button" variant="ghost" {...attributes} {...listeners}
       aria-label={label} title={label} className="ca:cursor-grab ca:touch-none"><Icon name="sort" aria-hidden="true"/></Button>)}
-  </div>;
+  </Element>;
 }

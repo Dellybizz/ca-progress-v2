@@ -7,3 +7,5 @@ Mouse dragging activates after movement; touch dragging activates after a short 
 File-manager transfers are not sortable lists: preserve native DataTransfer for external uploads and cross-destination moves, scoped permission checks, marquee selection, touch long press, cut/paste and the Move destination picker. The separate Svelte Notes 2 editor, document-object transformations, and viewer geometry keep their specialist interaction owners. Do not install another engine for those surfaces without a reviewed migration preserving their behaviour. This audit does not certify every independent renderer.
 
 Verification: shared Storybook keyboard, mouse, cancellation and non-drag controls; repository regression suite; normal Cloudflare release and smoke. Actual physical touch-device validation remains a separate manual check.
+
+The live Today study organiser uses the shared sortable row while reorganising flexible tasks. Fixed-time, completed and active tasks cannot be drag targets or sources; the existing draft, undo and explicit Save order API remain authoritative. Arrow actions use the same swap validation.
