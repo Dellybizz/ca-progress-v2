@@ -13,7 +13,8 @@ export const ExerciseSharedControls: Story = {
     await expect(canvas.getByRole("heading", { name: "Design system test" })).toBeVisible();
     await userEvent.click(canvas.getByRole("tab", { name: "Controls" }));
     const open = canvas.getByRole("button", { name: "Open dialog" });
-    await userEvent.click(open);
+    open.focus();
+    await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(body.getByRole("dialog", { name: "Sample dialog" })).toBeVisible());
     await userEvent.click(body.getByRole("button", { name: "Confirm sample action" }));
     await waitFor(() => expect(open).toHaveFocus());
