@@ -24,6 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatusState } from "@/components/ui/status-state";
 import { Tabs } from "@/components/ui/tabs";
 import { useViewerFullscreen } from "@/components/viewers/use-viewer-fullscreen";
+import { SampleForm } from "./sample-form";
 import { Toast } from "@/components/ui/toast";
 
 const subjects = [
@@ -207,7 +208,7 @@ export function DesignSystemTest() {
     </header>
     <Tabs ariaLabel="Design system tests" items={[
       { value: "appearance", label: "Appearance", content: <div className="ca:grid ca:gap-3"><AppearanceExample/></div> },
-      { value: "controls", label: "Controls", content: <ControlsExample/> },
+      { value: "controls", label: "Controls", content: <div className="ca:grid ca:gap-3"><ControlsExample/><SampleForm/></div> },
       { value: "states", label: "States", content: <FeedbackExample/> },
       { value: "layouts", label: "Layouts", content: <div className="ca:grid ca:gap-3"><LayoutExample/><ScrollFullscreenExample/></div> },
     ]}/>
