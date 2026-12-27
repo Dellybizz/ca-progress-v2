@@ -37,13 +37,13 @@ export const ExerciseSharedControls: Story = {
     await userEvent.selectOptions(draft, "Law");
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(filterSheet).not.toBeInTheDocument());
-    await expect(canvas.getByRole("combobox", { name: "Subject", exact: true })).toHaveValue("all");
+    await expect(canvas.getByRole("combobox", { name: /^Subject$/ })).toHaveValue("all");
     openFilters.focus();
     await userEvent.keyboard("{Enter}");
     const reopened = await body.findByRole("dialog", { name: "Sample filter sheet" });
     await userEvent.selectOptions(within(reopened).getByRole("combobox", { name: "Filter by subject" }), "Law");
     await userEvent.click(within(reopened).getByRole("button", { name: "Apply filters" }));
-    await waitFor(() => expect(canvas.getByRole("combobox", { name: "Subject", exact: true })).toHaveValue("Law"));
+    await waitFor(() => expect(canvas.getByRole("combobox", { name: /^Subject$/ })).toHaveValue("Law"));
     await userEvent.click(canvas.getByRole("tab", { name: "States" }));
     const state = await canvas.findByRole("combobox", { name: "Preview state" });
     await userEvent.selectOptions(state, "loading");
