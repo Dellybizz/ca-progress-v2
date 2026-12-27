@@ -1,6 +1,6 @@
 .page {
   display: grid;
-  gap: var(--size-8);
+  gap: var(--size-16);
   width: 100%;
   max-width: var(--content-max);
   margin-inline: auto;
@@ -14,7 +14,7 @@
 
 .browse {
   display: grid;
-  gap: var(--size-10);
+  gap: var(--size-16);
 }
 
 .toolbar,
@@ -28,12 +28,12 @@
 }
 
 .toolbar > [data-slot="field"] {
-  flex: 1 1 var(--size-120);
+  flex: 0 1 var(--size-160);
   min-width: 0;
 }
 
 .toolbar > [data-slot="field"]:first-child {
-  flex-basis: var(--size-240);
+  flex: 1 1 var(--size-240);
 }
 
 .toolbar [data-slot="native-select"],
@@ -59,10 +59,12 @@
 }
 
 .grid[data-layout="cards"][data-auto-cols="auto-fill"] {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--size-240)), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--size-320)), 1fr));
+  gap: var(--size-16);
 }
 
 .card[data-slot="card"] {
+  position: relative;
   display: grid;
   grid-template-rows: 1fr auto;
   min-width: 0;
@@ -71,9 +73,10 @@
 
 .cardHeader[data-slot="card-header"] {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--size-4);
-  padding: var(--size-8);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--size-12);
+  padding: var(--size-12);
 }
 
 .cardCopy [data-slot="badge"] {
@@ -102,15 +105,67 @@
 }
 
 .cardFooter[data-slot="card-footer"] {
-  min-block-size: var(--size-40);
-  padding: var(--size-4) var(--size-8);
+  align-content: start;
+  min-block-size: var(--size-48);
+  padding: var(--size-8) var(--size-12);
 }
 
 .links {
   align-items: center;
 }
 
-.documentOptions {
-  display: grid;
-  gap: var(--size-4);
+.coverFrame {
+  min-width: 0;
+}
+
+.coverFrame .cover {
+  width: var(--size-48);
+  height: var(--size-64);
+  border-radius: var(--radius-sm);
+}
+
+.links [data-slot="button"],
+.toolbar [data-slot="button"],
+.viewControls [data-slot="button"] {
+  min-width: 0;
+  white-space: normal;
+  text-align: start;
+}
+
+@media (pointer: fine) {
+  .links [data-slot="button"],
+  .toolbar [data-slot="button"],
+  .viewControls [data-slot="button"],
+  .cardHeader [data-slot="button"] {
+    min-height: var(--size-32);
+    padding-inline: var(--size-8);
+  }
+}
+
+
+.cardLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.cardLink::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+
+.cardLink:hover {
+  text-decoration: underline;
+}
+
+.card:has(.cardLink:focus-visible) {
+  outline: var(--border-width-thin) solid var(--color-brand);
+  outline-offset: var(--size-4);
+}
+
+.card [data-slot="card-action"],
+.cardFooter [data-slot="button"] {
+  position: relative;
+  z-index: 1;
 }

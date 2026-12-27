@@ -16,9 +16,9 @@ The preview uses the existing catalogue filter and course subject order. PDF
 actions open the current viewer through its existing return-link contract.
 Videos and academic weightage link to their existing destinations. The study
 list lives in component state and resets when the preview is remounted. The
-cards use central document icons instead of fetching live PDF covers. No
+cards reuse the lazy first-page PDF cover renderer and retain its icon fallback. No
 catalogue writes, migrations or new dependencies are involved.
 
-Course, subject, material type and attempt apply immediately. The shared sheet
-holds group, series, chapter and topic. Applied advanced filters can be removed
+Course and material type apply immediately. The shared sheet holds group,
+subject, attempt, series, chapter and topic. Applied advanced filters can be removed
 from the results without reopening the sheet.
