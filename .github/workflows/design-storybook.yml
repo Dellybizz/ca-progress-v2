@@ -18,11 +18,12 @@ on:
       - 'next.config.ts'
       - 'tsconfig.json'
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       STORYBOOK_DISABLE_TELEMETRY: '1'

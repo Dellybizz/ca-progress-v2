@@ -9,7 +9,10 @@ concurrency:
   group: ca-progress-v2-production
   cancel-in-progress: false
 jobs:
+  storybook:
+    uses: ./.github/workflows/design-storybook.yml
   release:
+    needs: storybook
     if: github.repository == 'Dellybizz/ca-progress-v2' && github.ref == 'refs/heads/release/current-project-state'
     runs-on: ubuntu-latest
     environment: v2-staging
@@ -46,10 +49,6 @@ jobs:
           echo "$RUNNER_TEMP/academic-pdf/bin" >> "$GITHUB_PATH"
       - run: npm ci
       - run: npm run assets:check
-      - run: node --test tests/design-storybook-1.06.test.mjs
-      - run: npm run build-storybook
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:storybook
       - run: npm run typecheck
       - run: npm run lint
       - name: Fetch the workflow files expected by the imported website tests

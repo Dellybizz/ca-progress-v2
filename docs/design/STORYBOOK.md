@@ -24,7 +24,7 @@ Open http://127.0.0.1:6006. Inspect Docs and Controls, switch appearance and vie
 - Use synthetic fixtures; mock network and navigation when necessary. No private student data, credentials, real mutations or production service dependencies.
 - Add native play functions for important interactions: keyboard, focus, selection, input, dismissal and other behaviors appropriate to the component.
 - Run the governance test, static build and browser suite before integration. The browser suite runs Chromium at 1440px light and 390px dark/compact/reduced motion; accessibility findings fail the suite. Toolbar inspection at other sizes and accents remains necessary for changes that affect them.
-- CI builds the preview and runs the same browser tests. The generated preview is available as a repository workflow artifact, not an exposed production route.
+- CI builds the preview and runs the same browser tests on the supported Ubuntu 24.04 runner. The production release workflow calls this gate before its existing deploy job, preserving that job’s runner and credentials. The generated preview is available as a repository workflow artifact, not an exposed production route.
 
 ## Initial coverage and fixes
 
