@@ -306,10 +306,10 @@
 /* cp-responsive: container:data-table */
 @container data-view (width < 700px) {
   .ui-data-view[data-layout="adaptive"] .ui-data-table-wrap { overflow: visible; border: 0; background: transparent; }
-  .ui-data-view[data-layout="adaptive"] :is(.ui-data-table, caption, tbody, tfoot, tr) { display: block; width: 100%; }
+  .ui-data-view[data-layout="adaptive"] :is(.ui-data-table, caption) { display: block; width: 100%; }
   .ui-data-view[data-layout="adaptive"] thead { position: absolute; width: var(--border-width-thin); height: var(--border-width-thin); overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .ui-data-view[data-layout="adaptive"] :is(tbody,tfoot) { display: grid; gap: var(--size-10); }
-  .ui-data-view[data-layout="adaptive"] tr { display: grid; gap: var(--size-4); padding: var(--size-10) var(--size-12); border: var(--border-width-thin) solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
+  .ui-data-view[data-layout="adaptive"] :is(tbody,tfoot) { display: grid; width: 100%; gap: var(--size-10); }
+  .ui-data-view[data-layout="adaptive"] tr { display: grid; width: 100%; gap: var(--size-4); padding: var(--size-10) var(--size-12); border: var(--border-width-thin) solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
   .ui-data-view[data-layout="adaptive"] td { display: grid; grid-template-columns: minmax(min(100%,var(--size-96)),.7fr) minmax(0,1.3fr); gap: var(--size-10); align-items: start; width: 100%; padding: var(--size-8) 0; }
   .ui-data-view[data-layout="adaptive"] td:not(:last-child) { border-bottom: var(--border-width-thin) solid var(--color-border); }
   .ui-data-view[data-layout="adaptive"] td:last-child { border-bottom: 0; }
