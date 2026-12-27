@@ -17,6 +17,6 @@ test("Student shell uses one native scale across all routes, including Notes",()
 test("Viewport-relative overlays convert measurements to layout pixels",()=>{
  assert.match(read("lib/ui/desktop-density.ts"),/value\/desktopInterfaceScale\(\)/);
  assert.match(read("components/resources/resource-viewport.tsx"),/viewportToLayout\(Math.max\(0,bottom-frame.getBoundingClientRect\(\).top-inset\)\)/);
- assert.match(read("components/resources/file-action-menu.tsx"),/viewportToLayout\(left\)/);
- assert.match(read("components/notes/note-context-menu.tsx"),/viewportToLayout\(position.x\)/);
+ assert.match(read("components/resources/file-action-menu.tsx"),/positionFloating\(inside\?anchor:pointReference/);
+ assert.match(read("components/notes/note-context-menu.tsx"),/positionFloating\(pointReference\(position.x,position.y/);
 });

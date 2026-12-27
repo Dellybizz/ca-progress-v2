@@ -1,0 +1,12 @@
+.reference { display: inline-flex; }
+.tooltip {
+  position: fixed;
+  z-index: 130;
+  opacity: 0;
+  overflow: auto;
+  padding: var(--size-6) var(--size-8);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-inverse);
+  color: var(--color-surface);
+  font-size: var(--font-size-caption);
+}

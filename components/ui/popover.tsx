@@ -1,11 +1,17 @@
 "use client";
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+
+import { positionFloating } from "@/lib/design/floating";
 
 type PopoverTriggerProps = { controlsId: string; expanded: boolean };
 export function Popover({ open, onClose, label, trigger, children }: { open: boolean; onClose: () => void; label: string; trigger: (props: PopoverTriggerProps) => ReactNode; children: ReactNode }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
+  const panel = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (open && triggerRef.current && panel.current) return positionFloating(triggerRef.current, panel.current, "bottom-end");
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const triggerNode = triggerRef.current;
@@ -21,7 +27,7 @@ export function Popover({ open, onClose, label, trigger, children }: { open: boo
   }, [open, onClose]);
   return <div className="ui-popover-root" ref={rootRef}>
     <div ref={triggerRef}>{trigger({ controlsId: panelId, expanded: open })}</div>
-    {open ? <section id={panelId} className="ui-popover" role="dialog" aria-label={label}>{children}</section> : null}
+    {open ? <section ref={panel} id={panelId} className="ui-popover" style={{ opacity: 0, overflow: "auto" }} role="dialog" aria-label={label}>{children}</section> : null}
   </div>;
 }
 
