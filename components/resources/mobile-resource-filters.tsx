@@ -1,5 +1,6 @@
 'use client';
 
+import { viewportAtMost } from "@/lib/design/responsive";
 import {useEffect,useRef,useState} from 'react';
 import {Icon,type IconName} from '@/components/ui/icon';
 import type {Material} from '@/lib/resources/material-rows';
@@ -21,7 +22,7 @@ export function MobileResourceFilters({filters,defaultLevel,facets}:{filters:Fil
  const [draft,setDraft]=useState(filters);
  const count=extraKeys.filter(key=>Boolean(filters[key])).length+Number(filters.level!==defaultLevel)+Number(Boolean(filters.sort&&filters.sort!=='newest'));
  useEffect(()=>{
-  const mobile=window.matchMedia('(max-width:700px)');
+  const mobile=window.matchMedia(viewportAtMost("content-comfort"));
   const closeOnDesktop=()=>{if(!mobile.matches)dialog.current?.close();};
   mobile.addEventListener('change',closeOnDesktop);
   return ()=>mobile.removeEventListener('change',closeOnDesktop);

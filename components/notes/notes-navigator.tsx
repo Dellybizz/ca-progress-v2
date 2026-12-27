@@ -1,4 +1,5 @@
 'use client';
+import { viewportAtMost } from "@/lib/design/responsive";
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useBrowserPreference} from './browser-preferences';
 import {useEditorState,type Editor} from '@tiptap/react';
@@ -152,7 +153,7 @@ export function NotesNavigator({editor,layout,noteKey,expanded,onToggle,onInsert
   window.clearTimeout(highlight.current);
   highlight.current=window.setTimeout(()=>{dom.classList.remove('note-navigator-highlight');highlight.current=undefined;},1200);
   requestAnimationFrame(()=>dom.scrollIntoView({block:'nearest',inline:'nearest'}));
-  if(window.matchMedia('(max-width:719px)').matches)onToggle();
+  if(window.matchMedia(viewportAtMost("tablet-prev")).matches)onToggle();
  }
  useEffect(()=>{
   if(!focused)return;
@@ -266,7 +267,7 @@ export function NotesNavigator({editor,layout,noteKey,expanded,onToggle,onInsert
      {Array.from({length:count},(_,index)=>{
       const page=index+1,paper=paperLinesFor(layout,page);
       return <button key={page} type="button" aria-label={`Page ${page}`} aria-current={activePage===page?'page':undefined}
-       onClick={()=>{onPage(page);if(window.matchMedia('(max-width:719px)').matches)onToggle();}}>
+       onClick={()=>{onPage(page);if(window.matchMedia(viewportAtMost("tablet-prev")).matches)onToggle();}}>
        <span className="note-navigator-sheet" aria-hidden="true" style={{backgroundImage:paperBackground(paper),aspectRatio:paperSize.width+'/'+paperSize.height}} data-margin={paper.marginLine}>
         <span className="note-navigator-sheet-heading"/>
         {(previews[page]??[]).map((mark,i)=><span className="note-navigator-page-mark" key={i} data-block={mark.block}

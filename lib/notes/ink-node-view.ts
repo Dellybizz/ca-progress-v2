@@ -1,4 +1,5 @@
 'use client';
+import { viewportAtMost } from "@/lib/design/responsive";
 import {Node,type Editor,type NodeViewRendererProps} from '@tiptap/core';
 import {NodeSelection} from '@tiptap/pm/state';
 import {noteBenchmarkPhase,noteGestureBenchmark} from './performance-benchmark';
@@ -66,7 +67,7 @@ function inkNodeView({node:initial,editor,view,getPos}:NodeViewRendererProps,roo
 
 
  let selected=false;
- const screenWidth=window.matchMedia('(max-width:719px)');
+ const screenWidth=window.matchMedia(viewportAtMost("tablet-prev"));
  let resizeToolbar=0;
  const rehomeTools=()=>{cancelAnimationFrame(resizeToolbar);resizeToolbar=requestAnimationFrame(()=>{renderTools();});};
  screenWidth.addEventListener('change',rehomeTools);

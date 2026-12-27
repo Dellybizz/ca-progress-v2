@@ -1,9 +1,10 @@
 'use client';
+import { viewportAtLeast } from "@/lib/design/responsive";
 import {useCallback,useEffect,useSyncExternalStore,type ReactNode} from 'react';
 import {UtilitySurface} from './utility-surface';
 import {Drawer} from '@/components/ui/overlay';
-const subscribe=(callback:()=>void)=>{const media=window.matchMedia('(min-width: 1000px)');media.addEventListener('change',callback);return()=>media.removeEventListener('change',callback);};
-const snapshot=()=>window.matchMedia('(min-width: 1000px)').matches;
+const subscribe=(callback:()=>void)=>{const media=window.matchMedia(viewportAtLeast("fit-1000"));media.addEventListener('change',callback);return()=>media.removeEventListener('change',callback);};
+const snapshot=()=>window.matchMedia(viewportAtLeast("fit-1000")).matches;
 /** Desktop utility panel is deliberately non-modal: no backdrop, body lock, or focus trap. */
 export function FileInspector({open,onClose,children,title='File details'}:{open:boolean;onClose:()=>void;children:ReactNode;title?:string}){
  useEffect(()=>{if(!open)return;window.dispatchEvent(new Event('resource-inspector-open'));const transfers=()=>onClose();window.addEventListener('resource-transfer-open',transfers);return()=>{window.dispatchEvent(new Event('resource-inspector-close'));window.removeEventListener('resource-transfer-open',transfers);};},[open,onClose]);
