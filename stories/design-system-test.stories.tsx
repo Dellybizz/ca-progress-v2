@@ -1,0 +1,42 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { DesignSystemTest } from "../app/(student)/design-system-test/design-system-test";
+
+const meta = { title: "Application/Design system test page", component: DesignSystemTest } satisfies Meta<typeof DesignSystemTest>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const ExerciseSharedControls: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(canvas.getByRole("heading", { name: "Design system test" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("tab", { name: "Controls" }));
+    const open = canvas.getByRole("button", { name: "Open dialog" });
+    await userEvent.click(open);
+    await expect(body.getByRole("dialog", { name: "Sample dialog" })).toBeVisible();
+    await userEvent.click(body.getByRole("button", { name: "Confirm sample action" }));
+    await waitFor(() => expect(open).toHaveFocus());
+    await expect(canvas.getByText("Sample action confirmed")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Dismiss notification" }));
+    await expect(canvas.queryByText("Sample action confirmed")).not.toBeInTheDocument();
+    await userEvent.type(canvas.getByRole("textbox", { name: "Filter subjects" }), "no match");
+    await expect(canvas.getByText("No matching subjects")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
+    await expect(canvas.getByRole("list", { name: "Filtered subjects" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("tab", { name: "States" }));
+    const state = canvas.getByRole("combobox", { name: "Preview state" });
+    await userEvent.selectOptions(state, "loading");
+    await expect(canvas.getByRole("status", { name: "Loading sample" })).toBeVisible();
+    await userEvent.selectOptions(state, "error");
+    await expect(canvas.getByText("Sample load error")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Restore sample" }));
+    await expect(canvas.getByRole("progressbar", { name: "Sample progress" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("tab", { name: "Layouts" }));
+    const separator = canvas.getByRole("separator", { name: "Resize sample panels" });
+    const start = Number(separator.getAttribute("aria-valuenow"));
+    separator.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await waitFor(() => expect(Number(separator.getAttribute("aria-valuenow"))).toBeGreaterThan(start));
+  },
+};

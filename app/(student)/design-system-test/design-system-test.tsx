@@ -1,0 +1,179 @@
+"use client";
+
+import { useState } from "react";
+import { AppearanceControls } from "@/components/preferences/appearance-controls";
+import { BrandLogo } from "@/components/brand/brand-logo";
+import { Accordion, FilterSheet, MobileSummary, StickyActionArea } from "@/components/ui/adaptive";
+import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { ChartFrame } from "@/components/ui/chart-frame";
+import { DataList, DataListItem, DataTable } from "@/components/ui/data-view";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Icon } from "@/components/ui/icon";
+import { Input } from "@/components/ui/input";
+import { Drawer, Modal } from "@/components/ui/overlay";
+import { Menu } from "@/components/ui/popover";
+import { Progress } from "@/components/ui/progress";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
+import { Select } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StatusState } from "@/components/ui/status-state";
+import { Tabs } from "@/components/ui/tabs";
+import { Toast } from "@/components/ui/toast";
+
+const subjects = [
+  { name: "Accounting", value: 65, status: "Reviewed" },
+  { name: "Law", value: 40, status: "In progress" },
+  { name: "Tax", value: 25, status: "To review" },
+];
+type Feedback = "ready" | "loading" | "empty" | "error" | "offline" | "stale";
+type Surface = "dialog" | "drawer" | "filters";
+
+function AppearanceExample() {
+  return <>
+    <Card>
+      <CardHeader title="Appearance" description="These controls update your real browser preferences. Try each theme, then reload."/>
+      <CardBody><AppearanceControls/></CardBody>
+    </Card>
+    <Card>
+      <CardHeader title="Typography, icons and branding"/>
+      <CardBody>
+        <div className="ca:flex ca:flex-wrap ca:items-center ca:gap-4">
+          <BrandLogo placement="desktopNavigation" decorative/>
+          <Avatar name="Demo Student" size={34}/>
+          <Icon name="book" size="large"/>
+          <Badge tone="success">Reviewed</Badge>
+          <Badge tone="neutral">To review</Badge>
+        </div>
+        <p className="text-title">Advanced Accounting</p>
+        <p className="text-body">Inter and system fallbacks · ₹12,500 · 45 ≤ 65 · अध्ययन</p>
+        <p className="text-label">Shared label style</p>
+        <p className="text-caption">Shared caption style</p>
+      </CardBody>
+    </Card>
+  </>;
+}
+
+function ControlsExample() {
+  const [query, setQuery] = useState("");
+  const [subject, setSubject] = useState("all");
+  const [surface, setSurface] = useState<Surface | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const close = () => setSurface(null);
+  const filtered = subjects.filter(row =>
+    (subject === "all" || row.name === subject) && row.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const subjectOptions = <><option value="all">All subjects</option>{subjects.map(row => <option key={row.name}>{row.name}</option>)}</>;
+
+  return <>
+    <Card>
+      <CardHeader title="Controls and overlays" description="Try Tab, Enter, arrow keys and Escape. Closing an overlay returns focus to its trigger."/>
+      <CardBody>
+        <div className="ca:grid ca:gap-3">
+          <Input name="subject-search" label="Filter subjects" leading={<Icon name="search" size="small"/>} value={query} onChange={event => setQuery(event.target.value)}/>
+          <Select name="subject-select" label="Subject" value={subject} onChange={event => setSubject(event.target.value)}>{subjectOptions}</Select>
+          {filtered.length ? <DataList label="Filtered subjects">{filtered.map(row => <DataListItem key={row.name}>{row.name}</DataListItem>)}</DataList>
+            : <EmptyState title="No matching subjects" action={<Button variant="secondary" onClick={() => { setQuery(""); setSubject("all"); }}>Clear filters</Button>}/>}
+          <div className="ca:flex ca:flex-wrap ca:gap-2">
+            <Button onClick={() => setSurface("dialog")}>Open dialog</Button>
+            <Button variant="secondary" onClick={() => setSurface("drawer")}>Open drawer</Button>
+            <Button variant="danger" onClick={() => setToast("Danger button activated")}>Try danger button</Button>
+            <Button disabled>Disabled button</Button>
+            <Menu label="Sample actions" trigger={({ open, toggle, controlsId }) =>
+              <Button variant="ghost" aria-expanded={open} aria-controls={controlsId} onClick={toggle}>Sample actions</Button>}
+              items={[
+                { id: "notify", label: "Show notification", onSelect: () => setToast("Sample notification") },
+                { id: "unavailable", label: "Unavailable action", disabled: true, onSelect: () => {} },
+              ]}/>
+          </div>
+          <Accordion title="More controls"><p>Expandable content uses the shared disclosure component.</p></Accordion>
+          <StickyActionArea><Button variant="secondary" onClick={() => setSurface("filters")}>Open filter sheet</Button></StickyActionArea>
+          {toast && <Toast title={toast} description="This is a local demonstration." onDismiss={() => setToast(null)}/>}
+        </div>
+      </CardBody>
+    </Card>
+    <Modal open={surface === "dialog"} onClose={close} title="Sample dialog"><Button onClick={() => { close(); setToast("Sample action confirmed"); }}>Confirm sample action</Button></Modal>
+    <Drawer open={surface === "drawer"} onClose={close} title="Sample drawer"><p>Press Escape or use the close button.</p></Drawer>
+    <FilterSheet open={surface === "filters"} onClose={close} title="Sample filter sheet">
+      <Select label="Filter by subject" name="sheet-subject" value={subject} onChange={event => setSubject(event.target.value)}>{subjectOptions}</Select>
+      <Button onClick={close}>Apply filters</Button>
+    </FilterSheet>
+  </>;
+}
+
+function FeedbackExample() {
+  const [state, setState] = useState<Feedback>("ready");
+  return <Card>
+    <CardHeader title="Loading, empty and recovery states"/>
+    <CardBody>
+      <div className="ca:grid ca:gap-3">
+        <Select label="Preview state" name="feedback" value={state} onChange={event => setState(event.target.value as Feedback)}>
+          <option value="ready">Ready</option><option value="loading">Loading</option><option value="empty">Empty</option>
+          <option value="error">Error</option><option value="offline">Offline</option><option value="stale">Stale</option>
+        </Select>
+        {state === "loading" ? <div className="ca:grid ca:gap-2" role="status" aria-label="Loading sample"><Skeleton width="60%"/><Skeleton/><Skeleton width="80%"/></div>
+          : state === "empty" ? <EmptyState title="No resources" description="There are no sample results in this state."/>
+          : state === "ready" ? <Progress label="Sample progress" value={65} showValue/>
+          : <StatusState state={state} title={{ error: "Sample load error", offline: "Sample offline state", stale: "Sample update available" }[state]} action={<Button onClick={() => setState("ready")}>Restore sample</Button>}/>}
+      </div>
+    </CardBody>
+  </Card>;
+}
+
+function LayoutExample() {
+  const [narrow, setNarrow] = useState(false);
+  return <>
+    <Card>
+      <CardHeader title="Viewport and container behavior" description="Resize your window and switch the table’s available space. The shared table changes to cards when its container is narrow."/>
+      <CardBody>
+        <div className="ca:grid ca:gap-3">
+          <div className="ca:flex ca:flex-wrap ca:gap-2">
+            <span className="ca:tablet:hidden"><Badge>Phone</Badge></span>
+            <span className="ca:hidden ca:tablet:inline"><Badge>Tablet breakpoint</Badge></span>
+            <span className="ca:hidden ca:desktop:inline"><Badge>Desktop breakpoint</Badge></span>
+            <span className="ca:hidden ca:wide:inline"><Badge>Wide breakpoint</Badge></span>
+          </div>
+          <MobileSummary title="Study summary" detail="Three sample subjects"/>
+          <div><Button variant="secondary" aria-pressed={narrow} onClick={() => setNarrow(value => !value)}>Constrain table</Button></div>
+          <div className={narrow ? "ca:desktop:w-1/2" : undefined}>
+            <DataTable caption="Sample subject status" rows={subjects} rowKey={row => row.name} columns={[
+              { key: "name", label: "Subject", render: row => row.name, priority: "primary" },
+              { key: "status", label: "Status", render: row => <Badge>{row.status}</Badge> },
+            ]}/>
+          </div>
+        </div>
+      </CardBody>
+    </Card>
+    <Card>
+      <CardHeader title="Resizable panels" description="Drag or focus the divider and use arrow keys. Double-click it to reset."/>
+      <CardBody>
+        <ResizablePanelGroup orientation="horizontal">
+          <ResizablePanel defaultSize="40%" minSize="25%" maxSize="65%"><div className="ca:bg-ui-bg-subtle ca:p-3"><h3 className="text-label">Sample sidebar</h3><p>Resize this panel.</p></div></ResizablePanel>
+          <ResizableHandle aria-label="Resize sample panels"/>
+          <ResizablePanel minSize="35%"><div className="ca:p-3"><h3 className="text-label">Sample content</h3><p>This panel fills the remaining space.</p></div></ResizablePanel>
+        </ResizablePanelGroup>
+      </CardBody>
+    </Card>
+    <Card>
+      <CardBody><ChartFrame title="Sample study progress" summary="Accounting 65%, Law 40%, Tax 25%">
+        {subjects.map(row => <Progress key={row.name} label={row.name} value={row.value} showValue/>)}
+      </ChartFrame></CardBody>
+    </Card>
+  </>;
+}
+
+export function DesignSystemTest() {
+  return <div className="ca:grid ca:gap-4">
+    <header className="ca:grid ca:gap-2">
+      <h1 className="text-heading">Design system test</h1>
+      <p>Test shared CA Progress controls with sample data. Use the site navigation and keyboard skip link to check the application shell.</p>
+    </header>
+    <Tabs ariaLabel="Design system tests" items={[
+      { value: "appearance", label: "Appearance", content: <div className="ca:grid ca:gap-3"><AppearanceExample/></div> },
+      { value: "controls", label: "Controls", content: <ControlsExample/> },
+      { value: "states", label: "States", content: <FeedbackExample/> },
+      { value: "layouts", label: "Layouts", content: <div className="ca:grid ca:gap-3"><LayoutExample/></div> },
+    ]}/>
+  </div>;
+}
