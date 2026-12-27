@@ -25,6 +25,8 @@ function nestedScrollerCanConsume(target: EventTarget | null, deltaY: number) {
 
 export function MobileOverscrollGuard() {
   useEffect(() => {
+    // The shell CSS already enforces the boundary on supporting browsers.
+    if (window.CSS?.supports("overscroll-behavior", "none")) return;
     const media = window.matchMedia(viewportAtMost("desktop-prev"));
     let lastX = 0;
     let lastY = 0;

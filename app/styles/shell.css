@@ -1,4 +1,6 @@
 /* Canonical application shell and navigation */
+html { scrollbar-gutter: stable; }
+body[data-scroll-locked] { overflow: hidden; overscroll-behavior: none; }
 .app-shell { min-height: 100dvh; background: var(--color-bg); }
 body:has(.environment-banner) .app-shell { min-height: calc(100dvh - 28px); }
 .desktop-sidebar { display: none; }

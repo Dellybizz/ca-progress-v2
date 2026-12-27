@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AppearanceControls } from "@/components/preferences/appearance-controls";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Accordion, FilterSheet, MobileSummary, StickyActionArea } from "@/components/ui/adaptive";
@@ -22,6 +22,7 @@ import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusState } from "@/components/ui/status-state";
 import { Tabs } from "@/components/ui/tabs";
+import { useViewerFullscreen } from "@/components/viewers/use-viewer-fullscreen";
 import { Toast } from "@/components/ui/toast";
 
 const subjects = [
@@ -122,6 +123,29 @@ function FeedbackExample() {
   </Card>;
 }
 
+function ScrollFullscreenExample() {
+  const preview = useRef<HTMLDivElement>(null);
+  const { fullscreen, expanded, toggleFullscreen } = useViewerFullscreen(preview);
+  const active = fullscreen || expanded;
+  return <Card>
+    <CardHeader title="Scroll and fullscreen" description="Scroll inside the sample until it reaches an edge. Then enter fullscreen and press Escape to return."/>
+    <CardBody>
+      <div ref={preview} className="ca-viewer-shell" data-viewer-expanded={expanded}>
+        <div className="ca:p-3">
+          <Button variant="secondary" aria-pressed={active} onClick={() => void toggleFullscreen()}>
+            {active ? "Exit sample fullscreen" : "Enter sample fullscreen"}
+          </Button>
+          <p role="status">{fullscreen ? "Browser fullscreen" : expanded ? "In-page fullscreen" : "Normal view"}</p>
+          <div role="region" aria-label="Sample scroll area" tabIndex={0}
+            className="ca:max-h-32 ca:overflow-auto ca:overscroll-contain ca:bg-ui-bg-subtle ca:p-3">
+            <ol>{Array.from({ length: 20 }, (_, index) => <li key={index}>Sample row {index + 1}</li>)}</ol>
+          </div>
+        </div>
+      </div>
+    </CardBody>
+  </Card>;
+}
+
 function LayoutExample() {
   const [narrow, setNarrow] = useState(false);
   const [sampleText, setSampleText] = useState("");
@@ -184,7 +208,7 @@ export function DesignSystemTest() {
       { value: "appearance", label: "Appearance", content: <div className="ca:grid ca:gap-3"><AppearanceExample/></div> },
       { value: "controls", label: "Controls", content: <ControlsExample/> },
       { value: "states", label: "States", content: <FeedbackExample/> },
-      { value: "layouts", label: "Layouts", content: <div className="ca:grid ca:gap-3"><LayoutExample/></div> },
+      { value: "layouts", label: "Layouts", content: <div className="ca:grid ca:gap-3"><LayoutExample/><ScrollFullscreenExample/></div> },
     ]}/>
   </section>;
 }

@@ -1,5 +1,6 @@
 'use client';
 import {Icon} from '@/components/ui/icon';
+import {lockDocumentScroll} from '@/lib/design/scroll-lock';
 import {Suspense,useEffect,useRef,useState,type ReactNode} from 'react';
 import {usePathname,useSearchParams} from 'next/navigation';
 import {isFullSizeWorkspace} from '@/lib/shell/workspace-presentation';
@@ -37,10 +38,12 @@ function FullscreenControl({directNotesHref}:{directNotesHref?:string}){
  useEffect(()=>{
   if(!expanded)return;
   const header=control.current?.closest('.app-main')?.querySelector<HTMLElement>(':scope > .topbar');
+  const scrollLock=lockDocumentScroll(document);
+  const wasInert=header?.inert??false;
   if(header)header.inert=true;
-  const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'&&!event.defaultPrevented)setExpanded(false);};
+  const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'&&!event.defaultPrevented&&scrollLock.isTop())setExpanded(false);};
   window.addEventListener('keydown',escape);
-  return()=>{window.removeEventListener('keydown',escape);if(header)header.inert=false;};
+  return()=>{window.removeEventListener('keydown',escape);if(header)header.inert=wasInert;scrollLock.release();};
  },[expanded]);
  return <div ref={control} data-fullscreen-workspace data-expanded={expanded} className="workspace-mode-control">
   {directNotesHref&&!expanded?<button type="button" className="workspace-fullscreen-toggle" onClick={()=>window.location.assign(directNotesHref)} title="Open the standalone Notes editor if the canvas is not displaying">Open standalone</button>:null}
