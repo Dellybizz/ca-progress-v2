@@ -164,9 +164,9 @@ function LayoutExample() {
 }
 
 export function DesignSystemTest() {
-  return <div className="ca:grid ca:gap-4">
+  return <section aria-labelledby="design-system-test-title" className="ca:grid ca:gap-4">
     <header className="ca:grid ca:gap-2">
-      <h1 className="text-heading">Design system test</h1>
+      <h1 id="design-system-test-title" className="text-heading">Design system test</h1>
       <p>Test shared CA Progress controls with sample data. Use the site navigation and keyboard skip link to check the application shell.</p>
     </header>
     <Tabs ariaLabel="Design system tests" items={[
@@ -175,5 +175,5 @@ export function DesignSystemTest() {
       { value: "states", label: "States", content: <FeedbackExample/> },
       { value: "layouts", label: "Layouts", content: <div className="ca:grid ca:gap-3"><LayoutExample/></div> },
     ]}/>
-  </div>;
+  </section>;
 }
