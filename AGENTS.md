@@ -100,3 +100,8 @@ Use Radix-backed shared UI for layered dismissal, focus restoration, tab navigat
 ## Permanent feedback states — Design System 3.08
 
 Use the [shared feedback-state contract](docs/design/LOADING-EMPTY-ERROR-STATES.md) for loading, skeleton, empty, error, offline, stale and permission states. Preserve content geometry and drafts; use accessible status and meaningful recovery rather than fake data or parallel placeholder themes. Storybook verifies the production components and transitions.
+
+
+## Permanent selection and keyboard navigation — Design System 4.03
+
+Use the [shared selection and focus contract](docs/design/SELECTION-AND-FOCUS.md). Keep focus distinct from selection, preserve native activation, scope shortcuts and never intercept editable or already-handled nested events. Use the central selection engine for selectable collections and preserve specialist renderer geometry and permissions.

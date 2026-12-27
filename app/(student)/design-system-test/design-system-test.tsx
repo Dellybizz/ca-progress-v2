@@ -21,6 +21,8 @@ import { Menu } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Select } from "@/components/ui/select";
+import { SelectionGroup } from "@/components/ui/selection-group";
+import type { SelectionState } from "@/lib/design/selection";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { StatusState } from "@/components/ui/status-state";
 import { Tabs } from "@/components/ui/tabs";
@@ -159,6 +161,11 @@ function ScrollFullscreenExample() {
   </Card>;
 }
 
+function SelectionExample() {
+  const [selection, setSelection] = useState<SelectionState>({keys: [], anchor: null, rangeBase: []});
+  return <Card><CardHeader title="Selection and keyboard navigation" description="Use arrows to move focus, Space to select, Shift+arrow to extend, Ctrl or Command+A to select all, and Escape to clear."/><CardBody><SelectionGroup label="Sample chapter selection" items={[{id:"one",label:"Accounting standards"},{id:"two",label:"Financial statements"},{id:"three",label:"Unavailable chapter",disabled:true},{id:"four",label:"Consolidation"}]} selection={selection} onSelectionChange={setSelection}/></CardBody></Card>;
+}
+
 function CollectionsExample() {
   const [narrow, setNarrow] = useState(false);
   return <div className="ca:grid ca:gap-3">
@@ -245,7 +252,7 @@ export function DesignSystemTest() {
       { value: "appearance", label: "Appearance", content: <div className="ca:grid ca:gap-3"><AppearanceExample/></div> },
       { value: "controls", label: "Controls", content: <div className="ca:grid ca:gap-3"><ControlsExample/><SampleForm/></div> },
       { value: "states", label: "States", content: <FeedbackExample/> },
-      { value: "collections", label: "Collections", content: <CollectionsExample/> },
+      { value: "collections", label: "Collections", content: <div className="ca:grid ca:gap-3"><SelectionExample/><CollectionsExample/></div> },
       { value: "layouts", label: "Layouts", content: <div className="ca:grid ca:gap-3"><LayoutExample/><ScrollFullscreenExample/></div> },
     ]}/>
   </section>;

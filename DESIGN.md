@@ -470,3 +470,8 @@ Use the shared Radix interaction primitives for layered dismissal, focus, tabs a
 ## Loading, skeleton, empty and error states — 3.08 (binding)
 
 Use the shared LoadingRegion, Skeleton, EmptyState, StatusState and StatusPanel contracts described in [LOADING-EMPTY-ERROR-STATES.md](docs/design/LOADING-EMPTY-ERROR-STATES.md). Respect reduced motion and preserve expected layout, user data and recovery actions.
+
+
+## Selection, focus and keyboard navigation — 4.03 (binding)
+
+Use [the shared selection and focus contract](docs/design/SELECTION-AND-FOCUS.md) rather than independent keyboard and range-selection logic. Preserve scoped collection state, focus visibility, native activation and independently accessible secondary actions.
