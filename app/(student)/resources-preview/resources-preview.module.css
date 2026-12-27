@@ -73,10 +73,14 @@
 
 .cardHeader[data-slot="card-header"] {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: var(--size-12);
   padding: var(--size-12);
+}
+
+.cardHeader.singleHeader[data-slot="card-header"] {
+  grid-template-columns: auto minmax(0, 1fr) auto;
 }
 
 .cardCopy [data-slot="badge"] {
@@ -118,7 +122,8 @@
   min-width: 0;
 }
 
-.coverFrame .cover {
+.coverFrame .cover,
+.thumbnail .cover {
   width: var(--size-48);
   height: var(--size-64);
   border-radius: var(--radius-sm);
@@ -168,4 +173,27 @@
 .cardFooter [data-slot="button"] {
   position: relative;
   z-index: 1;
+}
+
+
+.thumbnails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-12);
+}
+
+.thumbnail {
+  display: grid;
+  justify-items: center;
+  gap: var(--size-4);
+  padding: var(--size-4);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-size: var(--font-size-small);
+  text-decoration: none;
+}
+
+.thumbnail:hover {
+  background: var(--color-surface-strong);
+  text-decoration: underline;
 }

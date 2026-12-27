@@ -22,3 +22,6 @@ catalogue writes, migrations or new dependencies are involved.
 Course and material type apply immediately. The shared sheet holds group,
 subject, attempt, series, chapter and topic. Applied advanced filters can be removed
 from the results without reopening the sheet.
+
+Single-document cards link across the card. Paired documents use separate
+clickable first-page thumbnails for questions and answers.

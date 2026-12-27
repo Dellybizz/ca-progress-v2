@@ -28,7 +28,14 @@ export const BrowseAndOrganise: Story = {
     await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Course" }), "intermediate");
     await expect(canvas.queryByRole("combobox", { name: "Subject" })).not.toBeInTheDocument();
     await expect(canvas.queryByRole("combobox", { name: "Attempt" })).not.toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Answers" })).toBeVisible();
+    for (const label of ["Questions", "Answers"]) {
+      const link = canvas.getByRole("link", { name: label });
+      await expect(link).toBeVisible();
+      await expect(link.querySelector("canvas")).toBeInTheDocument();
+      await userEvent.hover(link);
+      await expect(await within(canvasElement.ownerDocument.body).findByRole("tooltip", { name: label })).toBeVisible();
+      await userEvent.unhover(link);
+    }
     await userEvent.click(canvas.getByRole("button", { name: "More filters" }));
     const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Filter resources" });
     await userEvent.selectOptions(within(sheet).getByRole("combobox", { name: "Group" }), "Group II");
