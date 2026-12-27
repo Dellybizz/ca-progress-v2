@@ -23,6 +23,14 @@ type Story = StoryObj<typeof meta>;
 export const BrowseAndOrganise: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Course" }), "foundation");
+    await expect(canvas.getByText("No matching resources")).toBeVisible();
+    await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Course" }), "intermediate");
+    await userEvent.click(canvas.getByRole("button", { name: "More filters" }));
+    const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Filter resources" });
+    await userEvent.selectOptions(within(sheet).getByRole("combobox", { name: "Group" }), "Group II");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Apply filters" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Remove filter Group II" }));
     const search = canvas.getByRole("searchbox", { name: "Search resources" });
     await userEvent.type(search, "unmatched");
     await expect(canvas.getByText("No matching resources")).toBeVisible();
