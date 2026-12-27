@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {runInNewContext} from 'node:vm';
 import {createAppearanceController} from '../lib/preferences/appearance-controller.ts';
+import {appearanceControllerSource} from '../lib/preferences/appearance-bootstrap.generated.ts';
 import {themeOptions,accentOptions,densityOptions,defaultUiPreferences} from '../lib/preferences/contract.ts';
 
 const options={key:'ca-progress:appearance',themes:themeOptions,accents:accentOptions,densities:densityOptions,defaults:defaultUiPreferences};
@@ -25,8 +26,9 @@ function browserFixture(stored=null){
 test('first-paint controller restores valid fields and resolves system mode immediately',()=>{
  const fixture=browserFixture(JSON.stringify({theme:'invalid',accent:'emerald',density:'compact',reduceMotion:true}));
  fixture.osDark(true);
- // Exercise the same serialized factory shape used in the pre-hydration script.
- runInNewContext(`(${createAppearanceController.toString()})(window,options)`,{window:fixture,options});
+ // The generated literal is the exact script body shipped before hydration.
+ runInNewContext(`window.caProgressAppearance??=(${appearanceControllerSource})(window,options);`,{window:fixture,options});
+ assert.equal(fixture.caProgressAppearance.getSnapshot().theme,'system');
  assert.deepEqual(fixture.document.documentElement.dataset,{theme:'dark',themePreference:'system',accent:'emerald',density:'compact',reduceMotion:'true'});
 });
 
