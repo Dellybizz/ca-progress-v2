@@ -128,7 +128,8 @@ export const containerWidths = {
   "progress-compact": 520,
   "progress-medium": 620,
   "progress-wide": 680,
-  "data-table": 700
+  "data-table": 700,
+  "layout-row": 520
 } as const;
 export type ViewportRole = keyof typeof viewportWidths;
 export const viewportAtLeast = (role: ViewportRole) => `(min-width: ${viewportWidths[role]}px)`;

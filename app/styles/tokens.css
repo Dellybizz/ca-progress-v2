@@ -276,6 +276,9 @@
   --responsive-container-progress-medium: 620px;
   --responsive-container-progress-wide: 680px;
   --responsive-container-data-table: 700px;
+  --responsive-container-layout-row: 520px;
+  --layout-metric-min: var(--size-160);
+  --layout-card-min: var(--size-320);
   --color-primary: var(--color-brand);
   --color-surface-subtle: var(--color-surface-muted);
   --background: var(--color-bg);

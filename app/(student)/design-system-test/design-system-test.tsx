@@ -13,6 +13,7 @@ import { DataList, DataListItem, DataTable } from "@/components/ui/data-view";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
+import { AdaptiveGrid, ResponsiveField, ResponsiveFieldGroup } from "@/components/ui/layout";
 import { Drawer, Modal } from "@/components/ui/overlay";
 import { Menu } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
@@ -123,7 +124,17 @@ function FeedbackExample() {
 
 function LayoutExample() {
   const [narrow, setNarrow] = useState(false);
+  const [sampleText, setSampleText] = useState("");
   return <>
+    <Card>
+      <CardHeader title="Adaptive layouts" description="Cards reflow as the available width changes. The field keeps its value in every layout." action={<Button variant="secondary" aria-pressed={narrow} onClick={() => setNarrow(value => !value)}>Constrain layout</Button>}/>
+      <CardBody>
+        <div className={narrow ? "ca:desktop:w-1/2" : "ca:w-full"}>
+          <AdaptiveGrid layout="metrics">{subjects.map(row => <Card key={row.name}><CardBody><strong>{row.name}</strong><Progress label={row.name} value={row.value} showValue/></CardBody></Card>)}</AdaptiveGrid>
+          <ResponsiveFieldGroup className="ca:mt-3"><ResponsiveField><span>Sample field</span><Input name="responsive-sample" label="Chapter" value={sampleText} onChange={event => setSampleText(event.target.value)}/></ResponsiveField></ResponsiveFieldGroup>
+        </div>
+      </CardBody>
+    </Card>
     <Card>
       <CardHeader title="Viewport and container behavior" description="Resize your window and switch the table’s available space. The shared table changes to cards when its container is narrow."/>
       <CardBody>
