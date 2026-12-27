@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ProfilePhotoEditor } from "@/components/profile/profile-photo-editor";
+import { Alert } from "@/components/ui/status-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -203,8 +204,8 @@ export function ProfileForm({
         </fieldset>
         <div className="profile-v3__actions">
           <div aria-live="polite">
-            {status?.error?<p className="auth-status auth-status--danger" role="alert">{status.error}</p>:null}
-            {status?.success?<p className="auth-status auth-status--success" role="status">{status.success}</p>:null}
+            {status?.error?<Alert className="auth-status auth-status--danger" tone="danger">{status.error}</Alert>:null}
+            {status?.success?<Alert className="auth-status auth-status--success" tone="success">{status.success}</Alert>:null}
           </div>
           <Button type="submit" isLoading={saving}>Save changes</Button>
         </div>

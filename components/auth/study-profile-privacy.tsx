@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { Alert } from "@/components/ui/status-state";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
@@ -86,8 +87,8 @@ export function StudyProfilePrivacy({ ownerUserId, initialSettings, expanded = f
       <div className="profile-v3-privacy__body">
         <fieldset className="profile-form-stack" disabled={saving || buddyBusy}>
           <legend className="sr-only">Study profile privacy</legend>
-          {status?.error ? <div className="auth-status auth-status--danger" role="alert">{status.error}</div> : null}
-          {status?.success ? <div className="auth-status auth-status--success" role="status">{status.success}</div> : null}
+          {status?.error ? <Alert className="auth-status auth-status--danger" tone="danger">{status.error}</Alert> : null}
+          {status?.success ? <Alert className="auth-status auth-status--success" tone="success">{status.success}</Alert> : null}
           {inline ? null : <Textarea label="Public bio" hint={`${settings.publicBio.length}/240 characters`} rows={3} maxLength={240} value={settings.publicBio} onChange={(event) => setSettings((current) => ({ ...current, publicBio: event.target.value }))} placeholder="A short study-focused introduction"/>}
           <Select label="Profile visibility" value={settings.profileVisibility} onChange={(event) => setSettings((current) => ({ ...current, profileVisibility: event.target.value as Visibility }))}>
             {visibilityOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
