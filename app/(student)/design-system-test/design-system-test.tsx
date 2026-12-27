@@ -1,5 +1,6 @@
 "use client";
 
+import { matchesSearch } from "@/lib/design/search";
 import { useRef, useState } from "react";
 import styles from "./scroll-test.module.css";
 import { AppearanceControls } from "@/components/preferences/appearance-controls";
@@ -63,11 +64,12 @@ function AppearanceExample() {
 function ControlsExample() {
   const [query, setQuery] = useState("");
   const [subject, setSubject] = useState("all");
+  const [draftSubject, setDraftSubject] = useState("all");
   const [surface, setSurface] = useState<Surface | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const close = () => setSurface(null);
   const filtered = subjects.filter(row =>
-    (subject === "all" || row.name === subject) && row.name.toLowerCase().includes(query.trim().toLowerCase()));
+    (subject === "all" || row.name === subject) && matchesSearch(query, row.name));
   const subjectOptions = <><option value="all">All subjects</option>{subjects.map(row => <option key={row.name}>{row.name}</option>)}</>;
 
   return <>
@@ -84,15 +86,14 @@ function ControlsExample() {
             <Button variant="secondary" onClick={() => setSurface("drawer")}>Open drawer</Button>
             <Button variant="danger" onClick={() => setToast("Danger button activated")}>Try danger button</Button>
             <Button disabled>Disabled button</Button>
-            <Menu label="Sample actions" trigger={({ open, toggle, controlsId }) =>
-              <Button variant="ghost" aria-expanded={open} aria-controls={controlsId} onClick={toggle}>Sample actions</Button>}
+            <Menu label="Sample actions" trigger={({ open, controlsId, toggle, onKeyDown }) => <Button variant="ghost" type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={controlsId} onKeyDown={onKeyDown} onClick={toggle}>Sample actions</Button>}
               items={[
                 { id: "notify", label: "Show notification", onSelect: () => setToast("Sample notification") },
                 { id: "unavailable", label: "Unavailable action", disabled: true, onSelect: () => {} },
               ]}/>
           </div>
           <Accordion title="More controls"><p>Expandable content uses the shared disclosure component.</p></Accordion>
-          <StickyActionArea><Button variant="secondary" onClick={() => setSurface("filters")}>Open filter sheet</Button></StickyActionArea>
+          <StickyActionArea><Button variant="secondary" onClick={() => { setDraftSubject(subject); setSurface("filters"); }}>Open filter sheet</Button></StickyActionArea>
           {toast && <Toast title={toast} description="This is a local demonstration." onDismiss={() => setToast(null)}/>}
         </div>
       </CardBody>
@@ -100,8 +101,8 @@ function ControlsExample() {
     <Modal open={surface === "dialog"} onClose={close} title="Sample dialog"><Button onClick={() => { close(); setToast("Sample action confirmed"); }}>Confirm sample action</Button></Modal>
     <Drawer open={surface === "drawer"} onClose={close} title="Sample drawer"><p>Press Escape or use the close button.</p></Drawer>
     <FilterSheet open={surface === "filters"} onClose={close} title="Sample filter sheet">
-      <Select label="Filter by subject" name="sheet-subject" value={subject} onChange={event => setSubject(event.target.value)}>{subjectOptions}</Select>
-      <Button onClick={close}>Apply filters</Button>
+      <Select label="Filter by subject" name="sheet-subject" value={draftSubject} onChange={event => setDraftSubject(event.target.value)}>{subjectOptions}</Select>
+      <Button onClick={() => { setSubject(draftSubject); close(); }}>Apply filters</Button>
     </FilterSheet>
   </>;
 }
