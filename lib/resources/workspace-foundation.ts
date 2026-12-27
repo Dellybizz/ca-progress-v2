@@ -25,16 +25,7 @@ export function actionEligibility(action:WorkspaceAction,files:readonly ManagedF
   return{allowed:true};
 }
 
-export type SelectionState={keys:string[];anchor:string|null;rangeBase?:string[]};
-/** Preserve explicit additive choices while replacing the previous Shift range. */
-export function toggleFileSelection(state:SelectionState,key:string,visible:readonly string[],range=false):SelectionState{
-  const keys=state.keys.filter(id=>visible.includes(id));
-  if(!visible.includes(key))return{keys,anchor:visible.includes(state.anchor??'')?state.anchor:null,rangeBase:(state.rangeBase??[]).filter(id=>visible.includes(id))};
-  const start=visible.indexOf(state.anchor??''),end=visible.indexOf(key);
-  if(range&&start>=0){const rangeBase=(state.rangeBase??[]).filter(id=>visible.includes(id));return{keys:[...new Set([...rangeBase,...visible.slice(Math.min(start,end),Math.max(start,end)+1)])],anchor:state.anchor,rangeBase};}
-  const next=keys.includes(key)?keys.filter(id=>id!==key):[...keys,key];
-  return{keys:next,anchor:key,rangeBase:next.filter(id=>id!==key)};
-}
+export { toggleSelection as toggleFileSelection, type SelectionState } from "../design/selection";
 
 export type DragEntity={id:string;kind:'file'|'folder';parentId:string|null};
 export type WorkspaceDrag={version:1;ownerId:string;scope:string;entities:DragEntity[]};
