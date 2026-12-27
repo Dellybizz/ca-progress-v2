@@ -8,7 +8,7 @@ import { FilterSheet } from "@/components/ui/adaptive";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { DataList, DataListActions, DataListContent, DataListDescription, DataListItem, DataListTitle } from "@/components/ui/data-view";
+import { DataList, DataListItem } from "@/components/ui/data-view";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
@@ -51,20 +51,6 @@ function FilterSelect({ label, value, onChange, options }: {
   return <Select label={label} value={value} onChange={event => onChange(event.target.value)}>
     {options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
   </Select>;
-}
-
-function ResourceLinks({ material }: { material: Material }) {
-  const paper = material.paper;
-  return <div className={styles.links}>
-    {paper && <Button asChild size="sm"><Link prefetch={false} href={viewerHref(paper.view, route, "Resources preview")}>
-      {material.answers.length ? "Questions" : "Open"}
-    </Link></Button>}
-    {material.answers.map((answer, index) => <Button asChild size="sm" variant="secondary" key={answer.view}>
-      <Link title={answer.label} prefetch={false} href={viewerHref(answer.view, route, "Resources preview")}>
-        {material.answers.length > 1 ? "Answers " + (index + 1) : "Answers"}
-      </Link>
-    </Button>)}
-  </div>;
 }
 
 function DocumentThumbnail({ document, label, fullCardName }: {
@@ -241,14 +227,7 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
         <AdaptiveGrid flow="fill" density="compact" equalRows className={styles.grid}>{rows.map(row => resourceCard(row))}</AdaptiveGrid> :
         <DataList label="Academic resources" className={styles.resourceList}>
           {rows.map(row => <DataListItem key={row.id} size="compact" className={styles.resourceRow}>
-            <DataListContent>
-              <DataListTitle>{materialTitle(row)}</DataListTitle>
-              <DataListDescription>{row.subject} · {categories[row.category] ?? row.category}</DataListDescription>
-            </DataListContent>
-            <DataListActions>
-              <ResourceLinks material={row} />
-              {saveButton(row)}
-            </DataListActions>
+            {resourceCard(row)}
           </DataListItem>)}
         </DataList>}
       {pageCount > 1 && <nav aria-label="Resource pages" className="ca:flex ca:flex-wrap ca:items-center ca:gap-2">

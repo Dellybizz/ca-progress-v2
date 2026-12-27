@@ -19,8 +19,7 @@
 
 .toolbar,
 .resultsBar,
-.viewControls,
-.links {
+.viewControls {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
@@ -110,11 +109,7 @@
   -webkit-line-clamp: 2;
 }
 
-.links {
-  align-items: center;
-}
 
-.links [data-slot="button"],
 .toolbar [data-slot="button"],
 .viewControls [data-slot="button"] {
   min-width: 0;
@@ -123,7 +118,6 @@
 }
 
 @media (pointer: fine) {
-  .links [data-slot="button"],
   .toolbar [data-slot="button"],
   .viewControls [data-slot="button"],
   .cardAction [data-slot="button"] {
@@ -252,24 +246,12 @@
   fill: currentColor;
 }
 
+.resourceList[data-slot="item-group"] {
+  gap: var(--size-8);
+  border: 0;
+}
+
 .resourceList [data-slot="item"].resourceRow {
-  padding-inline: var(--size-8);
-}
-
-.resourceList [data-slot="item-title"] {
-  font-size: var(--font-size-control);
-}
-
-.resourceList [data-slot="item-description"] {
-  font-size: var(--font-size-small);
-}
-
-.resourceList [data-slot="item-actions"] {
-  flex: 1 1 auto;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.resourceList [data-slot="item-actions"] > :last-child {
-  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
 }
