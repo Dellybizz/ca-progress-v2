@@ -27,7 +27,7 @@ import { Tabs } from "@/components/ui/tabs";
 import { useViewerFullscreen } from "@/components/viewers/use-viewer-fullscreen";
 import { SampleForm } from "./sample-form";
 import { Tooltip } from "@/components/ui/tooltip";
-import { Toast } from "@/components/ui/toast";
+import { Toast, useNotifications } from "@/components/ui/toast";
 
 const subjects = [
   { name: "Accounting", value: 65, status: "Reviewed" },
@@ -67,7 +67,8 @@ function ControlsExample() {
   const [subject, setSubject] = useState("all");
   const [draftSubject, setDraftSubject] = useState("all");
   const [surface, setSurface] = useState<Surface | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const notifications = useNotifications();
+  const setToast = (title: string, tone: "neutral" | "success" | "danger" = "neutral") => notifications.show({ id: title, title, tone, description: "This is a local demonstration." });
   const close = () => setSurface(null);
   const filtered = subjects.filter(row =>
     (subject === "all" || row.name === subject) && matchesSearch(query, row.name));
@@ -85,7 +86,7 @@ function ControlsExample() {
           <div className="ca:flex ca:flex-wrap ca:gap-2">
             <Button onClick={() => setSurface("dialog")}>Open dialog</Button>
             <Button variant="secondary" onClick={() => setSurface("drawer")}>Open drawer</Button>
-            <Button variant="danger" onClick={() => setToast("Danger button activated")}>Try danger button</Button>
+            <Button variant="danger" onClick={() => setToast("Danger button activated", "danger")}>Try danger button</Button>
             <Button disabled>Disabled button</Button>
             <Tooltip label="Hover or focus to see this keyboard-accessible hint."><Button variant="secondary" type="button">Tooltip example</Button></Tooltip>
             <Menu label="Sample actions" trigger={({ open, controlsId, toggle, onKeyDown }) => <Button variant="ghost" type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={controlsId} onKeyDown={onKeyDown} onClick={toggle}>Sample actions</Button>}
@@ -96,11 +97,12 @@ function ControlsExample() {
           </div>
           <Accordion title="More controls"><p>Expandable content uses the shared disclosure component.</p></Accordion>
           <StickyActionArea><Button variant="secondary" onClick={() => { setDraftSubject(subject); setSurface("filters"); }}>Open filter sheet</Button></StickyActionArea>
-          {toast && <Toast title={toast} description="This is a local demonstration." onDismiss={() => setToast(null)}/>}
+          {notifications.visible.map(item => <Toast key={item.id} title={item.title} description={item.description} tone={item.tone} onDismiss={() => notifications.dismiss(item.id)}/>)}
+          {notifications.queuedCount > 0 && <p>{notifications.queuedCount} more notifications queued.</p>}
         </div>
       </CardBody>
     </Card>
-    <Modal open={surface === "dialog"} onClose={close} title="Sample dialog"><Button onClick={() => { close(); setToast("Sample action confirmed"); }}>Confirm sample action</Button></Modal>
+    <Modal open={surface === "dialog"} onClose={close} title="Sample dialog"><Button onClick={() => { close(); setToast("Sample action confirmed", "success"); }}>Confirm sample action</Button></Modal>
     <Drawer open={surface === "drawer"} onClose={close} title="Sample drawer"><p>Press Escape or use the close button.</p></Drawer>
     <FilterSheet open={surface === "filters"} onClose={close} title="Sample filter sheet">
       <Select label="Filter by subject" name="sheet-subject" value={draftSubject} onChange={event => setDraftSubject(event.target.value)}>{subjectOptions}</Select>
