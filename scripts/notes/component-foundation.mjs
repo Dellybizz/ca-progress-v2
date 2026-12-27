@@ -38,7 +38,8 @@ export function installNotesComponentFoundation(source) {
   mkdirSync(target, { recursive: true });
   for (const name of ["Button.svelte", "component-variants.d.ts"]) cpSync(resolve("scripts/notes/ui", name), join(target, name));
   cpSync(resolve("lib/design/component-contract.ts"), join(target, "component-contract.ts"));
-  execFileSync(resolve("node_modules/.bin/esbuild"), [ resolve("lib/design/component-variants.ts"), "--bundle", "--format=esm", "--platform=browser", "--minify", "--outfile=" + join(target, "component-variants.js")], { stdio: "inherit" });
+  // The checked TS source and adapter declaration own types; this generated third-party JS is not authored source.
+  execFileSync(resolve("node_modules/.bin/esbuild"), [ resolve("lib/design/component-variants.ts"), "--bundle", "--format=esm", "--platform=browser", "--minify", "--banner:js=// @ts-nocheck -- generated dependency bundle; checked source in lib/design", "--outfile=" + join(target, "component-variants.js")], { stdio: "inherit" });
   writeFileSync(join(target, "button.css"), notesButtonCss(readFileSync(resolve("app/styles/tokens.css"), "utf8"), readFileSync(resolve("app/styles/components.css"), "utf8")));
   cpSync(resolve("docs/design/shadcn-svelte-LICENSE.txt"), join(source, "static/SHADCN-SVELTE-LICENSE.txt"));
   cpSync(resolve("docs/design/shadcn-ui-LICENSE.txt"), join(source, "static/SHADCN-UI-LICENSE.txt"));
