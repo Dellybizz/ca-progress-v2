@@ -7,7 +7,7 @@ import { PdfCover } from "@/components/resources/pdf-cover";
 import { FilterSheet } from "@/components/ui/adaptive";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-view";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
@@ -67,12 +67,20 @@ function ResourceLinks({ material }: { material: Material }) {
   </div>;
 }
 
-function DocumentThumbnail({ document, label, title }: { document: PdfLink; label: string; title?: string }) {
-  return <Tooltip label={label}><Link className={styles.thumbnail} prefetch={false} title={title}
-    href={viewerHref(document.view, route, "Resources preview")}>
-    <PdfCover source={document.coverSource} className={styles.cover} />
-    <span>{label}</span>
-  </Link></Tooltip>;
+function DocumentThumbnail({ document, label, fullCardName }: {
+  document: PdfLink | null;
+  label: string;
+  fullCardName?: string;
+}) {
+  if (!document) return <span className={styles.emptyCover} data-slot="resource-cover-placeholder" aria-hidden="true" />;
+
+  return <Tooltip label={label}>
+    <Link className={fullCardName ? styles.thumbnail + " " + styles.cardLink : styles.thumbnail}
+      prefetch={false} aria-label={fullCardName ?? label}
+      href={viewerHref(document.view, route, "Resources preview")}>
+      <PdfCover source={document.coverSource} className={styles.cover} />
+    </Link>
+  </Tooltip>;
 }
 
 export function ResourcesPreview({ materials, initialLevel }: { materials: Material[] | null; initialLevel: string }) {
@@ -135,32 +143,30 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
   }
 
   function resourceCard(material: Material, handle?: ReactNode) {
-    const document = material.paper ?? material.answers[0];
     const single = Number(Boolean(material.paper)) + material.answers.length === 1;
+    const fullCardName = single ? "Open " + material.title : undefined;
+    const [answer, ...additionalAnswers] = material.answers;
+
     return <Card key={material.id} className={styles.card}>
-      <CardHeader className={single ? styles.cardHeader + " " + styles.singleHeader : styles.cardHeader}>
-        {single && <div className={styles.coverFrame}>
-          <PdfCover source={document?.coverSource} className={styles.cover} />
-        </div>}
+      <CardHeader className={styles.cardHeader}>
+        <div className={styles.thumbnails}>
+          <DocumentThumbnail document={material.paper} label={material.answers.length || material.category === "pyq" ? "Questions" : "PDF"}
+            fullCardName={fullCardName} />
+          <div className={styles.answerSlot}>
+            <DocumentThumbnail document={answer ?? null} label="Answers" fullCardName={fullCardName} />
+            {additionalAnswers.length > 0 && <div className={styles.additionalAnswers} aria-label="Additional answers">
+              {additionalAnswers.map((extra, index) => <Link key={extra.view} prefetch={false}
+                href={viewerHref(extra.view, route, "Resources preview")}>{extra.label ?? "Answers " + (index + 2)}</Link>)}
+            </div>}
+          </div>
+        </div>
         <div className={styles.cardCopy}>
           <Badge>{categories[material.category] ?? material.category}</Badge>
-          <CardTitle title={material.title}>
-            {single && document ? <Link className={styles.cardLink} prefetch={false}
-              href={viewerHref(document.view, route, "Resources preview")}
-              aria-label={"Open " + material.title}>{materialTitle(material)}</Link> : materialTitle(material)}
-          </CardTitle>
+          <CardTitle title={material.title}>{materialTitle(material)}</CardTitle>
           <CardDescription>{material.subject}</CardDescription>
         </div>
-        <CardAction>{handle ?? saveButton(material)}</CardAction>
+        <CardAction className={styles.cardAction}>{handle ?? saveButton(material)}{handle && saveButton(material)}</CardAction>
       </CardHeader>
-      {(!single || handle) && <CardFooter className={styles.cardFooter}>
-        {!single && <div className={styles.thumbnails}>
-          {material.paper && <DocumentThumbnail document={material.paper} label="Questions" />}
-          {material.answers.map((answer, index) => <DocumentThumbnail key={answer.view} document={answer}
-            title={answer.label} label={material.answers.length > 1 ? "Answers " + (index + 1) : "Answers"} />)}
-        </div>}
-        {handle && saveButton(material)}
-      </CardFooter>}
     </Card>;
   }
 
