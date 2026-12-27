@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import {Suspense} from "react";
 import {PageTransitionRuntime} from "@/components/shell/navigation-progress";
 import "./globals.css";
+import { browserThemeColors } from "@/lib/preferences/appearance-bootstrap.generated";
 import { appearanceBootScript } from "@/lib/preferences/appearance";
 import { AppearanceRuntime } from "@/components/preferences/appearance-runtime";
 import { PwaRuntime } from "@/components/pwa/pwa-runtime";
@@ -32,12 +33,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#191c25" },
-  ],
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" data-accent="indigo" data-density="comfortable" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: appearanceBootScript }}/></head><body><AppearanceRuntime/><Suspense fallback={null}><PageTransitionRuntime/></Suspense>{children}<SetupSyncRuntime ownerId={null}/><NativeRuntime/><NativeUpdateGate/><PwaRuntime releaseVersion={APP_RELEASE_CONTRACT.web.version}/></body></html>;
+  return <html lang="en" data-accent="indigo" data-density="comfortable" suppressHydrationWarning><head><meta id="ca-browser-theme" name="theme-color" content={browserThemeColors.light} suppressHydrationWarning/><script dangerouslySetInnerHTML={{ __html: appearanceBootScript }}/></head><body><AppearanceRuntime/><Suspense fallback={null}><PageTransitionRuntime/></Suspense>{children}<SetupSyncRuntime ownerId={null}/><NativeRuntime/><NativeUpdateGate/><PwaRuntime releaseVersion={APP_RELEASE_CONTRACT.web.version}/></body></html>;
 }

@@ -31,7 +31,7 @@ export function WordPagePreview({source,owner='',format,title,filename,close,own
   const target=frame.current?.contentWindow;
   if(!target)return;
   const root=document.documentElement;
-  const syncTheme=()=>target.postMessage({type:'ca-word-theme',theme:root.dataset.theme==='dark'?'dark':'light'},rendererOrigin);
+  const syncTheme=()=>target.postMessage({type:'ca-word-theme',theme:root.dataset.theme==='dark'?'dark':'light',focusColor:getComputedStyle(root).getPropertyValue('--color-focus').trim()},rendererOrigin);
   const receive=(event:MessageEvent)=>{
    if(event.source!==target||event.origin!==rendererOrigin)return;
    const data=event.data;
@@ -46,7 +46,7 @@ export function WordPagePreview({source,owner='',format,title,filename,close,own
   };
   window.addEventListener('message',receive);
   const appearance=new MutationObserver(syncTheme);
-  appearance.observe(root,{attributes:true,attributeFilter:['data-theme']});
+  appearance.observe(root,{attributes:true,attributeFilter:['data-theme','data-accent']});
   target.postMessage({type:'ca-word-ping'},rendererOrigin);
   return()=>{appearance.disconnect();window.removeEventListener('message',receive);};
  },[attempt,rendererOrigin,owner,source]);

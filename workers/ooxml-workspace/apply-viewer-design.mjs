@@ -1,12 +1,17 @@
 import {copyFile,mkdir,readFile,writeFile} from 'node:fs/promises';
 import {fontFaces,interAssetPath} from '../../scripts/design/font-faces.mjs';
 
+import {iconSvg} from '../../scripts/assets/icons.mjs';
+
 const upstream=new URL('../../vendor/office-open-xml-viewer/site/',import.meta.url);
 const root=new URL('../../',import.meta.url);
 const registry=await readFile(new URL('app/styles/tokens.css',root),'utf8');
 const interfaceFont=registry.match(/--font-sans:\s*([^;]+);/)?.[1];
 if(!interfaceFont)throw Error('Shared interface font is missing');
-const application=await readFile(new URL('./try.astro',import.meta.url),'utf8');
+const catalog=JSON.parse(await readFile(new URL('config/assets/icon-catalog.json',root),'utf8'));
+const sourcePage=await readFile(new URL('./try.astro',import.meta.url),'utf8');
+const icons=Object.fromEntries([...sourcePage.matchAll(/icons\["([\w-]+)"\]/g)].map(([,name])=>[name,iconSvg(catalog,name,catalog.metrics.sizes.control)]));
+const application=sourcePage.replace(/^---\r?\n/,'---\nconst icons = '+JSON.stringify(icons)+';\n');
 const typography=`<style is:global>\n${fontFaces}\n.cp-nav,.cp-viewer {--font-sans:${interfaceFont}}\n</style>\n`;
 await writeFile(new URL('src/pages/try.astro',upstream),application+'\n'+typography);
 const font=interAssetPath.slice(1);

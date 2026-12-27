@@ -9,7 +9,10 @@ import {useViewerFullscreen} from './use-viewer-fullscreen';
 type Props={source:string;title:string;mimeType?:string;filename?:string;canManage?:boolean;sourceError?:string;onRetry?:()=>void;recovery?:ReactNode;ownerActions?:ReactNode;close?:ReactNode;compact?:boolean};
 const MAX_BYTES=10*1024*1024;
 const engine='/viewers/spreadsheet/index.html';
-const theme=()=>document.documentElement.dataset.theme==='dark'?'dark':'light';
+const appearance=()=>({
+ theme:document.documentElement.dataset.theme==='dark'?'dark':'light',
+ accent:document.documentElement.dataset.accent,
+});
 export function UniversalSpreadsheetViewer(props:Props){
  // A new verified source or ownership context must not reuse a previously opened iframe.
  return <SpreadsheetSession key={JSON.stringify([props.source,props.mimeType,props.canManage===true])} {...props}/>;
@@ -52,12 +55,12 @@ function SpreadsheetSession({source,title,mimeType,filename,canManage=false,sour
   const target=frame.current?.contentWindow;
   if(!target||!frameLoaded||!workbook||sourceError||error||transferred.current===workbook)return;
   transferred.current=workbook;
-  target.postMessage({type:'ca-sheet-open',buffer:workbook,format:mimeType?.split(';')[0].trim().toLowerCase()==='text/csv'?'csv':'workbook',owner:canManage===true,theme:theme()},'*',[workbook]);
+  target.postMessage({type:'ca-sheet-open',buffer:workbook,format:mimeType?.split(';')[0].trim().toLowerCase()==='text/csv'?'csv':'workbook',owner:canManage===true,...appearance()},'*',[workbook]);
  },[frameLoaded,workbook,sourceError,error,mimeType,canManage]);
  useEffect(()=>{
   if(!ready)return;
-  const update=()=>frame.current?.contentWindow?.postMessage({type:'ca-sheet-theme',theme:theme(),zoom:percent},'*');
-  update();const observer=new MutationObserver(update);observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  const update=()=>frame.current?.contentWindow?.postMessage({type:'ca-sheet-theme',...appearance(),zoom:percent},'*');
+  update();const observer=new MutationObserver(update);observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-accent']});
   return()=>observer.disconnect();
  },[ready,percent]);
  const retry=()=>{setReady(false);setError('');setLimited(false);setFrameLoaded(false);setWorkbook(null);setAttempt(value=>value+1);onRetry?.();};

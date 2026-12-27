@@ -2,6 +2,7 @@ import type {UiPreferences} from './contract';
 
 type Options = {
  key:string;
+ browserThemeColors?:Readonly<Record<'light'|'dark',string>>;
  defaults:UiPreferences;
  themes:readonly UiPreferences['theme'][];
  accents:readonly UiPreferences['accent'][];
@@ -29,7 +30,11 @@ export function createAppearanceController(browser:Window, options:Options){
   catch{return normalize(null);}
  }
  function apply(){
-  root.dataset.theme=preferences.theme==='system'?(media.matches?'dark':'light'):preferences.theme;
+  const theme=preferences.theme==='system'?(media.matches?'dark':'light'):preferences.theme;
+  root.dataset.theme=theme;
+  if(options.browserThemeColors){
+   browser.document.getElementById('ca-browser-theme')?.setAttribute('content',options.browserThemeColors[theme]);
+  }
   root.dataset.themePreference=preferences.theme;
   root.dataset.accent=preferences.accent;
   root.dataset.density=preferences.density;

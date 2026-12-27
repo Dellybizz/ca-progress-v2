@@ -1,9 +1,9 @@
 import {createAppearanceController} from './appearance-controller';
-import {appearanceControllerSource} from './appearance-bootstrap.generated';
+import {appearanceControllerSource,browserThemeColors} from './appearance-bootstrap.generated';
 import {accentOptions,defaultUiPreferences,densityOptions,themeOptions} from './contract';
 
 const options={
- key:'ca-progress:appearance',defaults:defaultUiPreferences,
+ key:'ca-progress:appearance',defaults:defaultUiPreferences,browserThemeColors,
  themes:themeOptions,accents:accentOptions,densities:densityOptions,
 };
 type AppearanceWindow=Window & {caProgressAppearance?:ReturnType<typeof createAppearanceController>};

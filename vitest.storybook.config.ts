@@ -20,6 +20,11 @@ export default defineConfig({
         plugins: [storybookTest({ configDir, initialGlobals: { theme: "dark", density: "compact", reduceMotion: true } })],
         test: { name: "storybook-dark-mobile", browser: { enabled: true, headless: true, provider: browserProvider(), instances: [{ browser: "chromium", viewport: { width: 390, height: 844 } }] } },
       },
+      {
+        extends: true,
+        plugins: [storybookTest({ configDir, initialGlobals: { theme: "system", accent: "violet" } })],
+        test: { name: "storybook-system-tablet", browser: { enabled: true, headless: true, provider: browserProvider(), instances: [{ browser: "chromium", viewport: { width: 820, height: 1024 } }] } },
+      },
     ],
   },
 });

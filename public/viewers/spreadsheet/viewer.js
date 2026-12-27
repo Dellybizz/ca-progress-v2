@@ -254,13 +254,18 @@ async function parseOffThread(buffer,format){
  const code='self.onmessage=function(e){try{importScripts('+JSON.stringify(url)+');const input=e.data.format==="csv"?new TextDecoder("utf-8",{fatal:true}).decode(e.data.buffer):e.data.buffer;const book=self.XLSX.read(input,{raw:e.data.format==="csv",...(e.data.format==="csv"?{FS:","}:{}),type:e.data.format==="csv"?"string":"array",sheetRows:2001,cellDates:false,cellHTML:false,cellFormula:true,cellStyles:true,cellNF:true,bookVBA:false,bookFiles:true});self.postMessage({book});}catch(e){self.postMessage({failed:true});}}';
  let worker,blobUrl;try{blobUrl=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));worker=new Worker(blobUrl);return await new Promise(resolve=>{const timer=setTimeout(()=>resolve(null),8000);const done=v=>{clearTimeout(timer);resolve(v);};worker.onmessage=e=>done(e.data?.book||null);worker.onerror=e=>{e.preventDefault();done(null);};worker.onmessageerror=()=>done(null);const copy=buffer.slice(0);worker.postMessage({buffer:copy,format},[copy]);});}catch{return null;}finally{worker?.terminate();if(blobUrl)URL.revokeObjectURL(blobUrl);}
 }
+function applyAppearance(message){
+ const root=document.documentElement;
+ root.dataset.theme=message.theme==='dark'?'dark':'light';
+ root.dataset.accent=typeof message.accent==='string'&&/^[a-z]{1,12}$/.test(message.accent)?message.accent:'indigo';
+}
 window.addEventListener('message',async event=>{
  if(event.source!==parent||event.origin!==parentOrigin)return;
  const message=event.data;
- if(message?.type==='ca-sheet-theme'){document.documentElement.dataset.theme=message.theme==='dark'?'dark':'light';sheetZoom=meta.viewport(1,1,(Number(message.zoom)||100)/100).scale;resizeSurface();return;}
+ if(message?.type==='ca-sheet-theme'){applyAppearance(message);sheetZoom=meta.viewport(1,1,(Number(message.zoom)||100)/100).scale;resizeSurface();return;}
  if(message?.type==='ca-sheet-tool'&&opened&&!busy&&['search','data','objects','navigation','print'].includes(message.tool)){showPanel(message.tool);return;}
  if(opened||message?.type!=='ca-sheet-open'||!(message.buffer instanceof ArrayBuffer))return;
- opened=true;owner=message.owner===true;resizeSurface();document.documentElement.dataset.theme=message.theme==='dark'?'dark':'light';
+ opened=true;owner=message.owner===true;resizeSurface();applyAppearance(message);
  try{if(!window.XLSX||!window.jspreadsheet||!adv||!fit)throw Error('Spreadsheet engine could not load.');
   const started=performance.now(),parsed=await parseOffThread(message.buffer,message.format),adapted=performance.now();model=window.caSpreadsheetWorkbookOptions(window.XLSX,message.buffer,message.format,parsed);Object.assign(timing,{format:message.format,bytes:message.buffer.byteLength,worker:!!parsed,parseAndAdaptMs:performance.now()-started,workerMs:parsed?adapted-started:null});hiddenRows=model.details.map(d=>new Set(d.rowMeta.flatMap((m,i)=>m.hidden?[i]:[])));hiddenCols=model.details.map(d=>new Set(d.colMeta.flatMap((m,i)=>m.hidden?[i]:[])));orders=model.worksheets.map(w=>w.data.map((_,i)=>i));views=orders.map(()=>null);filters=orders.map(()=>[]);sorting=orders.map(()=>null);tableSelections=orders.map(()=>null);buildGrid();
  }catch(error){send('ca-sheet-error',{message:error instanceof Error?error.message:'Spreadsheet could not load.'});}
