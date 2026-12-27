@@ -430,13 +430,13 @@
   line-height: 1.4;
 }
 
-@media (max-width: 1180px) {
+/* cp-responsive: viewport:fit-1180 */@media (max-width: 1180px) {
   .dashboard-subject-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 1050px) {
+/* cp-responsive: viewport:fit-1050 */@media (max-width: 1050px) {
   .smart-dashboard-hero {
     grid-template-columns: 1fr;
   }
@@ -447,7 +447,7 @@
   }
 }
 
-@media (max-width: 720px) {
+/* cp-responsive: viewport:tablet */@media (max-width: 720px) {
   .student-dashboard {
     gap: 10px;
   }

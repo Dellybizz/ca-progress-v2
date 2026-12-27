@@ -41,4 +41,4 @@
 .fields label { flex: 1 1 125px; display: grid; gap: 4px; min-width: 0; font-size: .85rem; }
 .fields input, .fields select { min-height: 39px; width: 100%; border: 1px solid var(--color-border); border-radius: 8px; padding: 6px 8px; background: var(--color-surface); color: var(--color-text); font: inherit; }
 .card .continue { min-height: 44px; width: 100%; }
-@media (max-width: 520px) { .card .radio { min-height: 38px; } }
+/* cp-responsive: viewport:fit-520 */@media (max-width: 520px) { .card .radio { min-height: 38px; } }

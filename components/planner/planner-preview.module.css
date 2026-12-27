@@ -94,11 +94,11 @@
   padding: 12px;
 }
 
-@media (max-width: 800px) {
+/* cp-responsive: viewport:fit-800 */@media (max-width: 800px) {
   .workspace { grid-template-columns: minmax(0, 1fr); }
 }
 
-@media (max-width: 520px) {
+/* cp-responsive: viewport:fit-520 */@media (max-width: 520px) {
   .days button { justify-items: center; }
   .taskUnit { display: none; }
   .week { border-radius: 16px; }

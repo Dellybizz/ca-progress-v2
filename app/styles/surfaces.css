@@ -106,9 +106,9 @@
 .onboarding-actions { justify-content: space-between; }
 
 /* Responsive contracts */
-@media (min-width: 390px) { .metric-card .ui-card__body { padding: var(--size-16); } }
-@media (min-width: 430px) { .page-loading__grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .notes-board { grid-template-columns: repeat(2,minmax(0,1fr)); } .choice-grid { grid-template-columns: repeat(3,1fr); } }
-@media (min-width: 700px) {
+/* cp-responsive: viewport:phone */@media (min-width: 390px) { .metric-card .ui-card__body { padding: var(--size-16); } }
+/* cp-responsive: viewport:phone-large */@media (min-width: 430px) { .page-loading__grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .notes-board { grid-template-columns: repeat(2,minmax(0,1fr)); } .choice-grid { grid-template-columns: repeat(3,1fr); } }
+/* cp-responsive: viewport:content-comfort */@media (min-width: 700px) {
   .content-wrap { padding-top: var(--size-30); }
   .page-header { flex-direction: row; align-items: flex-end; justify-content: space-between; }
   .page-header__actions { padding-bottom: 3px; }
@@ -123,7 +123,7 @@
   .page-loading__grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .profile-avatar { display: grid; }
 }
-@media (min-width: 900px) {
+/* cp-responsive: viewport:desktop */@media (min-width: 900px) {
   .app-shell { display: grid; grid-template-columns: var(--sidebar-width) minmax(0,1fr); }
   .desktop-sidebar { position: sticky; top: 0; height: calc(100dvh - 30px); display: flex; flex-direction: column; gap: var(--size-14); padding: var(--size-18) var(--size-14); border-right: var(--border-width-thin) solid var(--color-border); background: var(--color-surface); }
   .sidebar-brand { padding: 2px var(--size-6) var(--size-10); }
@@ -139,7 +139,7 @@
   .public-content { padding: var(--size-60) var(--size-54); }
   .ui-dialog--sheet { max-width: 560px; margin: 0 auto; border-radius: 24px 24px 0 0; }
 }
-@media (min-width: 1180px) { .desktop-sidebar { padding-inline: var(--size-16); } .dashboard-hero { padding: var(--size-34) var(--size-38); } }
+/* cp-responsive: viewport:fit-1180 */@media (min-width: 1180px) { .desktop-sidebar { padding-inline: var(--size-16); } .dashboard-hero { padding: var(--size-34) var(--size-38); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

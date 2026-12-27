@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import postcss from "postcss";
+import tailwind from "@tailwindcss/postcss";
+import { readResponsiveRegistry } from "../scripts/design/responsive-registry.mjs";
+const read = p => readFileSync(p,"utf8");
+test("2.01 every first-party width query and runtime contract are centrally governed", () => {
+  assert.match(execFileSync(process.execPath,["scripts/design/responsive-governance.mjs"],{encoding:"utf8"}),/Responsive governance passed/);
+  const r = readResponsiveRegistry();
+  assert.equal(r.resolve("viewport:tablet-prev"),r.viewports.tablet-1);
+  assert.equal(r.resolve("viewport:desktop-prev"),r.viewports.desktop-1);
+  const changed = readResponsiveRegistry(read("app/styles/tokens.css").replace(/--viewport-tablet:\s*\d+px;/,"--viewport-tablet: 740px;"));
+  assert.equal(changed.resolve("viewport:tablet-prev"),739);
+  assert.equal(changed.resolve("viewport:tablet-next"),741);
+  assert.throws(()=>r.resolve("viewport:unregistered"));
+  assert.match(read("components/shell/mobile-overscroll-guard.tsx"),/viewportAtMost\("desktop-prev"\)/);
+  assert.match(read("components/progress/progress-tracker.tsx"),/viewportAtMost\("fit-760"\)/);
+});
+test("2.01 upstream Tailwind emits actual responsive and named container queries",async()=>{
+  const r=readResponsiveRegistry();
+  const input=read("app/globals.css")+'\n@source inline("ca:tablet:grid ca:desktop:grid ca:wide:grid ca:@container/data-view ca:@data-table/data-view:block ca:@data-table/data-view:hidden");';
+  const {css}=await postcss([tailwind({base:process.cwd(),optimize:false})]).process(input,{from:"app/globals.css"});
+  for (const role of ["tablet","desktop","wide"]) assert.ok(css.includes("@media (width >= "+r.viewports[role]+"px)"),role);
+  assert.ok(css.includes("@container data-view (width >= "+r.containers["data-table"]+"px)"));
+  assert.match(css,/container-type:\s*inline-size/);
+  assert.match(css,/container-name:\s*data-view/);
+  assert.match(read("components/ui/data-view.tsx"),/ca:@data-table\/data-view:block/);
+});

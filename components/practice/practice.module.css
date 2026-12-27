@@ -79,7 +79,7 @@
 .recovery { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .recovery button { min-height: 44px; padding-inline: 14px; font: inherit; color: var(--color-text); background: var(--color-bg-subtle); border: 1px solid var(--color-border); border-radius: 8px; cursor: pointer; }
 .layout a:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
-@media (max-width: 900px) {
+/* cp-responsive: viewport:desktop */@media (max-width: 900px) {
   .layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .navigation { padding: 9px 12px; }
   .navigation .navTitle, .desktopDestination { display: none; }

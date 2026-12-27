@@ -35,7 +35,7 @@
 .auth-password-form small { color: var(--color-text-soft); line-height: 1.5; }
 .auth-switch { min-height: 40px; background: none; border: 0; color: var(--color-brand); font: inherit; font-weight: 700; cursor: pointer; }
 
-@media (min-width: 900px) {
+/* cp-responsive: viewport:desktop */@media (min-width: 900px) {
   .public-content:has(.auth-v2-layout) {
     padding-left: clamp(28px, 3vw, 56px);
     padding-right: clamp(28px, 3vw, 56px);
@@ -59,7 +59,7 @@
   }
 }
 
-@media (max-width: 899px) {
+/* cp-responsive: viewport:desktop-prev */@media (max-width: 899px) {
   .public-content:has(.auth-v2-layout) {
     max-width: 620px;
     align-items: flex-start;
@@ -80,7 +80,7 @@
   }
 }
 
-@media (max-width: 520px) {
+/* cp-responsive: viewport:fit-520 */@media (max-width: 520px) {
   .auth-v2-intro h1 {
     font-size: clamp(30px, 9vw, 42px);
   }

@@ -21,7 +21,7 @@
 .chart>div{display:grid;min-width:65px;flex:1;text-align:center;gap:4px}
 .bar{background:var(--color-brand);border-radius:5px 5px 0 0}
 .bar[data-partial='true']{opacity:.45}
-@media(max-width:600px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.filters select,.filters input{width:100%}}
+/* cp-responsive: viewport:fit-600 */@media(max-width:600px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.filters select,.filters input{width:100%}}
 
 .page{width:100%}
 .page header nav{display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center;margin-bottom:8px;font-size:.86rem}
@@ -31,4 +31,4 @@
 .distribution summary{grid-template-columns:minmax(0,1fr) auto}
 .distribution summary span{white-space:normal;text-align:end}
 .scroll th:first-child{white-space:normal;min-width:115px}
-@media(max-width:600px){.page{gap:9px;padding-block:10px}.distribution summary{grid-template-columns:minmax(0,1fr)}.distribution summary span{text-align:start}}
+/* cp-responsive: viewport:fit-600 */@media(max-width:600px){.page{gap:9px;padding-block:10px}.distribution summary{grid-template-columns:minmax(0,1fr)}.distribution summary span{text-align:start}}

@@ -32,7 +32,7 @@
   color: var(--color-danger);
 }
 
-@media (max-width: 720px) {
+/* cp-responsive: viewport:tablet */@media (max-width: 720px) {
   .today-plan-schedule-chip {
     max-width: 100%;
     white-space: normal;

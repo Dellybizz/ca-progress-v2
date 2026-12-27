@@ -1,5 +1,5 @@
 /* Mobile document and fixed-navigation contract. */
-@media (max-width: 899px) {
+/* cp-responsive: viewport:desktop-prev */@media (max-width: 899px) {
   html,
   body {
     width: 100%;
@@ -67,7 +67,7 @@
 }
 
 /* The fixed navigation occupies the bottom edge on phones. Tablets use a side rail. */
-@media (max-width: 719px) {
+/* cp-responsive: viewport:tablet-prev */@media (max-width: 719px) {
   .content-wrap {
     padding-bottom: calc(var(--bottom-nav-height) + var(--app-content-bottom, 8px) + env(safe-area-inset-bottom)) !important;
   }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { viewportAtMost } from "@/lib/design/responsive";
 
 function canScrollElement(element: HTMLElement, deltaY: number) {
   const style = window.getComputedStyle(element);
@@ -24,7 +25,7 @@ function nestedScrollerCanConsume(target: EventTarget | null, deltaY: number) {
 
 export function MobileOverscrollGuard() {
   useEffect(() => {
-    const media = window.matchMedia("(max-width: 899px)");
+    const media = window.matchMedia(viewportAtMost("desktop-prev"));
     let lastX = 0;
     let lastY = 0;
 

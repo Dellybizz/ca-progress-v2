@@ -10,5 +10,5 @@
 .tests-progress-workspace fieldset label{display:flex;align-items:center;gap:7px;font-size:13px}
 .tests-progress-workspace fieldset input{width:16px;height:16px;margin:0}
 .tests-progress-workspace>.ui-card:first-child .ui-card__body>label{display:grid;gap:var(--size-6);font-size:13px;font-weight:720;color:var(--color-text-soft)}
-@media(max-width:900px){.tests-progress-workspace .planner-form-grid>label,.tests-progress-workspace .planner-form-grid>label:first-child{grid-column:span 6}}
-@media(max-width:620px){.tests-progress-workspace .planner-form-grid>label,.tests-progress-workspace .planner-form-grid>label:first-child{grid-column:1/-1}}
+/* cp-responsive: viewport:desktop */@media(max-width:900px){.tests-progress-workspace .planner-form-grid>label,.tests-progress-workspace .planner-form-grid>label:first-child{grid-column:span 6}}
+/* cp-responsive: viewport:fit-620 */@media(max-width:620px){.tests-progress-workspace .planner-form-grid>label,.tests-progress-workspace .planner-form-grid>label:first-child{grid-column:1/-1}}

@@ -27,7 +27,7 @@
 .icon,.original{color:var(--color-brand-strong)}
 .empty{padding:16px;margin:0;color:var(--color-text-soft)}
 .weightage{width:min(100%,1000px);margin:auto;padding:14px;color:var(--color-text)}
-@media(max-width:700px){.shell{grid-template-columns:minmax(0,1fr)}.sidebar nav{display:flex;flex-wrap:wrap}.caption{width:100%}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.table th,.table td{padding:7px 5px}.table tbody th{width:42%}.action,.icon,.original{padding:4px}.file{white-space:normal}}
+/* cp-responsive: viewport:content-comfort */@media(max-width:700px){.shell{grid-template-columns:minmax(0,1fr)}.sidebar nav{display:flex;flex-wrap:wrap}.caption{width:100%}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.table th,.table td{padding:7px 5px}.table tbody th{width:42%}.action,.icon,.original{padding:4px}.file{white-space:normal}}
 
 .shell{gap:clamp(12px,2vw,22px);padding-block-start:16px}
 .sidebar nav{gap:3px}
@@ -37,7 +37,7 @@
 .tabs a{flex:0 1 auto}
 .table tbody tr:focus-within{background:var(--color-bg-subtle)}
 .shell :is(a,button,select,input):focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
-@media(max-width:700px){
+/* cp-responsive: viewport:content-comfort */@media(max-width:700px){
  .shell{padding-block-start:10px}
  .sidebar{padding:8px 10px;gap:8px}
  .sidebar .sections{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -62,14 +62,14 @@
 .type[data-type=rtp]{background:light-dark(#e9f8ef, var(--color-success-soft));color:light-dark(#17653d, var(--color-success));border-color:#b9e3c9}
 .type[data-type=mtp]{background:light-dark(#e9f2ff, var(--color-info-soft));color:light-dark(#1c52a2, var(--color-info));border-color:#bbd4fa}
 .type[data-type=amendments]{background:light-dark(#fff0ee, var(--color-danger-soft));color:light-dark(#9e2c26, var(--color-danger));border-color:#fac9c3}
-@media(max-width:700px){
+/* cp-responsive: viewport:content-comfort */@media(max-width:700px){
  .material{gap:5px}
  .cover{width:32px;height:43px}
  .type{padding-inline:5px}
 }
 
 .mobileFilters,.sidebar .sections .resourceBack{display:none}
-@media(max-width:700px){
+/* cp-responsive: viewport:content-comfort */@media(max-width:700px){
  .shell{--filter-accent:light-dark(#5038cf, var(--color-brand-strong));--filter-soft:light-dark(#ede8ff, var(--color-brand-soft));--filter-outline:light-dark(#cbbfff, var(--color-border-strong));gap:9px}
  .sidebar{padding:0;border:0;border-radius:0;background:transparent}
  .sidebar .fields,.desktopSearch,.sort>label{display:none}

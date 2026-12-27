@@ -40,7 +40,7 @@
 
 /* Desktop keeps the left Planner column continuous. The Add task card spans
    both rows so its height never pushes Today's tasks down. */
-@media (min-width: 1051px) {
+/* cp-responsive: viewport:fit-1050-next */@media (min-width: 1051px) {
   .planner-layout {
     display: grid;
     grid-template-columns: minmax(0, 1.55fr) minmax(330px, .7fr);
@@ -393,7 +393,7 @@
   filter: brightness(.95);
 }
 
-@media (max-width: 1050px) {
+/* cp-responsive: viewport:fit-1050 */@media (max-width: 1050px) {
   .planner-layout {
     grid-template-columns: 1fr;
   }
@@ -403,7 +403,7 @@
   }
 }
 
-@media (max-width: 720px) {
+/* cp-responsive: viewport:tablet */@media (max-width: 720px) {
   .planner-page {
     padding-top: var(--size-14);
   }

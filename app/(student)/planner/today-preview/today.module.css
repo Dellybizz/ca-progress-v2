@@ -158,7 +158,7 @@
 .guidance h2 { margin: 0; font-size: 18px; }
 .guidance p { margin: 0; color: var(--today-muted); }
 
-@media (max-width: 760px) {
+/* cp-responsive: viewport:fit-760 */@media (max-width: 760px) {
   .page :global(.today-plan-layout),
   .page :global(.today-redesign-deck) { grid-template-columns: minmax(0, 1fr); }
   .page :global(.today-plan-header-actions) { flex-wrap: wrap; }

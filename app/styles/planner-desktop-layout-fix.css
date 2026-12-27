@@ -1,7 +1,7 @@
 /* Desktop Planner columns must size independently.
    The Add task card must not determine the vertical position of Today's tasks. */
 
-@media (min-width: 1051px) {
+/* cp-responsive: viewport:fit-1050-next */@media (min-width: 1051px) {
   .planner-layout {
     --planner-desktop-side-width: clamp(330px, 28%, 380px);
     position: relative;

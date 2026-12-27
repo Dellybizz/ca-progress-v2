@@ -407,7 +407,7 @@
   top: calc(var(--topbar-height) + 18px);
 }
 
-@media (max-width: 1050px) {
+/* cp-responsive: viewport:fit-1050 */@media (max-width: 1050px) {
   .study-page__intro {
     grid-template-columns: 1fr;
     align-items: start;
@@ -427,7 +427,7 @@
   }
 }
 
-@media (max-width: 720px) {
+/* cp-responsive: viewport:tablet */@media (max-width: 720px) {
   .study-page {
     gap: var(--size-12);
     padding-top: var(--size-14);

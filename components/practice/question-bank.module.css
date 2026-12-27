@@ -51,5 +51,5 @@
 .notice{display:grid;gap:7px;font-size:.85rem}
 .pagination{justify-content:center;gap:16px}
 .srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(max-width:1000px){.resultsLayout{grid-template-columns:1fr}.panel{grid-row:1}}
-@media(max-width:600px){.filterGrid,.papers{grid-template-columns:repeat(2,minmax(0,1fr))}.paper{padding:9px}.bank{gap:14px}.toolbar select{max-width:145px}}
+/* cp-responsive: viewport:fit-1000 */@media(max-width:1000px){.resultsLayout{grid-template-columns:1fr}.panel{grid-row:1}}
+/* cp-responsive: viewport:fit-600 */@media(max-width:600px){.filterGrid,.papers{grid-template-columns:repeat(2,minmax(0,1fr))}.paper{padding:9px}.bank{gap:14px}.toolbar select{max-width:145px}}

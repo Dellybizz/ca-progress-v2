@@ -1,6 +1,6 @@
 /* Balanced clarity: minimal through hierarchy, not tiny typography. */
 
-@media (min-width: 900px) {
+/* cp-responsive: viewport:desktop */@media (min-width: 900px) {
   .app-shell { grid-template-columns: 248px minmax(0, 1fr) !important; }
   .desktop-sidebar {
     width: 248px;
@@ -166,7 +166,7 @@
 .dashboard-no-update > small { font-size: 9px; }
 
 /* Restore the earlier floating mobile navigation treatment. */
-@media (max-width: 899px) {
+/* cp-responsive: viewport:desktop-prev */@media (max-width: 899px) {
   .mobile-bottom-nav {
     left: 8px;
     right: 8px;

@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import {readResponsiveRegistry} from "./responsive-registry.mjs";
 import {fontFaces} from './font-faces.mjs';
 const registry = readFileSync("app/styles/tokens.css", "utf8");
 const output = "app/styles/framework.css";
@@ -7,11 +8,9 @@ const alias = (to, from) => {
   if (!names.has(from)) throw Error("Missing design token: " + from);
   return "  " + to + ": var(" + from + ");";
 };
-const breakpoints = ["tablet", "desktop", "wide"].map(name => {
-  const value = registry.match(new RegExp("--viewport-" + name + ":\\s*(\\d+px);"))?.[1];
-  if (!value) throw Error("Missing viewport token: " + name);
-  return "  --breakpoint-" + name + ": " + value + ";";
-});
+const responsive = readResponsiveRegistry(registry);
+const breakpoints = Object.entries(responsive.breakpoints).map(([name,value]) => "  --breakpoint-" + name + ": " + value + "px;");
+const containers = Object.entries(responsive.containers).map(([name,value]) => "  --container-" + name + ": " + value + "px;");
 const colors = ["bg","bg-subtle","surface","surface-raised","surface-muted","surface-strong","text","text-soft","text-faint","border","border-strong","brand","brand-strong","brand-soft","brand-contrast","focus","success","success-soft","warning","warning-soft","danger","danger-soft","info","info-soft"];
 const tokens = [
   ...colors.map(name => alias("--color-ui-" + name, "--color-" + name)),
@@ -41,6 +40,7 @@ const expected = [
   "@theme inline prefix(ca) {",
   ...tokens,
   ...breakpoints,
+  ...containers,
   "}",
   fontFaces,
   "",

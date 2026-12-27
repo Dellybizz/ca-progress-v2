@@ -444,3 +444,7 @@ Server authorization remains authoritative for account access, private files, an
 ## Component development and previews — 1.06
 
 The canonical preview environment is Storybook. Its stories use the same components, production stylesheet, design tokens, icon registry and appearance controller as the website. No independent component or theme implementation is permitted. Shared component work must include applicable preview states and browser/accessibility verification, as specified in [the Storybook development contract](docs/design/STORYBOOK.md).
+
+## Responsive architecture — 2.01
+
+Viewport roles and component/container roles are centrally governed in `app/styles/tokens.css`; Tailwind generates native variants, and existing first-party CSS width queries synchronize from the exact same registry. Responsive decisions must depend on available component width when appropriate, not on device names or global screen width. See [the responsive contract](docs/design/RESPONSIVE.md) for boundary behavior, existing feature fit exceptions and verification requirements.

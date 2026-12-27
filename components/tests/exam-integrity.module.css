@@ -37,8 +37,8 @@
 .uploads{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;padding:0;list-style:none}.uploads li{border:1px solid var(--color-border);padding:8px;border-radius:8px}.uploads img{display:block;width:100%;height:130px;object-fit:contain;background:var(--color-bg-subtle)}
 .filePreview{display:block;width:100%;min-height:320px;border:1px solid var(--color-border);border-radius:8px;margin-block:10px}
 .writtenWorkspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px}.writtenWorkspace>*{min-width:0}
-@media(max-width:730px){.paperLayout{display:flex;flex-direction:column}.palette{position:static;width:100%;order:2}.questions{width:100%}}
-@media(max-width:900px){.writtenWorkspace{grid-template-columns:minmax(0,1fr)}}
+/* cp-responsive: viewport:fit-730 */@media(max-width:730px){.paperLayout{display:flex;flex-direction:column}.palette{position:static;width:100%;order:2}.questions{width:100%}}
+/* cp-responsive: viewport:desktop */@media(max-width:900px){.writtenWorkspace{grid-template-columns:minmax(0,1fr)}}
 .workspace{--bg:var(--color-bg-subtle);color:var(--color-text)}
 .workspace[data-focused=true] .panel{
  display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,1.45fr) auto auto;gap:10px;
@@ -54,14 +54,14 @@
 .workspace[data-focused=true] .palette{top:118px}
 .panel .finish{background:#23477a;color:white;border-color:#23477a}
 .paletteToggle{display:none}
-@media(max-width:900px){
+/* cp-responsive: viewport:desktop */@media(max-width:900px){
  .workspace[data-focused=true] .panel{grid-template-columns:minmax(0,1fr) auto}
  .workspace[data-focused=true] .status{grid-column:1;grid-row:2}
  .workspace[data-focused=true] .status p{display:none}
  .workspace[data-focused=true] .panel button:not(.finish){grid-row:2;grid-column:2}
  .workspace[data-focused=true] .finish{grid-row:1;grid-column:2}
 }
-@media(max-width:730px){
+/* cp-responsive: viewport:fit-730 */@media(max-width:730px){
  .workspace[data-focused=true] .palette{order:0;position:static}
  .workspace[data-focused=true] .palette h2{display:none}
  .paletteToggle{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:44px;text-align:left;background:var(--color-bg-subtle);color:var(--color-text);border:1px solid var(--color-border);border-radius:7px;padding:6px 10px}

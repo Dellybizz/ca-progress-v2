@@ -29,3 +29,5 @@ Use shared components when they exist. Use explicitly named utilities for local 
 ## Compatibility and acceptance
 
 The repair of 1.01 audited all first-party app/component styles and the spreadsheet viewer, including styles not imported directly by the root. Duplicate root declarations in superseded dashboard drafts were removed, redundant local UI aliases eliminated, and the deliberately light Notes paper scope is now owned by the token registry. The grandfathered literal ledger covers the complete audited stylesheet inventory, not an incomplete subset. Existing inline styles, vendor-rendered frames and separate native bundled application are not entirely normalized by 1.02; their feature adapters remain migration work. No database or permission changes. No claim of production acceptance until full hosted checks and live visual inspection pass.
+
+From 2.01, all width roles, native container variants and synchronized compatibility queries follow the [responsive contract](RESPONSIVE.md).

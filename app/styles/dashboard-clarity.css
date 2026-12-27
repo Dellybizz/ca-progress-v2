@@ -1,6 +1,6 @@
 /* Clarity-first dashboard summaries and restored desktop sidebar */
 
-@media (min-width: 900px) {
+/* cp-responsive: viewport:desktop */@media (min-width: 900px) {
   .app-shell { grid-template-columns: 248px minmax(0, 1fr) !important; }
   .desktop-sidebar {
     width: 248px;
@@ -168,7 +168,7 @@
   background: var(--color-brand);
 }
 
-@media (max-width: 899px) {
+/* cp-responsive: viewport:desktop-prev */@media (max-width: 899px) {
   .dashboard-overview-grid { grid-template-columns: 1fr; gap: 6px; }
   .dashboard-overview-card {
     min-height: 0;

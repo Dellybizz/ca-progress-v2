@@ -75,7 +75,7 @@
   font-weight: 800;
 }
 
-@media (min-width: 900px) {
+/* cp-responsive: viewport:desktop */@media (min-width: 900px) {
   .policy {
     padding: 16px 0 28px;
   }
