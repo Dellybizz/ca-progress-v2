@@ -20,7 +20,7 @@ import { StatusState } from "@/components/ui/status-state";
 import { Tabs } from "@/components/ui/tabs";
 import { Toast, useNotifications } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
-import { filterMaterials, intermediateSubjectLabels, type Material } from "@/lib/resources/material-rows";
+import { filterMaterials, intermediateSubjectLabels, type Material, type PdfLink } from "@/lib/resources/material-rows";
 import { viewerHref } from "@/lib/resources/preview-navigation";
 
 import styles from "./resources-preview.module.css";
@@ -53,10 +53,8 @@ function FilterSelect({ label, value, onChange, options }: {
   </Select>;
 }
 
-function ResourceLinks({ material, inCard = false }: { material: Material; inCard?: boolean }) {
+function ResourceLinks({ material }: { material: Material }) {
   const paper = material.paper;
-  const single = Number(Boolean(paper)) + material.answers.length === 1;
-  if (inCard && single) return null;
   return <div className={styles.links}>
     {paper && <Button asChild size="sm"><Link prefetch={false} href={viewerHref(paper.view, route, "Resources preview")}>
       {material.answers.length ? "Questions" : "Open"}
@@ -67,6 +65,14 @@ function ResourceLinks({ material, inCard = false }: { material: Material; inCar
       </Link>
     </Button>)}
   </div>;
+}
+
+function DocumentThumbnail({ document, label, title }: { document: PdfLink; label: string; title?: string }) {
+  return <Tooltip label={label}><Link className={styles.thumbnail} prefetch={false} title={title}
+    href={viewerHref(document.view, route, "Resources preview")}>
+    <PdfCover source={document.coverSource} className={styles.cover} />
+    <span>{label}</span>
+  </Link></Tooltip>;
 }
 
 export function ResourcesPreview({ materials, initialLevel }: { materials: Material[] | null; initialLevel: string }) {
@@ -132,10 +138,10 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
     const document = material.paper ?? material.answers[0];
     const single = Number(Boolean(material.paper)) + material.answers.length === 1;
     return <Card key={material.id} className={styles.card}>
-      <CardHeader className={styles.cardHeader}>
-        <div className={styles.coverFrame}>
+      <CardHeader className={single ? styles.cardHeader + " " + styles.singleHeader : styles.cardHeader}>
+        {single && <div className={styles.coverFrame}>
           <PdfCover source={document?.coverSource} className={styles.cover} />
-        </div>
+        </div>}
         <div className={styles.cardCopy}>
           <Badge>{categories[material.category] ?? material.category}</Badge>
           <CardTitle title={material.title}>
@@ -148,7 +154,11 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
         <CardAction>{handle ?? saveButton(material)}</CardAction>
       </CardHeader>
       {(!single || handle) && <CardFooter className={styles.cardFooter}>
-        <ResourceLinks material={material} inCard />
+        {!single && <div className={styles.thumbnails}>
+          {material.paper && <DocumentThumbnail document={material.paper} label="Questions" />}
+          {material.answers.map((answer, index) => <DocumentThumbnail key={answer.view} document={answer}
+            title={answer.label} label={material.answers.length > 1 ? "Answers " + (index + 1) : "Answers"} />)}
+        </div>}
         {handle && saveButton(material)}
       </CardFooter>}
     </Card>;
