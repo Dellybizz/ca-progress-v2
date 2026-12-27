@@ -17,5 +17,5 @@ test("4.01 shares the pinned Radix layer with dialogs", () => {
 test("4.01 covers dismissal, focus and nesting", () => {
   assert.match(read("stories/popover.stories.tsx"), /DismissalAndFocus/);
   assert.match(read("stories/overlay.stories.tsx"), /NestedLayerDismissal/);
-  assert.match(read("docs/design/CORE-INTERACTION.md"), /Bits UI/);
+  assert.match(read("docs/design/CORE-INTERACTIONS.md"), /Bits UI/);
 });

@@ -464,4 +464,4 @@ Cards, lists, tables and grids use the [central collection contract](docs/design
 
 ## Core interaction behavior — 4.01 (binding)
 
-Use the shared Radix interaction primitives for layered dismissal, focus, tabs and native control semantics. Floating UI owns placement, not dismissal. The [central interaction contract](docs/design/CORE-INTERACTION.md) defines nested layer order, opener restoration, outside focus and the existing independent renderer boundaries.
+Use the shared Radix interaction primitives for layered dismissal, focus, tabs and native control semantics. Floating UI owns placement, not dismissal. The [central interaction contract](docs/design/CORE-INTERACTIONS.md) defines nested layer order, opener restoration, outside focus and the existing independent renderer boundaries.

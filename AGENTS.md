@@ -94,4 +94,4 @@ Use the [central collection contract](docs/design/COLLECTIONS.md) for cards, lis
 
 ## Permanent core interaction behaviour — Design System 4.01
 
-Use Radix-backed shared UI for layered dismissal, focus restoration, tab navigation and native control semantics. Floating UI owns geometry only. Follow [CORE-INTERACTION.md](docs/design/CORE-INTERACTION.md); do not add competing document-level escape or outside-pointer handlers to shared controls. Preserve independent editor/viewer renderer boundaries and verify real nested interactions in Storybook.
+Use Radix-backed shared UI for layered dismissal, focus restoration, tab navigation and native control semantics. Floating UI owns geometry only. Follow [CORE-INTERACTION.md](docs/design/CORE-INTERACTIONS.md); do not add competing document-level escape or outside-pointer handlers to shared controls. Preserve independent editor/viewer renderer boundaries and verify real nested interactions in Storybook.
