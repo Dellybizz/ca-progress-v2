@@ -68,3 +68,7 @@ apps/site-native/data/site-seed.db
 /public/viewers/hls/
 
 /public/viewers/spreadsheet/5.0.4-0.20.3-cp1/
+
+# Storybook development output (never production assets)
+storybook-static/
+.storybook/storybook.lock

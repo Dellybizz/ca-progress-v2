@@ -439,3 +439,8 @@ A screen is ready only when:
 When uncertain, remove filler, clarify hierarchy and make the next useful action easier.
 
 Server authorization remains authoritative for account access, private files, and shared data. Offline presentation never grants additional server permissions.
+
+
+## Component development and previews — 1.06
+
+The canonical preview environment is Storybook. Its stories use the same components, production stylesheet, design tokens, icon registry and appearance controller as the website. No independent component or theme implementation is permitted. Shared component work must include applicable preview states and browser/accessibility verification, as specified in [the Storybook development contract](docs/design/STORYBOOK.md).
