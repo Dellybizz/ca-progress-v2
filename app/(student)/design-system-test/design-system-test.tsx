@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import styles from "./scroll-test.module.css";
 import { AppearanceControls } from "@/components/preferences/appearance-controls";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Accordion, FilterSheet, MobileSummary, StickyActionArea } from "@/components/ui/adaptive";
@@ -137,7 +138,7 @@ function ScrollFullscreenExample() {
           </Button>
           <p role="status">{fullscreen ? "Browser fullscreen" : expanded ? "In-page fullscreen" : "Normal view"}</p>
           <div role="region" aria-label="Sample scroll area" tabIndex={0}
-            className="ca:max-h-32 ca:overflow-auto ca:overscroll-contain ca:bg-ui-bg-subtle ca:p-3">
+            className={styles.scrollArea}>
             <ol>{Array.from({ length: 20 }, (_, index) => <li key={index}>Sample row {index + 1}</li>)}</ol>
           </div>
         </div>
