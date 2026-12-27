@@ -19,7 +19,7 @@ function Overlay({ open, onClose, title, children, kind }: OverlayProps & { kind
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const scrollLock = lockDocumentScroll(document);
     const dialog = dialogRef.current;
-    const focusable = () => Array.from(dialog?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])') ?? []);
+    const focusable = () => Array.from(dialog?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])') ?? []).filter(element => element.tabIndex >= 0 && element.getAttribute("aria-disabled") !== "true" && !element.closest("[hidden], [inert]"));
     (focusable()[0] ?? dialog)?.focus();
     const isTop=scrollLock.isTop;
     const onKey = (event: KeyboardEvent) => {

@@ -3,6 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writ
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { installNotesComponentFoundation } from './notes/component-foundation.mjs';
 import { patchNotesCanvas } from './notes/notes-canvas-compat.mjs';
 import { patchNotesPointerInput, patchNotesPointerView } from './notes/notes-pointer-compat.mjs';
 
@@ -37,6 +38,7 @@ try {
  run('git',['apply',resolve('scripts/notes/brainotes-format-workflow.patch')]);
  run('git',['apply',resolve('scripts/notes/brainotes-jspreadsheet.patch')]);
  run('git',['apply',resolve('scripts/notes/brainotes-native-diagram.patch')]);
+ installNotesComponentFoundation(source);
  const canvasView = join(source,'src/lib/engine/view.ts');
  writeFileSync(canvasView,patchNotesPointerView(patchNotesCanvas(readFileSync(canvasView,'utf8'))));
  const canvasInput = join(source,'src/lib/engine/input.ts');

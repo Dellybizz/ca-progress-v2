@@ -6,3 +6,4 @@ type Story=StoryObj<typeof meta>;
 export const Default:Story={};
 export const Complete:Story={args:{value:100}};
 export const NotStarted:Story={args:{value:0}};
+export const InvalidRange: Story={args:{value:Number.NaN,max:0}};

@@ -12,7 +12,7 @@ export const ExerciseSharedControls: Story = {
     const body = within(canvasElement.ownerDocument.body);
     await waitFor(() => expect(canvas.getByRole("heading", { name: "Design system test" })).toBeVisible());
     await userEvent.click(canvas.getByRole("tab", { name: "Controls" }));
-    const open = canvas.getByRole("button", { name: "Open dialog" });
+    const open = await canvas.findByRole("button", { name: "Open dialog" });
     open.focus();
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(body.getByRole("dialog", { name: "Sample dialog" })).toBeVisible());
@@ -30,7 +30,7 @@ export const ExerciseSharedControls: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
     await waitFor(() => expect(canvas.getByRole("list", { name: "Filtered subjects" })).toBeVisible());
     await userEvent.click(canvas.getByRole("tab", { name: "States" }));
-    const state = canvas.getByRole("combobox", { name: "Preview state" });
+    const state = await canvas.findByRole("combobox", { name: "Preview state" });
     await userEvent.selectOptions(state, "loading");
     await waitFor(() => expect(canvas.getByRole("status", { name: "Loading sample" })).toBeVisible());
     await userEvent.selectOptions(state, "error");
@@ -38,7 +38,7 @@ export const ExerciseSharedControls: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Restore sample" }));
     await waitFor(() => expect(canvas.getByRole("progressbar", { name: "Sample progress" })).toBeVisible());
     await userEvent.click(canvas.getByRole("tab", { name: "Layouts" }));
-    const separator = canvas.getByRole("separator", { name: "Resize sample panels" });
+    const separator = await canvas.findByRole("separator", { name: "Resize sample panels" });
     const start = Number(separator.getAttribute("aria-valuenow"));
     separator.focus();
     await userEvent.keyboard("{ArrowRight}");
