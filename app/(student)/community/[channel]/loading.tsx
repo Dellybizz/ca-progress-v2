@@ -1,5 +1,6 @@
+import { LoadingRegion } from "@/components/ui/skeleton";
 export default function Loading() {
-  return <div className="phase10-channel-page" aria-busy="true">
+  return <LoadingRegion label="Loading messages" className="phase10-channel-page">
     <div className="phase10-split-chat">
       <aside className="phase10-chat-sidebar">
         <div className="phase10-chat-sidebar-head"><span className="phase10-back">‹ Community</span><strong>Channels</strong></div>
@@ -18,5 +19,5 @@ export default function Loading() {
         <div className="phase10-composer phase10-skeleton-composer" />
       </section>
     </div>
-  </div>;
+  </LoadingRegion>;
 }

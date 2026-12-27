@@ -1,6 +1,7 @@
+import { LoadingRegion } from "@/components/ui/skeleton";
 export default function DashboardLoading() {
   return (
-    <div className="student-dashboard dashboard-a1 dashboard-a1-loading" aria-label="Loading your dashboard" aria-busy="true">
+    <LoadingRegion label="Loading your dashboard" className="student-dashboard dashboard-a1 dashboard-a1-loading">
       <header className="dashboard-a1-header">
         <div><div className="dashboard-skeleton dashboard-skeleton--subtitle" /><div className="dashboard-skeleton dashboard-skeleton--title" /></div>
         <div className="dashboard-skeleton dashboard-skeleton--subtitle" />
@@ -14,6 +15,6 @@ export default function DashboardLoading() {
         <section className="dashboard-a1-update dashboard-skeleton-card" />
         <section className="dashboard-a1-actions dashboard-skeleton-card" />
       </div>
-    </div>
+    </LoadingRegion>
   );
 }

@@ -1,3 +1,4 @@
+import { LoadingRegion } from "@/components/ui/skeleton";
 export default function Loading() {
-  return <div className="progress-loading" aria-label="Loading progress"><span/><span/><span/><span/></div>;
+  return <LoadingRegion label="Loading progress" className="progress-loading"><span/><span/><span/><span/></LoadingRegion>;
 }

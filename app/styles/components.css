@@ -135,6 +135,7 @@
 .ui-skeleton { position: relative; display: block; overflow: hidden; border-radius: var(--radius-sm); background: var(--color-surface-strong); }
 .ui-skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-surface) 78%, transparent), transparent); animation: shimmer 1.35s ease-in-out infinite; }
 @keyframes shimmer { to { transform: translateX(100%); } }
+:root[data-reduce-motion="true"] .ui-skeleton::after { display: none; }
 
 /* Empty states */
 .ui-empty { display: flex; align-items: flex-start; gap: var(--size-12); padding: var(--size-18); border: var(--border-width-thin) solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface-muted); }
@@ -185,6 +186,7 @@
 .ui-toast--danger .ui-toast__icon { background: var(--color-danger-soft); color: var(--color-danger); }
 
 @media (prefers-reduced-motion: reduce) {
+  .ui-skeleton::after { display: none; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 

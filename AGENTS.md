@@ -95,3 +95,8 @@ Use the [central collection contract](docs/design/COLLECTIONS.md) for cards, lis
 ## Permanent core interaction behaviour — Design System 4.01
 
 Use Radix-backed shared UI for layered dismissal, focus restoration, tab navigation and native control semantics. Floating UI owns geometry only. Follow [CORE-INTERACTION.md](docs/design/CORE-INTERACTIONS.md); do not add competing document-level escape or outside-pointer handlers to shared controls. Preserve independent editor/viewer renderer boundaries and verify real nested interactions in Storybook.
+
+
+## Permanent feedback states — Design System 3.08
+
+Use the [shared feedback-state contract](docs/design/LOADING-EMPTY-ERROR-STATES.md) for loading, skeleton, empty, error, offline, stale and permission states. Preserve content geometry and drafts; use accessible status and meaningful recovery rather than fake data or parallel placeholder themes. Storybook verifies the production components and transitions.

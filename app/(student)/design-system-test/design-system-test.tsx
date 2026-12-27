@@ -21,7 +21,7 @@ import { Menu } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Select } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { StatusState } from "@/components/ui/status-state";
 import { Tabs } from "@/components/ui/tabs";
 import { useViewerFullscreen } from "@/components/viewers/use-viewer-fullscreen";
@@ -127,8 +127,8 @@ function FeedbackExample() {
           <option value="ready">Ready</option><option value="loading">Loading</option><option value="empty">Empty</option>
           <option value="error">Error</option><option value="offline">Offline</option><option value="stale">Stale</option>
         </Select>
-        {state === "loading" ? <div className="ca:grid ca:gap-2" role="status" aria-label="Loading sample"><Skeleton width="60%"/><Skeleton/><Skeleton width="80%"/></div>
-          : state === "empty" ? <EmptyState title="No resources" description="There are no sample results in this state."/>
+        {state === "loading" ? <LoadingRegion className="ca:grid ca:gap-2" label="Loading sample"><Skeleton width="60%"/><Skeleton/><Skeleton width="80%"/></LoadingRegion>
+          : state === "empty" ? <EmptyState announce title="No resources" description="There are no sample results in this state." action={<Button variant="secondary" onClick={() => setState("ready")}>Restore results</Button>}/>
           : state === "ready" ? <Progress label="Sample progress" value={65} showValue/>
           : <StatusState state={state} description="Restore the sample to return to the ready state." title={{ error: "Sample load error", offline: "Sample offline state", stale: "Sample update available" }[state]} action={<Button onClick={() => setState("ready")}>Restore sample</Button>}/>}
       </div>

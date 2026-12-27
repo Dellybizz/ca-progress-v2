@@ -1,0 +1,11 @@
+# 3.08 — Loading, skeleton, empty and error states
+
+Reuse Shadcn's MIT skeleton and empty-state named slots from the pinned registry revision `7d685c2bd1f478c9227ccf762c5724d98d15bbcd` (see COMPONENT-FOUNDATION.md and shadcn-ui-LICENSE.txt). Native CSS owns animation, tokens and the existing geometry. No new package or theme is required.
+
+- `LoadingRegion` in `components/ui/skeleton.tsx` owns the accessible label, status and busy state of route and section loading. Use a meaningful label; retain the expected page layout, never fill it with invented data or disabled-looking fake actions. `LoadingState` composes it for generic route boundaries. Specialized dashboard, chat, notes, resource and analytics placeholders retain their geometry; all Next.js route loaders use this contract directly, through the shared LoadingState, or by re-exporting a compliant route.
+- `Skeleton` is decorative and hidden from assistive technology. Use CSS/token defaults and pass dimensions only to match the content being loaded. Shimmer is disabled for reduced-motion preferences (system or CA Progress). Do not use a second animated placeholder theme.
+- `EmptyState` expresses a genuine no-data or no-results state, with a meaningful next action where available. The named slots retain the existing branded visual layout. Set `announce` when the empty state changes in response to filters; actions sit outside the live text.
+- `StatusState` and `StatusPanel` own error/offline/stale/permission feedback; retain user's draft/current data and offer retry only where safe. Existing route error boundaries keep their reset and dashboard actions and must not expose private exception text.
+- Do not show empty results before loading finishes. A failed request is not an empty collection. Offline/stale and permission responses stay distinct. Successful retries replace the state rather than overlaying a second interactive tree.
+
+The States tab demonstrates real shared components with synthetic data. Storybook verifies busy labeling, decorative skeletons, reduced motion, empty recovery and error-to-loading-to-ready transitions. Existing feature-specific editor/viewer rendering, legacy content layouts and API behavior are preserved. No database migration.
