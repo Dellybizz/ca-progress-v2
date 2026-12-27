@@ -1,3 +1,4 @@
+import { SkipToWorkspaceContent } from "./skip-to-content";
 import { WorkspacePresentation } from "./workspace-presentation";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import Link from "next/link";
@@ -25,23 +26,25 @@ export function AppShell({ children, area = "student", viewer, studentContext, a
   const academicLabel=selection?`${selection.level} · ${attemptLabel}`:undefined;
   return <ViewerProvider viewer={viewer}>
     <AdaptiveShellRuntime/><MobileOverscrollGuard/><EnvironmentBanner/>
-    <div className={`app-shell app-shell--r3${area==='student'?' app-shell--floating':''}`}>
+    <SkipToWorkspaceContent/>
+    <div data-slot="workspace-shell" className={`app-shell app-shell--r3${area==='student'?' app-shell--floating':''}`}>
       {area==='admin'?<aside className="desktop-sidebar" aria-label={`${area} workspace`}>
-        <Link href={homeHref} className="sidebar-brand"><span className="sidebar-brand__mark brand-mark"><BrandLogo placement="adminNavigation" decorative/></span><span><strong>CA Progress</strong><small>{workspaceLabel}</small></span></Link>
-        <DesktopNavigation area={area}/>
-        <div className="sidebar-spacer"/>
-        {studentContext ? <AttemptSwitcher context={studentContext} attempts={attempts}/> : null}
-        <Link href={viewer.authenticated ? "/settings/profile" : "/login?next=%2Fdashboard"} className="shell-identity"><Avatar name={viewer.label} src={viewer.avatarUrl} size={34}/><span><strong>{viewer.authenticated ? viewer.label : "Sign in"}</strong><small>{viewer.authenticated ? (viewer.role ?? "Account") : "Sync your CA Progress account"}</small></span></Link>
-        {area === "admin" ? <Link className="sidebar-switch" href="/dashboard">Student workspace</Link> : null}
+        <div data-sidebar="header"><Link href={homeHref} className="sidebar-brand"><span className="sidebar-brand__mark brand-mark"><BrandLogo placement="adminNavigation" decorative/></span><span><strong>CA Progress</strong><small>{workspaceLabel}</small></span></Link></div>
+        <div data-sidebar="content"><DesktopNavigation area={area}/></div>
+        <div data-sidebar="footer">
+          {studentContext ? <AttemptSwitcher context={studentContext} attempts={attempts}/> : null}
+          <Link href={viewer.authenticated ? "/settings/profile" : "/login?next=%2Fdashboard"} className="shell-identity"><Avatar name={viewer.label} src={viewer.avatarUrl} size={34}/><span><strong>{viewer.authenticated ? viewer.label : "Sign in"}</strong><small>{viewer.authenticated ? (viewer.role ?? "Account") : "Sync your CA Progress account"}</small></span></Link>
+          {area === "admin" ? <Link className="sidebar-switch" href="/dashboard">Student workspace</Link> : null}
+        </div>
       </aside>:null}
-      <div className="app-main">
+      <div className="app-main" data-slot="workspace-inset">
         <header className="topbar">
           {area==='student'?<Link href={homeHref} className="floating-brand" aria-label="CA Progress home"><BrandLogo placement="desktopNavigation"/></Link>:null}
           <MobileAppBar area={area} homeHref={homeHref}/>
           <div className="topbar-context"><span className="topbar-context__dot"/><div><strong>{workspaceLabel}</strong><span>{studentContext?.selection ? `${studentContext.selection.level.replace("_", " ")} · ${studentContext.selection.group.replace("_", " ")}` : "CA Progress"}</span></div></div>
           <TopbarControls area={area} navigation={area==='student'?<FloatingNavigation context={studentContext} attempts={attempts}/>:undefined} academicLabel={area==='student'?academicLabel:undefined}/>
         </header>
-        <main className="content-wrap"><WorkspacePresentation>{children}</WorkspacePresentation></main>
+        <main id="workspace-content" tabIndex={-1} className="content-wrap"><WorkspacePresentation>{children}</WorkspacePresentation></main>
       </div>
     </div>
     {studentContext ? <OfflineSyncStatus/> : null}
