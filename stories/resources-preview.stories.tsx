@@ -29,6 +29,7 @@ export const BrowseAndOrganise: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
     await expect(canvas.getByRole("link", { name: "Open PDF" })).toHaveAttribute("href",
       "/resources/library/audit-preview?from=%2Fresources-preview&label=Resources+preview");
+    await expect(canvas.getByRole("button", { name: "Study list for Auditing and Ethics, Audit question paper" })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Card view" }));
     await userEvent.click(within(canvasElement.ownerDocument.body).getByRole("menuitem", { name: "Table view" }));
     await expect(canvas.getByRole("table", { name: "Academic resources" })).toBeVisible();

@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { FilterSheet } from "@/components/ui/adaptive";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-view";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
@@ -127,13 +127,16 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
 
   function resourceCard(material: Material, handle?: ReactNode) {
     return <Card key={material.id} className="ca:h-full">
-      <CardHeader action={handle ?? saveButton(material)}>
-        <div className="ca:flex ca:flex-wrap ca:items-center ca:gap-2">
-          <Icon name="book" size={17} />
-          <Badge>{categories[material.category] ?? material.category}</Badge>
+      <CardHeader>
+        <div>
+          <div className="ca:flex ca:flex-wrap ca:items-center ca:gap-2">
+            <Icon name="book" size={17} />
+            <Badge>{categories[material.category] ?? material.category}</Badge>
+          </div>
+          <CardTitle as="h3">{materialTitle(material)}</CardTitle>
+          <CardDescription>{material.subject}</CardDescription>
         </div>
-        <CardTitle as="h3">{materialTitle(material)}</CardTitle>
-        <CardDescription>{material.subject}</CardDescription>
+        <CardAction>{handle ?? saveButton(material)}</CardAction>
       </CardHeader>
       {material.attempt && material.title !== material.attempt && <CardContent>{material.title}</CardContent>}
       <CardFooter className="ca:flex-wrap ca:gap-2">
