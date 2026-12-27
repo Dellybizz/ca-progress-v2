@@ -12,7 +12,7 @@ function Example({kind="modal"}:{kind?:"modal"|"drawer"|"sheet"}) {
 const meta={title:"Overlays/Dialog, drawer and bottom sheet",component:Example,args:{kind:"modal"}} satisfies Meta<typeof Example>;
 export default meta;
 type Story=StoryObj<typeof meta>;
-const play: NonNullable<Story["play"]>=async ({canvasElement})=>{const canvas=within(canvasElement);const open=canvas.getByRole("button",{name:"Open dialog"});await userEvent.click(open);await waitFor(()=>expect(canvas.getByRole("dialog",{name:"Study preferences"})).toBeVisible());await userEvent.tab();await expect(canvas.getByRole("spinbutton",{name:"Study target"})).toHaveFocus();await userEvent.keyboard("{Escape}");await waitFor(()=>expect(canvas.queryByRole("dialog")).not.toBeInTheDocument());await waitFor(()=>expect(open).toHaveFocus());};
+const play: NonNullable<Story["play"]>=async ({canvasElement})=>{const canvas=within(canvasElement);const body=within(canvasElement.ownerDocument.body);const open=canvas.getByRole("button",{name:"Open dialog"});open.focus();await userEvent.keyboard("{Enter}");await waitFor(()=>expect(body.getByRole("dialog",{name:"Study preferences"})).toBeVisible());await userEvent.tab();await expect(body.getByRole("spinbutton",{name:"Study target"})).toHaveFocus();await userEvent.keyboard("{Escape}");await waitFor(()=>expect(body.queryByRole("dialog")).not.toBeInTheDocument());await waitFor(()=>expect(open).toHaveFocus());};
 export const Dialog:Story={play};
 export const SideDrawer:Story={args:{kind:"drawer"},play};
 export const MobileSheet:Story={args:{kind:"sheet"},globals:{viewport:{value:"phone",isRotated:false}},play};
