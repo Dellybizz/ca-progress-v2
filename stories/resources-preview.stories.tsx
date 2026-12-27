@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ResourcesPreview } from "../app/(student)/resources-preview/resources-preview";
 
 const meta = {
@@ -33,7 +33,8 @@ export const BrowseAndOrganise: Story = {
       await expect(link).toBeVisible();
       await expect(link.querySelector("canvas")).toBeInTheDocument();
       await userEvent.hover(link);
-      await expect(await within(canvasElement.ownerDocument.body).findByRole("tooltip", { name: label })).toBeVisible();
+      const tooltip = await within(canvasElement.ownerDocument.body).findByRole("tooltip", { name: label });
+      await waitFor(() => expect(tooltip).toBeVisible());
       await userEvent.unhover(link);
     }
     await userEvent.click(canvas.getByRole("button", { name: "More filters" }));
