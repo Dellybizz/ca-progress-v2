@@ -35,3 +35,10 @@ test("Today only reorders flexible tasks through its existing draft and save pat
  assert.match(today,/requestPlanner\(\{ action: "reorder", itemIds \}\)/);
  assert.match(today,/setOrderHistory\(history => \[\.\.\.history, orderIds\]\)/);
 });
+
+test("first-party file menus and Progress listboxes use the central dismissal layer",()=>{
+ for(const path of ["components/resources/file-action-menu.tsx","components/progress/progress-tracker.tsx"]){
+  assert.match(read(path),/<DismissableLayer asChild/);
+  assert.doesNotMatch(read(path),/document\.addEventListener\(['"](keydown|pointerdown)/);
+ }
+});

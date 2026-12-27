@@ -1,4 +1,5 @@
 "use client";
+import { DismissableLayer } from "@radix-ui/react-dismissable-layer";
 
 import { viewportAtMost } from "@/lib/design/responsive";
 import Link from "next/link";
@@ -85,7 +86,7 @@ function filterViewportIsMobile(){return window.matchMedia(FILTER_MOBILE_QUERY).
 function filterViewportServerSnapshot(){return false;}
 
 type FilterOption<T extends string> = { value:T; label:string };
-function FilterDropdown<T extends string>({label,value,options,onChange}:{label:string;value:T;options:readonly FilterOption<T>[];onChange:(value:T)=>void}){
+export function FilterDropdown<T extends string>({label,value,options,onChange}:{label:string;value:T;options:readonly FilterOption<T>[];onChange:(value:T)=>void}){
   const id=useId();
   const root=useRef<HTMLDivElement>(null);
   const [open,setOpen]=useState(false);
@@ -93,18 +94,13 @@ function FilterDropdown<T extends string>({label,value,options,onChange}:{label:
   const selected=Math.max(0,options.findIndex(option=>option.value===value));
   function show(index=selected){setActive(index);setOpen(true);}
   function choose(index:number){const option=options[index];if(option)onChange(option.value);setOpen(false);}
-  useEffect(()=>{
-    if(!open)return;
-    function dismiss(event:PointerEvent){if(event.target instanceof Node&&!root.current?.contains(event.target))setOpen(false);}
-    document.addEventListener("pointerdown",dismiss);
-    return()=>document.removeEventListener("pointerdown",dismiss);
-  },[open]);
-  return <div ref={root} className={styles.filterSelect} data-open={open} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setOpen(false);}}>
+  return <div ref={root} className={styles.filterSelect} data-open={open}>
     <button type="button" role="combobox" className={styles.filterSelectTrigger}
-      aria-label={label} aria-haspopup="listbox" aria-expanded={open} aria-controls={id}
+      aria-label={label} aria-haspopup="listbox" aria-expanded={open} aria-controls={open?id:undefined}
       aria-activedescendant={open?`${id}-${active}`:undefined}
       onClick={()=>open?setOpen(false):show()}
       onKeyDown={event=>{
+        if(event.defaultPrevented)return;
         switch(event.key){
           case "ArrowDown": case "ArrowUp":
             event.preventDefault();
@@ -122,12 +118,15 @@ function FilterDropdown<T extends string>({label,value,options,onChange}:{label:
       }}>
       <span>{options[selected]?.label}</span><Icon name="chevron" size={15}/>
     </button>
-    <ul id={id} role="listbox" aria-label={label} className={styles.filterSelectMenu} hidden={!open}>
+    {open?<DismissableLayer asChild
+      onEscapeKeyDown={event=>{event.preventDefault();setOpen(false);}}
+      onInteractOutside={event=>{if(event.target instanceof Node&&root.current?.contains(event.target))event.preventDefault();}}
+      onDismiss={()=>setOpen(false)}><ul id={id} role="listbox" aria-label={label} className={styles.filterSelectMenu}>
       {options.map((option,index)=><li key={option.value} id={`${id}-${index}`} role="option" aria-selected={option.value===value} data-active={index===active}
         onPointerMove={()=>setActive(index)} onPointerDown={event=>event.preventDefault()} onClick={()=>choose(index)}>
         <span>{option.label}</span>{option.value===value&&<Icon name="check" size={17}/>}
       </li>)}
-    </ul>
+    </ul></DismissableLayer>:null}
   </div>;
 }
 

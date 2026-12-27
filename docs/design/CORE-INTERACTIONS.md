@@ -28,3 +28,5 @@ Radix is the React interaction engine. Dialogs/drawers use Radix Dialog, tabs us
 The live design test page already exercises the production components in Controls. The updated Storybook tests additionally cover open/close by the same trigger, Escape focus restoration, outside focus preservation and nested menu/modal Escape ordering. The existing light-desktop and dark-mobile gate remains required before production deployment. No schema or stored student data changes.
 
 The floating navigation disclosure uses the same Radix layer for outside interaction and Escape. Its hover and pinning logic remains feature-specific; it no longer owns document-level dismissal listeners.
+
+FileActionMenu and the Progress filter listbox now also use Radix outside interaction and topmost Escape. FileActionMenu retains geometry-related wheel, touch-scroll and resize closure and its shortcut semantics. Progress retains active-descendant keyboard navigation on its combobox.
