@@ -4,13 +4,12 @@ import { BrandLogo } from "@/components/brand/brand-logo";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/icon";
-import { allNavigation, routeIsActive, type ShellArea } from "./navigation-contract";
+import { activeNavigationItem, type ShellArea } from "./navigation-contract";
 
 export function MobileAppBar({ area, homeHref }: { area: ShellArea; homeHref: string }) {
   const pathname = usePathname();
   const router = useRouter();
-  const matches = allNavigation(area).filter(item => routeIsActive(item, pathname)).sort((a, b) => b.href.length - a.href.length);
-  const active = matches[0];
+  const active = activeNavigationItem(area, pathname);
   const isRoot = pathname === homeHref;
   const label = active?.label ?? (area === "admin" ? "Operations" : "CA Progress");
   const back = () => { if (window.history.length > 1) router.back(); else router.push(homeHref); };
