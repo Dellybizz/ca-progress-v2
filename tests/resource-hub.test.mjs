@@ -62,3 +62,12 @@ test('grid list and compact layouts expose accessible selection buttons and iden
     assert.match(html,new RegExp(`fm-files--${layout}`));assert.match(html,/Select visible files/);for(const name of ['Grid','List','Compact'])assert.match(html,new RegExp(`aria-label="${name} view"`));assert.match(html,/Select Framework mind map/);if(layout==='compact')assert.doesNotMatch(html,/\/resources-preview\/study-diagram.svg/);else assert.match(html,/\/resources-preview\/study-diagram.svg/);assert.match(html,/DOCX/);assert.match(html,/PDF/);assert.doesNotMatch(html,/YOUR STUDY WORKSPACE|Notes, files and official material, together/);
   }
 });
+ 
+test('file manager distinguishes loading, a failed request and a genuine empty result', () => {
+  const render = (props = {}) => renderToStaticMarkup(React.createElement(compiled.FileManager, { files: [], title: 'My files', preview: true, ...props }));
+  const loading = render({ loading: true });
+  assert.match(loading, /data-slot="loading-state"[^>]*role="status"[^>]*aria-busy="true"/);
+  assert.doesNotMatch(loading, /No files yet/);
+  assert.doesNotMatch(render({ loadFailed: true }), /No files yet|No matching files/);
+  assert.match(render(), /data-slot="empty"[\s\S]*No files yet/);
+});

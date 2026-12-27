@@ -1,4 +1,5 @@
 'use client';
+import { Alert } from "@/components/ui/status-state";
 import Link from 'next/link';
 import {useCallback,useEffect,useRef,useState,useSyncExternalStore,useId,useEffectEvent} from 'react';
 import {useStudentContext} from '@/components/academic/student-context-provider';
@@ -241,14 +242,14 @@ function WorkspaceBrowserContent({filesOnly=false,model,collection,academicConte
  return <div className="fm-server-workspace" aria-busy={loading} onDragOver={dragOver} onDrop={event=>void dropped(event)} onDragEnd={()=>{setDrag(null);setDrop(null);setNotice('');}} onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node))setDrop(null);}}>
   <SidebarFolderTree folders={sidebarFolders} current={sidebarCurrent} onOpen={openSidebar} onWarm={collection==='my'&&view!=='trash'?warmFolder:undefined} dropProps={collection==='my'&&view!=='trash'?targetProps:undefined}/>
   {collection==='my'?<WorkspaceStorageUsage online={online} refresh={refresh+revision}/>:null}
-  {notice?<p role="status" className="fm-interaction-status">{notice}</p>:null}
+  {notice?<Alert className="fm-interaction-status">{notice}</Alert>:null}
   {view==='trash'?<><p className="fm-trash-note">Files and empty folders can be restored for 30 days. Restore a file before opening or changing it.</p><div className="fm-real-folders">{data?.trashFolders?.map(item=><button key={item.id} disabled={busy} onClick={()=>void mutate({action:'restore-folder',id:item.id})}>Restore folder: {item.name}</button>)}</div></>:null}
   {view==='folder'&&folder&&data&&!loading&&!currentFolder?<p role="alert">This folder is unavailable. <button onClick={()=>selectView('folder')}>Return to My files</button></p>:null}
-  {error?<p role="alert" className="phase7-inline-error">{error}<button onClick={()=>setRefresh(value=>value+1)}>Retry</button></p>:null}
+  {error?<div className="phase7-inline-error"><Alert tone="danger">{error}</Alert><button type="button" onClick={()=>setRefresh(value=>value+1)}>Retry</button></div>:null}
 
   {collection==='my'&&(view==='all'||view==='folder')?<div className="fm-split-toggle"><button type="button" aria-pressed={splitFolder!==null} onClick={()=>onSplitFolder(splitFolder===null?(folder?currentFolder?.parent_id??'':''):null)}>{splitFolder===null?'Split view':'Close split view'}</button><button type="button" disabled={!clipboardAvailable||!clipboard} onClick={()=>void pasteClipboard()}>Paste</button>{clipboard?<><span role="status">{clipboard.mode==='cut'?'Cut':'Copied'}: {clipboard.folder?clipboard.folder.name:`${clipboard.items.length} file${clipboard.items.length===1?'':'s'}`}</span><button type="button" disabled={busy} onClick={()=>onClipboard(null)}>Clear clipboard</button></>:null}</div>:null}
   <div className={splitFolder!==null&&collection==='my'&&(view==='all'||view==='folder')?'fm-split-layout':'fm-split-layout--closed'}>
-  <FileManager onPaste={clipboardAvailable&&clipboard?()=>void pasteClipboard():undefined} onFolderCut={clipboardAvailable?stageFolder:undefined} onPasteFolder={clipboardAvailable&&clipboard?id=>void pasteClipboard(id):undefined} loading={loading||(!data&&!error)} filterView={collection==='my'?{value:view,folder,onApply:(next,nextQuery,nextFolder)=>selectView(next,next==='folder'?(nextFolder??folder):'',nextQuery)}:undefined} location={(collection==='my'&&(view==='all'||view==='folder'||view==='trash'))?<div className="fm-folder-location">
+  <FileManager onPaste={clipboardAvailable&&clipboard?()=>void pasteClipboard():undefined} onFolderCut={clipboardAvailable?stageFolder:undefined} onPasteFolder={clipboardAvailable&&clipboard?id=>void pasteClipboard(id):undefined} loading={loading||(!data&&!error)} loadFailed={Boolean(error)} filterView={collection==='my'?{value:view,folder,onApply:(next,nextQuery,nextFolder)=>selectView(next,next==='folder'?(nextFolder??folder):'',nextQuery)}:undefined} location={(collection==='my'&&(view==='all'||view==='folder'||view==='trash'))?<div className="fm-folder-location">
     {data?.path.length ? <button type="button" aria-label="Up to parent folder" {...(view==='trash'?{}:targetProps(data.path.at(-2)?.id??'root'))} onClick={()=>selectView(view==='trash'?'trash':'folder',data.path.at(-2)?.id??'')}>↑ Up</button> : null}
     <span>{data?.path.at(-1)?.name??(view==='trash'?'Trash':'Resources')}</span>
     {view!=='trash'&&currentFolder?<button type="button" aria-label="Current folder actions" aria-haspopup="menu" onClick={event=>{const rect=event.currentTarget.getBoundingClientRect();showFolderMenu(currentFolder.id,event.currentTarget,rect.left,rect.bottom);}}><Icon name="more" size={16}/></button>:null}

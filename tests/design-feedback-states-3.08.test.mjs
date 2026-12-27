@@ -1,11 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import assert from "node:assert/strict";
 import test from "node:test";
 const read = path => readFileSync(path, "utf8");
 const walk = dir => readdirSync(dir, {withFileTypes:true}).flatMap(entry => entry.isDirectory() ? walk(join(dir,entry.name)) : [join(dir,entry.name)]);
 test("every Next route loader shares loading semantics without replacing route geometry", () => {
-  const routes = walk("app").filter(path => path.endsWith("/loading.tsx"));
+  const routes = walk("app").filter(path => basename(path) === "loading.tsx");
   assert.ok(routes.length >= 40);
   for (const route of routes) assert.match(read(route), /<Loading(?:Region|State)\b|export \{ default \} from/, route);
   assert.match(read("components/ui/skeleton.tsx"), /role="status" aria-busy="true" aria-label=\{label\}/);
