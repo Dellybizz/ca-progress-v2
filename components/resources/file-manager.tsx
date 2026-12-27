@@ -124,7 +124,9 @@ export function FileManager({filesOnly=false,loading=false,files,title,actions,l
   const reset=()=>{const next={...JSON.parse(serverQuery),query:'',types:[],subjectId:'',chapterId:'',important:false,tag:'',status:'',owner:'',after:'',before:''} as ManagerQuery;applyQuery(next);filterView?.onApply(filterView.value,next,filterView.folder);};
   function applyDraft(){if(!draft||invalidDates)return;setFiltersOpen(false);const {view:nextView,folder:nextFolder,...next}=draft;applyQuery(next);filterView?.onApply(nextView,next,nextFolder);}
   function keyboard(event:KeyboardEvent<HTMLElement>){
-    if(photoFile||pdfFile||event.defaultPrevented)return;
+    if(photoFile)return;
+    if(pdfFile)return;
+    if(event.defaultPrevented)return;
     const target=event.target as HTMLElement;if(!event.currentTarget.contains(target)||target.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))return;
     if(event.key==='/'&&!event.ctrlKey&&!event.metaKey){event.preventDefault();setSearchOpen(true);const search=event.currentTarget.querySelector<HTMLInputElement>('[aria-label="Search files"]');setSelected([]);window.requestAnimationFrame(()=>search?.isConnected&&search.focus());}
     if((event.ctrlKey||event.metaKey)&&!event.altKey&&event.key.toLowerCase()==='a'&&target.matches('.fm-file-open,.fm-folder-open,.fm-files,.fm-groups')&&!window.getSelection()?.toString()){event.preventDefault();setSelected(displayedOrder);return;}
