@@ -29,9 +29,13 @@ test("application records and specialist matrices consume shared tables",()=>{
     "app/(student)/billing/page.tsx","app/(admin)/admin/users/page.tsx","app/(admin)/admin/users/[userId]/subscription-access/page.tsx",
     "app/(admin)/admin/billing/page.tsx","app/(admin)/admin/plans/page.tsx","app/(student)/analytics/preview/page.tsx",
     "components/billing/pricing-client.tsx","components/resources/academic-catalogue.tsx","components/resources/academic-weightage.tsx",
-    "components/resources/curated-resource-admin.tsx","components/resources/question-upload-review.tsx"
+    "components/resources/curated-resource-admin.tsx","components/resources/question-upload-review.tsx",
+    "components/notes/note-benchmark.tsx","components/practice/insights.tsx","components/study-buddy/study-buddy-comparison.tsx","components/tests/pyq-intelligence.tsx"
   ];
   for(const path of paths){const src=read(path);assert.match(src,/<Table label=/,path);assert.doesNotMatch(src,/<table\b/,path);}
+  const exam=read("components/tests/exam-result.tsx");
+  assert.match(exam,/<Table label="Question-wise marks"/);
+  assert.match(exam,/case 'table':[\s\S]*?<table>/); // authored rich text remains a document, not an application data grid.
 });
 test("permanent collection governance and upstream license are present",()=>{
   for(const file of ["AGENTS.md","DESIGN.md"]) assert.ok(read(file).includes("docs/design/COLLECTIONS.md"));

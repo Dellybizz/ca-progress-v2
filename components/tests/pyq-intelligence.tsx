@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/data-view";
 import Link from 'next/link';
 import {examIntelligence} from '@/lib/tests/centre-intelligence';
 import {resourceLevels} from '@/lib/resources/curated-types';
@@ -74,21 +75,21 @@ export async function PyqIntelligence({level,subject,scheme,source}:{level:strin
      </div>)}</div>
      <h3>Chapter appearances by attempt</h3>
      <p>Cells without linked evidence are marked “Unknown”. A paper may be only partially tagged.</p>
-     <div className={styles.scroll}><table className={styles.heatmap}>
-      <thead><tr><th scope="col">Chapter</th>{attempts.map(([attempt,paper])=><th scope="col" key={attempt}>{attemptLabel(paper)}</th>)}</tr></thead>
-      <tbody>{chapters.map(([chapter])=><tr key={chapter}>
-       <th scope="row">{chapter}</th>{attempts.map(([attempt,paper])=>{
+     <Table label="Chapter appearances by attempt" layout="scroll" scrollClassName={styles.scroll} className={styles.heatmap}>
+      <TableHeader><TableRow><TableHead scope="col">Chapter</TableHead>{attempts.map(([attempt,paper])=><TableHead scope="col" key={attempt}>{attemptLabel(paper)}</TableHead>)}</TableRow></TableHeader>
+      <TableBody>{chapters.map(([chapter])=><TableRow key={chapter}>
+       <TableHead scope="row">{chapter}</TableHead>{attempts.map(([attempt,paper])=>{
         const rows=cells.get(JSON.stringify([chapter,attempt]));
-        if(!rows)return <td key={attempt}>Unknown</td>;
+        if(!rows)return <TableCell key={attempt}>Unknown</TableCell>;
         const marks=rows.reduce((sum,row)=>sum+row.marks_half,0)/2;
-        return <td key={attempt} data-marks={marks<5?'low':marks<10?'medium':'high'}>
+        return <TableCell key={attempt} data-marks={marks<5?'low':marks<10?'medium':'high'}>
          <details><summary aria-label={`${chapter}, ${attemptLabel(paper)}, ${marks} linked marks`}>{marks}</summary>
           <ul>{rows.map(row=><li key={row.question_id + ":" + row.revision + ":" + row.resource_id}><Link href={`/resources/practice?question=${row.question_id}&revision=${row.revision}`}>{row.title}</Link> · {row.marks_half/2} marks</li>)}</ul>
          </details>
-        </td>;
+        </TableCell>;
        })}
-      </tr>)}</tbody>
-     </table></div>
+      </TableRow>)}</TableBody>
+     </Table>
      <h3>Exact question repeats</h3>
      {repeated.length?<ul>{repeated.map(rows=><li key={rows[0].exact_match}>
       <strong>{rows[0].title}</strong>
@@ -99,3 +100,4 @@ export async function PyqIntelligence({level,subject,scheme,source}:{level:strin
   })}
  </main>;
 }
+
