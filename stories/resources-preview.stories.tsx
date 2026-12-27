@@ -59,8 +59,11 @@ export const BrowseAndOrganise: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Study list for Auditing and Ethics, Audit question paper" }));
     await userEvent.click(canvas.getByRole("tab", { name: "Study list (1)" }));
     const handle = canvas.getByRole("button", { name: "Reorder Auditing and Ethics, May 2026" });
-    handle.focus();
-    await expect(handle).toBeVisible();
+    await waitFor(() => {
+      handle.focus();
+      expect(handle).toHaveFocus();
+      expect(handle).toBeVisible();
+    });
   },
 };
 
