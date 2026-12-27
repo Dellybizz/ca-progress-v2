@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { matchesSearch, normalizeSearchQuery } from "@/lib/design/search";
 import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/overlay";
 import { Popover } from "@/components/ui/popover";
@@ -42,11 +43,7 @@ export function TopbarControls({ area, navigation, academicLabel }: { area: Shel
   const results = useMemo(
     () =>
       [...allNavigation(area), ...accountNavigation]
-        .filter((item) =>
-          `${item.label} ${item.description}`
-            .toLowerCase()
-            .includes(query.trim().toLowerCase()),
-        )
+        .filter(item => matchesSearch(query, item.label, item.description))
         .slice(0, 9),
     [area, query],
   );
@@ -56,7 +53,7 @@ export function TopbarControls({ area, navigation, academicLabel }: { area: Shel
       if (
         surface !== "search" ||
         area !== "student" ||
-        query.trim().length < 2
+        normalizeSearchQuery(query).length < 2
       ) {
         setAcademic([]);
         setSearchState("idle");
@@ -72,6 +69,7 @@ export function TopbarControls({ area, navigation, academicLabel }: { area: Shel
           results?: AcademicSearchResult[];
         };
         if (!response.ok) throw new Error();
+        if (controller.signal.aborted) return;
         setAcademic(payload.results ?? []);
         setSearchState("idle");
       } catch {
@@ -168,9 +166,16 @@ export function TopbarControls({ area, navigation, academicLabel }: { area: Shel
           <label>
             <Icon name="search" size={18} />
             <input
+              type="search"
+              aria-label="Search pages and study content"
               autoFocus
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                const next = event.target.value;
+                setQuery(next);
+                setAcademic([]);
+                setSearchState(area === "student" && normalizeSearchQuery(next).length >= 2 ? "loading" : "idle");
+              }}
               placeholder="Search pages, subjects, chapters and topics…"
             />
           </label>
@@ -202,6 +207,9 @@ export function TopbarControls({ area, navigation, academicLabel }: { area: Shel
                 <Icon name="arrow" size={14} />
               </Link>
             ))}
+            {searchState === "idle" && !results.length && !academic.length && normalizeSearchQuery(query) ? (
+              <p className="shell-search__status" role="status">No matching pages or study content.</p>
+            ) : null}
             {searchState === "loading" ? (
               <p className="shell-search__status">
                 Searching your academic workspace…
