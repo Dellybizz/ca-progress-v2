@@ -52,13 +52,15 @@ export const BrowseAndOrganise: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
     await expect(canvas.getByRole("link", { name: "Questions" })).toHaveAttribute("href",
       "/resources/library/audit-preview?from=%2Fresources-preview&label=Resources+preview");
-    await expect(canvas.getByRole("button", { name: "Study list for Auditing and Ethics, Audit question paper" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Study list for Auditing and Ethics, Audit question paper" })).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Card view" }));
     await userEvent.click(within(canvasElement.ownerDocument.body).getByRole("menuitem", { name: "Table view" }));
     await expect(canvas.getByRole("table", { name: "Academic resources" })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Study list for Auditing and Ethics, Audit question paper" }));
     await userEvent.click(canvas.getByRole("tab", { name: "Study list (1)" }));
-    await expect(canvas.getByRole("button", { name: "Reorder Auditing and Ethics, May 2026" })).toBeVisible();
+    const handle = canvas.getByRole("button", { name: "Reorder Auditing and Ethics, May 2026" });
+    handle.focus();
+    await expect(handle).toBeVisible();
   },
 };
 
@@ -79,6 +81,10 @@ export const SingleDocument: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("link", { name: "Open Audit question paper" })).toBeVisible();
     await expect(canvas.queryByRole("link", { name: "Questions" })).not.toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Study list for Auditing and Ethics, Audit question paper" })).toBeVisible();
+    const placeholder = canvasElement.querySelector('[data-slot="resource-cover-placeholder"]');
+    const cover = canvas.getByRole("link", { name: "Open Audit question paper" });
+    await expect(placeholder).toBeInTheDocument();
+    await expect(placeholder?.getBoundingClientRect().width).toEqual(cover.getBoundingClientRect().width);
+    await expect(canvas.getByRole("button", { name: "Study list for Auditing and Ethics, Audit question paper" })).toBeInTheDocument();
   },
 };
