@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('student navigation stays outside routed content and uses a fixed responsive height',()=>{
  const shell=read('components/shell/app-shell.tsx');
- assert.match(shell,/<header className="topbar">[\s\S]*?<\/header>\s*<main className="content-wrap">/);
+ assert.match(shell,/<header className="topbar">[\s\S]*?<\/header>\s*<main\b[^>]*className="content-wrap"[^>]*>/);
  const css=read('app/styles/floating-navigation.css');
  assert.match(read('app/styles/tokens.css'),/--topbar-height:\s*(?:92px|var\(--size-92\))/);
  assert.match(css,/height:var\(--topbar-height\);\s*min-height:var\(--topbar-height\);\s*max-height:var\(--topbar-height\)/);

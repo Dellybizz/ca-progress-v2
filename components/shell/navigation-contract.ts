@@ -361,7 +361,8 @@ export function routeIsActive(
   pathname: string,
 ) {
   if (item.exact) return pathname === item.href;
-  if (item.href === "/practice" && (/^\/tests(?:\/|$)/.test(pathname) || pathname === "/resources/practice"))
+  if (pathname === "/resources/practice") return item.href === "/practice";
+  if (item.href === "/practice" && /^\/tests(?:\/|$)/.test(pathname))
     return true;
   if (
     item.href === "/progress" &&
@@ -369,6 +370,14 @@ export function routeIsActive(
   )
     return true;
   if (item.href === "/syllabus" && pathname.startsWith("/subjects/"))
-    return true;
+    return !/^\/subjects\/[^/]+\/progress(?:\/|$)/.test(pathname);
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
+}
+
+/** Select the closest registered destination once for all shell surfaces. */
+export function activeNavigationItem(area: ShellArea, pathname: string) {
+  return allNavigation(area).reduce<ShellNavItem | undefined>((active, candidate) =>
+    routeIsActive(candidate, pathname) && (!active || candidate.href.length > active.href.length)
+      ? candidate
+      : active, undefined);
 }
