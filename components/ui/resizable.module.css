@@ -1,0 +1,13 @@
+.group { min-width: 0; }
+.handle {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-border);
+}
+.handle[aria-orientation="vertical"] { width: var(--border-width-thin); }
+.handle[aria-orientation="horizontal"] { height: var(--border-width-thin); }
+.handle:hover, .handle[data-separator="active"], .handle:focus-visible { background: var(--color-focus); }
+.handle:focus-visible { outline: var(--op-border-size-2) solid var(--color-focus); outline-offset: 0; z-index: 1; }

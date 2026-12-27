@@ -1,4 +1,5 @@
 import { SkipToWorkspaceContent } from "./skip-to-content";
+import { OperationsPanels } from "./operations-panels";
 import { WorkspacePresentation } from "./workspace-presentation";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import Link from "next/link";
@@ -24,11 +25,7 @@ export function AppShell({ children, area = "student", viewer, studentContext, a
   const selection=studentContext?.selection;
   const attemptLabel=selection?attempts.find(attempt=>attempt.key===selection.attemptKey)?.label||'Attempt not set':'';
   const academicLabel=selection?`${selection.level} · ${attemptLabel}`:undefined;
-  return <ViewerProvider viewer={viewer}>
-    <AdaptiveShellRuntime/><MobileOverscrollGuard/><EnvironmentBanner/>
-    <SkipToWorkspaceContent/>
-    <div data-slot="workspace-shell" className={`app-shell app-shell--r3${area==='student'?' app-shell--floating':''}`}>
-      {area==='admin'?<aside className="desktop-sidebar" aria-label={`${area} workspace`}>
+  const sidebar = area === 'admin' ? <aside className="desktop-sidebar" aria-label={`${area} workspace`}>
         <div data-sidebar="header"><Link href={homeHref} className="sidebar-brand"><span className="sidebar-brand__mark brand-mark"><BrandLogo placement="adminNavigation" decorative/></span><span><strong>CA Progress</strong><small>{workspaceLabel}</small></span></Link></div>
         <div data-sidebar="content"><DesktopNavigation area={area}/></div>
         <div data-sidebar="footer">
@@ -36,8 +33,8 @@ export function AppShell({ children, area = "student", viewer, studentContext, a
           <Link href={viewer.authenticated ? "/settings/profile" : "/login?next=%2Fdashboard"} className="shell-identity"><Avatar name={viewer.label} src={viewer.avatarUrl} size={34}/><span><strong>{viewer.authenticated ? viewer.label : "Sign in"}</strong><small>{viewer.authenticated ? (viewer.role ?? "Account") : "Sync your CA Progress account"}</small></span></Link>
           {area === "admin" ? <Link className="sidebar-switch" href="/dashboard">Student workspace</Link> : null}
         </div>
-      </aside>:null}
-      <div className="app-main" data-slot="workspace-inset">
+      </aside> : null;
+  const content = <div className="app-main" data-slot="workspace-inset">
         <header className="topbar">
           {area==='student'?<Link href={homeHref} className="floating-brand" aria-label="CA Progress home"><BrandLogo placement="desktopNavigation"/></Link>:null}
           <MobileAppBar area={area} homeHref={homeHref}/>
@@ -45,7 +42,12 @@ export function AppShell({ children, area = "student", viewer, studentContext, a
           <TopbarControls area={area} navigation={area==='student'?<FloatingNavigation context={studentContext} attempts={attempts}/>:undefined} academicLabel={area==='student'?academicLabel:undefined}/>
         </header>
         <main id="workspace-content" tabIndex={-1} className="content-wrap"><WorkspacePresentation>{children}</WorkspacePresentation></main>
-      </div>
+      </div>;
+  return <ViewerProvider viewer={viewer}>
+    <AdaptiveShellRuntime/><MobileOverscrollGuard/><EnvironmentBanner/>
+    <SkipToWorkspaceContent/>
+    <div data-slot="workspace-shell" className={`app-shell app-shell--r3${area==='student'?' app-shell--floating':' app-shell--panes'}`}>
+      {sidebar ? <OperationsPanels sidebar={sidebar}>{content}</OperationsPanels> : content}
     </div>
     {studentContext ? <OfflineSyncStatus/> : null}
     <MobileNavigation area={area} studentContext={studentContext} attempts={attempts}/>

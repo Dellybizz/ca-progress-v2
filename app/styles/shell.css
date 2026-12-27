@@ -438,3 +438,12 @@ body:has(.environment-banner) .app-main:has(> .content-wrap > [data-progress-wor
   .ui-popover[aria-label="Account"] { animation: none; }
   .shell-account-trigger, .shell-account-trigger > svg, .shell-account-menu > a { transition: none; }
 }
+/* Operations keeps the same content mounted when the mobile navigation takes over. */
+.app-shell--r3.app-shell--panes { grid-template-columns: minmax(0, 1fr) !important; }
+.app-shell--r3.app-shell--panes .desktop-sidebar { width: 100%; }
+/* cp-responsive: viewport:desktop-prev */
+@media (max-width:899px) {
+  .operations-panels [data-operations-sidebar],
+  .operations-panels [data-operations-separator] { display: none !important; }
+  .operations-panels, .operations-panels > [data-panel] > div { touch-action: auto !important; }
+}
