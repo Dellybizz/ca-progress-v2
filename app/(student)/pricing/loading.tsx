@@ -1,1 +1,2 @@
-export default function Loading() { return <div className="phase11-page"><div className="phase11-loading" aria-busy="true"><span/><span/><div/><div/><div/></div></div>; }
+import { LoadingRegion } from "@/components/ui/skeleton";
+export default function Loading() { return <LoadingRegion label="Loading pricing" className="phase11-page"><div className="phase11-loading"><span/><span/><div/><div/><div/></div></LoadingRegion>; }
