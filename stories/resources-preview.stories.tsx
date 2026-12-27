@@ -1,0 +1,48 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, userEvent, within } from "storybook/test";
+import { ResourcesPreview } from "../app/(student)/resources-preview/resources-preview";
+
+const meta = {
+  title: "Pages/Resources preview",
+  component: ResourcesPreview,
+  args: {
+    initialLevel: "intermediate",
+    materials: [{
+      id: "audit-preview", title: "Audit question paper", subject: "Auditing and Ethics",
+      group: "Group II", level: "intermediate", category: "pyq", attempt: "May 2026",
+      month: "2026-05", series: null, seriesLabel: null, chapters: [], topics: [],
+      paper: { view: "/resources/library/audit-preview", download: null, original: null },
+      answers: [],
+    }],
+  },
+} satisfies Meta<typeof ResourcesPreview>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const BrowseAndOrganise: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const search = canvas.getByRole("searchbox", { name: "Search resources" });
+    await userEvent.type(search, "unmatched");
+    await expect(canvas.getByText("No matching resources")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
+    await expect(canvas.getByRole("link", { name: "Open PDF" })).toHaveAttribute("href",
+      "/resources/library/audit-preview?from=%2Fresources-preview&label=Resources+preview");
+    await userEvent.click(canvas.getByRole("button", { name: "Card view" }));
+    await userEvent.click(within(canvasElement.ownerDocument.body).getByRole("menuitem", { name: "Table view" }));
+    await expect(canvas.getByRole("table", { name: "Academic resources" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Study list for Auditing and Ethics, Audit question paper" }));
+    await userEvent.click(canvas.getByRole("tab", { name: "Study list (1)" }));
+    await expect(canvas.getByRole("button", { name: "Reorder Auditing and Ethics, May 2026" })).toBeVisible();
+  },
+};
+
+export const Unavailable: Story = {
+  args: { materials: null },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("alert")).toHaveTextContent("Resources are temporarily unavailable");
+    await expect(canvas.getByRole("button", { name: "Retry" })).toBeVisible();
+  },
+};
