@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
 type Visibility = "private" | "buddies" | "public";
 type Settings = {
@@ -87,11 +88,7 @@ export function StudyProfilePrivacy({ ownerUserId, initialSettings, expanded = f
           <legend className="sr-only">Study profile privacy</legend>
           {status?.error ? <div className="auth-status auth-status--danger" role="alert">{status.error}</div> : null}
           {status?.success ? <div className="auth-status auth-status--success" role="status">{status.success}</div> : null}
-          {inline ? null : <label className="ui-field">
-            <span className="ui-field__label">Public bio</span>
-            <textarea className="ui-field__control" rows={3} maxLength={240} value={settings.publicBio} onChange={(event) => setSettings((current) => ({ ...current, publicBio: event.target.value }))} placeholder="A short study-focused introduction"/>
-            <small>{settings.publicBio.length}/240 characters</small>
-          </label>}
+          {inline ? null : <Textarea label="Public bio" hint={`${settings.publicBio.length}/240 characters`} rows={3} maxLength={240} value={settings.publicBio} onChange={(event) => setSettings((current) => ({ ...current, publicBio: event.target.value }))} placeholder="A short study-focused introduction"/>}
           <Select label="Profile visibility" value={settings.profileVisibility} onChange={(event) => setSettings((current) => ({ ...current, profileVisibility: event.target.value as Visibility }))}>
             {visibilityOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </Select>
