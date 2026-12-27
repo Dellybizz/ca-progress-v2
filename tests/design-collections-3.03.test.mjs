@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 const read = p => readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("central card follows composable slots and one legacy alias",()=>{
@@ -41,4 +41,27 @@ test("permanent collection governance and upstream license are present",()=>{
   for(const file of ["AGENTS.md","DESIGN.md"]) assert.ok(read(file).includes("docs/design/COLLECTIONS.md"));
   assert.match(read("public/licenses/mantine-MIT.txt"),/MIT License/i);
   assert.match(read("docs/design/COLLECTIONS.md"),/Shadcn UI registry/);
+});
+
+test("new application table implementations cannot bypass the shared collection system",()=>{
+  // Only native rendering of domain-authored document content, editor data,
+  // exports and the canonical primitive is exempt. Count prevents silently
+  // adding a second ordinary data table to any exempt file.
+  const exemptions = new Map([
+    ["components/ui/data-view.tsx",1],
+    ["components/progress/progress-tracker.tsx",1],
+    ["components/notes/object-inline-tools.tsx",1],
+    ["components/notes/object-inspector.tsx",1],
+    ["components/questions/blocks.tsx",1],
+    ["components/questions/structured-question.tsx",1],
+    ["components/tests/exam-result.tsx",1],
+  ]);
+  const walk=dir=>readdirSync(new URL("../"+dir+"/",import.meta.url),{withFileTypes:true}).flatMap(entry=>{
+    const path=dir+"/"+entry.name;
+    return entry.isDirectory()?walk(path):[path];
+  });
+  for(const path of [...walk("app"),...walk("components")].filter(path=>path.endsWith(".tsx"))){
+    const count=(read(path).match(/<table(?=[\s>])/g)||[]).length;
+    assert.ok(count <= (exemptions.get(path)??0),path+" must use shared Table/DataTable for application records");
+  }
 });
