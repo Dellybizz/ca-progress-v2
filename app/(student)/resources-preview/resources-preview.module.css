@@ -197,3 +197,8 @@
   background: var(--color-surface-strong);
   text-decoration: underline;
 }
+
+.thumbnail:focus-visible {
+  outline: var(--border-width-thin) solid var(--color-brand);
+  outline-offset: var(--size-4);
+}
