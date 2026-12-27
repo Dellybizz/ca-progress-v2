@@ -1,5 +1,5 @@
 .admin-user-actions { display: flex; gap: var(--size-8); flex-wrap: wrap; }
-.admin-detail-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--size-14); }
+.admin-detail-grid { gap: var(--size-14); }
 .admin-detail-card,.admin-access-summary,.admin-access-management,.admin-grant { padding: var(--size-18); }
 .admin-detail-card h2,.admin-access-summary h2,.admin-access-management h2 { margin-top: 0; }
 .admin-detail-card dl { display: grid; grid-template-columns: minmax(110px,.42fr) minmax(0,1fr); gap: var(--size-10) var(--size-14); margin: 0; }
@@ -25,7 +25,7 @@
 .admin-grant-actions form { display: grid; gap: var(--size-10); margin-top: var(--size-12); }
 
 /* cp-responsive: viewport:fit-760 */@media (max-width: 760px) {
-  .admin-detail-grid,.admin-access-form,.admin-grant-actions { grid-template-columns: 1fr; }
+  .admin-access-form,.admin-grant-actions { grid-template-columns: 1fr; }
   .admin-access-form__wide { grid-column: auto; }
   .admin-detail-card dl { grid-template-columns: 1fr; gap: 3px; }
   .admin-detail-card dd { margin-bottom: var(--size-8); }

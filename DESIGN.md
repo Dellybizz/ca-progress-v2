@@ -448,3 +448,7 @@ The canonical preview environment is Storybook. Its stories use the same compone
 ## Responsive architecture — 2.01
 
 Viewport roles and component/container roles are centrally governed in `app/styles/tokens.css`; Tailwind generates native variants, and existing first-party CSS width queries synchronize from the exact same registry. Responsive decisions must depend on available component width when appropriate, not on device names or global screen width. See [the responsive contract](docs/design/RESPONSIVE.md) for boundary behavior, existing feature fit exceptions and verification requirements.
+
+## Adaptive content layouts — 2.04 (binding)
+
+The shared [adaptive layout contract](docs/design/ADAPTIVE-LAYOUTS.md) governs cards, metric grids, grouped fields and common headers across current and future features. Reuse the native Tailwind named container variants and Shadcn-derived responsive field structure. Intrinsic grids depend on real content width; the shell remains governed by 2.01–2.03. Do not maintain parallel desktop/mobile controls or add route-specific grid breakpoints for these shared patterns.

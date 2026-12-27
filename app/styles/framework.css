@@ -136,6 +136,7 @@
   --container-progress-medium: 620px;
   --container-progress-wide: 680px;
   --container-data-table: 700px;
+  --container-layout-row: 520px;
 }
 @font-face {
   font-family: "CA Progress Inter";
