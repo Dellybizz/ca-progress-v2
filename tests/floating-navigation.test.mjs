@@ -10,7 +10,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 const dir=await mkdtemp(path.join(process.cwd(),'.floating-nav-test-'));
 let c;
 try {
-  const result=await build({stdin:{contents:"export * from './components/shell/floating-navigation';export {allNavigation} from './components/shell/navigation-contract';export {setTestPath} from 'next/navigation';",resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',external:['react'],plugins:[{name:'next-test-adapters',setup(b){
+  const result=await build({stdin:{contents:"export * from './components/shell/floating-navigation';export {allNavigation} from './components/shell/navigation-contract';export {setTestPath} from 'next/navigation';",resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',external:['react','react-dom','@radix-ui/react-dismissable-layer'],plugins:[{name:'next-test-adapters',setup(b){
     b.onResolve({filter:/^next\/(link|navigation)$/},args=>({path:args.path,namespace:'test'}));
     b.onLoad({filter:/.*/,namespace:'test'},args=>({contents:args.path==='next/link'?"import React from 'react';export default function Link({prefetch,...props}){return React.createElement('a',props)}":"let path='/study-buddy';export const usePathname=()=>path;export const setTestPath=value=>{path=value};export const useRouter=()=>({refresh(){}});"}));
   }}]});
