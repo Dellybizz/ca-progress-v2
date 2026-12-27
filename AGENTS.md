@@ -90,3 +90,8 @@ Use the production shared primitives in `components/ui/` and the upstream shadcn
 ## Permanent collection system — 3.03
 
 Use the [central collection contract](docs/design/COLLECTIONS.md) for cards, lists, tables and grids across future and maintained application UI. Use the canonical shared primitives and token-governed responsive CSS; do not create parallel desktop/mobile trees or independent collection themes. Preserve genuine specialist document, canvas and matrix geometry.
+
+
+## Permanent core interaction behaviour — Design System 4.01
+
+Use Radix-backed shared UI for layered dismissal, focus restoration, tab navigation and native control semantics. Floating UI owns geometry only. Follow [CORE-INTERACTION.md](docs/design/CORE-INTERACTION.md); do not add competing document-level escape or outside-pointer handlers to shared controls. Preserve independent editor/viewer renderer boundaries and verify real nested interactions in Storybook.

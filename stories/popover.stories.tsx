@@ -6,3 +6,30 @@ const meta={title:"Overlays/Menu",component:Menu,args:{label:"File actions",trig
 export default meta;
 type Story=StoryObj<typeof meta>;
 export const Default:Story={play:async ({canvasElement,args})=>{const canvas=within(canvasElement);const trigger=canvas.getByRole("button",{name:"File actions"});trigger.focus();await userEvent.keyboard("{ArrowDown}");await waitFor(()=>expect(canvas.getByRole("menuitem",{name:"Open"})).toHaveFocus());await userEvent.keyboard("r");await expect(canvas.getByRole("menuitem",{name:"Rename"})).toHaveFocus();await userEvent.keyboard("{Home}");await expect(canvas.getByRole("menuitem",{name:"Delete"})).toBeDisabled();await userEvent.keyboard("{Enter}");await expect(args.items[0].onSelect).toHaveBeenCalledTimes(1);}};
+
+ 
+export const DismissalAndFocus: Story = {
+  render: args => <div className="ca:grid ca:gap-4"><input aria-label="Outside input"/><Menu {...args}/><Button>Next action</Button></div>,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole("button", { name: "File actions" });
+    trigger.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() => expect(canvas.getByRole("menuitem", { name: "Open" })).toHaveFocus());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(canvas.queryByRole("menu")).not.toBeInTheDocument());
+    await expect(trigger).toHaveFocus();
+    await userEvent.click(trigger);
+    await waitFor(() => expect(canvas.getByRole("menu")).toBeVisible());
+    await userEvent.click(trigger);
+    await waitFor(() => expect(canvas.queryByRole("menu")).not.toBeInTheDocument());
+    await userEvent.click(trigger);
+    await waitFor(() => expect(canvas.getByRole("menu")).toBeVisible());
+    const outside = canvas.getByRole("textbox", { name: "Outside input" });
+    await userEvent.click(outside);
+    await waitFor(() => expect(canvas.queryByRole("menu")).not.toBeInTheDocument());
+    await expect(outside).toHaveFocus();
+    await userEvent.type(outside, "Still focused");
+    await expect(outside).toHaveValue("Still focused");
+  },
+};

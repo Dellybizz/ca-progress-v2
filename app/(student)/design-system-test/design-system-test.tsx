@@ -102,7 +102,13 @@ function ControlsExample() {
         </div>
       </CardBody>
     </Card>
-    <Modal open={surface === "dialog"} onClose={close} title="Sample dialog"><Button onClick={() => { close(); setToast("Sample action confirmed", "success"); }}>Confirm sample action</Button></Modal>
+    <Modal open={surface === "dialog"} onClose={close} title="Sample dialog">
+      <div className="ca:flex ca:flex-wrap ca:gap-2">
+        <Button onClick={() => { close(); setToast("Sample action confirmed", "success"); }}>Confirm sample action</Button>
+        <Menu label="Dialog actions" trigger={({ open, controlsId, toggle, onKeyDown }) => <Button variant="secondary" type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={controlsId} onKeyDown={onKeyDown} onClick={toggle}>Dialog actions</Button>}
+          items={[{ id: "feedback", label: "Show dialog notification", onSelect: () => setToast("Dialog action selected") }]}/>
+      </div>
+    </Modal>
     <Drawer open={surface === "drawer"} onClose={close} title="Sample drawer"><p>Press Escape or use the close button.</p></Drawer>
     <FilterSheet open={surface === "filters"} onClose={close} title="Sample filter sheet">
       <Select label="Filter by subject" name="sheet-subject" value={draftSubject} onChange={event => setDraftSubject(event.target.value)}>{subjectOptions}</Select>

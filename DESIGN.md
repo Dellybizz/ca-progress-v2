@@ -460,3 +460,8 @@ The shared component layer is based on the upstream Shadcn UI registry, its actu
 ## Collection components — 3.03 (binding)
 
 Cards, lists, tables and grids use the [central collection contract](docs/design/COLLECTIONS.md). Shadcn's native slots and CVA patterns and Mantine's collection behaviors are integrated into the existing component foundation. One mounted semantic table responds to container width; dense matrices scroll without sacrificing row/column relationships. The same global design tokens control appearance and intrinsic spacing.
+
+
+## Core interaction behavior — 4.01 (binding)
+
+Use the shared Radix interaction primitives for layered dismissal, focus, tabs and native control semantics. Floating UI owns placement, not dismissal. The [central interaction contract](docs/design/CORE-INTERACTION.md) defines nested layer order, opener restoration, outside focus and the existing independent renderer boundaries.
