@@ -6,14 +6,13 @@ import { useState, type ReactNode } from "react";
 import { FilterSheet } from "@/components/ui/adaptive";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-view";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { AdaptiveGrid } from "@/components/ui/layout";
-import { PageHeader } from "@/components/ui/page-header";
-import { Menu } from "@/components/ui/popover";
+import { Menu, Popover } from "@/components/ui/popover";
 import { Select } from "@/components/ui/select";
 import { SortableGroup, SortableRow } from "@/components/ui/sortable";
 import { StatusState } from "@/components/ui/status-state";
@@ -22,6 +21,8 @@ import { Toast, useNotifications } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
 import { filterMaterials, intermediateSubjectLabels, type Material } from "@/lib/resources/material-rows";
 import { viewerHref } from "@/lib/resources/preview-navigation";
+
+import styles from "./resources-preview.module.css";
 
 const route = "/resources-preview";
 const pageSize = 18;
@@ -52,17 +53,26 @@ function FilterSelect({ label, value, onChange, options }: {
 }
 
 function ResourceLinks({ material }: { material: Material }) {
+  const [open, setOpen] = useState(false);
   const paper = material.paper;
-  return <div className="ca:flex ca:flex-wrap ca:gap-2">
-    {paper && <Button asChild size="sm"><Link prefetch={false} href={viewerHref(paper.view, route, "Resources preview")}>
-      <Icon name="book" size={16} /> Open PDF
+  const primary = paper ?? material.answers[0];
+  const answers = paper ? material.answers : material.answers.slice(1);
+  return <div className={styles.links}>
+    {primary && <Button asChild size="sm"><Link prefetch={false} href={viewerHref(primary.view, route, "Resources preview")}>
+      {paper ? "Open PDF" : "Open answer"}
     </Link></Button>}
-    {material.answers.map((answer, index) => <Button asChild size="sm" variant="secondary" key={answer.view}>
-      <Link prefetch={false} href={viewerHref(answer.view, route, "Resources preview")}>
-        {answer.label ?? (material.answers.length > 1 ? "Answer " + (index + 1) : "Suggested answer")}
-      </Link>
-    </Button>)}
-    {paper?.original && <Button asChild variant="ghost" size="sm"><a href={paper.original}>Original source</a></Button>}
+    {(answers.length > 0 || paper?.original) && <Popover open={open} onClose={() => setOpen(false)} label="More documents"
+      trigger={({ controlsId, expanded }) => <Button type="button" variant="ghost" size="sm" aria-haspopup="dialog"
+        aria-controls={controlsId} aria-expanded={expanded} onClick={() => setOpen(!open)}>More</Button>}>
+      <div className={styles.documentOptions}>
+        {answers.map((answer, index) => <Button asChild size="sm" variant="ghost" key={answer.view}>
+          <Link prefetch={false} href={viewerHref(answer.view, route, "Resources preview")}>
+            {answer.label ?? (answers.length > 1 ? "Answer " + (index + 1) : "Suggested answer")}
+          </Link>
+        </Button>)}
+        {paper?.original && <Button asChild variant="ghost" size="sm"><a href={paper.original}>Original source</a></Button>}
+      </div>
+    </Popover>}
   </div>;
 }
 
@@ -78,9 +88,11 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
   const [saved, setSaved] = useState<string[]>([]);
   const feedback = useNotifications();
   const all = materials ?? [];
+  const quickRows = all.filter(row => (!filters.level || row.level === filters.level) && (!filters.group || row.group === filters.group));
+  const quickSubjects = unique(quickRows.map(row => row.subject)).sort((a, b) => subjectRank(a) - subjectRank(b));
+  const quickAttempts = unique(quickRows.filter(row => !filters.subject || row.subject === filters.subject).map(row => row.attempt));
   const levelRows = all.filter(row => !draft.level || row.level === draft.level);
   const groupRows = levelRows.filter(row => !draft.group || row.group === draft.group);
-  const subjects = unique(groupRows.map(row => row.subject)).sort((a, b) => subjectRank(a) - subjectRank(b));
   const subjectRows = groupRows.filter(row => !draft.subject || row.subject === draft.subject);
   const matches = filterMaterials(all, { ...filters, q: query, sort });
   const pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
@@ -126,73 +138,95 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
   }
 
   function resourceCard(material: Material, handle?: ReactNode) {
-    return <Card key={material.id} className="ca:h-full">
-      <CardHeader>
-        <div>
-          <div className="ca:flex ca:flex-wrap ca:items-center ca:gap-2">
-            <Icon name="book" size={17} />
-            <Badge>{categories[material.category] ?? material.category}</Badge>
-          </div>
-          <CardTitle>{materialTitle(material)}</CardTitle>
-          <CardDescription>{material.subject}</CardDescription>
+    return <Card key={material.id} className={styles.card}>
+      <CardHeader className={styles.cardHeader}>
+        <div className={styles.cardCopy}>
+          <Badge>{categories[material.category] ?? material.category}</Badge>
+          <CardTitle title={material.title}>{materialTitle(material)}</CardTitle>
+          <CardDescription title={material.subject}>{material.subject}</CardDescription>
         </div>
         <CardAction>{handle ?? saveButton(material)}</CardAction>
       </CardHeader>
-      {material.attempt && material.title !== material.attempt && <CardContent>{material.title}</CardContent>}
-      <CardFooter className="ca:flex-wrap ca:gap-2">
+      <CardFooter className={styles.cardFooter}>
         <ResourceLinks material={material} />
         {handle && saveButton(material)}
       </CardFooter>
     </Card>;
   }
 
+  function changeFilter(previous: Filters, key: keyof Filters, value: string): Filters {
+    const next = { ...previous, [key]: value };
+    if (key === "level" || key === "group") next.subject = "";
+    if (key === "level") next.group = "";
+    if (key === "level" || key === "group" || key === "subject") {
+      next.attempt = "";
+      next.series = "";
+      next.chapter = "";
+      next.topic = "";
+    }
+    return next;
+  }
+
+  function applyQuickFilter(key: keyof Filters, value: string) {
+    setFilters(current => changeFilter(current, key, value));
+    setPage(1);
+  }
+
   function filterOption(key: keyof Filters, label: string, values: string[], empty: string, labels: Record<string, string> = {}) {
     return <FilterSelect label={label} value={draft[key]} options={[["", empty], ...values.map((value): [string, string] => [value, labels[value] ?? value])]}
-      onChange={value => setDraft(current => {
-        const next = { ...current, [key]: value };
-        if (key === "level" || key === "group") next.subject = "";
-        if (key === "level") next.group = "";
-        if (["level", "group", "subject"].includes(key)) {
-          next.attempt = ""; next.series = ""; next.chapter = ""; next.topic = "";
-        }
-        return next;
-      })} />;
+      onChange={value => setDraft(current => changeFilter(current, key, value))} />;
   }
+
+  const advancedChips = [
+    ["group", filters.group], ["series", filters.series && "Series " + filters.series],
+    ["chapter", filters.chapter], ["topic", filters.topic],
+  ] as const;
+  const advancedCount = advancedChips.filter(([, value]) => value).length;
 
   const browse = materials === null
     ? <StatusState state="error" title="Resources are temporarily unavailable" description="Try loading the catalogue again."
       action={<Button type="button" onClick={() => router.refresh()}>Retry</Button>} />
-    : <div className="ca:grid ca:gap-4">
-      <Card>
-        <CardContent className="ca:grid ca:gap-3 ca:pt-4">
-          <Input label="Search resources" leading={<Icon name="search" size={16} />} type="search" value={query} maxLength={160}
-            placeholder="Search by title, subject or exam attempt" onChange={event => { setQuery(event.target.value); setPage(1); }} />
-          <div className="ca:flex ca:flex-wrap ca:items-end ca:gap-2">
-            <Button type="button" variant="secondary" onClick={() => { setDraft(filters); setFilterOpen(true); }}>Filters</Button>
-            <FilterSelect label="Sort by" value={sort} options={Object.entries(sorts)}
-              onChange={value => { setSort(value); setPage(1); }} />
-            <Menu label="Results layout" trigger={({ open, toggle, controlsId, onKeyDown }) =>
-              <Button type="button" variant="secondary" aria-haspopup="menu" aria-expanded={open} aria-controls={controlsId}
-                onKeyDown={onKeyDown} onClick={toggle}>{layout === "cards" ? "Card view" : "Table view"}</Button>}
-              items={[
-                { id: "cards", label: "Card view", onSelect: () => setLayout("cards") },
-                { id: "table", label: "Table view", onSelect: () => setLayout("table") },
-              ]} />
-          </div>
-          <div className="ca:flex ca:flex-wrap ca:items-center ca:gap-2">
-            <Badge>{courses[filters.level] ?? filters.level}</Badge>
-            {filters.subject && <Badge>{intermediateSubjectLabels[filters.subject] ?? filters.subject}</Badge>}
-            {filters.category && <Badge>{categories[filters.category]}</Badge>}
-            {Object.entries(filters).some(([key, value]) => key === "level" ? value !== initialLevel : Boolean(value)) &&
-              <Button type="button" variant="ghost" size="sm" onClick={reset}>Reset filters</Button>}
-          </div>
-        </CardContent>
-      </Card>
-      <p role="status">{matches.length} {matches.length === 1 ? "material" : "materials"}</p>
+    : <div className={styles.browse}>
+      <div className={styles.toolbar}>
+        <Input label="Search resources" leading={<Icon name="search" size={16} />} type="search" value={query} maxLength={160}
+          placeholder="Title, subject or attempt" onChange={event => { setQuery(event.target.value); setPage(1); }} />
+        <FilterSelect label="Course" value={filters.level} options={Object.entries(courses)}
+          onChange={value => applyQuickFilter("level", value)} />
+        <FilterSelect label="Subject" value={filters.subject} options={[["", "All subjects"], ...quickSubjects.map((subject): [string, string] =>
+          [subject, intermediateSubjectLabels[subject] ?? subject])]} onChange={value => applyQuickFilter("subject", value)} />
+        <FilterSelect label="Material type" value={filters.category} options={[["", "All types"], ...Object.entries(categories)]}
+          onChange={value => applyQuickFilter("category", value)} />
+        <FilterSelect label="Attempt" value={filters.attempt} options={[["", "All attempts"], ...quickAttempts.map((attempt): [string, string] => [attempt, attempt])]}
+          onChange={value => applyQuickFilter("attempt", value)} />
+        <Button type="button" variant="secondary" size="sm" onClick={() => { setDraft(filters); setFilterOpen(true); }}>
+          More filters{advancedCount > 0 && " (" + advancedCount + ")"}
+        </Button>
+      </div>
+      {advancedCount > 0 && <div className={styles.links} aria-label="Applied filters">
+        {advancedChips.filter(([, value]) => value).map(([key, value]) =>
+          <Button key={key} type="button" size="sm" variant="secondary" aria-label={"Remove filter " + value}
+            onClick={() => applyQuickFilter(key, "")}>{value}<Icon name="close" size={12} /></Button>)}
+      </div>}
+      <div className={styles.resultsBar}>
+        <p role="status">{matches.length} {matches.length === 1 ? "material" : "materials"}</p>
+        {Object.entries(filters).some(([key, value]) => key === "level" ? value !== initialLevel : Boolean(value)) &&
+          <Button type="button" variant="ghost" size="sm" onClick={reset}>Reset filters</Button>}
+        <div className={styles.viewControls}>
+          <FilterSelect label="Sort by" value={sort} options={Object.entries(sorts)}
+            onChange={value => { setSort(value); setPage(1); }} />
+          <Menu label="Results layout" trigger={({ open, toggle, controlsId, onKeyDown }) =>
+            <Button type="button" size="sm" variant="secondary" aria-haspopup="menu" aria-expanded={open} aria-controls={controlsId}
+              onKeyDown={onKeyDown} onClick={toggle}>{layout === "cards" ? "Card view" : "Table view"}</Button>}
+            items={[
+              { id: "cards", label: "Card view", onSelect: () => setLayout("cards") },
+              { id: "table", label: "Table view", onSelect: () => setLayout("table") },
+            ]} />
+        </div>
+      </div>
       {rows.length === 0 ? <EmptyState title="No matching resources" description="Try another search or clear your filters."
         action={<Button type="button" variant="secondary" onClick={reset}>Clear filters</Button>} /> : layout === "cards" ?
-        <AdaptiveGrid equalRows>{rows.map(row => resourceCard(row))}</AdaptiveGrid> :
-        <DataTable caption="Academic resources" rows={rows} rowKey={row => row.id} framed highlightOnHover columns={[
+        <AdaptiveGrid flow="fill" density="compact" equalRows className={styles.grid}>{rows.map(row => resourceCard(row))}</AdaptiveGrid> :
+        <DataTable caption="Academic resources" rows={rows} rowKey={row => row.id} density="compact" framed highlightOnHover columns={[
           { key: "material", label: "Material", priority: "primary", render: row => <><strong>{materialTitle(row)}</strong><div>{row.subject}</div></> },
           { key: "type", label: "Type", render: row => <Badge>{categories[row.category] ?? row.category}</Badge> },
           { key: "links", label: "Documents", render: row => <ResourceLinks material={row} /> },
@@ -205,17 +239,16 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
       </nav>}
     </div>;
 
-  return <main className="ca:grid ca:gap-4">
-    <PageHeader eyebrow="Academic library" title="Resources" preview description="Browse question papers, suggested answers and other study materials."
-      actions={<><Button asChild variant="ghost"><Link href="/resources/videos">Videos</Link></Button><Button asChild variant="ghost"><Link href="/resources?view=weightage">Academic weightage</Link></Button><Button asChild variant="secondary"><Link href="/resources">Current Resources</Link></Button></>} />
+  return <main className={styles.page}>
+    <h1 className={styles.heading}>Resources</h1>
     <Tabs ariaLabel="Resources sections" items={[
       { value: "browse", label: "Browse", content: browse },
       { value: "study", label: `Study list (${shortlist.length})`, content:
         shortlist.length ? <div className="ca:grid ca:gap-3">
           <p>Drag to reorder, or use Space and the arrow keys on a reorder handle. This list is temporary.</p>
           <SortableGroup ids={shortlist.map(row => row.id)} onMove={move}>
-            <div className="ca:grid ca:gap-3">{shortlist.map(row => <SortableRow key={row.id} id={row.id}
-              label={`Reorder ${row.subject}, ${materialTitle(row)}`}>{handle => resourceCard(row, handle)}</SortableRow>)}</div>
+            <AdaptiveGrid flow="fill" density="compact" className={styles.grid}>{shortlist.map(row => <SortableRow key={row.id} id={row.id}
+              label={`Reorder ${row.subject}, ${materialTitle(row)}`}>{handle => resourceCard(row, handle)}</SortableRow>)}</AdaptiveGrid>
           </SortableGroup>
         </div> : <EmptyState title="Your study list is empty" description="Add resources from Browse to build a temporary study list." /> },
     ]} />
@@ -223,17 +256,13 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
       <form className="ca:grid ca:gap-3" onSubmit={event => {
         event.preventDefault(); setFilters(draft); setPage(1); setFilterOpen(false);
       }}>
-        {filterOption("level", "Course", Object.keys(courses).filter(Boolean), "All courses", courses)}
-        {filterOption("category", "Material type", Object.keys(categories), "All types", categories)}
         {filterOption("group", "Group", unique(levelRows.map(row => row.group)), "All groups")}
-        {filterOption("subject", "Subject", subjects, "All subjects", intermediateSubjectLabels)}
-        {filterOption("attempt", "Attempt", unique(subjectRows.map(row => row.attempt)), "All attempts")}
         {filterOption("series", "Series", unique(subjectRows.flatMap(row => row.series ? [String(row.series)] : [])), "All series")}
         {filterOption("chapter", "Chapter", unique(subjectRows.flatMap(row => row.chapters)), "All chapters")}
         {filterOption("topic", "Topic", unique(subjectRows.flatMap(row => row.topics)), "All topics")}
         <div className="ca:flex ca:flex-wrap ca:gap-2">
           <Button type="submit">Apply filters</Button>
-          <Button type="button" variant="secondary" onClick={() => setDraft(defaultFilters(initialLevel))}>Clear</Button>
+          <Button type="button" variant="secondary" onClick={() => setDraft({ ...draft, group: "", attempt: "", series: "", chapter: "", topic: "" })}>Clear</Button>
         </div>
       </form>
     </FilterSheet>

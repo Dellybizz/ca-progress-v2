@@ -3,7 +3,7 @@
 The standalone route is `/resources-preview`. It uses the student shell and
 the same published academic catalogue and document access checks as Resources.
 The production Resources route continues to own its canonical navigation.
-The preview is marked noindex and uses no custom stylesheet.
+The preview is marked noindex. A scoped composition stylesheet uses central tokens for compact controls and stable card tracks.
 
 | Phase | Reused in the preview |
 | --- | --- |
@@ -18,3 +18,7 @@ Videos and academic weightage link to their existing destinations. The study
 list lives in component state and resets when the preview is remounted. The
 cards use central document icons instead of fetching live PDF covers. No
 catalogue writes, migrations or new dependencies are involved.
+
+Course, subject, material type and attempt apply immediately. The shared sheet
+holds group, series, chapter and topic. Applied advanced filters can be removed
+from the results without reopening the sheet.

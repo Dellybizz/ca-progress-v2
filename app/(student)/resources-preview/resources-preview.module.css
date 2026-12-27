@@ -1,0 +1,116 @@
+.page {
+  display: grid;
+  gap: var(--size-8);
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-heading);
+}
+
+.browse {
+  display: grid;
+  gap: var(--size-10);
+}
+
+.toolbar,
+.resultsBar,
+.viewControls,
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--size-8);
+}
+
+.toolbar > [data-slot="field"] {
+  flex: 1 1 var(--size-120);
+  min-width: 0;
+}
+
+.toolbar > [data-slot="field"]:first-child {
+  flex-basis: var(--size-240);
+}
+
+.toolbar [data-slot="native-select"],
+.toolbar :global(.ui-input-wrap),
+.viewControls [data-slot="native-select"] {
+  min-height: var(--size-32);
+  padding-block: var(--size-4);
+  font-size: var(--font-size-small);
+}
+
+.resultsBar {
+  align-items: center;
+}
+
+.resultsBar p {
+  margin: 0;
+  color: var(--color-text-faint);
+  font-size: var(--font-size-small);
+}
+
+.viewControls {
+  margin-inline-start: auto;
+}
+
+.grid[data-layout="cards"][data-auto-cols="auto-fill"] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--size-240)), 1fr));
+}
+
+.card[data-slot="card"] {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+  height: 100%;
+}
+
+.cardHeader[data-slot="card-header"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--size-4);
+  padding: var(--size-8);
+}
+
+.cardCopy [data-slot="badge"] {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.cardCopy [data-slot="card-title"] {
+  overflow: hidden;
+  margin-block-start: var(--size-4);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardCopy [data-slot="card-description"] {
+  display: -webkit-box;
+  overflow: hidden;
+  min-block-size: 3em;
+  margin-block-start: 0;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.cardFooter[data-slot="card-footer"] {
+  min-block-size: var(--size-40);
+  padding: var(--size-4) var(--size-8);
+}
+
+.links {
+  align-items: center;
+}
+
+.documentOptions {
+  display: grid;
+  gap: var(--size-4);
+}
