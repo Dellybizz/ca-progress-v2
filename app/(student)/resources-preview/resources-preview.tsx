@@ -8,7 +8,7 @@ import { FilterSheet } from "@/components/ui/adaptive";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-view";
+import { DataList, DataListActions, DataListContent, DataListDescription, DataListItem, DataListTitle } from "@/components/ui/data-view";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
@@ -90,7 +90,7 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
   const [filterOpen, setFilterOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("newest");
-  const [layout, setLayout] = useState<"cards" | "table">("cards");
+  const [layout, setLayout] = useState<"cards" | "list">("cards");
   const [page, setPage] = useState(1);
   const [saved, setSaved] = useState<string[]>([]);
   const feedback = useNotifications();
@@ -135,9 +135,9 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
   function saveButton(material: Material) {
     const selected = saved.includes(material.id);
     return <Tooltip label={selected ? "Remove from study list" : "Add to study list"}>
-      <Button type="button" variant="ghost" size="sm" aria-pressed={selected}
+      <Button type="button" variant="ghost" size="sm" className={styles.bookmark} aria-pressed={selected}
         aria-label={`Study list for ${material.subject}, ${material.title}`} onClick={() => toggleSaved(material)}>
-        <Icon name={selected ? "check" : "plus"} size={16} />
+        <Icon name="bookmark" size="control" />
       </Button>
     </Tooltip>;
   }
@@ -229,22 +229,28 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
             onChange={value => { setSort(value); setPage(1); }} />
           <Menu label="Results layout" trigger={({ open, toggle, controlsId, onKeyDown }) =>
             <Button type="button" size="sm" variant="secondary" aria-haspopup="menu" aria-expanded={open} aria-controls={controlsId}
-              onKeyDown={onKeyDown} onClick={toggle}>{layout === "cards" ? "Card view" : "Table view"}</Button>}
+              onKeyDown={onKeyDown} onClick={toggle}>{layout === "cards" ? "Card view" : "List view"}</Button>}
             items={[
               { id: "cards", label: "Card view", onSelect: () => setLayout("cards") },
-              { id: "table", label: "Table view", onSelect: () => setLayout("table") },
+              { id: "list", label: "List view", onSelect: () => setLayout("list") },
             ]} />
         </div>
       </div>
       {rows.length === 0 ? <EmptyState title="No matching resources" description="Try another search or clear your filters."
         action={<Button type="button" variant="secondary" onClick={reset}>Clear filters</Button>} /> : layout === "cards" ?
         <AdaptiveGrid flow="fill" density="compact" equalRows className={styles.grid}>{rows.map(row => resourceCard(row))}</AdaptiveGrid> :
-        <DataTable caption="Academic resources" rows={rows} rowKey={row => row.id} density="compact" framed highlightOnHover columns={[
-          { key: "material", label: "Material", priority: "primary", render: row => <><strong>{materialTitle(row)}</strong><div>{row.subject}</div></> },
-          { key: "type", label: "Type", render: row => <Badge>{categories[row.category] ?? row.category}</Badge> },
-          { key: "links", label: "Documents", render: row => <ResourceLinks material={row} /> },
-          { key: "study-list", label: "Study list", render: saveButton },
-        ]} />}
+        <DataList label="Academic resources" className={styles.resourceList}>
+          {rows.map(row => <DataListItem key={row.id} size="compact" className={styles.resourceRow}>
+            <DataListContent>
+              <DataListTitle>{materialTitle(row)}</DataListTitle>
+              <DataListDescription>{row.subject} · {categories[row.category] ?? row.category}</DataListDescription>
+            </DataListContent>
+            <DataListActions>
+              <ResourceLinks material={row} />
+              {saveButton(row)}
+            </DataListActions>
+          </DataListItem>)}
+        </DataList>}
       {pageCount > 1 && <nav aria-label="Resource pages" className="ca:flex ca:flex-wrap ca:items-center ca:gap-2">
         <Button type="button" variant="secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</Button>
         <span role="status">Page {page} of {pageCount}</span>

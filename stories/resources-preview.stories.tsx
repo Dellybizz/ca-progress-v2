@@ -52,11 +52,14 @@ export const BrowseAndOrganise: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
     await expect(canvas.getByRole("link", { name: "Questions" })).toHaveAttribute("href",
       "/resources/library/audit-preview?from=%2Fresources-preview&label=Resources+preview");
-    await expect(canvas.getByRole("button", { name: "Study list for Auditing and Ethics, Audit question paper" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Study list for Auditing and Ethics, Audit question paper" })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Card view" }));
-    await userEvent.click(within(canvasElement.ownerDocument.body).getByRole("menuitem", { name: "Table view" }));
-    await expect(canvas.getByRole("table", { name: "Academic resources" })).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Study list for Auditing and Ethics, Audit question paper" }));
+    await userEvent.click(within(canvasElement.ownerDocument.body).getByRole("menuitem", { name: "List view" }));
+    await expect(canvas.getByRole("list", { name: "Academic resources" })).toBeVisible();
+    const bookmark = canvas.getByRole("button", { name: "Study list for Auditing and Ethics, Audit question paper" });
+    await expect(bookmark).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(bookmark);
+    await expect(bookmark).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(canvas.getByRole("tab", { name: "Study list (1)" }));
     const handle = canvas.getByRole("button", { name: "Reorder Auditing and Ethics, May 2026" });
     await waitFor(() => {

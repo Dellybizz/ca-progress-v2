@@ -2656,6 +2656,23 @@
         }
       ]
     },
+    "bookmark": {
+      "source": "lucide",
+      "glyph": "bookmark",
+      "upstreamPath": "icons/bookmark.svg",
+      "sha256": "ffd4af03f3aa7a2a83a5a0e3ad406308f11a5ca8948cbda7edf2ee7183a04c3a",
+      "viewBox": "0 0 24 24",
+      "fill": "none",
+      "stroke": "currentColor",
+      "nodes": [
+        {
+          "tag": "path",
+          "attrs": {
+            "d": "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"
+          }
+        }
+      ]
+    },
     "star": {
       "source": "lucide",
       "glyph": "star",
