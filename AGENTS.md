@@ -105,3 +105,8 @@ Use the [shared feedback-state contract](docs/design/LOADING-EMPTY-ERROR-STATES.
 ## Permanent selection and keyboard navigation — Design System 4.03
 
 Use the [shared selection and focus contract](docs/design/SELECTION-AND-FOCUS.md). Keep focus distinct from selection, preserve native activation, scope shortcuts and never intercept editable or already-handled nested events. Use the central selection engine for selectable collections and preserve specialist renderer geometry and permissions.
+
+
+## Permanent pointer and drag interaction architecture — Design System 4.02 / 4.04
+
+Use the shared [pointer policy](docs/design/POINTER-INTERACTIONS.md) for hover and focus modality. Touch must not trigger compatibility mouse hover; keyboard and native button activation remain available. Apply the [drag-and-drop contract](docs/design/DRAG-AND-DROP.md): use shared dnd-kit sortables for React collection reordering, exclude invalid targets, cancel outside releases, and retain a non-drag alternative. File transfer and independent renderer gesture engines are intentional boundaries, not duplicate sortable implementations. Require Storybook interaction coverage and normal production verification.

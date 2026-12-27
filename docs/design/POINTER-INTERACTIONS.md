@@ -13,3 +13,5 @@ their standard press semantics. The Svelte Notes runtime is independent
 and does not load a React interaction runtime.
 
 Reference source: React Spectrum `5b5b089cd856dbf76a2b893fb75a588fb381838c` (useHover) and Bits UI `f49051a6262b7a7f5a4a735b9194ad7ffc35a0b5` (Tooltip).
+
+Touching a previously mouse-hovered tooltip dismisses it immediately. A touch drag may start only on eligible, manageable files; a mixed selection that contains an ineligible file does not start a transfer. An interaction blocked while dragging is cancelled instead of committed. Native external file drops, scroll, pinch and file-transfer permission checks stay in the workspace engine.
