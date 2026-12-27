@@ -230,6 +230,52 @@
   --viewport-tablet: 720px;
   --viewport-desktop: 900px;
   --viewport-wide: 1200px;
+  --viewport-phone-small: 360px;
+  --viewport-phone-comfort: 375px;
+  --viewport-phone: 390px;
+  --viewport-phone-large: 430px;
+  --viewport-content-comfort: 700px;
+  --viewport-expanded: 1500px;
+
+  /* Reviewed legacy fit points: existing feature geometry only. */
+  --viewport-fit-350: 350px;
+  --viewport-fit-380: 380px;
+  --viewport-fit-400: 400px;
+  --viewport-fit-420: 420px;
+  --viewport-fit-440: 440px;
+  --viewport-fit-480: 480px;
+  --viewport-fit-520: 520px;
+  --viewport-fit-540: 540px;
+  --viewport-fit-550: 550px;
+  --viewport-fit-560: 560px;
+  --viewport-fit-580: 580px;
+  --viewport-fit-590: 590px;
+  --viewport-fit-600: 600px;
+  --viewport-fit-620: 620px;
+  --viewport-fit-640: 640px;
+  --viewport-fit-650: 650px;
+  --viewport-fit-660: 660px;
+  --viewport-fit-680: 680px;
+  --viewport-fit-730: 730px;
+  --viewport-fit-740: 740px;
+  --viewport-fit-760: 760px;
+  --viewport-fit-800: 800px;
+  --viewport-fit-850: 850px;
+  --viewport-fit-980: 980px;
+  --viewport-fit-1000: 1000px;
+  --viewport-fit-1024: 1024px;
+  --viewport-fit-1050: 1050px;
+  --viewport-fit-1100: 1100px;
+  --viewport-fit-1120: 1120px;
+  --viewport-fit-1150: 1150px;
+  --viewport-fit-1180: 1180px;
+  --viewport-fit-1400: 1400px;
+
+  /* Content/container thresholds: independent of screen width. */
+  --responsive-container-progress-compact: 520px;
+  --responsive-container-progress-medium: 620px;
+  --responsive-container-progress-wide: 680px;
+  --responsive-container-data-table: 700px;
   --color-primary: var(--color-brand);
   --color-surface-subtle: var(--color-surface-muted);
   --background: var(--color-bg);
@@ -451,15 +497,15 @@
 }
 
 /* Single responsive geometry authority; preserves the previous effective cascade. */
-@media (min-width: 375px) { :root { --page-gutter: var(--size-18); } }
-@media (min-width: 390px) { :root { --page-gutter: var(--size-20); } }
-@media (min-width: 430px) { :root { --page-gutter: var(--size-22); } }
-@media (min-width: 700px) { :root { --page-gutter: var(--size-24); } }
-@media (min-width: 900px) {
+/* cp-responsive: viewport:phone-comfort */@media (min-width: 375px) { :root { --page-gutter: var(--size-18); } }
+/* cp-responsive: viewport:phone */@media (min-width: 390px) { :root { --page-gutter: var(--size-20); } }
+/* cp-responsive: viewport:phone-large */@media (min-width: 430px) { :root { --page-gutter: var(--size-22); } }
+/* cp-responsive: viewport:content-comfort */@media (min-width: 700px) { :root { --page-gutter: var(--size-24); } }
+/* cp-responsive: viewport:desktop */@media (min-width: 900px) {
   :root { --sidebar-width: var(--size-248); --page-gutter: var(--size-30); }
   body:has(.app-shell--floating) { --topbar-height: 92px; }
 }
-@media (max-width: 719px) and (orientation: landscape) and (max-height: 520px) {
+/* cp-responsive: viewport:tablet-prev */@media (max-width: 719px) and (orientation: landscape) and (max-height: 520px) {
   :root { --topbar-height: var(--size-52); --bottom-nav-height: var(--size-54); }
 }
 

@@ -36,7 +36,7 @@
 .scenario{border-inline-start:2px solid var(--color-brand);padding-inline-start:.85rem}
 .options [data-correct=true]{border-color:var(--color-brand)}
 .correct{font-size:.8rem;color:var(--color-brand-strong)}
-@media(max-width:600px){
+/* cp-responsive: viewport:fit-600 */@media(max-width:600px){
  .paragraph{font-size:.94rem}
  .part .part{padding-inline-start:.45rem}
  .table :is(td,th){padding:.35rem .5rem}

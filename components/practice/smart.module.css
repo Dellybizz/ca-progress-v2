@@ -41,4 +41,4 @@
 .related summary>span{font-size:1.12rem;font-weight:700}
 .related strong{display:block;font-size:.87rem}
 .related ul{margin:7px 0 0;padding-inline-start:15px;font-size:.84rem;overflow-wrap:anywhere}
-@media(max-width:430px){.tile,.difficultyRow,.metric,.related{padding:8px}.difficultyRow{gap:6px}.difficultyRow span{text-align:end;max-width:105px}.tile strong{font-size:.86rem}}
+/* cp-responsive: viewport:phone-large */@media(max-width:430px){.tile,.difficultyRow,.metric,.related{padding:8px}.difficultyRow{gap:6px}.difficultyRow span{text-align:end;max-width:105px}.tile strong{font-size:.86rem}}

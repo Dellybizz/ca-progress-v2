@@ -1,4 +1,5 @@
 'use client';
+import { viewportAtMost } from "@/lib/design/responsive";
 import {useRef,useState,useSyncExternalStore,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {useEditorState,type Editor} from '@tiptap/react';
@@ -8,8 +9,8 @@ import {Icon} from '@/components/ui/icon';
 import {CA_FORMATS,buildCAFormat,formatRows} from '@/lib/notes/ca-formats';
 import {NOTE_FONTS} from '@/lib/notes/structured-document';
 function Tool({label,children,onClick,active=false,disabled=false}:{label:string;children:ReactNode;onClick:()=>void;active?:boolean;disabled?:boolean}){return <button type="button" aria-label={label} title={label} aria-pressed={active} disabled={disabled} onMouseDown={e=>e.preventDefault()} onClick={onClick}>{children}</button>;}
-const subscribe=(callback:()=>void)=>{const media=window.matchMedia('(max-width:719px)');media.addEventListener('change',callback);return()=>media.removeEventListener('change',callback);};
-const mobileSnapshot=()=>window.matchMedia('(max-width:719px)').matches;
+const subscribe=(callback:()=>void)=>{const media=window.matchMedia(viewportAtMost("tablet-prev"));media.addEventListener('change',callback);return()=>media.removeEventListener('change',callback);};
+const mobileSnapshot=()=>window.matchMedia(viewportAtMost("tablet-prev")).matches;
 export function AdvancedFormatting({editor,keepPanelFocus=false}:{editor:Editor;keepPanelFocus?:boolean}){
  const chain=()=>keepPanelFocus?editor.chain():editor.chain().focus();
  const state=useEditorState({editor,selector:({editor:e})=>({underline:e.isActive('underline'),strike:e.isActive('strike'),highlight:e.isActive('highlight'),bullet:e.isActive('bulletList'),ordered:e.isActive('orderedList'),task:e.isActive('taskList'),font:e.getAttributes('textStyle').fontFamily??'Inter',size:e.getAttributes('textStyle').fontSize??'16px',align:e.getAttributes(e.isActive('heading')?'heading':'paragraph').textAlign??'left'})});

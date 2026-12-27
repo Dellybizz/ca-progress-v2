@@ -196,7 +196,7 @@
   margin-top: 3px;
 }
 
-@media (max-width: 720px) {
+/* cp-responsive: viewport:tablet */@media (max-width: 720px) {
   .today-plan-header-actions { gap: 5px; }
   .today-plan-header-actions .today-plan-refresh { padding-inline: var(--size-8); }
   .today-plan-organiser {

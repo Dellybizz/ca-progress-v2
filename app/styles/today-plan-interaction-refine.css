@@ -25,7 +25,7 @@
   font-weight: 800;
 }
 
-@media (max-width: 720px) {
+/* cp-responsive: viewport:tablet */@media (max-width: 720px) {
   .today-plan-header-actions {
     width: 100%;
     display: grid;

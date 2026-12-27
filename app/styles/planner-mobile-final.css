@@ -1,6 +1,6 @@
 /* Final mobile Planner flow, aligned section widths and iOS-safe controls. */
 
-@media (max-width: 720px) {
+/* cp-responsive: viewport:tablet */@media (max-width: 720px) {
   .planner-page {
     width: 100%;
     max-width: 100%;

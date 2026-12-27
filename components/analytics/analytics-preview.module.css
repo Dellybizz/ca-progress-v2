@@ -112,7 +112,7 @@
 .panel summary { cursor: pointer; font-weight: 650; }
 .panel[open] summary { margin-bottom: 12px; }
 
-@media (max-width: 740px) {
+/* cp-responsive: viewport:fit-740 */@media (max-width: 740px) {
   .overview, .detailsGrid { grid-template-columns: minmax(0, 1fr); }
   .subjectTable { min-width: 480px; }
 }

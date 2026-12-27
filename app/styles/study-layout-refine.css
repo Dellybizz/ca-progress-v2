@@ -4,7 +4,7 @@
   max-width: none;
 }
 
-@media (min-width: 1051px) {
+/* cp-responsive: viewport:fit-1050-next */@media (min-width: 1051px) {
   .study-session-grid--idle {
     grid-template-columns: minmax(0, 1.55fr) minmax(280px, .62fr);
     gap: var(--size-16);
@@ -118,7 +118,7 @@
   font-size: 9px;
 }
 
-@media (max-width: 1050px) {
+/* cp-responsive: viewport:fit-1050 */@media (max-width: 1050px) {
   .study-side-rail {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -130,7 +130,7 @@
   }
 }
 
-@media (max-width: 720px) {
+/* cp-responsive: viewport:tablet */@media (max-width: 720px) {
   .study-side-rail {
     grid-template-columns: 1fr;
   }

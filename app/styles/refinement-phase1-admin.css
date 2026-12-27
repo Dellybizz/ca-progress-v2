@@ -24,7 +24,7 @@
 .admin-grant-actions summary { cursor: pointer; font-weight: 650; }
 .admin-grant-actions form { display: grid; gap: var(--size-10); margin-top: var(--size-12); }
 
-@media (max-width: 760px) {
+/* cp-responsive: viewport:fit-760 */@media (max-width: 760px) {
   .admin-detail-grid,.admin-access-form,.admin-grant-actions { grid-template-columns: 1fr; }
   .admin-access-form__wide { grid-column: auto; }
   .admin-detail-card dl { grid-template-columns: 1fr; gap: 3px; }

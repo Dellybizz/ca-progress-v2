@@ -1,4 +1,5 @@
 'use client';
+import { viewportAtLeast } from "@/lib/design/responsive";
 import {useCallback,useMemo,useState,useSyncExternalStore} from 'react';
 
 const changed='ca-note-preferences-changed';
@@ -17,6 +18,6 @@ export function useBrowserPreference<T>(key:string,fallback:T,decode:(value:stri
 }
 const subscribeInitialViewport=()=>()=>{};
 export function useDesktopNotes(){
- const [initialDesktop]=useState(()=>typeof window!=='undefined'&&window.matchMedia('(min-width:720px)').matches);
+ const [initialDesktop]=useState(()=>typeof window!=='undefined'&&window.matchMedia(viewportAtLeast("tablet")).matches);
  return useSyncExternalStore(subscribeInitialViewport,()=>initialDesktop,()=>false);
 }

@@ -11,6 +11,10 @@ on:
       - 'stories/**'
       - '.storybook/**'
       - 'tests/design-storybook-1.06.test.mjs'
+      - 'tests/design-responsive-2.01.test.mjs'
+      - 'scripts/design/**'
+      - 'public/viewers/spreadsheet/viewer.css'
+      - 'apps/mobile/src/styles.css'
       - '.github/workflows/design-storybook.yml'
       - 'package*.json'
       - 'vitest.storybook.config.ts'
@@ -36,7 +40,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: node --test tests/design-storybook-1.06.test.mjs
+      - run: node --test tests/design-storybook-1.06.test.mjs tests/design-responsive-2.01.test.mjs
       - run: npm run build-storybook
       - run: npx playwright install --with-deps chromium
       - run: npm run test:storybook

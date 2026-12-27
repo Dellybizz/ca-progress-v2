@@ -287,7 +287,7 @@
   font-size: 9px;
 }
 
-@media (max-width: 1050px) {
+/* cp-responsive: viewport:fit-1050 */@media (max-width: 1050px) {
   .today-plan-layout {
     grid-template-columns: 1fr;
   }
@@ -303,7 +303,7 @@
   }
 }
 
-@media (max-width: 720px) {
+/* cp-responsive: viewport:tablet */@media (max-width: 720px) {
   .today-plan-page {
     gap: var(--size-12);
     padding-top: var(--size-14);

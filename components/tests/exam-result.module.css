@@ -28,7 +28,7 @@
 .result dd{margin:3px 0 12px;color:var(--color-text-soft)}
 .result dt{font-weight:600}
 .literal{white-space:pre-wrap}
-@media(max-width:640px){.hero h1{font-size:1.55rem}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.comparison{grid-template-columns:1fr}.panel{padding:12px}}
+/* cp-responsive: viewport:fit-640 */@media(max-width:640px){.hero h1{font-size:1.55rem}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.comparison{grid-template-columns:1fr}.panel{padding:12px}}
 .resultNav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-block:8px}
 .resultNav a{padding:5px 10px;border-radius:20px}
 .resultNav [aria-current=page]{background:var(--color-brand-soft);font-weight:650}
@@ -51,7 +51,7 @@
 }
 .resultNav a,.historyCard footer a{display:inline-flex;align-items:center;min-height:40px}
 .cohort input,.cohort select{min-height:40px;background:var(--color-bg-subtle);color:var(--color-text)}
-@media(max-width:480px){
+/* cp-responsive: viewport:fit-480 */@media(max-width:480px){
  .historyCard header,.historyCard footer{flex-wrap:wrap}
  .historyCard header div{min-width:0}
  .historyCard footer a{margin-inline-start:auto}

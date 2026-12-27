@@ -2,6 +2,7 @@ import { defineConfig } from "vitest/config";
 import { playwright } from "@vitest/browser-playwright";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { fileURLToPath } from "node:url";
+import { viewportWidths } from "./lib/design/responsive";
 
 // Official Storybook Vitest project integration; no custom story runner.
 const executablePath = process.env.CA_STORYBOOK_CHROMIUM;
@@ -24,6 +25,20 @@ export default defineConfig({
         extends: true,
         plugins: [storybookTest({ configDir, initialGlobals: { theme: "system", accent: "violet" } })],
         test: { name: "storybook-system-tablet", browser: { enabled: true, headless: true, provider: browserProvider(), instances: [{ browser: "chromium", viewport: { width: 820, height: 1024 } }] } },
+      },
+      {
+        extends: true,
+        plugins: [storybookTest({ configDir, tags: { include: ["responsive-boundary"] }, initialGlobals: { theme: "light" } })],
+        test: {
+          name: "storybook-responsive-boundaries",
+          browser: {
+            enabled: true, headless: true, provider: browserProvider(),
+            instances: (["tablet", "desktop", "wide"] as const).flatMap(role => [-1, 0].map(offset => ({
+              browser: "chromium" as const, name: role + (offset ? "-below" : "-at"),
+              viewport: { width: viewportWidths[role] + offset, height: 900 },
+            }))),
+          },
+        },
       },
     ],
   },

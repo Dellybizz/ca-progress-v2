@@ -1,0 +1,237 @@
+{
+  "app/(student)/planner/today-preview/today.module.css": {
+    "viewport:fit-760": 1
+  },
+  "app/styles/academic-index-a12.css": {
+    "viewport:fit-1050": 1,
+    "viewport:fit-620": 1
+  },
+  "app/styles/academic.css": {
+    "viewport:fit-620": 2
+  },
+  "app/styles/auth-login-fix.css": {
+    "viewport:fit-520": 1
+  },
+  "app/styles/chapter-hub.css": {
+    "viewport:fit-980-next": 1,
+    "viewport:fit-980": 1,
+    "viewport:fit-680": 3
+  },
+  "app/styles/dashboard-a1.css": {
+    "viewport:fit-1050": 1,
+    "viewport:fit-620": 1
+  },
+  "app/styles/dashboard-character.css": {
+    "viewport:fit-1120": 2,
+    "viewport:fit-680": 2
+  },
+  "app/styles/dashboard-clean.css": {
+    "viewport:fit-420": 1
+  },
+  "app/styles/dashboard-minimal.css": {
+    "viewport:fit-1180": 1,
+    "viewport:fit-1050": 1
+  },
+  "app/styles/file-manager.css": {
+    "viewport:fit-1150": 1,
+    "viewport:fit-800": 18,
+    "viewport:fit-580": 1,
+    "viewport:fit-600": 3,
+    "viewport:fit-540": 1,
+    "viewport:fit-1000-prev": 2,
+    "viewport:fit-1000": 2,
+    "viewport:fit-800-next": 3
+  },
+  "app/styles/icai.css": {
+    "viewport:fit-1050": 1,
+    "viewport:fit-760": 1
+  },
+  "app/styles/notes-editor.css": {
+    "viewport:fit-1024-prev": 1,
+    "viewport:fit-650": 1
+  },
+  "app/styles/notes-layout-repair.css": {
+    "viewport:fit-600": 1
+  },
+  "app/styles/phase10.css": {
+    "viewport:fit-1050": 1
+  },
+  "app/styles/phase11-lock.css": {
+    "viewport:fit-560": 1
+  },
+  "app/styles/phase11.css": {
+    "viewport:fit-980": 1,
+    "viewport:fit-680": 1,
+    "viewport:fit-420": 1
+  },
+  "app/styles/phase6.css": {
+    "viewport:fit-1050": 1,
+    "viewport:fit-440": 1
+  },
+  "app/styles/phase7.css": {
+    "viewport:fit-1050": 1,
+    "viewport:fit-600": 3,
+    "viewport:fit-680": 2,
+    "viewport:fit-440": 2,
+    "viewport:fit-1400": 1,
+    "viewport:fit-800": 1,
+    "viewport:fit-480": 1
+  },
+  "app/styles/phase9.css": {
+    "viewport:fit-1050": 1
+  },
+  "app/styles/planner-clarity.css": {
+    "viewport:fit-1050-next": 1,
+    "viewport:fit-1050": 1
+  },
+  "app/styles/planner-desktop-layout-fix.css": {
+    "viewport:fit-1050-next": 1
+  },
+  "app/styles/product-gifts.css": {
+    "viewport:fit-650": 1
+  },
+  "app/styles/product-phase11-study-buddy.css": {
+    "viewport:fit-620": 1
+  },
+  "app/styles/product-phase15-pricing.css": {
+    "viewport:fit-680": 1,
+    "viewport:fit-1000": 5,
+    "viewport:fit-650": 7,
+    "viewport:fit-480": 1,
+    "viewport:fit-600": 1,
+    "viewport:fit-380": 2,
+    "viewport:fit-350": 1
+  },
+  "app/styles/product-phase5-tests.css": {
+    "viewport:fit-620": 1
+  },
+  "app/styles/profile-refine.css": {
+    "viewport:fit-600": 1,
+    "viewport:fit-1000": 1,
+    "viewport:fit-600-prev": 1
+  },
+  "app/styles/progress.css": {
+    "viewport:fit-980": 1,
+    "viewport:fit-640": 7
+  },
+  "app/styles/refinement-phase1-admin.css": {
+    "viewport:fit-760": 1
+  },
+  "app/styles/resource-hub.css": {
+    "viewport:fit-1000": 1,
+    "viewport:fit-600": 1,
+    "viewport:fit-590": 1
+  },
+  "app/styles/shell.css": {
+    "viewport:fit-440": 1,
+    "viewport:fit-640": 1,
+    "viewport:fit-520": 1
+  },
+  "app/styles/student-dashboard.css": {
+    "viewport:fit-1050": 1,
+    "viewport:fit-440": 1
+  },
+  "app/styles/student-profile.css": {
+    "viewport:fit-1150": 1,
+    "viewport:fit-850": 1,
+    "viewport:fit-580": 2
+  },
+  "app/styles/study-buddy-refine.css": {
+    "viewport:fit-1050": 1,
+    "viewport:fit-760": 1
+  },
+  "app/styles/study-clarity.css": {
+    "viewport:fit-1050": 1
+  },
+  "app/styles/study-layout-refine.css": {
+    "viewport:fit-1050-next": 1,
+    "viewport:fit-1050": 1
+  },
+  "app/styles/surfaces.css": {
+    "viewport:fit-1180": 1
+  },
+  "app/styles/today-plan-clarity.css": {
+    "viewport:fit-1050": 1
+  },
+  "app/styles/workspace-presentation.css": {
+    "viewport:fit-650": 3,
+    "viewport:fit-550": 1
+  },
+  "apps/mobile/src/styles.css": {
+    "viewport:fit-760": 20,
+    "viewport:fit-760-next": 1,
+    "viewport:fit-1100": 1,
+    "viewport:fit-420": 1,
+    "viewport:fit-600": 2,
+    "viewport:fit-380": 1
+  },
+  "components/analytics/analytics-preview.module.css": {
+    "viewport:fit-740": 1
+  },
+  "components/auth/onboarding/accounts.css": {
+    "viewport:fit-850-prev": 1
+  },
+  "components/auth/onboarding/onboarding.css": {
+    "viewport:fit-850": 1,
+    "viewport:fit-850-prev": 1
+  },
+  "components/auth/onboarding/setup.css": {
+    "viewport:fit-420": 1,
+    "viewport:fit-400": 1
+  },
+  "components/auth/onboarding/welcome.css": {
+    "viewport:fit-850": 3
+  },
+  "components/planner/planner-preview.module.css": {
+    "viewport:fit-800": 1,
+    "viewport:fit-520": 1
+  },
+  "components/practice/exam-builder.module.css": {
+    "viewport:fit-480": 1
+  },
+  "components/practice/player.module.css": {
+    "viewport:fit-760-next": 1,
+    "viewport:fit-760": 1,
+    "viewport:fit-560": 1
+  },
+  "components/practice/question-bank.module.css": {
+    "viewport:fit-1000": 1,
+    "viewport:fit-600": 1
+  },
+  "components/practice/solution.module.css": {
+    "viewport:fit-520": 1
+  },
+  "components/practice/test-centre.module.css": {
+    "viewport:fit-480": 1
+  },
+  "components/practice/unified-setup.module.css": {
+    "viewport:fit-620": 1
+  },
+  "components/progress/progress-preview.module.css": {
+    "viewport:fit-660": 5,
+    "viewport:fit-420": 1,
+    "viewport:fit-760": 2
+  },
+  "components/questions/structured-question.module.css": {
+    "viewport:fit-600": 1
+  },
+  "components/resources/curated-library.module.css": {
+    "viewport:fit-420": 1
+  },
+  "components/resources/weightage.module.css": {
+    "viewport:fit-600": 2
+  },
+  "components/study/study-preview.module.css": {
+    "viewport:fit-760": 1
+  },
+  "components/tests/exam-integrity.module.css": {
+    "viewport:fit-730": 2
+  },
+  "components/tests/exam-result.module.css": {
+    "viewport:fit-640": 1,
+    "viewport:fit-480": 1
+  },
+  "public/viewers/spreadsheet/viewer.css": {
+    "viewport:fit-600": 2
+  }
+}

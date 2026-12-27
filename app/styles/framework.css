@@ -123,9 +123,19 @@
   --spacing-touch: var(--touch-target);
   --spacing-gutter: var(--page-gutter);
   --spacing-content: var(--content-max);
+  --breakpoint-phone-small: 360px;
+  --breakpoint-phone-comfort: 375px;
+  --breakpoint-phone: 390px;
+  --breakpoint-phone-large: 430px;
+  --breakpoint-content-comfort: 700px;
   --breakpoint-tablet: 720px;
   --breakpoint-desktop: 900px;
   --breakpoint-wide: 1200px;
+  --breakpoint-expanded: 1500px;
+  --container-progress-compact: 520px;
+  --container-progress-medium: 620px;
+  --container-progress-wide: 680px;
+  --container-data-table: 700px;
 }
 @font-face {
   font-family: "CA Progress Inter";

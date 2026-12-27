@@ -1,5 +1,6 @@
 "use client";
 
+import { viewportAtMost } from "@/lib/design/responsive";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { dependentStages, applyStageToggle } from "@/lib/progress/stage-toggle.mjs";
@@ -74,7 +75,7 @@ function sectionTitle(subjectTitle: string, sectionKey: string | null) {
   return null;
 }
 
-const FILTER_MOBILE_QUERY = "(max-width: 760px)";
+const FILTER_MOBILE_QUERY = viewportAtMost("fit-760");
 function subscribeFilterViewport(notify:()=>void){
   const media=window.matchMedia(FILTER_MOBILE_QUERY);
   media.addEventListener("change",notify);

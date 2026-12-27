@@ -680,7 +680,7 @@
   line-height: 1.6;
 }
 
-@media (max-width: 1050px) {
+/* cp-responsive: viewport:fit-1050 */@media (max-width: 1050px) {
   .icai-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -695,7 +695,7 @@
   }
 }
 
-@media (max-width: 760px) {
+/* cp-responsive: viewport:fit-760 */@media (max-width: 760px) {
   .icai-resource-grid.is-list .icai-resource-card { display: grid; grid-template-columns: 1fr; }
   .icai-page {
     gap: var(--space-4);

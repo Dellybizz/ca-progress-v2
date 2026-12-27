@@ -1,5 +1,5 @@
 .floating-brand,.floating-navigation-slot,.floating-academic-context{display:none}
-@media(min-width:900px){
+/* cp-responsive: viewport:desktop */@media(min-width:900px){
   .app-shell.app-shell--r3.app-shell--floating{grid-template-columns:minmax(0,1fr)!important;background:var(--color-bg)}
   .app-shell--floating .app-main{margin-left:0;min-width:0}
   .app-shell--floating .topbar{display:grid;grid-template-columns:146px 48px minmax(0,1fr) 44px 100px;gap:var(--size-12);min-height:100px;padding:var(--size-16) var(--size-24);border:0;background:color-mix(in srgb,var(--color-bg) 94%,transparent);isolation:isolate}
@@ -29,11 +29,11 @@
   .app-shell--floating .content-wrap{max-width:1500px;width:100%;box-sizing:border-box;margin:0 auto;padding:20px 36px var(--app-content-bottom)}
   .floating-navigation a:focus-visible,.floating-navigation button:focus-visible,.floating-brand:focus-visible,.floating-academic-context:focus-visible{outline:2px solid var(--color-brand);outline-offset:3px}
 }
-@media(min-width:1200px){.app-shell--floating .topbar{grid-template-columns:minmax(150px,1fr) 48px max-content minmax(0,1fr) 44px 155px}.floating-brand>span{display:inline}.app-shell--floating .floating-academic-context{display:block;min-width:0;color:var(--color-text-soft);font-size:12px;line-height:1.5;text-transform:capitalize;text-decoration:none;text-align:right}.floating-primary>a,.floating-primary>.ui-popover-root>div>button{inline-size:72px}.app-shell--floating .shell-account-trigger > .shell-account-trigger__name{display:block;max-width:95px}}
-@media(min-width:1500px){.app-shell--floating .topbar{padding-inline:var(--size-40);gap:var(--size-16)}.floating-primary>a,.floating-primary>.ui-popover-root>div>button{inline-size:80px;font-size:12px}.floating-primary{padding:var(--size-6) var(--size-10)}.app-shell--floating .floating-academic-context{font-size:13px}.app-shell--floating .floating-brand{font-size:21px}}
+/* cp-responsive: viewport:wide */@media(min-width:1200px){.app-shell--floating .topbar{grid-template-columns:minmax(150px,1fr) 48px max-content minmax(0,1fr) 44px 155px}.floating-brand>span{display:inline}.app-shell--floating .floating-academic-context{display:block;min-width:0;color:var(--color-text-soft);font-size:12px;line-height:1.5;text-transform:capitalize;text-decoration:none;text-align:right}.floating-primary>a,.floating-primary>.ui-popover-root>div>button{inline-size:72px}.app-shell--floating .shell-account-trigger > .shell-account-trigger__name{display:block;max-width:95px}}
+/* cp-responsive: viewport:expanded */@media(min-width:1500px){.app-shell--floating .topbar{padding-inline:var(--size-40);gap:var(--size-16)}.floating-primary>a,.floating-primary>.ui-popover-root>div>button{inline-size:80px;font-size:12px}.floating-primary{padding:var(--size-6) var(--size-10)}.app-shell--floating .floating-academic-context{font-size:13px}.app-shell--floating .floating-brand{font-size:21px}}
 [data-theme=dark] .floating-brand>svg{color:#a6afff}[data-theme=dark] .floating-primary>a[data-selected=true],[data-theme=dark] .floating-primary>.ui-popover-root>div>button.is-active,[data-theme=dark] .floating-more.is-active{color:#b5bdff}
-@media(min-width:900px){.app-shell--floating .floating-brand{grid-column:1;grid-row:1;justify-self:start}.app-shell--floating .command-trigger{grid-column:2;grid-row:1}.app-shell--floating .floating-navigation-slot{grid-column:3;grid-row:1}.app-shell--floating .notification-button{grid-column:4;grid-row:1}.app-shell--floating .topbar-controls>.ui-popover-root,.app-shell--floating .topbar-controls>.ui-button{grid-column:5;grid-row:1}}
-@media(min-width:1200px){.app-shell--floating .floating-academic-context{grid-column:4;grid-row:1;justify-self:end}.app-shell--floating .notification-button{grid-column:5}.app-shell--floating .topbar-controls>.ui-popover-root,.app-shell--floating .topbar-controls>.ui-button{grid-column:6}}
+/* cp-responsive: viewport:desktop */@media(min-width:900px){.app-shell--floating .floating-brand{grid-column:1;grid-row:1;justify-self:start}.app-shell--floating .command-trigger{grid-column:2;grid-row:1}.app-shell--floating .floating-navigation-slot{grid-column:3;grid-row:1}.app-shell--floating .notification-button{grid-column:4;grid-row:1}.app-shell--floating .topbar-controls>.ui-popover-root,.app-shell--floating .topbar-controls>.ui-button{grid-column:5;grid-row:1}}
+/* cp-responsive: viewport:wide */@media(min-width:1200px){.app-shell--floating .floating-academic-context{grid-column:4;grid-row:1;justify-self:end}.app-shell--floating .notification-button{grid-column:5}.app-shell--floating .topbar-controls>.ui-popover-root,.app-shell--floating .topbar-controls>.ui-button{grid-column:6}}
 
 /* Keep the Community top gap and allow a little room at the sides. */
 .app-shell {
@@ -63,7 +63,7 @@
   padding-inline: 0;
 }
 
-@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+/* cp-responsive: viewport:desktop */@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
   .app-shell--floating .shell-account-trigger:hover,
   .app-shell--floating .shell-account-trigger[aria-expanded="true"] {
     background-color: var(--color-bg-subtle);
@@ -82,7 +82,7 @@
   .floating-more, .app-shell--floating .command-trigger { transition: none; }
 }
 
-@media (900px <= width < 1200px) {
+/* cp-responsive: viewport:desktop, viewport:wide */@media (900px <= width < 1200px) {
   .floating-navigation { gap: var(--size-8); }
   .floating-primary { padding-inline: var(--size-4); }
   .floating-primary > a,
@@ -93,7 +93,7 @@
   }
 }
 
-@media (min-width: 900px) {
+/* cp-responsive: viewport:desktop */@media (min-width: 900px) {
   :root:has(.app-shell--floating) { scrollbar-gutter: stable; }
 
   .floating-navigation .dock-disclosure { position: relative; }
@@ -127,7 +127,7 @@
 
 
 /* Persistent student chrome — geometry never depends on the active page. */
-@media (min-width:900px) {
+/* cp-responsive: viewport:desktop */@media (min-width:900px) {
   .app-shell--floating.app-shell--r3 .app-main > .topbar {
     box-sizing:border-box;
     height:var(--topbar-height);
@@ -180,16 +180,16 @@
   .floating-more,.app-shell--floating .command-trigger {width:44px;height:44px;min-width:44px;}
   .floating-brand .ca-brand-logo {max-height:29px;}
 }
-@media (900px <= width < 1200px) {
+/* cp-responsive: viewport:desktop, viewport:wide */@media (900px <= width < 1200px) {
   .floating-primary {--dock-item-width:55px;--dock-padding:4px;}
 }
-@media (1200px <= width < 1500px) {
+/* cp-responsive: viewport:wide, viewport:expanded */@media (1200px <= width < 1500px) {
   .floating-primary {--dock-item-width:68px;}
 }
-@media (min-width:1500px) {
+/* cp-responsive: viewport:expanded */@media (min-width:1500px) {
   .floating-primary {--dock-item-width:74px;--dock-padding:8px;}
 }
-@media (max-width:899px) {
+/* cp-responsive: viewport:desktop-prev */@media (max-width:899px) {
   .app-shell--floating.app-shell--r3 .app-main > .topbar {
     box-sizing:border-box;
     height:calc(var(--topbar-height) + env(safe-area-inset-top));

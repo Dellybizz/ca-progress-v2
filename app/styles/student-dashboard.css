@@ -670,7 +670,7 @@
   to { transform: translateX(100%); }
 }
 
-@media (max-width: 1050px) {
+/* cp-responsive: viewport:fit-1050 */@media (max-width: 1050px) {
   .smart-dashboard-hero {
     grid-template-columns: 1fr;
   }
@@ -693,7 +693,7 @@
   }
 }
 
-@media (max-width: 720px) {
+/* cp-responsive: viewport:tablet */@media (max-width: 720px) {
   .student-dashboard {
     gap: var(--size-12);
   }
@@ -761,7 +761,7 @@
   }
 }
 
-@media (max-width: 440px) {
+/* cp-responsive: viewport:fit-440 */@media (max-width: 440px) {
   .smart-dashboard-hero__summary,
   .dashboard-today-metrics,
   .dashboard-study-target {
