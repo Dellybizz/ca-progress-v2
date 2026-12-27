@@ -53,18 +53,19 @@ function FilterSelect({ label, value, onChange, options }: {
   </Select>;
 }
 
-function ResourceLinks({ material }: { material: Material }) {
+function ResourceLinks({ material, inCard = false }: { material: Material; inCard?: boolean }) {
   const paper = material.paper;
+  const single = Number(Boolean(paper)) + material.answers.length === 1;
+  if (inCard && single) return null;
   return <div className={styles.links}>
     {paper && <Button asChild size="sm"><Link prefetch={false} href={viewerHref(paper.view, route, "Resources preview")}>
-      Open PDF
+      {material.answers.length ? "Questions" : "Open"}
     </Link></Button>}
     {material.answers.map((answer, index) => <Button asChild size="sm" variant="secondary" key={answer.view}>
       <Link title={answer.label} prefetch={false} href={viewerHref(answer.view, route, "Resources preview")}>
-        {answer.label ?? (material.answers.length > 1 ? "Answer " + (index + 1) : "Suggested answer")}
+        {material.answers.length > 1 ? "Answers " + (index + 1) : "Answers"}
       </Link>
     </Button>)}
-    {paper?.original && <Button asChild variant="ghost" size="sm"><a href={paper.original}>Original source</a></Button>}
   </div>;
 }
 
@@ -129,6 +130,7 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
 
   function resourceCard(material: Material, handle?: ReactNode) {
     const document = material.paper ?? material.answers[0];
+    const single = Number(Boolean(material.paper)) + material.answers.length === 1;
     return <Card key={material.id} className={styles.card}>
       <CardHeader className={styles.cardHeader}>
         <div className={styles.coverFrame}>
@@ -136,15 +138,19 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
         </div>
         <div className={styles.cardCopy}>
           <Badge>{categories[material.category] ?? material.category}</Badge>
-          <CardTitle title={material.title}>{materialTitle(material)}</CardTitle>
+          <CardTitle title={material.title}>
+            {single && document ? <Link className={styles.cardLink} prefetch={false}
+              href={viewerHref(document.view, route, "Resources preview")}
+              aria-label={"Open " + material.title}>{materialTitle(material)}</Link> : materialTitle(material)}
+          </CardTitle>
           <CardDescription>{material.subject}</CardDescription>
         </div>
         <CardAction>{handle ?? saveButton(material)}</CardAction>
       </CardHeader>
-      <CardFooter className={styles.cardFooter}>
-        <ResourceLinks material={material} />
+      {(!single || handle) && <CardFooter className={styles.cardFooter}>
+        <ResourceLinks material={material} inCard />
         {handle && saveButton(material)}
-      </CardFooter>
+      </CardFooter>}
     </Card>;
   }
 

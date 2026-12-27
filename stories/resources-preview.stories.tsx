@@ -28,7 +28,7 @@ export const BrowseAndOrganise: Story = {
     await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Course" }), "intermediate");
     await expect(canvas.queryByRole("combobox", { name: "Subject" })).not.toBeInTheDocument();
     await expect(canvas.queryByRole("combobox", { name: "Attempt" })).not.toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Suggested answer" })).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Answers" })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "More filters" }));
     const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Filter resources" });
     await userEvent.selectOptions(within(sheet).getByRole("combobox", { name: "Group" }), "Group II");
@@ -42,7 +42,7 @@ export const BrowseAndOrganise: Story = {
     await userEvent.type(search, "unmatched");
     await expect(canvas.getByText("No matching resources")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
-    await expect(canvas.getByRole("link", { name: "Open PDF" })).toHaveAttribute("href",
+    await expect(canvas.getByRole("link", { name: "Questions" })).toHaveAttribute("href",
       "/resources/library/audit-preview?from=%2Fresources-preview&label=Resources+preview");
     await expect(canvas.getByRole("button", { name: "Study list for Auditing and Ethics, Audit question paper" })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Card view" }));
@@ -60,5 +60,17 @@ export const Unavailable: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("alert")).toHaveTextContent("Resources are temporarily unavailable");
     await expect(canvas.getByRole("button", { name: "Retry" })).toBeVisible();
+  },
+};
+
+export const SingleDocument: Story = {
+  args: {
+    materials: meta.args.materials.map(material => ({ ...material, answers: [] })),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("link", { name: "Open Audit question paper" })).toBeVisible();
+    await expect(canvas.queryByRole("link", { name: "Questions" })).not.toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Study list for Auditing and Ethics, Audit question paper" })).toBeVisible();
   },
 };

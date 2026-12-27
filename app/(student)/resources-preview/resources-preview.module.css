@@ -64,6 +64,7 @@
 }
 
 .card[data-slot="card"] {
+  position: relative;
   display: grid;
   grid-template-rows: 1fr auto;
   min-width: 0;
@@ -139,4 +140,32 @@
     min-height: var(--size-32);
     padding-inline: var(--size-8);
   }
+}
+
+
+.cardLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.cardLink::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+
+.cardLink:hover {
+  text-decoration: underline;
+}
+
+.card:has(.cardLink:focus-visible) {
+  outline: var(--border-width-thin) solid var(--color-brand);
+  outline-offset: var(--size-4);
+}
+
+.card [data-slot="card-action"],
+.cardFooter [data-slot="button"] {
+  position: relative;
+  z-index: 1;
 }
