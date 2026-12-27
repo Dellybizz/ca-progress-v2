@@ -1,0 +1,7 @@
+.scrollArea {
+  max-height: var(--size-160);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--color-bg-subtle);
+  padding: var(--size-12);
+}

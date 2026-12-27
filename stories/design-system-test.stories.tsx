@@ -41,5 +41,15 @@ export const ExerciseSharedControls: Story = {
     separator.focus();
     await userEvent.keyboard("{ArrowRight}");
     await waitFor(() => expect(Number(separator.getAttribute("aria-valuenow"))).toBeGreaterThan(start));
+    const scrollArea = canvas.getByRole("region", { name: "Sample scroll area" });
+    await expect(getComputedStyle(scrollArea).overscrollBehaviorY).toBe("contain");
+    scrollArea.scrollTop = scrollArea.scrollHeight;
+    await waitFor(() => expect(scrollArea.scrollTop).toBeGreaterThan(0));
+    const enter = canvas.getByRole("button", { name: "Enter sample fullscreen" });
+    enter.focus();
+    await userEvent.keyboard("{Enter}");
+    const exit = await canvas.findByRole("button", { name: "Exit sample fullscreen" });
+    await userEvent.click(exit);
+    await waitFor(() => expect(enter).toHaveAttribute("aria-pressed", "false"));
   },
 };
