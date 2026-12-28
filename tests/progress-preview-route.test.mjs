@@ -25,3 +25,19 @@ test("the preview uses the Progress navigation state without replacing its desti
   assert.equal(activeNavigationItem("student", "/progress")?.href, "/progress");
   assert.equal(activeNavigationItem("student", "/resources")?.href, "/resources");
 });
+
+
+test("both preview URLs select the isolated design and the default stays on the existing tracker layout", () => {
+  const legacyPreview = read("app/(student)/progress/preview/page.tsx");
+  const component = read("components/progress/progress-page.tsx");
+  const tracker = read("components/progress/progress-tracker.tsx");
+  const css = read("components/progress/progress-preview.module.css");
+  assert.match(legacyPreview, /redesign preview\/>/);
+  assert.doesNotMatch(legacyPreview, /<OfflineSnapshot/);
+  assert.match(component, /<ProgressTracker model=\{model\} redesign=\{redesign\} preview=\{preview\}/);
+  assert.match(tracker, /preview = false/);
+  assert.match(tracker, /preview&&<Card className=\{styles.candidateOverview\}/);
+  assert.match(tracker, /metrics\.filter\(metric=>metric.key!=="completed"\)/);
+  assert.match(css, /\.page\[data-progress-preview\][\s\S]*grid-template-columns: var\(--size-240\)/);
+  assert.match(css, /\.page\[data-progress-preview\][\s\S]*var\(--touch-target\)/);
+});
