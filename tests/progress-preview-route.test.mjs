@@ -42,3 +42,17 @@ test("both preview URLs select the isolated design and the default stays on the 
   assert.doesNotMatch(css, /\.page\[data-progress-preview\] \.workspace \{\s*grid-template-columns: var\(--size-240\)/);
   assert.match(css, /\.page\[data-progress-preview\][\s\S]*var\(--touch-target\)/);
 });
+
+
+test("preview presents a single tracker title, icon-only save status and flat sub-unit rows", () => {
+  const tracker = read("components/progress/progress-tracker.tsx");
+  const css = read("components/progress/progress-preview.module.css");
+  assert.match(tracker, /<h2>Syllabus tracker<\/h2>/);
+  assert.match(tracker, /styles\.resultCount\}>\{overview\.total\}/);
+  assert.doesNotMatch(tracker, /Saved totals · unsaved changes|>Syllabus progress<\/strong>/);
+  assert.match(tracker, /className=\{styles\.saveIndicator\} data-dirty=\{dirty\}/);
+  assert.match(tracker, /if\(!dirty\)return;\s*const warn=\(event:BeforeUnloadEvent\)=>\{event\.preventDefault\(\)/);
+  assert.match(css, /\.saveIndicator\[data-dirty=true\][\s\S]*?color: var\(--color-danger\)/);
+  assert.match(css, /\.unitList::before,\s*\.page\[data-progress-preview\] \.workspace \.unitRow::before \{ display: none; \}/);
+  assert.match(css, /\.unitList > \.unitRow \.rowHeading \{\s*padding-inline-start: var\(--size-16\)/);
+});

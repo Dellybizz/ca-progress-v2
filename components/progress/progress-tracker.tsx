@@ -15,7 +15,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { MenuSelect } from "@/components/ui/select";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Alert, StatusState } from "@/components/ui/status-state";
+import { StatusState } from "@/components/ui/status-state";
 import type { ProgressChapter, ProgressReadyModel, ProgressStage, ProgressState } from "@/lib/progress/types";
 
 const STAGES: Array<{ key: ProgressStage; label: string; short: string }> = [
@@ -191,7 +191,8 @@ export function ProgressTracker({
     return !saved || STAGES.some(stage=>stageEnabled(saved.state,stage.key)!==stageEnabled(chapter.state,stage.key));
   }), [chapters,savedById]);
   useEffect(()=>{
-    const warn=(event:BeforeUnloadEvent)=>{if(!dirty)return;event.preventDefault();event.returnValue="";};
+    if(!dirty)return;
+    const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="";};
     window.addEventListener("beforeunload",warn);
     return()=>window.removeEventListener("beforeunload",warn);
   },[dirty]);
@@ -373,8 +374,8 @@ export function ProgressTracker({
   const toolbar = (
       <div className="progress-action-bar">
         {redesign ? <div className={styles.trackerTitle}>
-          {preview ? <h2>Chapter tracker</h2> : <h2 ref={titleTrack} className={styles.subjectTitleTrack} aria-label="Chapter tracker"><span data-title-layer className={styles.defaultTitle}>Chapter tracker</span>{grouped.map(item=><span key={item.title} data-title-layer className={styles.subjectTitleLayer} aria-hidden="true">{shortSubjectTitle(item.title)}</span>)}</h2>}
-          {preview&&<span className={styles.resultCount}>{filtered.length} {filtered.length===1?"chapter":"chapters"} shown</span>}
+          {preview ? <h2>Syllabus tracker</h2> : <h2 ref={titleTrack} className={styles.subjectTitleTrack} aria-label="Chapter tracker"><span data-title-layer className={styles.defaultTitle}>Chapter tracker</span>{grouped.map(item=><span key={item.title} data-title-layer className={styles.subjectTitleLayer} aria-hidden="true">{shortSubjectTitle(item.title)}</span>)}</h2>}
+          {preview&&<span className={styles.resultCount}>{overview.total} {overview.total===1?"unit":"units"}</span>}
         </div> : searchFilter}
         {redesign&&(preview?<Input className={styles.candidateSearch} leading={<Icon name="search" size="small"/>} value={query} onChange={event=>applyFilters({query:event.target.value})} placeholder="Search chapters…" aria-label="Search chapters"/>:<label className={styles.toolbarSearch}><Icon name="search" size={18}/><input value={query} onChange={event=>applyFilters({query:event.target.value})} placeholder="Search chapters…" aria-label="Search chapters"/></label>)}
         <div className="progress-export-actions">
@@ -383,6 +384,10 @@ export function ProgressTracker({
           </button>
         </div>
         <div className="progress-draft-actions">
+          {preview&&<span role="status" className={styles.saveIndicator} data-dirty={dirty} title={dirty?"Unsaved changes. Summary reflects saved progress.":"All changes saved."}>
+            <Icon name={dirty?"alert":"check"} size="small"/>
+            <span className="ca:sr-only">{dirty?"Unsaved changes":"Saved"}</span>
+          </span>}
           {preview?<><Button type="button" variant="secondary" size="sm" disabled={!dirty||saveState==="saving"} onClick={discardChanges}>Discard</Button><Button type="button" size="sm" disabled={!dirty} isLoading={saveState==="saving"} loadingLabel="Saving…" onClick={()=>void saveChanges()}>Save changes</Button></>:<><button type="button" className="ui-button ui-button--secondary" disabled={!dirty || saveState === "saving"} onClick={discardChanges}>Discard</button>
           <button type="button" className="ui-button ui-button--primary" disabled={!dirty || saveState === "saving"} onClick={() => void saveChanges()}>{saveState === "saving" ? "Saving…" : "Save changes"}</button></>}
         </div>
@@ -405,17 +410,13 @@ export function ProgressTracker({
         </div>
       </aside></> : <>{groupFilter}{subjectFilter}</>}
       <div className={redesign ? styles.content : undefined} inert={preview&&mobileFilters&&filtersOpen||undefined} style={redesign ? undefined : { display: "contents" }}>
-      {preview ? <Card className={styles.candidateTracker} role="region" aria-label="Chapter tracker and syllabus progress">
+      {preview ? <Card className={styles.candidateTracker} role="region" aria-label="Syllabus tracker">
         {toolbar}
         <div className={styles.candidateOverview} role="group" aria-label={`Syllabus progress: ${overviewScope}`}>
-          <div className={styles.candidateSummaryHeader}>
-            <span><strong>Syllabus progress</strong> · {overviewScope} · {overview.total} trackable {overview.total===1?"unit":"units"}</span>
-            <span>{dirty?"Saved totals · unsaved changes":"Saved progress"}</span>
-          </div>
           <div className={styles.candidateMetrics}>
             {metrics.map(metric=><div key={metric.key} className={styles.candidateMetric} data-completion={metric.key==="completed"||undefined}>
               <span>{metric.label}</span>
-              <strong>{metric.count}<small> / {overview.total}</small>{metric.key==="completed"&&<small> · {firstPercent}%</small>}</strong>
+              <strong>{metric.count}{metric.key==="completed"&&<small> · {firstPercent}%</small>}</strong>
               <progress value={metric.count} max={Math.max(1,overview.total)} aria-label={`${metric.key==="completed"?"Units completed":metric.label}: ${overviewScope}`}/>
             </div>)}
           </div>
@@ -439,7 +440,7 @@ export function ProgressTracker({
           <div><Icon name="notes" size={26}/><dt>Test 1</dt><dd>{overview.test1} <small>{overview.test1===1?"unit":"units"}</small></dd></div>
         </dl>
       </section>}
-      {message ? preview ? (saveState==="error"?<StatusState state="error" title="Progress not saved" description={message} action={<Button type="button" variant="secondary" size="sm" onClick={()=>void saveChanges()}>Retry</Button>}/>:<Alert tone="success" className={styles.candidateNotice}><Icon name="check" size="small"/>{message}</Alert>) : <div className={`progress-save-error${saveState==="saved"?" progress-save-state--saved":""}`} role="status"><span><Icon name="bell" size={15}/>{message}</span></div> : null}
+      {message ? preview ? (saveState==="error"?<StatusState state="error" title="Progress not saved" description={message} action={<Button type="button" variant="secondary" size="sm" onClick={()=>void saveChanges()}>Retry</Button>}/>:null) : <div className={`progress-save-error${saveState==="saved"?" progress-save-state--saved":""}`} role="status"><span><Icon name="bell" size={15}/>{message}</span></div> : null}
 
       {filtered.length ? <div className="progress-subject-sections">{grouped.map((subjectSection) => <section className="progress-subject-section" key={subjectSection.title} data-progress-subject><h2 data-progress-subject-heading>{shortSubjectTitle(subjectSection.title)}</h2>{subjectSection.sections.map((section) => <div className="progress-syllabus-section" key={section.title ?? "chapters"}>{section.title ? <h3>{section.title}</h3> : null}<div className="progress-chapter-list">{visibleRows(section.chapters,visibleUnitsByParent).map(chapter=>{const children=visibleUnitsByParent.get(chapter.id)??[];const open=expanded.has(chapter.id);return <div key={chapter.id} className={styles.chapterGroup} style={{"--progress-expanded-units":open?children.length:0} as CSSProperties} data-expandable={children.length>0} data-expanded={children.length>0&&open}>{renderRow(chapter,Boolean(chapter.parentChapterId),children)}{children.length>0&&<div className={styles.unitList} id={`units-${chapter.id}`} hidden={!open}>{children.map(unit=>renderRow(unit,true))}</div>}</div>;})}</div></div>)}</section>)}</div> : preview ? <EmptyState icon="search" title="No matching chapters" description="Try a different search or clear the filters." announce action={<Button type="button" variant="secondary" size="sm" onClick={clearFilters}>Clear filters</Button>}/> : <div className="progress-empty"><Icon name="search"/><h3>No chapters match these filters</h3><p>{redesign ? "Try a different search or filter." : "Clear the search or broaden the subject/group selection."}</p></div>}
 

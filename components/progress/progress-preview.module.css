@@ -539,15 +539,21 @@
   padding: var(--size-6) var(--size-12) var(--size-10);
   border-block-start: var(--border-width-thin) solid var(--color-border);
 }
-.candidateSummaryHeader {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--size-4) var(--size-12);
-  font-size: var(--font-size-small);
-  color: var(--color-text-soft);
+.saveIndicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--size-24);
+  height: var(--size-24);
+  color: var(--color-success);
+  background: var(--color-success-soft);
+  border-radius: var(--radius-full);
 }
-.candidateSummaryHeader strong { color: var(--color-text); font-weight: var(--font-weight-semibold); }
+.saveIndicator[data-dirty=true] {
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
 .candidateMetrics {
   display: grid;
   grid-template-columns: repeat(auto-fit,minmax(min(100%,var(--size-96)),1fr));
@@ -578,7 +584,6 @@
 .candidateMetric progress::-webkit-progress-bar { background: var(--color-surface-strong); }
 .candidateMetric progress::-webkit-progress-value { background: var(--color-success); border-radius: var(--radius-full); }
 .candidateMetric progress::-moz-progress-bar { background: var(--color-success); border-radius: var(--radius-full); }
-.candidateNotice { display: flex; gap: var(--size-8); align-items: center; padding: var(--size-12); }
 .page[data-progress-preview] .workspace :global(.progress-subject-section) {
   border-radius: var(--radius-lg);
   padding: var(--size-12);
@@ -599,12 +604,15 @@
   border-radius: 0;
 }
 .page[data-progress-preview] .chapterGroup[data-expanded=true] {
-  background: var(--color-surface-muted);
+  background: var(--color-surface);
   border-color: var(--color-border);
 }
-.page[data-progress-preview] .workspace .chapterGroup > .parentRow {
-  padding: var(--size-12) var(--size-8);
+.page[data-progress-preview] .workspace .chapterGroup > .parentRow,
+.page[data-progress-preview] .workspace .chapterGroup > .unitRow,
+.page[data-progress-preview] .workspace .unitList > .unitRow {
+  padding: var(--size-8);
   gap: var(--size-12);
+  background: var(--color-surface);
 }
 .page[data-progress-preview] .chapterDisclosure {
   min-height: var(--size-44);
@@ -641,14 +649,45 @@
   font-weight: var(--font-weight-medium);
 }
 .page[data-progress-preview] .unitList {
-  margin: 0 var(--size-8) var(--size-8) var(--size-24);
-  padding: var(--size-4) var(--size-8) var(--size-4) var(--size-24);
-  border-radius: var(--radius-md);
-  border-color: var(--color-border);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
 }
-.page[data-progress-preview] .unitList::before { left: var(--size-12); }
-.page[data-progress-preview] .workspace .unitRow::before { left: calc(-1 * var(--size-16)); }
-.page[data-progress-preview] .workspace .unitRow { padding-block: var(--size-8); }
+.page[data-progress-preview] .unitList::before,
+.page[data-progress-preview] .workspace .unitRow::before { display: none; }
+.page[data-progress-preview] .workspace .unitList > .unitRow {
+  border-top: var(--border-width-thin) solid var(--color-border);
+}
+.page[data-progress-preview] .workspace .unitList > .unitRow .rowHeading {
+  padding-inline-start: var(--size-16);
+}
+.page[data-progress-preview] .workspace .unitRow .rowHeading h3,
+.page[data-progress-preview] .workspace .parentRow .rowHeading h3 {
+  gap: var(--size-8);
+  align-items: center;
+}
+.page[data-progress-preview] .workspace .unitRow .rowHeading h3 b,
+.page[data-progress-preview] .workspace .parentRow .rowHeading h3 b {
+  min-width: var(--size-28);
+  min-height: var(--size-28);
+  padding: var(--size-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+}
+.page[data-progress-preview] .workspace .unitRow .rowMeta {
+  margin-inline-start: var(--size-36);
+}
+.page[data-progress-preview] .workspace .unitRow .hubLink,
+.page[data-progress-preview] .workspace .parentRow .hubLink {
+  font-size: var(--font-size-small);
+  color: var(--color-brand-strong);
+  font-weight: var(--font-weight-medium);
+}
 .page[data-progress-preview] .workspace :global(.progress-stage-controls) {
   grid-template-columns: repeat(5,minmax(0,1fr));
   gap: var(--size-4);
