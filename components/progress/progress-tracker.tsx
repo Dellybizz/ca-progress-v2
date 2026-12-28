@@ -373,7 +373,7 @@ export function ProgressTracker({
   const toolbar = (
       <div className="progress-action-bar">
         {redesign ? <div className={styles.trackerTitle}>
-          <h2 ref={titleTrack} className={styles.subjectTitleTrack} aria-label="Chapter tracker"><span data-title-layer className={styles.defaultTitle}>Chapter tracker</span>{grouped.map(item=><span key={item.title} data-title-layer className={styles.subjectTitleLayer} aria-hidden="true">{shortSubjectTitle(item.title)}</span>)}</h2>
+          {preview ? <h2>Chapter tracker</h2> : <h2 ref={titleTrack} className={styles.subjectTitleTrack} aria-label="Chapter tracker"><span data-title-layer className={styles.defaultTitle}>Chapter tracker</span>{grouped.map(item=><span key={item.title} data-title-layer className={styles.subjectTitleLayer} aria-hidden="true">{shortSubjectTitle(item.title)}</span>)}</h2>}
           {preview&&<span className={styles.resultCount}>{filtered.length} {filtered.length===1?"chapter":"chapters"} shown</span>}
         </div> : searchFilter}
         {redesign&&(preview?<Input className={styles.candidateSearch} leading={<Icon name="search" size="small"/>} value={query} onChange={event=>applyFilters({query:event.target.value})} placeholder="Search chapters…" aria-label="Search chapters"/>:<label className={styles.toolbarSearch}><Icon name="search" size={18}/><input value={query} onChange={event=>applyFilters({query:event.target.value})} placeholder="Search chapters…" aria-label="Search chapters"/></label>)}
