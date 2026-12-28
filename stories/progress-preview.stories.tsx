@@ -1,0 +1,46 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, userEvent, within } from "storybook/test";
+import { ProgressTracker } from "../components/progress/progress-tracker";
+import styles from "../components/progress/progress-preview.module.css";
+import type { ProgressChapter, ProgressReadyModel, ProgressState } from "../lib/progress/types";
+
+const empty: ProgressState = { completed_at: null, revision_1_at: null, revision_2_at: null, test_1_at: null, test_2_at: null };
+const completed: ProgressState = { ...empty, completed_at: "2026-12-01T00:00:00Z", revision_1_at: "2026-12-02T00:00:00Z", test_1_at: "2026-12-03T00:00:00Z" };
+const row = (id: string, title: string, number: string, state = empty, subject = "Advanced Accounting"): ProgressChapter => ({
+  id, title, number, state, subjectId: subject === "Advanced Accounting" ? "accounting" : "law", subjectTitle: subject,
+  subjectSlug: subject === "Advanced Accounting" ? "accounting" : "law", groupCode: "1", groupName: "Group 1", sectionKey: null, updatedAt: null,
+});
+const model: ProgressReadyModel = {
+  mode: "ready", viewerName: "Sample student", levelName: "Intermediate", attemptKey: "sample", groupLabel: "Group 1",
+  chapters: [row("a", "Inventories", "1"), row("b", "Cash flow statements", "2", completed), row("c", "Contract essentials", "1", empty, "Corporate and Other Laws")],
+  analytics: { chapterCount: 3, completedCount: 1, completionPercent: 33, revision1Count: 1, revision2Count: 0, revisionPercent: 17, test1Count: 1, test2Count: 0, testPercent: 17, overallPercent: 20, stagesAddedLast7Days: 0, activeDaysLast7Days: 0, subjects: [], groups: [] },
+  history: [],
+};
+function Candidate() {
+  return <div className={styles.page} data-progress-preview="true" style={{height: "75vh"}}><ProgressTracker model={model} redesign preview/></div>;
+}
+const meta = {title: "Pages/Progress design candidate",component: Candidate} satisfies Meta<typeof Candidate>;
+export default meta;
+export const Preview: StoryObj<typeof meta> = {
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("progressbar",{name:"Units completed: All subjects"})).toHaveAttribute("value","1");
+    await expect(canvas.getByRole("progressbar",{name:"Revision 2: All subjects"})).toHaveAttribute("value","0");
+    const search = canvas.getByRole("textbox",{name:"Search chapters"});
+    await userEvent.type(search, "inventories");
+    const rowControls = within(canvas.getByRole("group",{name:"Inventories stages"}));
+    await expect(rowControls.getByRole("button",{name:"Revision 1"})).toBeDisabled();
+    await userEvent.click(rowControls.getByRole("button",{name:"First Completion"}));
+    await expect(rowControls.getByRole("button",{name:"Revision 1"})).toBeEnabled();
+    await expect(canvas.getByRole("button",{name:"Save changes"})).toBeEnabled();
+    await userEvent.click(canvas.getByRole("button",{name:"Discard"}));
+    await expect(rowControls.getByRole("button",{name:"Revision 1"})).toBeDisabled();
+    await userEvent.clear(search);
+    await userEvent.type(search,"no matching chapter");
+    await expect(canvas.getByText("No matching chapters")).toBeVisible();
+    const empty = within(canvasElement.querySelector('[data-slot="empty"]') as HTMLElement);
+    await userEvent.click(empty.getByRole("button",{name:"Clear filters"}));
+    await expect(search).toHaveValue("");
+    await expect(canvas.getByRole("group",{name:"Inventories stages"})).toBeVisible();
+  },
+};
