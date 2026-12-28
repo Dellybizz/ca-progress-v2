@@ -361,6 +361,7 @@ export function routeIsActive(
   pathname: string,
 ) {
   if (item.exact) return pathname === item.href;
+  if (pathname === "/progress-preview") return item.href === "/progress";
   if (pathname === "/resources/practice") return item.href === "/practice";
   if (item.href === "/practice" && /^\/tests(?:\/|$)/.test(pathname))
     return true;
