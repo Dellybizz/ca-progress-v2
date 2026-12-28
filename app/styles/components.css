@@ -365,3 +365,33 @@
   color: var(--color-text);
   font-weight: var(--font-weight-semibold);
 }
+
+.ui-menu-select {
+  box-sizing: border-box;
+  block-size: var(--touch-target);
+  min-block-size: var(--touch-target);
+  font-size: var(--font-size-label);
+  font-weight: inherit;
+}
+
+.ui-menu-select > svg {
+  margin-inline-end: var(--size-4);
+}
+
+.ui-popover[data-trigger-width] {
+  padding: var(--size-4);
+  border-radius: var(--radius-md);
+}
+
+.ui-popover[data-trigger-width] .ui-menu [role="menuitemradio"] {
+  min-height: var(--touch-target);
+  padding-inline: var(--size-8);
+  font-size: var(--font-size-label);
+  font-weight: inherit;
+  color: var(--color-text);
+  line-height: inherit;
+}
+
+.ui-popover[data-trigger-width] .ui-menu [role="menuitemradio"][aria-checked="true"] {
+  font-weight: inherit;
+}
