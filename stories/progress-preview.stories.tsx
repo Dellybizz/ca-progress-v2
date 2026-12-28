@@ -12,8 +12,9 @@ const row = (id: string, title: string, number: string, state = empty, subject =
 });
 const model: ProgressReadyModel = {
   mode: "ready", viewerName: "Sample student", levelName: "Intermediate", attemptKey: "sample", groupLabel: "Group 1",
-  chapters: [row("a", "Inventories", "1"), row("b", "Cash flow statements", "2", completed), row("c", "Contract essentials", "1", empty, "Corporate and Other Laws")],
-  analytics: { chapterCount: 3, completedCount: 1, completionPercent: 33, revision1Count: 1, revision2Count: 0, revisionPercent: 17, test1Count: 1, test2Count: 0, testPercent: 17, overallPercent: 20, stagesAddedLast7Days: 0, activeDaysLast7Days: 0, subjects: [], groups: [] },
+  chapters: [row("a", "Inventories", "1"), row("b", "Cash flow statements", "2", completed), row("c", "Contract essentials", "1", empty, "Corporate and Other Laws"), row("p", "Asset standards", "3")],
+  units: [{...row("u", "Property and equipment", "AS 10"),parentChapterId:"p"}],
+  analytics: { chapterCount: 4, completedCount: 1, completionPercent: 33, revision1Count: 1, revision2Count: 0, revisionPercent: 17, test1Count: 1, test2Count: 0, testPercent: 17, overallPercent: 20, stagesAddedLast7Days: 0, activeDaysLast7Days: 0, subjects: [], groups: [] },
   history: [],
 };
 function Candidate() {
@@ -26,7 +27,13 @@ export const Preview: StoryObj<typeof meta> = {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("progressbar",{name:"Units completed: All subjects"})).toHaveAttribute("value","1");
     await expect(canvas.getByRole("progressbar",{name:"Revision 2: All subjects"})).toHaveAttribute("value","0");
-    const tracker = within(canvas.getByRole("region",{name:"Chapter tracker and syllabus progress"}));
+    const tracker = within(canvas.getByRole("region",{name:"Syllabus tracker"}));
+    await expect(tracker.getByRole("heading",{name:"Syllabus tracker"})).toBeVisible();
+    await expect(tracker.getByText("4 units",{exact:true})).toBeVisible();
+    const indicator = tracker.getByRole("status");
+    await expect(indicator).toHaveAttribute("data-dirty","false");
+    const beforeUnload = () => {const event = new Event("beforeunload",{cancelable:true});window.dispatchEvent(event);return event.defaultPrevented;};
+    await expect(beforeUnload()).toBe(false);
     const search = tracker.getByRole("textbox",{name:"Search chapters"});
     const summary = within(tracker.getByRole("group",{name:"Syllabus progress: All subjects"}));
     await expect(summary.getAllByRole("progressbar")).toHaveLength(5);
@@ -47,7 +54,11 @@ export const Preview: StoryObj<typeof meta> = {
     await userEvent.click(rowControls.getByRole("button",{name:"First Completion"}));
     await expect(rowControls.getByRole("button",{name:"Revision 1"})).toBeEnabled();
     await expect(canvas.getByRole("button",{name:"Save changes"})).toBeEnabled();
+    await expect(indicator).toHaveAttribute("data-dirty","true");
+    await expect(beforeUnload()).toBe(true);
     await userEvent.click(canvas.getByRole("button",{name:"Discard"}));
+    await expect(indicator).toHaveAttribute("data-dirty","false");
+    await expect(beforeUnload()).toBe(false);
     await expect(rowControls.getByRole("button",{name:"Revision 1"})).toBeDisabled();
     await userEvent.clear(search);
     await userEvent.type(search,"no matching chapter");
@@ -56,5 +67,13 @@ export const Preview: StoryObj<typeof meta> = {
     await userEvent.click(empty.getByRole("button",{name:"Clear filters"}));
     await expect(search).toHaveValue("");
     await expect(canvas.getByRole("group",{name:"Inventories stages"})).toBeVisible();
+    const disclosure = canvas.getByRole("button",{name:"3 Asset standards"});
+    await expect(disclosure).toHaveAttribute("aria-expanded","true");
+    const unit = canvas.getByRole("group",{name:"Property and equipment stages"});
+    await expect(unit).toBeVisible();
+    await userEvent.click(disclosure);
+    await expect(disclosure).toHaveAttribute("aria-expanded","false");
+    await userEvent.click(disclosure);
+    await expect(unit).toBeVisible();
   },
 };
