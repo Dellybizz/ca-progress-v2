@@ -66,7 +66,8 @@ test('grid list and compact layouts expose accessible selection buttons and iden
 test('file manager distinguishes loading, a failed request and a genuine empty result', () => {
   const render = (props = {}) => renderToStaticMarkup(React.createElement(compiled.FileManager, { files: [], title: 'My files', preview: true, ...props }));
   const loading = render({ loading: true });
-  assert.match(loading, /data-slot="loading-state"[^>]*role="status"[^>]*aria-busy="true"/);
+  assert.doesNotMatch(loading, /<section[^>]*aria-busy="true"/);
+  assert.match(loading, /role="status"[^>]*>Loading resources<\/span><div[^>]*data-slot="loading-state"[^>]*aria-busy="true"/);
   assert.doesNotMatch(loading, /No files yet/);
   assert.doesNotMatch(render({ loadFailed: true }), /No files yet|No matching files/);
   assert.match(render(), /data-slot="empty"[\s\S]*No files yet/);
