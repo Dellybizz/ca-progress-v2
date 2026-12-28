@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ProgressTracker } from "../components/progress/progress-tracker";
 import styles from "../components/progress/progress-preview.module.css";
 import type { ProgressChapter, ProgressReadyModel, ProgressState } from "../lib/progress/types";
@@ -78,9 +78,25 @@ export const Preview: StoryObj<typeof meta> = {
     const normal = canvas.getByRole("group",{name:"Inventories stages"});
     await expect(getComputedStyle(within(unit).getByRole("button",{name:"First Completion"})).minHeight).toBe(getComputedStyle(within(normal).getByRole("button",{name:"First Completion"})).minHeight);
     await expect(unit).toBeVisible();
+    const reveal = unit.closest('[data-open]') as HTMLElement;
+    const controlsId = disclosure.getAttribute("aria-controls")!;
+    await expect(reveal.firstElementChild).toHaveAttribute("id", controlsId);
+    await expect(disclosure.firstElementChild).toHaveTextContent("3");
+    const normalNumber = canvas.getByRole("heading",{name:"1 Inventories"}).querySelector("b")!;
+    await expect(getComputedStyle(disclosure.firstElementChild!).minHeight).toBe(getComputedStyle(normalNumber).minHeight);
+    await expect(getComputedStyle(disclosure).gridTemplateColumns.split(" ")[0]).toBe(getComputedStyle(normalNumber).minHeight);
     await userEvent.click(disclosure);
     await expect(disclosure).toHaveAttribute("aria-expanded","false");
-    await userEvent.click(disclosure);
+    await expect(reveal).toHaveAttribute("inert");
+    await expect(reveal).toHaveAttribute("aria-hidden","true");
+    await waitFor(()=>expect(reveal.getBoundingClientRect().height).toBe(0));
+    disclosure.focus();
+    await expect(disclosure).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(disclosure).toHaveAttribute("aria-expanded","true");
+    await expect(reveal).not.toHaveAttribute("inert");
+    await waitFor(()=>expect(reveal.getBoundingClientRect().height).toBeGreaterThan(0));
     await expect(unit).toBeVisible();
   },
 };
+
