@@ -1,4 +1,5 @@
 'use client';
+import { motionDuration } from "@/lib/design/motion-duration";
 import {useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore,type CSSProperties,type MouseEvent,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {AssetImage} from '@/components/assets/asset-image';
@@ -196,9 +197,9 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
     addedPage.current=null;
     reveal();
     const motionStyle=getComputedStyle(host);
-    const duration=Number.parseFloat(motionStyle.getPropertyValue('--motion-emphasis'));
+    const duration=motionDuration(host,"emphasis");
     const easing=motionStyle.getPropertyValue('--ease-emphasized').trim();
-    if(!Number.isFinite(duration)||duration<=0||!easing)return;
+    if(!duration||!easing)return;
     const end=Math.min(pageElements.length,stacked?start+1:start);
     for(let i=start-1;i<end;i++){
      pageElements[i].animate(
