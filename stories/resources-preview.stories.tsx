@@ -54,8 +54,10 @@ export const BrowseAndOrganise: Story = {
     await expect(canvas.getByRole("link", { name: "Questions" })).toHaveAttribute("href",
       "/resources/library/audit-preview?from=%2Fresources-preview&label=Resources+preview");
     await expect(canvas.getByRole("button", { name: "Study list for Auditing and Ethics, Audit question paper" })).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Card view" }));
-    await userEvent.click(within(canvasElement.ownerDocument.body).getByRole("menuitem", { name: "List view" }));
+    const viewSwitch = canvas.getByRole("switch", { name: "List view" });
+    await expect(viewSwitch).toHaveAttribute("aria-checked", "false");
+    await userEvent.click(viewSwitch);
+    await expect(viewSwitch).toHaveAttribute("aria-checked", "true");
     const list = canvas.getByRole("list", { name: "Academic resources" });
     await expect(list).toBeVisible();
     const row = within(list).getByRole("listitem");
