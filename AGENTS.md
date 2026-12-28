@@ -110,3 +110,7 @@ Use the [shared selection and focus contract](docs/design/SELECTION-AND-FOCUS.md
 ## Permanent pointer and drag interaction architecture — Design System 4.02 / 4.04
 
 Use the shared [pointer policy](docs/design/POINTER-INTERACTIONS.md) for hover and focus modality. Touch must not trigger compatibility mouse hover; keyboard and native button activation remain available. Apply the [drag-and-drop contract](docs/design/DRAG-AND-DROP.md): use shared dnd-kit sortables for React collection reordering, exclude invalid targets, cancel outside releases, and retain a non-drag alternative. File transfer and independent renderer gesture engines are intentional boundaries, not duplicate sortable implementations. Require Storybook interaction coverage and normal production verification.
+
+## Permanent swipe and gesture interactions — Design System 4.05
+
+Use the [shared swipe contract](docs/design/SWIPE-AND-GESTURES.md) for horizontal snapping collections. Preserve native vertical scroll and browser pinch zoom, provide labeled non-gesture controls, and respect both reduced-motion preferences. Keep document, player and editor gestures scoped to their existing renderer. Exercise production interaction paths in Storybook.

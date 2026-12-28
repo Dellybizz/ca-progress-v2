@@ -443,40 +443,139 @@ Server authorization remains authoritative for account access, private files, an
 
 ## Component development and previews — 1.06
 
-The canonical preview environment is Storybook. Its stories use the same components, production stylesheet, design tokens, icon registry and appearance controller as the website. No independent component or theme implementation is permitted. Shared component work must include applicable preview states and browser/accessibility verification, as specified in [the Storybook development contract](docs/design/STORYBOOK.md).
+The canonical preview environment is Storybook. Its stories use the same components, production stylesheet, design tokens, icon registry and appearance controller as the website. No independent component or theme implementation is permitted. Shared component work must include applicable preview states and browser/accessibility verification, as specif…3199 tokens truncated…very states"/>
+    <CardBody>
+      <div className="ca:grid ca:gap-3">
+        <Select label="Preview state" name="feedback" value={state} onChange={event => setState(event.target.value as Feedback)}>
+          <option value="ready">Ready</option><option value="loading">Loading</option><option value="empty">Empty</option>
+          <option value="error">Error</option><option value="offline">Offline</option><option value="stale">Stale</option>
+        </Select>
+        {state === "loading" ? <LoadingRegion className="ca:grid ca:gap-2" label="Loading sample"><Skeleton width="60%"/><Skeleton/><Skeleton width="80%"/></LoadingRegion>
+          : state === "empty" ? <EmptyState announce title="No resources" description="There are no sample results in this state." action={<Button variant="secondary" onClick={() => setState("ready")}>Restore results</Button>}/>
+          : state === "ready" ? <Progress label="Sample progress" value={65} showValue/>
+          : <StatusState state={state} description="Restore the sample to return to the ready state." title={{ error: "Sample load error", offline: "Sample offline state", stale: "Sample update available" }[state]} action={<Button onClick={() => setState("ready")}>Restore sample</Button>}/>}
+      </div>
+    </CardBody>
+  </Card>;
+}
 
-## Responsive architecture — 2.01
+function ScrollFullscreenExample() {
+  const preview = useRef<HTMLDivElement>(null);
+  const { fullscreen, expanded, toggleFullscreen } = useViewerFullscreen(preview);
+  const active = fullscreen || expanded;
+  return <Card>
+    <CardHeader title="Scroll and fullscreen" description="Scroll inside the sample until it reaches an edge. Then enter fullscreen and press Escape to return."/>
+    <CardBody>
+      <div ref={preview} className="ca-viewer-shell" data-viewer-expanded={expanded}>
+        <div className="ca:p-3">
+          <Button variant="secondary" aria-pressed={active} onClick={() => void toggleFullscreen()}>
+            {active ? "Exit sample fullscreen" : "Enter sample fullscreen"}
+          </Button>
+          <p role="status">{fullscreen ? "Browser fullscreen" : expanded ? "In-page fullscreen" : "Normal view"}</p>
+          <div role="region" aria-label="Sample scroll area" tabIndex={0}
+            className={styles.scrollArea}>
+            <ol>{Array.from({ length: 20 }, (_, index) => <li key={index}>Sample row {index + 1}</li>)}</ol>
+          </div>
+        </div>
+      </div>
+    </CardBody>
+  </Card>;
+}
 
-Viewport roles and component/container roles are centrally governed in `app/styles/tokens.css`; Tailwind generates native variants, and existing first-party CSS width queries synchronize from the exact same registry. Responsive decisions must depend on available component width when appropriate, not on device names or global screen width. See [the responsive contract](docs/design/RESPONSIVE.md) for boundary behavior, existing feature fit exceptions and verification requirements.
+function SelectionExample() {
+  const [selection, setSelection] = useState<SelectionState>({keys: [], anchor: null, rangeBase: []});
+  return <Card><CardHeader title="Selection and keyboard navigation" description="Use arrows to move focus, Space to select, Shift+arrow to extend, Ctrl or Command+A to select all, and Escape to clear."/><CardBody><SelectionGroup label="Sample chapter selection" items={[{id:"one",label:"Accounting standards"},{id:"two",label:"Financial statements"},{id:"three",label:"Unavailable chapter",disabled:true},{id:"four",label:"Consolidation"}]} selection={selection} onSelectionChange={setSelection}/></CardBody></Card>;
+}
 
-## Adaptive content layouts — 2.04 (binding)
+function CollectionsExample() {
+  const [narrow, setNarrow] = useState(false);
+  return <div className="ca:grid ca:gap-3">
+    <AdaptiveGrid flow="fill" equalRows density="compact">
+      {subjects.map(row => <Card key={row.name}><CardHeader><div><CardTitle>{row.name}</CardTitle><CardDescription>{row.status}</CardDescription></div><CardAction><Badge>{row.value}%</Badge></CardAction></CardHeader><CardSection className="ca:bg-ui-bg-subtle ca:p-3"><Progress label={row.name} value={row.value}/></CardSection><CardFooter>Sample subject</CardFooter></Card>)}
+    </AdaptiveGrid>
+    <Card><CardHeader title="Structured list"/><CardBody><DataList label="Sample study items">{subjects.map(row => <DataListItem key={row.name} variant="outline" size="compact"><DataListMedia><Icon name="book"/></DataListMedia><DataListContent><DataListTitle>{row.name}</DataListTitle><DataListDescription>{row.status}</DataListDescription></DataListContent><DataListActions><Badge>{row.value}%</Badge></DataListActions></DataListItem>)}</DataList></CardBody></Card>
+    <Card><CardHeader title="Responsive table" description="Type a draft and constrain the table. Your input should stay exactly as entered." action={<Button variant="secondary" aria-pressed={narrow} onClick={() => setNarrow(value => !value)}>Constrain table</Button>}/>
+      <CardBody><div className={narrow ? "ca:desktop:w-1/2" : undefined}><DataTable caption="Editable sample subjects" rows={subjects} rowKey={row => row.name} framed highlightOnHover columns={[
+        {key:"name",label:"Subject",render:row=>row.name,priority:"primary"},
+        {key:"status",label:"Status",render:row=><Badge>{row.status}</Badge>},
+        {key:"draft",label:"Draft",render:row=><Input name={row.name+"-draft"} label={row.name+" draft"}/>},
+      ]}/></div></CardBody>
+    </Card>
+    <Card><CardHeader title="Scrollable matrix" description="Tab into the region to scroll horizontally on narrow screens."/><CardBody>
+      <DataTable caption="Sample progress matrix" layout="scroll" width="wide" density="compact" framed stickyHeader striped="odd" highlightOnHover rows={subjects} rowKey={row=>row.name} columns={[
+        {key:"name",label:"Subject",render:row=>row.name},
+        {key:"status",label:"Review state",render:row=>row.status},
+        {key:"value",label:"Completion",render:row=>row.value+"%"},
+      ]}/>
+    </CardBody></Card>
+  </div>;
+}
 
-The shared [adaptive layout contract](docs/design/ADAPTIVE-LAYOUTS.md) governs cards, metric grids, grouped fields and common headers across current and future features. Reuse the native Tailwind named container variants and Shadcn-derived responsive field structure. Intrinsic grids depend on real content width; the shell remains governed by 2.01–2.03. Do not maintain parallel desktop/mobile controls or add route-specific grid breakpoints for these shared patterns.
+function LayoutExample() {
+  const [narrow, setNarrow] = useState(false);
+  const [sampleText, setSampleText] = useState("");
+  return <>
+    <Card>
+      <CardHeader title="Adaptive layouts" description="Cards reflow as the available width changes. The field keeps its value in every layout." action={<Button variant="secondary" aria-pressed={narrow} onClick={() => setNarrow(value => !value)}>Constrain layout</Button>}/>
+      <CardBody>
+        <div className={narrow ? "ca:desktop:w-1/2" : "ca:w-full"}>
+          <AdaptiveGrid layout="metrics">{subjects.map(row => <Card key={row.name}><CardBody><strong>{row.name}</strong><Progress label={row.name} value={row.value} showValue/></CardBody></Card>)}</AdaptiveGrid>
+          <ResponsiveFieldGroup className="ca:mt-3"><ResponsiveField><span>Sample field</span><Input name="responsive-sample" label="Chapter" value={sampleText} onChange={event => setSampleText(event.target.value)}/></ResponsiveField></ResponsiveFieldGroup>
+        </div>
+      </CardBody>
+    </Card>
+    <Card>
+      <CardHeader title="Viewport and container behavior" description="Resize your window and switch the table’s available space. The shared table changes to cards when its container is narrow."/>
+      <CardBody>
+        <div className="ca:grid ca:gap-3">
+          <div className="ca:flex ca:flex-wrap ca:gap-2">
+            <span className="ca:tablet:hidden"><Badge>Phone</Badge></span>
+            <span className="ca:hidden ca:tablet:inline"><Badge>Tablet breakpoint</Badge></span>
+            <span className="ca:hidden ca:desktop:inline"><Badge>Desktop breakpoint</Badge></span>
+            <span className="ca:hidden ca:wide:inline"><Badge>Wide breakpoint</Badge></span>
+          </div>
+          <MobileSummary title="Study summary" detail="Three sample subjects"/>
+          <div><Button variant="secondary" aria-pressed={narrow} onClick={() => setNarrow(value => !value)}>Constrain table</Button></div>
+          <div className={narrow ? "ca:desktop:w-1/2" : undefined}>
+            <DataTable caption="Sample subject status" rows={subjects} rowKey={row => row.name} columns={[
+              { key: "name", label: "Subject", render: row => row.name, priority: "primary" },
+              { key: "status", label: "Status", render: row => <Badge>{row.status}</Badge> },
+            ]}/>
+          </div>
+        </div>
+      </CardBody>
+    </Card>
+    <Card>
+      <CardHeader title="Resizable panels" description="Drag or focus the divider and use arrow keys. Double-click it to reset."/>
+      <CardBody>
+        <ResizablePanelGroup orientation="horizontal">
+          <ResizablePanel defaultSize="40%" minSize="25%" maxSize="65%"><div className="ca:bg-ui-bg-subtle ca:p-3"><h3 className="text-label">Sample sidebar</h3><p>Resize this panel.</p></div></ResizablePanel>
+          <ResizableHandle aria-label="Resize sample panels"/>
+          <ResizablePanel minSize="35%"><div className="ca:p-3"><h3 className="text-label">Sample content</h3><p>This panel fills the remaining space.</p></div></ResizablePanel>
+        </ResizablePanelGroup>
+      </CardBody>
+    </Card>
+    <Card>
+      <CardBody><ChartFrame title="Sample study progress" summary="Accounting 65%, Law 40%, Tax 25%">
+        {subjects.map(row => <Progress key={row.name} label={row.name} value={row.value} showValue/>)}
+      </ChartFrame></CardBody>
+    </Card>
+  </>;
+}
 
-## Component foundation — 3.01 (binding)
+export function DesignSystemTest() {
+  return <section aria-labelledby="design-system-test-title" className="ca:grid ca:gap-4">
+    <header className="ca:grid ca:gap-2">
+      <h1 id="design-system-test-title" className="text-heading">Design system test</h1>
+      <p>Test shared CA Progress controls with sample data. Use the site navigation and keyboard skip link to check the application shell.</p>
+    </header>
+    <Tabs ariaLabel="Design system tests" items={[
+      { value: "appearance", label: "Appearance", content: <div className="ca:grid ca:gap-3"><AppearanceExample/></div> },
+      { value: "controls", label: "Controls", content: <div className="ca:grid ca:gap-3"><ControlsExample/><SampleForm/></div> },
+      { value: "states", label: "States", content: <FeedbackExample/> },
+      { value: "collections", label: "Collections", content: <div className="ca:grid ca:gap-3"><SelectionExample/><CollectionsExample/></div> },
+      { value: "layouts", label: "Layouts", content: <div className="ca:grid ca:gap-3"><LayoutExample/><ScrollFullscreenExample/><SortableExample/><SwipeExample/></div> },
+    ]}/>
+  </section>;
+}
 
-The shared component layer is based on the upstream Shadcn UI registry, its actual CVA and Radix primitives, and the corresponding Shadcn Svelte component pattern for the independent Notes editor. The foundation is not a second visual theme: central CA Progress tokens, semantic CSS classes, asset registry and responsive architecture remain the source of appearance. See [the component foundation contract](docs/design/COMPONENT-FOUNDATION.md) for pinned sources, supported slots, adoption and explicit boundaries.
-
-## Collection components — 3.03 (binding)
-
-Cards, lists, tables and grids use the [central collection contract](docs/design/COLLECTIONS.md). Shadcn's native slots and CVA patterns and Mantine's collection behaviors are integrated into the existing component foundation. One mounted semantic table responds to container width; dense matrices scroll without sacrificing row/column relationships. The same global design tokens control appearance and intrinsic spacing.
-
-
-## Core interaction behavior — 4.01 (binding)
-
-Use the shared Radix interaction primitives for layered dismissal, focus, tabs and native control semantics. Floating UI owns placement, not dismissal. The [central interaction contract](docs/design/CORE-INTERACTIONS.md) defines nested layer order, opener restoration, outside focus and the existing independent renderer boundaries.
-
-
-## Loading, skeleton, empty and error states — 3.08 (binding)
-
-Use the shared LoadingRegion, Skeleton, EmptyState, StatusState and StatusPanel contracts described in [LOADING-EMPTY-ERROR-STATES.md](docs/design/LOADING-EMPTY-ERROR-STATES.md). Respect reduced motion and preserve expected layout, user data and recovery actions.
-
-
-## Selection, focus and keyboard navigation — 4.03 (binding)
-
-Use [the shared selection and focus contract](docs/design/SELECTION-AND-FOCUS.md) rather than independent keyboard and range-selection logic. Preserve scoped collection state, focus visibility, native activation and independently accessible secondary actions.
-
-
-## Pointer interaction and drag-and-drop — 4.02 / 4.04 (binding)
-
-Use the [shared pointer policy](docs/design/POINTER-INTERACTIONS.md) and [drag-and-drop contract](docs/design/DRAG-AND-DROP.md). Separate pointer, touch and keyboard activation, preserve scoped permission and undo semantics, require a valid drop target, and provide non-drag alternatives. Specialist file-transfer and document geometry engines retain their distinct responsibilities.

@@ -8,8 +8,8 @@ import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 async function components(){
  const dir=await mkdtemp(path.join(process.cwd(),'.onboarding-p2-test-'));
- const result=await build({entryPoints:['components/auth/onboarding/welcome.tsx'],bundle:true,write:false,platform:'node',format:'esm',jsx:'automatic',external:['react','react-dom'],loader:{'.css':'empty'}});
- const file=path.join(dir,'welcome.mjs');await writeFile(file,result.outputFiles[0].text);
+ const result=await build({entryPoints:['components/auth/onboarding/welcome.tsx'],bundle:true,write:false,platform:'node',format:'esm',jsx:'automatic',external:['react','react-dom'],loader:{'.css':'empty','.module.css':'local-css'},outdir:'dist'});
+ const file=path.join(dir,'welcome.mjs');await writeFile(file,result.outputFiles.find(file=>file.path.endsWith('.js')).text);
  return {module:await import(pathToFileURL(file).href),cleanup:()=>rm(dir,{recursive:true,force:true})};
 }
 test('welcome provides an accessible book action with local assets and no fake device chrome',async()=>{
@@ -28,7 +28,7 @@ test('offline feature entry keeps previews visible but disables all identity act
  }finally{await cleanup();}
 });
 test('native adapter bundles without a router, server runtime or remote asset requests',async()=>{
- const result=await build({entryPoints:['apps/mobile/src/onboarding-welcome.tsx'],bundle:true,write:false,platform:'browser',format:'esm',target:['chrome120','safari17'],jsx:'automatic',loader:{'.css':'empty'}});
- const source=result.outputFiles[0].text;assert.match(source,/assets\/onboarding\/book.svg/);assert.match(source,/linkedin_oidc/);assert.doesNotMatch(source,/next\/navigation|server-only|fetch\(/);
+ const result=await build({entryPoints:['apps/mobile/src/onboarding-welcome.tsx'],bundle:true,write:false,platform:'browser',format:'esm',target:['chrome120','safari17'],jsx:'automatic',loader:{'.css':'empty','.module.css':'local-css'},outdir:'dist'});
+ const source=result.outputFiles.find(file=>file.path.endsWith('.js')).text;assert.match(source,/assets\/onboarding\/book.svg/);assert.match(source,/linkedin_oidc/);assert.doesNotMatch(source,/next\/navigation|server-only|fetch\(/);
  const css=await readFile('components/auth/onboarding/welcome.css','utf8');assert.match(css,/prefers-reduced-motion/);assert.match(css,/safe-area-inset/);
 });
