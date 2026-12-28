@@ -63,8 +63,9 @@ export function PdfCover({source,className=""}:{source?:string;className?:string
    surface.getContext('2d')?.drawImage(cached,0,0);
    coverCache.delete(source);
    coverCache.set(source,cached);
-   setRenderedSource(source);
-   return;
+   let cancelled=false;
+   queueMicrotask(()=>{if(!cancelled)setRenderedSource(source);});
+   return()=>{cancelled=true;};
   }
   let active=true;
   let stop:(()=>void)|undefined;
