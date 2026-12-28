@@ -48,7 +48,7 @@ export function AcademicCatalogue({materials,params,defaultLevel,unavailable=fal
  const rows=matches.slice((page-1)*size,page*size);
  const select=(key:string,label:string,values:string[],all:string)=><label key={key}>{label}<select name={key} defaultValue={filters[key]}>
   <option value="">{all}</option>{values.map(value=><option key={value} value={value}>{key==='series'?'Series '+value:value}</option>)}</select></label>;
- return <main className={styles.shell}>
+ return <div className={styles.shell}>
   <h1 className="sr-only">Academic Resource Library</h1>
   <aside className={styles.sidebar} aria-label="Resource filters">
    <nav className={styles.sections} aria-label="Resources">
@@ -120,6 +120,6 @@ export function AcademicCatalogue({materials,params,defaultLevel,unavailable=fal
     {page>1&&<Link href={libraryHref(filters,{page:String(page-1)})}>Previous</Link>}<span>Page {page} of {last}</span>
     {page<last&&<Link href={libraryHref(filters,{page:String(page+1)})}>Next</Link>}</nav>}
   </section>
- </main>;
+ </div>;
 }
 

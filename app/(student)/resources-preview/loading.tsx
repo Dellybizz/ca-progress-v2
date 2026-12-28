@@ -3,7 +3,7 @@ import styles from "./resources-preview.module.css";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 
 export default function ResourcesPreviewLoading() {
-  return <main className={styles.page} data-resource-preview-workspace>
+  return <div className={styles.page} data-resource-preview-workspace>
     <h1 className="ca:sr-only">Resources</h1>
     <LoadingRegion label="Loading academic resources" className="ca:grid ca:gap-4">
       <Skeleton width="var(--size-160)" height="var(--size-32)" />
@@ -21,5 +21,5 @@ export default function ResourcesPreviewLoading() {
         </div>
       </div>
     </LoadingRegion>
-  </main>;
+  </div>;
 }

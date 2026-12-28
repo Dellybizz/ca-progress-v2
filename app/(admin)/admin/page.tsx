@@ -24,7 +24,7 @@ const section: React.CSSProperties = { marginTop: 28, padding: 20, border: "1px 
 export default async function AdminPage() {
   const actor = await requireAdminPageCapability("admin.dashboard.read");
   const metrics = await getAdminCommandCenterMetrics();
-  return <main style={shell}>
+  return <div style={shell}>
     <header style={{ marginBottom: 22 }}>
       <p style={{ margin: 0, color: "var(--muted-foreground, #6f6a78)", fontSize: 13 }}>COMMAND CENTER</p>
       <h1 style={{ margin: "6px 0 6px", fontSize: 30 }}>Admin overview</h1>
@@ -67,5 +67,5 @@ export default async function AdminPage() {
         <Link href="/admin/audit" style={card}><strong>Audit log</strong><div style={{ marginTop: 6, color: "var(--muted-foreground, #6f6a78)" }}>Inspect immutable privileged-action history.</div></Link>
       </div>
     </section>
-  </main>;
+  </div>;
 }

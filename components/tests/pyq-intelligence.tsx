@@ -23,7 +23,7 @@ export async function PyqIntelligence({level,subject,scheme,source}:{level:strin
   groups.set(key,group);
  }
 
- return <main className={styles.bank}>
+ return <div className={styles.bank}>
   <nav className={styles.row} aria-label="Resource tools">
    <Link href={`/resources/practice?level=${level}`}>Question Bank</Link>
    <Link href={`/resources/practice?view=revision&level=${level}`}>Revision Hub</Link>
@@ -98,6 +98,6 @@ export async function PyqIntelligence({level,subject,scheme,source}:{level:strin
     </>}
    </section>;
   })}
- </main>;
+ </div>;
 }
 

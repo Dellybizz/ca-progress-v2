@@ -21,7 +21,7 @@ export default async function AdminStaffPage({ searchParams }: { searchParams: P
   const notice = param(params.notice);
   const error = param(params.error);
 
-  return <main style={shell}>
+  return <div style={shell}>
     <header style={{ marginBottom: 20 }}>
       <p style={{ margin: 0, fontSize: 13, color: "var(--muted-foreground, #6f6a78)" }}>PEOPLE</p>
       <h1 style={{ margin: "6px 0", fontSize: 28 }}>Staff & roles</h1>
@@ -72,5 +72,5 @@ export default async function AdminStaffPage({ searchParams }: { searchParams: P
         </article>;
       }) : <div style={card}>No privileged staff accounts found.</div>}
     </div>
-  </main>;
+  </div>;
 }

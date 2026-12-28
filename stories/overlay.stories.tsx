@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, within, waitFor } from "storybook/test";
 import { useState } from "react";
+import { checkAccessibility } from "./check-accessibility";
 import { Modal, Drawer, BottomSheet } from "../components/ui/overlay";
 import { Button } from "../components/ui/button";
 import { Menu } from "../components/ui/popover";
@@ -8,12 +9,32 @@ import { Input } from "../components/ui/input";
 function Example({kind="modal"}:{kind?:"modal"|"drawer"|"sheet"}) {
   const [open,setOpen]=useState(false);
   const Overlay=kind==="modal"?Modal:kind==="drawer"?Drawer:BottomSheet;
-  return <><Button onClick={()=>setOpen(true)}>Open dialog</Button><Overlay title="Study preferences" open={open} onClose={()=>setOpen(false)}><Button asChild disabled><a href="#unavailable">Unavailable link</a></Button><Input label="Study target" name="target" type="number" defaultValue="4"/><Button onClick={()=>setOpen(false)}>Done</Button></Overlay></>;
+  return <><Button onClick={()=>setOpen(true)}>Open dialog</Button><Overlay title="Study preferences" description="Set how many hours you plan to study." open={open} onClose={()=>setOpen(false)}><Button asChild disabled><a href="#unavailable">Unavailable link</a></Button><Input label="Study target" name="target" type="number" defaultValue="4"/><Button onClick={()=>setOpen(false)}>Done</Button></Overlay></>;
 }
 const meta={title:"Overlays/Dialog, drawer and bottom sheet",component:Example,args:{kind:"modal"}} satisfies Meta<typeof Example>;
 export default meta;
 type Story=StoryObj<typeof meta>;
-const play: NonNullable<Story["play"]>=async ({canvasElement})=>{const canvas=within(canvasElement);const body=within(canvasElement.ownerDocument.body);const open=canvas.getByRole("button",{name:"Open dialog"});open.focus();await userEvent.keyboard("{Enter}");await waitFor(()=>expect(body.getByRole("dialog",{name:"Study preferences"})).toBeVisible());await userEvent.tab();await expect(body.getByRole("spinbutton",{name:"Study target"})).toHaveFocus();await userEvent.keyboard("{Escape}");await waitFor(()=>expect(body.queryByRole("dialog")).not.toBeInTheDocument());await waitFor(()=>expect(open).toHaveFocus());};
+const play: NonNullable<Story["play"]> = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const body = within(canvasElement.ownerDocument.body);
+  const open = canvas.getByRole("button", { name: "Open dialog" });
+  open.focus();
+  await userEvent.keyboard("{Enter}");
+  const dialog = await body.findByRole("dialog", { name: "Study preferences" });
+  await expect(dialog).toHaveAccessibleDescription("Set how many hours you plan to study.");
+
+  // Measure contrast once the overlay fade and panel entrance have finished.
+  const animations = [...dialog.getAnimations(), ...(dialog.parentElement?.getAnimations() ?? [])];
+  await Promise.allSettled(animations.map(animation => animation.finished));
+  await checkAccessibility(dialog);
+
+  await userEvent.tab();
+  await expect(body.getByRole("spinbutton", { name: "Study target" })).toHaveFocus();
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
+  await waitFor(() => expect(open).toHaveFocus());
+};
+
 export const Dialog:Story={play};
 export const SideDrawer:Story={args:{kind:"drawer"},play};
 export const MobileSheet:Story={args:{kind:"sheet"},globals:{viewport:{value:"phone",isRotated:false}},play};

@@ -115,7 +115,7 @@ export function CuratedResourceAdmin({resources,coverage,revisions}: {resources:
   const visible=resources.filter(item=>(!level||item.level===level)&&(!subject||item.subject===subject)&&
     (!category||item.category===category)&&(!attempt||item.session+" "+item.year===attempt)&&(!state||item.state===state)&&
     [item.title,item.subject,item.category,item.session,item.year].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
-  return <main className={styles.library}>
+  return <div className={styles.library}>
     <p>{published.length} published � {resources.filter(item => item.state === 'draft').length} awaiting review</p>
     <p role="status" className={styles.status}>{status}</p>
     <section className={manager.card} aria-label="Resource catalogue">
@@ -252,6 +252,6 @@ export function CuratedResourceAdmin({resources,coverage,revisions}: {resources:
         </div>
       </li>)}</ul> : <p>Previous versions will appear after the first edit or publication change.</p>}
     </section>
-  </main>;
+  </div>;
 }
 

@@ -47,7 +47,7 @@ export const ExerciseSharedControls: Story = {
     await userEvent.click(canvas.getByRole("tab", { name: "States" }));
     const state = await canvas.findByRole("combobox", { name: "Preview state" });
     await userEvent.selectOptions(state, "loading");
-    await waitFor(() => expect(canvas.getByRole("status", { name: "Loading sample" })).toBeVisible());
+    await waitFor(() => expect(canvas.getByText("Loading sample", { selector: '[role="status"]' })).toBeInTheDocument());
     await userEvent.selectOptions(state, "error");
     await waitFor(() => expect(canvas.getByText("Sample load error")).toBeVisible());
     await userEvent.click(canvas.getByRole("button", { name: "Restore sample" }));

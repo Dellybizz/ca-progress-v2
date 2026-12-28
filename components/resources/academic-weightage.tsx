@@ -20,7 +20,7 @@ export function WeightageView({model,filters}:{model:Model;filters:WeightageFilt
  }:report.rows[0];
  const max=Math.max(1,...(selectedTrend?.cells.map(cell=>cell.marks??0)??[]));
  const href=(changes:Partial<WeightageFilters>)=>libraryHref({view:'weightage',...filters,scheme:selected?.scheme??'',subject:selected?.subject??'',...changes});
- return <main className={styles.page}>
+ return <div className={styles.page}>
   <header><nav aria-label="Resources"><Link href={libraryHref({level:filters.level,subject:selected?.subject??''})}>Academic Materials</Link><span aria-current="page">Academic Weightage</span></nav>
   <h1>{filters.chapter||'Chapter & Topic Weightage'}</h1>
   <p>{[selected?.subject,selected?.schemeLabel,sourceLabels[filters.source]].filter(Boolean).join(' · ')}</p></header>
@@ -94,7 +94,7 @@ export function WeightageView({model,filters}:{model:Model;filters:WeightageFilt
      <TableCell>{marks(paper.offered)}</TableCell><TableCell>{marks(paper.compulsory)}</TableCell><TableCell>{marks(paper.attemptable)}</TableCell></TableRow>)}
     </TableBody></Table>
   </section>
- </main>;
+ </div>;
 }
 
 export async function AcademicWeightage({level='intermediate',params}:{level?:string;params:Record<string,string|string[]|undefined>}){
