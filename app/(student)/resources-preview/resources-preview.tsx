@@ -258,16 +258,20 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
               <DataListDescription>{row.subject}</DataListDescription>
             </DataListContent>
             <DataListActions>
+              <div className={styles.listDocumentSlot}>
               {row.paper && <Button asChild size="sm" variant="secondary">
                 <Link prefetch={false} href={viewerHref(row.paper.view, route, "Resources preview")}>
                   {row.answers.length || row.category === "pyq" ? "Questions" : "PDF"}
                 </Link>
               </Button>}
+              </div>
+              <div className={styles.listDocumentSlot}>
               {row.answers.map((answer, index) => <Button asChild size="sm" variant="secondary" key={answer.view}>
                 <Link prefetch={false} href={viewerHref(answer.view, route, "Resources preview")}>
                   {row.answers.length > 1 ? "Answers " + (index + 1) : "Answers"}
                 </Link>
               </Button>)}
+              </div>
               {saveButton(row)}
             </DataListActions>
           </DataListItem>)}
