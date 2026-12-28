@@ -210,7 +210,7 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
               </Button>
             </Tooltip>
           </div>
-          <div id="resources-filter-fields" className={styles.filterFields} inert={!filterOpen}>
+          <div id="resources-filter-fields" className={styles.filterFields} aria-hidden={!filterOpen} inert={!filterOpen}>
           <div className={styles.filterFieldBody}>
           <FilterSelect label="Course" value={filters.level} options={Object.entries(courses)}
             onChange={value => applyFilter("level", value)} />
