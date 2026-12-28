@@ -395,3 +395,7 @@
 .ui-popover[data-trigger-width] .ui-menu [role="menuitemradio"][aria-checked="true"] {
   font-weight: inherit;
 }
+
+.ui-popover-root:has(.ui-menu-select) {
+  width: 100%;
+}
