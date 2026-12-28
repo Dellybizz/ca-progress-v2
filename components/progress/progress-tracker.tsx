@@ -90,6 +90,13 @@ function subscribeFilterViewport(notify:()=>void){
 }
 function filterViewportIsMobile(){return window.matchMedia(FILTER_MOBILE_QUERY).matches;}
 function filterViewportServerSnapshot(){return false;}
+const PREVIEW_FILTER_MOBILE_QUERY = viewportAtMost("tablet");
+function subscribePreviewFilterViewport(notify:()=>void){
+  const media=window.matchMedia(PREVIEW_FILTER_MOBILE_QUERY);
+  media.addEventListener("change",notify);
+  return ()=>media.removeEventListener("change",notify);
+}
+function previewFilterViewportIsMobile(){return window.matchMedia(PREVIEW_FILTER_MOBILE_QUERY).matches;}
 
 type FilterOption<T extends string> = { value:T; label:string };
 export function FilterDropdown<T extends string>({label,value,options,onChange}:{label:string;value:T;options:readonly FilterOption<T>[];onChange:(value:T)=>void}){
@@ -164,7 +171,9 @@ export function ProgressTracker({
   const [subject, setSubject] = useState(subjectLocked && model.chapters[0] ? model.chapters[0].subjectId : "all");
   const [group, setGroup] = useState("all");
   const [completion, setCompletion] = useState("all");
-  const mobileFilters=useSyncExternalStore(subscribeFilterViewport,filterViewportIsMobile,filterViewportServerSnapshot);
+  const legacyMobileFilters=useSyncExternalStore(subscribeFilterViewport,filterViewportIsMobile,filterViewportServerSnapshot);
+  const previewMobileFilters=useSyncExternalStore(subscribePreviewFilterViewport,previewFilterViewportIsMobile,filterViewportServerSnapshot);
+  const mobileFilters=preview?previewMobileFilters:legacyMobileFilters;
   const [filterVisibility,setFiltersOpen]=useState<boolean|null>(null);
   const filtersOpen=filterVisibility??!mobileFilters;
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
