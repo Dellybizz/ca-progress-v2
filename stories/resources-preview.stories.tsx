@@ -42,7 +42,8 @@ export const BrowseAndOrganise: Story = {
     await userEvent.selectOptions(sidebar.getByRole("combobox", { name: "Subject" }), "Auditing and Ethics");
     await userEvent.selectOptions(sidebar.getByRole("combobox", { name: "Attempt" }), "May 2026");
     await userEvent.click(toggle);
-    await expect(canvas.queryByRole("complementary", { name: "Resource filters" })).not.toBeInTheDocument();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(sidebar.queryByRole("combobox", { name: "Course" })).not.toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Remove filter Audit" })).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Remove filter May 2026" })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Remove filter Group II" }));
