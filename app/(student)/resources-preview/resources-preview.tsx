@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { PdfCover } from "@/components/resources/pdf-cover";
-import { FilterSheet } from "@/components/ui/adaptive";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,6 +23,15 @@ import { filterMaterials, intermediateSubjectLabels, type Material, type PdfLink
 import { viewerHref } from "@/lib/resources/preview-navigation";
 
 import styles from "./resources-preview.module.css";
+
+import { viewportAtLeast } from "@/lib/design/responsive";
+
+const desktopViewport = () => window.matchMedia(viewportAtLeast("desktop"));
+function subscribeDesktop(listener: () => void) {
+  const media = desktopViewport();
+  media.addEventListener("change", listener);
+  return () => media.removeEventListener("change", listener);
+}
 
 const route = "/resources-preview";
 const pageSize = 18;
@@ -72,8 +80,9 @@ function DocumentThumbnail({ document, label, fullCardName }: {
 export function ResourcesPreview({ materials, initialLevel }: { materials: Material[] | null; initialLevel: string }) {
   const router = useRouter();
   const [filters, setFilters] = useState(() => defaultFilters(initialLevel));
-  const [draft, setDraft] = useState(filters);
-  const [filterOpen, setFilterOpen] = useState(false);
+  const [sidebarPreference, setSidebarPreference] = useState<boolean>();
+  const desktop = useSyncExternalStore(subscribeDesktop, () => desktopViewport().matches, () => false);
+  const filterOpen = sidebarPreference ?? desktop;
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("newest");
   const [layout, setLayout] = useState<"cards" | "list">("cards");
@@ -81,10 +90,10 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
   const [saved, setSaved] = useState<string[]>([]);
   const feedback = useNotifications();
   const all = materials ?? [];
-  const levelRows = all.filter(row => !draft.level || row.level === draft.level);
-  const groupRows = levelRows.filter(row => !draft.group || row.group === draft.group);
+  const levelRows = all.filter(row => !filters.level || row.level === filters.level);
+  const groupRows = levelRows.filter(row => !filters.group || row.group === filters.group);
   const subjectOptions = unique(groupRows.map(row => row.subject)).sort((a, b) => subjectRank(a) - subjectRank(b));
-  const subjectRows = groupRows.filter(row => !draft.subject || row.subject === draft.subject);
+  const subjectRows = groupRows.filter(row => !filters.subject || row.subject === filters.subject);
   const matches = filterMaterials(all, { ...filters, q: query, sort });
   const pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
   const rows = matches.slice((page - 1) * pageSize, page * pageSize);
@@ -169,22 +178,24 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
     return next;
   }
 
-  function applyQuickFilter(key: keyof Filters, value: string) {
+  function applyFilter(key: keyof Filters, value: string) {
     setFilters(current => changeFilter(current, key, value));
     setPage(1);
   }
 
   function filterOption(key: keyof Filters, label: string, values: string[], empty: string, labels: Record<string, string> = {}) {
-    return <FilterSelect label={label} value={draft[key]} options={[["", empty], ...values.map((value): [string, string] => [value, labels[value] ?? value])]}
-      onChange={value => setDraft(current => changeFilter(current, key, value))} />;
+    return <FilterSelect label={label} value={filters[key]} options={[["", empty], ...values.map((value): [string, string] => [value, labels[value] ?? value])]}
+      onChange={value => applyFilter(key, value)} />;
   }
 
-  const advancedChips = [
+  const filterChips = [
+    ["level", filters.level !== initialLevel ? courses[filters.level] ?? filters.level : ""],
+    ["category", categories[filters.category] ?? ""],
     ["group", filters.group], ["subject", intermediateSubjectLabels[filters.subject] ?? filters.subject],
     ["attempt", filters.attempt], ["series", filters.series && "Series " + filters.series],
     ["chapter", filters.chapter], ["topic", filters.topic],
   ] as const;
-  const advancedCount = advancedChips.filter(([, value]) => value).length;
+  const activeFilterCount = filterChips.filter(([, value]) => value).length;
 
   const browse = materials === null
     ? <StatusState state="error" title="Resources are temporarily unavailable" description="Try loading the catalogue again."
@@ -193,18 +204,30 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
       <div className={styles.toolbar}>
         <Input label="Search resources" leading={<Icon name="search" size={16} />} type="search" value={query} maxLength={160}
           placeholder="Title, subject or attempt" onChange={event => { setQuery(event.target.value); setPage(1); }} />
-        <FilterSelect label="Course" value={filters.level} options={Object.entries(courses)}
-          onChange={value => applyQuickFilter("level", value)} />
-        <FilterSelect label="Material type" value={filters.category} options={[["", "All types"], ...Object.entries(categories)]}
-          onChange={value => applyQuickFilter("category", value)} />
-        <Button type="button" variant="secondary" size="sm" onClick={() => { setDraft(filters); setFilterOpen(true); }}>
-          More filters{advancedCount > 0 && " (" + advancedCount + ")"}
+        <Button type="button" variant="secondary" size="sm" aria-controls="resources-filter-sidebar"
+          aria-expanded={filterOpen} onClick={() => setSidebarPreference(!filterOpen)}>
+          {filterOpen ? "Hide filters" : "Show filters"}{activeFilterCount > 0 && " (" + activeFilterCount + ")"}
         </Button>
       </div>
-      {advancedCount > 0 && <div className={styles.links} aria-label="Applied filters">
-        {advancedChips.filter(([, value]) => value).map(([key, value]) =>
+      <div className={styles.filterLayout}>
+        <aside id="resources-filter-sidebar" className={styles.filterSidebar} aria-label="Resource filters" hidden={!filterOpen}>
+          <h2>Filters</h2>
+          <FilterSelect label="Course" value={filters.level} options={Object.entries(courses)}
+            onChange={value => applyFilter("level", value)} />
+          <FilterSelect label="Material type" value={filters.category} options={[["", "All types"], ...Object.entries(categories)]}
+            onChange={value => applyFilter("category", value)} />
+          {filterOption("group", "Group", unique(levelRows.map(row => row.group)), "All groups")}
+          {filterOption("subject", "Subject", subjectOptions, "All subjects", intermediateSubjectLabels)}
+          {filterOption("attempt", "Attempt", unique(subjectRows.map(row => row.attempt)), "All attempts")}
+          {filterOption("series", "Series", unique(subjectRows.flatMap(row => row.series ? [String(row.series)] : [])), "All series")}
+          {filterOption("chapter", "Chapter", unique(subjectRows.flatMap(row => row.chapters)), "All chapters")}
+          {filterOption("topic", "Topic", unique(subjectRows.flatMap(row => row.topics)), "All topics")}
+        </aside>
+        <div className={styles.filteredResults}>
+      {activeFilterCount > 0 && <div className={styles.filterChips} aria-label="Applied filters">
+        {filterChips.filter(([, value]) => value).map(([key, value]) =>
           <Button key={key} type="button" size="sm" variant="secondary" aria-label={"Remove filter " + value}
-            onClick={() => applyQuickFilter(key, "")}>{value}<Icon name="close" size={12} /></Button>)}
+            onClick={() => applyFilter(key, key === "level" ? initialLevel : "")}>{value}<Icon name="close" size={12} /></Button>)}
       </div>}
       <div className={styles.resultsBar}>
         <p role="status">{matches.length} {matches.length === 1 ? "material" : "materials"}</p>
@@ -235,6 +258,8 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
         <span role="status">Page {page} of {pageCount}</span>
         <Button type="button" variant="secondary" disabled={page === pageCount} onClick={() => setPage(page + 1)}>Next</Button>
       </nav>}
+        </div>
+      </div>
     </div>;
 
   return <main className={styles.page}>
@@ -250,22 +275,6 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
           </SortableGroup>
         </div> : <EmptyState title="Your study list is empty" description="Add resources from Browse to build a temporary study list." /> },
     ]} />
-    <FilterSheet open={filterOpen} onClose={() => setFilterOpen(false)} title="Filter resources">
-      <form className="ca:grid ca:gap-3" onSubmit={event => {
-        event.preventDefault(); setFilters(draft); setPage(1); setFilterOpen(false);
-      }}>
-        {filterOption("group", "Group", unique(levelRows.map(row => row.group)), "All groups")}
-        {filterOption("subject", "Subject", subjectOptions, "All subjects", intermediateSubjectLabels)}
-        {filterOption("attempt", "Attempt", unique(subjectRows.map(row => row.attempt)), "All attempts")}
-        {filterOption("series", "Series", unique(subjectRows.flatMap(row => row.series ? [String(row.series)] : [])), "All series")}
-        {filterOption("chapter", "Chapter", unique(subjectRows.flatMap(row => row.chapters)), "All chapters")}
-        {filterOption("topic", "Topic", unique(subjectRows.flatMap(row => row.topics)), "All topics")}
-        <div className="ca:flex ca:flex-wrap ca:gap-2">
-          <Button type="submit">Apply filters</Button>
-          <Button type="button" variant="secondary" onClick={() => setDraft({ ...draft, group: "", subject: "", attempt: "", series: "", chapter: "", topic: "" })}>Clear</Button>
-        </div>
-      </form>
-    </FilterSheet>
     {feedback.visible.map(({ id, ...notification }) => <Toast key={id} {...notification} onDismiss={() => feedback.dismiss(id)} />)}
   </main>;
 }
