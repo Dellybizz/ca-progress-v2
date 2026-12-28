@@ -16,10 +16,35 @@ type Engine={
  };
 };
 
-// Keep PDF parsing bounded even when many covers enter the viewport together.
-let pending=Promise.resolve();
+// Keep parsing bounded while letting several first pages render together.
+const coverQueue:Array<()=>Promise<void>>=[];
+let activeCovers=0;
+function drainCovers(){
+ while(activeCovers<3 && coverQueue.length){
+  const work=coverQueue.shift();
+  if(!work)break;
+  activeCovers++;
+  void work().catch(()=>{}).finally(()=>{activeCovers--;drainCovers();});
+ }
+}
 function queueCover(work:()=>Promise<void>){
- pending=pending.then(work).catch(()=>{});
+ coverQueue.push(work);
+ drainCovers();
+}
+
+// Session-only bitmap reuse for list/grid switches and revisited results.
+const coverCache=new Map<string,HTMLCanvasElement>();
+function rememberCover(source:string,surface:HTMLCanvasElement){
+ const copy=document.createElement('canvas');
+ copy.width=surface.width;
+ copy.height=surface.height;
+ copy.getContext('2d')?.drawImage(surface,0,0);
+ coverCache.delete(source);
+ coverCache.set(source,copy);
+ if(coverCache.size>36){
+  const oldest=coverCache.keys().next().value;
+  if(oldest!==undefined)coverCache.delete(oldest);
+ }
 }
 
 export function PdfCover({source,className=""}:{source?:string;className?:string}){
@@ -31,6 +56,16 @@ export function PdfCover({source,className=""}:{source?:string;className?:string
  useEffect(()=>{
   const box=frame.current, surface=canvas.current;
   if(!source||!box||!surface)return;
+  const cached=coverCache.get(source);
+  if(cached){
+   surface.width=cached.width;
+   surface.height=cached.height;
+   surface.getContext('2d')?.drawImage(cached,0,0);
+   coverCache.delete(source);
+   coverCache.set(source,cached);
+   setRenderedSource(source);
+   return;
+  }
   let active=true;
   let stop:(()=>void)|undefined;
 
@@ -61,7 +96,10 @@ export function PdfCover({source,className=""}:{source?:string;className?:string
      const job=page.render({canvas:surface,viewport});
      cancelRender=()=>job.cancel();
      await job.promise;
-     if(active)setRenderedSource(source);
+     if(active){
+      rememberCover(source,surface);
+      setRenderedSource(source);
+     }
     };
     await Promise.race([render(),new Promise<void>(resolve=>{
      cancelWait=resolve;
@@ -77,7 +115,7 @@ export function PdfCover({source,className=""}:{source?:string;className?:string
    if(!entry.isIntersecting)return;
    observer.disconnect();
    load();
-  });
+  },{rootMargin:"200px 0px"});
   observer.observe(box);
   return()=>{active=false;observer.disconnect();stop?.();};
  },[source]);
