@@ -37,7 +37,7 @@ export const Preview: StoryObj<typeof meta> = {
     const search = tracker.getByRole("textbox",{name:"Search chapters"});
     const summary = within(tracker.getByRole("group",{name:"Syllabus progress: All subjects"}));
     await expect(summary.getAllByRole("progressbar")).toHaveLength(5);
-    await expect(tracker.getByRole("button",{name:"Saved",exact:true})).toHaveAttribute("aria-disabled","true");
+    await expect(tracker.getByRole("button",{name:/^Saved$/})).toHaveAttribute("aria-disabled","true");
     await expect(tracker.queryByRole("button",{name:"Discard"})).not.toBeInTheDocument();
     const sidebar = within(canvas.getByRole("complementary",{name:"Chapter filters"}));
     const showFilters = sidebar.queryByRole("button",{name:"Expand filters"});
@@ -59,7 +59,7 @@ export const Preview: StoryObj<typeof meta> = {
     await expect(beforeUnload()).toBe(true);
     await userEvent.click(canvas.getByRole("button",{name:"Discard"}));
     await expect(indicator).toHaveAttribute("data-dirty","false");
-    await expect(tracker.getByRole("button",{name:"Saved",exact:true})).toHaveAttribute("aria-disabled","true");
+    await expect(tracker.getByRole("button",{name:/^Saved$/})).toHaveAttribute("aria-disabled","true");
     await expect(tracker.queryByRole("button",{name:"Discard"})).not.toBeInTheDocument();
     await expect(beforeUnload()).toBe(false);
     await expect(rowControls.getByRole("button",{name:"Revision 1"})).toBeDisabled();
