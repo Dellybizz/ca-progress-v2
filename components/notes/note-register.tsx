@@ -1,5 +1,5 @@
 'use client';
-import { motionDuration } from "@/lib/design/motion-duration";
+import { motionDuration } from "@/lib/design/motion-duration.mjs";
 import {useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore,type CSSProperties,type MouseEvent,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {AssetImage} from '@/components/assets/asset-image';
