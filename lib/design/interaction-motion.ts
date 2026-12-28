@@ -1,7 +1,7 @@
 "use client";
 
 import { hover, press } from "motion";
-import { useCallback, type Ref } from "react";
+import { useCallback } from "react";
 import { allowsPointerHover, retainPointerInput } from "./pointer-input";
 
 function isAvailable(element: HTMLElement) {
@@ -9,7 +9,7 @@ function isAvailable(element: HTMLElement) {
 }
 
 /** Motion supplies gesture state. Native controls still own activation and focus. */
-export function useInteractionMotion<T extends HTMLElement>(ref?: Ref<T>) {
+export function useInteractionMotion<T extends HTMLElement>() {
   return useCallback((node: T | null) => {
     if (!node) return;
     const clearHover = () => node.removeAttribute("data-interaction-hover");
@@ -28,8 +28,6 @@ export function useInteractionMotion<T extends HTMLElement>(ref?: Ref<T>) {
       return clearPress;
     }) : undefined;
     node.setAttribute("data-interaction-motion", "");
-    const releaseRef = typeof ref === "function" ? ref(node) : undefined;
-    if (ref && typeof ref !== "function") ref.current = node;
 
     return () => {
       removeHover();
@@ -38,9 +36,6 @@ export function useInteractionMotion<T extends HTMLElement>(ref?: Ref<T>) {
       clearHover();
       clearPress();
       node.removeAttribute("data-interaction-motion");
-      if (typeof releaseRef === "function") releaseRef();
-      else if (typeof ref === "function") ref(null);
-      else if (ref) ref.current = null;
     };
-  }, [ref]);
+  }, []);
 }

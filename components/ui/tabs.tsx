@@ -5,8 +5,8 @@ import * as TabsPrimitive from "@radix-ui/react-tabs";
 
 import { useInteractionMotion } from "../../lib/design/interaction-motion";
 
-function TabTrigger(props: ComponentProps<typeof TabsPrimitive.Trigger>) {
-  const interactionRef = useInteractionMotion(props.ref);
+function TabTrigger(props: Omit<ComponentProps<typeof TabsPrimitive.Trigger>, "ref">) {
+  const interactionRef = useInteractionMotion<HTMLButtonElement>();
   return <TabsPrimitive.Trigger {...props} ref={interactionRef} data-slot="tabs-trigger" />;
 }
 

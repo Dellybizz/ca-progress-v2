@@ -4,6 +4,7 @@ import { useState } from "react";
 import { parseMotionTime } from "../lib/design/motion-duration.mjs";
 import { Button } from "../components/ui/button";
 import { Icon } from "../components/ui/icon";
+import { ViewerFullscreenButton } from "../components/viewers/viewer-fullscreen-button";
 import { Tabs } from "../components/ui/tabs";
 
 function Example() {
@@ -58,11 +59,15 @@ export const TimingAndEasing: StoryObj<typeof meta> = {
 
 function FeedbackControls() {
   const [saved, setSaved] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
   return <>
     <Button variant="ghost" aria-pressed={saved} onClick={() => setSaved(value => !value)}>
       <Icon name="bookmark" data-selection-indicator="" /> Bookmark
     </Button>
     <Button disabled>Unavailable</Button>
+    <div className="ca-viewer-actions">
+      <ViewerFullscreenButton active={fullscreen} onToggle={() => setFullscreen(value => !value)} />
+    </div>
     <Tabs items={[
       { value: "questions", label: "Questions", content: <p>Question papers</p> },
       { value: "answers", label: "Answers", content: <p>Suggested answers</p> },
@@ -109,6 +114,13 @@ export const InteractionFeedback: StoryObj<typeof meta> = {
     await waitFor(() => expect(getComputedStyle(indicator).fill).toBe(getComputedStyle(indicator).color));
     await userEvent.keyboard("{Enter}");
     await expect(button).toHaveAttribute("aria-pressed", "false");
+
+    const fullscreen = canvas.getByRole("button", { name: "Enter full screen" });
+    await expect(fullscreen).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(fullscreen);
+    const exit = canvas.getByRole("button", { name: "Exit full screen" });
+    await expect(exit).toHaveAttribute("aria-pressed", "true");
+    await expect(exit).not.toHaveAttribute("data-interaction-press");
 
     questions.focus();
     await userEvent.keyboard("{ArrowRight}");

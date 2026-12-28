@@ -121,7 +121,8 @@ test('loading sidebar shares the actual EmbedPDF geometry, icon order, and theme
 test('both viewers have a single shared fullscreen control with a PDF icon',()=>{
  const control=read('components/viewers/viewer-fullscreen-button.tsx');
  assert.match(control,/name=\{active\?'fullscreenExit':'fullscreen'\}/);
- assert.match(control,/aria-pressed=\{active\}/);
+ assert.match(control,/<ViewerTool\b[^>]*pressed=\{active\}/);
+ assert.match(read('components/viewers/viewer-chrome.tsx'),/aria-pressed=\{pressed\}/);
  for(const path of ['universal-pdf-viewer.tsx','universal-photo-viewer.tsx']){
   const source=read('components/viewers/'+path);
   assert.equal((source.match(/<ViewerFullscreenButton\b/g)||[]).length,1);
