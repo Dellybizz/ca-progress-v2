@@ -488,3 +488,7 @@ Horizontal collections use the production SwipeCarousel or its shared viewport a
 ## Accessibility and screen reader support — 4.06
 
 Use the [shared accessibility contract](docs/design/ACCESSIBILITY.md) for landmarks, focus, dialog descriptions and loading announcements. Exercise open and invalid states in Storybook and use native semantics across layouts and input methods.
+
+## Central animation timings and easing — 5.01
+
+Use the [central motion tokens](docs/design/MOTION.md) for UI animation and transition timing. Reuse the Open Props curves through CA Progress semantic aliases. Let CSS handle reduced motion and keep functional cleanup, input thresholds and network deadlines independent.

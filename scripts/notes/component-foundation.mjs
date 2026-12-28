@@ -29,8 +29,9 @@ export function notesButtonCss(tokens, components) {
     required.set(key, value);
     if (!(key in aliases)) for (const [,dependency] of value.matchAll(/var\((--[\w-]+)/g)) resolveToken(dependency);
   };
+  resolveToken("--motion-instant");
   for (const [,key] of section.matchAll(/var\((--[\w-]+)/g)) resolveToken(key);
-  return `:where(.ui-button) {\n${[...required].map(([key,value]) => `  ${key}: ${value};`).join("\n")}\n}\n${section}\n`;
+  return `:where(.ui-button) {\n${[...required].map(([key,value]) => `  ${key}: ${value};`).join("\n")}\n}\n${section}\n:root[data-reduce-motion="true"] .ui-button { transition-duration: var(--motion-instant) !important; }\n@media (prefers-reduced-motion: reduce) { .ui-button { transition-duration: var(--motion-instant) !important; } }\n`;
 }
 
 export function installNotesComponentFoundation(source) {

@@ -417,17 +417,17 @@ body:has(.environment-banner) .app-main:has(> .content-wrap > [data-progress-wor
   }
 }
 
-.shell-account-trigger { border-radius: 100px; transition: background-color 160ms ease; }
+.shell-account-trigger { border-radius: 100px; transition: background-color var(--motion-feedback) var(--ease-standard); }
 .shell-account-trigger:focus-visible,
 .shell-account-trigger[aria-expanded="true"] { background-color: var(--color-bg-subtle); }
-.shell-account-trigger > svg { transition: rotate 160ms ease; }
+.shell-account-trigger > svg { transition: rotate var(--motion-feedback) var(--ease-standard); }
 .shell-account-trigger[aria-expanded="true"] > svg { rotate: 180deg; }
 .ui-popover[aria-label="Account"] {
   max-height: min(30rem, calc(100dvh - var(--topbar-height) - 24px));
   overflow-y: auto;
-  animation: account-popover-in 160ms ease-out both;
+  animation: account-popover-in var(--motion-feedback) var(--ease-enter) both;
 }
-.shell-account-menu > a { transition: background-color 160ms ease, color 160ms ease; }
+.shell-account-menu > a { transition: background-color var(--motion-feedback) var(--ease-standard), color var(--motion-feedback) var(--ease-standard); }
 .shell-account-menu > a:focus-visible { background-color: var(--color-surface-muted); }
 @media (hover: hover) and (pointer: fine) {
   .shell-account-trigger:hover { background-color: var(--color-bg-subtle); }

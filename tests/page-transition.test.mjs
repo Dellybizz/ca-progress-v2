@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pageTransitionKey,transitionBounds,playPageTransition,PAGE_TRANSITION_MS} from '../lib/shell/page-transition.ts';
+import {pageTransitionKey,transitionBounds,playPageTransition} from '../lib/shell/page-transition.ts';
 const key=(path,query='')=>pageTransitionKey(path,new URLSearchParams(query));
 test('route identity covers path, URL-backed tabs and file-manager views but ignores ordinary filters',()=>{
  assert.notEqual(key('/dashboard'),key('/planner/today'));
@@ -15,7 +15,8 @@ test('transition is clipped to the content and excludes persistent navigation',(
 });
 test('interrupted and completed transitions remove their overlay independently of routing',()=>{
  let timerId=0;const timers=new Map(),layers=new Set();
- const win={innerWidth:1000,innerHeight:800,setTimeout(fn,ms){assert.equal(ms,PAGE_TRANSITION_MS+60);timers.set(++timerId,fn);return timerId;},clearTimeout(id){timers.delete(id);}};
+ const tokenDuration=245;
+ const win={innerWidth:1000,innerHeight:800,getComputedStyle(){return {getPropertyValue(name){assert.equal(name,'--motion-base');return tokenDuration+'ms';}};},setTimeout(fn,ms){assert.equal(ms,tokenDuration+60);timers.set(++timerId,fn);return timerId;},clearTimeout(id){timers.delete(id);}};
  const doc={querySelector:()=>null,createElement(){const layer=Object.assign(new EventTarget(),{style:{setProperty(){}},setAttribute(){},remove(){layers.delete(layer);}});return layer;},body:{append(layer){layers.add(layer);}}};
  const content={getBoundingClientRect:()=>({left:0,top:92,right:1000,bottom:800})};
  const cancel=playPageTransition(doc,win,content);

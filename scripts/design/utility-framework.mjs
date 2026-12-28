@@ -24,6 +24,8 @@ const tokens = [
   ...["caption","label","body","title","heading","display"].map(role => alias("--text-ui-" + role,"--font-size-" + role)),
   ...["regular","medium","semibold","bold"].map(role => alias("--font-weight-ui-" + role,"--font-weight-" + role)),
   ...["tight","label","body"].map(role => alias("--leading-ui-" + role,"--line-height-" + role)),
+  alias("--default-transition-duration", "--motion-base"),
+  alias("--default-transition-timing-function", "--ease-standard"),
   alias("--spacing-touch", "--touch-target"),
   alias("--spacing-gutter", "--page-gutter"),
   alias("--spacing-content", "--content-max"),

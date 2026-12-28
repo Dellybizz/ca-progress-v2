@@ -118,3 +118,7 @@ Use the [shared swipe contract](docs/design/SWIPE-AND-GESTURES.md) for horizonta
 ## Permanent accessibility and screen reader support — Design System 4.06
 
 Follow [the accessibility contract](docs/design/ACCESSIBILITY.md). AppShell owns the main landmark on student and admin routes. Use native names, state and focus behavior through the shared components. Exercise transient states with axe-core and verify keyboard and screen reader behavior separately. Keep isolated viewers and editors responsible for their own document accessibility.
+
+## Permanent animation timings and easing — Design System 5.01
+
+Use the [motion contract](docs/design/MOTION.md). Keep visual durations, delays and easing in the central Open Props-based CSS registry. Native CSS, Tailwind defaults, shared controls and renderer adapters consume the same tokens. Preserve the system and site reduced-motion preferences. The token checker rejects local timings, including raw fallbacks and motion utilities that bypass the scale.

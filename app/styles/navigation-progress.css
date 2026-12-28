@@ -1,7 +1,7 @@
 /* The only page-switch animation; never affects layout or input coordinates. */
 .app-page-transition{
  position:fixed;z-index:90;pointer-events:none;background:var(--color-surface,#fff);
- animation:app-page-switch var(--page-switch-duration,180ms) ease-out both;
+ animation:app-page-switch var(--motion-base) var(--ease-enter) both;
 }
 @keyframes app-page-switch{from{opacity:.32}to{opacity:0}}
 @media(prefers-reduced-motion:reduce){.app-page-transition{display:none;animation:none}}

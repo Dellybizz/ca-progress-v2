@@ -45,6 +45,11 @@
   --op-size-fluid-3: clamp(1.5rem, 3vw, 2rem);
   --op-size-fluid-4: clamp(2rem, 4vw, 3rem);
   --op-size-fluid-5: clamp(4rem, 5vw, 5rem);
+  --op-ease-2: cubic-bezier(.25, 0, .4, 1);
+  --op-ease-out-3: cubic-bezier(0, 0, .3, 1);
+  --op-ease-in-2: cubic-bezier(.50, 0, 1, 1);
+  --op-ease-in-out-2: cubic-bezier(.3, 0, .7, 1);
+  --op-ease-expo-out: cubic-bezier(.19,1,.22,1);
   --op-border-size-1: 1px;
   --op-border-size-2: 2px;
   --op-gray-0: #f8f9fa;
@@ -403,8 +408,33 @@
   --bottom-nav-height: var(--size-64);
   --content-max: var(--size-1280);
   --touch-target: var(--size-44);
-  --transition-fast: 140ms ease;
-  --transition-base: 180ms ease;
+  /* 5.01: interaction timings, easing and longer visual cycles. */
+  --motion-instant: 0ms;
+  --motion-reduced: .01ms;
+  --motion-micro: 120ms;
+  --motion-fast: 140ms;
+  --motion-feedback: 160ms;
+  --motion-base: 180ms;
+  --motion-enter: 200ms;
+  --motion-move: 220ms;
+  --motion-surface: 240ms;
+  --motion-expand: 260ms;
+  --motion-measure: 300ms;
+  --motion-reveal-delay: 350ms;
+  --motion-emphasis: 420ms;
+  --motion-spinner: 800ms;
+  --motion-shimmer: 1400ms;
+  --motion-float: 3000ms;
+  --motion-ambient: 4000ms;
+  --motion-ambient-offset: calc(-.5 * var(--motion-ambient));
+  --ease-standard: var(--op-ease-2);
+  --ease-enter: var(--op-ease-out-3);
+  --ease-exit: var(--op-ease-in-2);
+  --ease-balanced: var(--op-ease-in-out-2);
+  --ease-emphasized: var(--op-ease-expo-out);
+  --ease-linear: linear;
+  --transition-fast: var(--motion-fast) var(--ease-standard);
+  --transition-base: var(--motion-base) var(--ease-standard);
 }
 
 :root[data-theme="dark"] {
@@ -453,10 +483,28 @@
 :root[data-theme="dark"][data-accent="emerald"] { --color-brand: #55b8a9; --color-brand-strong: #72c9bc; --color-brand-soft: #17312e; --color-brand-softer: #122824; --color-focus: #63c0b2; }
 :root[data-theme="dark"][data-accent="rose"] { --color-brand: #e47b94; --color-brand-strong: #ec95aa; --color-brand-soft: #38212a; --color-brand-softer: #2d1b22; --color-focus: #e889a0; }
 :root[data-density="compact"] { --topbar-height: var(--size-60); --space-6: var(--size-20); --space-8: var(--size-26); }
-:root[data-reduce-motion="true"] { scroll-behavior: auto; }
+/* Keep completion events available while removing motion and decorative delays. */
+:root[data-reduce-motion="true"],
 :root[data-reduce-motion="true"] *,
 :root[data-reduce-motion="true"] *::before,
-:root[data-reduce-motion="true"] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+:root[data-reduce-motion="true"] *::after {
+  scroll-behavior: auto !important;
+  animation-delay: var(--motion-instant) !important;
+  animation-duration: var(--motion-reduced) !important;
+  animation-iteration-count: 1 !important;
+  transition-delay: var(--motion-instant) !important;
+  transition-duration: var(--motion-reduced) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root, :root *, :root *::before, :root *::after {
+    scroll-behavior: auto !important;
+    animation-delay: var(--motion-instant) !important;
+    animation-duration: var(--motion-reduced) !important;
+    animation-iteration-count: 1 !important;
+    transition-delay: var(--motion-instant) !important;
+    transition-duration: var(--motion-reduced) !important;
+  }
+}
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {

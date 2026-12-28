@@ -144,7 +144,7 @@
 .chatSkeleton span:nth-child(3) { width: min(65%, 300px); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .chatSkeleton span { animation: chatSkeletonPulse 1.5s ease-in-out infinite alternate; }
+  .chatSkeleton span { animation: chatSkeletonPulse var(--motion-shimmer) var(--ease-balanced) infinite alternate; }
 }
 
 @keyframes chatSkeletonPulse {

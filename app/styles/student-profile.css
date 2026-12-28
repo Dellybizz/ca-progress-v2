@@ -14,7 +14,7 @@ body:has(.student-profile){min-width:0}
   background: transparent;
   cursor: pointer;
 }
-.profile-photo-trigger .ui-avatar { transition: filter 160ms ease; }
+.profile-photo-trigger .ui-avatar { transition: filter var(--motion-feedback) var(--ease-standard); }
 .profile-photo-pencil, .profile-inline-edit {
   display: grid;
   place-items: center;
@@ -24,7 +24,7 @@ body:has(.student-profile){min-width:0}
   background: var(--color-surface);
   color: var(--color-brand-strong);
   border: var(--border-width-thin) solid var(--color-border);
-  transition: opacity 160ms ease, translate 160ms ease;
+  transition: opacity var(--motion-feedback) var(--ease-standard), translate var(--motion-feedback) var(--ease-standard);
 }
 .profile-photo-pencil { position: absolute; inset: auto 0 0 auto; pointer-events: none; }
 .student-profile-name { display: flex; gap: var(--size-8); align-items: center; }
