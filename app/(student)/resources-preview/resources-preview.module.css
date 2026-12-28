@@ -255,3 +255,39 @@
   padding: 0;
   border: 0;
 }
+
+.filterLayout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--size-16);
+}
+
+.filteredResults {
+  display: grid;
+  flex: 999 1 min(100%, var(--size-480));
+  min-width: 0;
+  gap: var(--size-12);
+}
+
+.filterSidebar:not([hidden]) {
+  display: grid;
+  flex: 1 1 var(--size-240);
+  min-width: 0;
+  gap: var(--size-12);
+  padding: var(--size-12);
+  background: var(--color-surface);
+  border: var(--border-width-thin) solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.filterSidebar h2 {
+  margin: 0;
+  font-size: var(--font-size-control);
+}
+
+.filterChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-8);
+}
