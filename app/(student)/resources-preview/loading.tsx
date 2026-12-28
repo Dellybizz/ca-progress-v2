@@ -4,7 +4,7 @@ import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 
 export default function ResourcesPreviewLoading() {
   return <main className={styles.page}>
-    <h1 className={styles.heading}>Resources</h1>
+    <h1 className="ca:sr-only">Resources</h1>
     <LoadingRegion label="Loading academic resources" className="ca:grid ca:gap-4">
       <Skeleton />
       <AdaptiveGrid flow="fill" density="compact" className={styles.grid}>
