@@ -30,6 +30,7 @@ import { useViewerFullscreen } from "@/components/viewers/use-viewer-fullscreen"
 import { SampleForm } from "./sample-form";
 import { Tooltip } from "@/components/ui/tooltip";
 import { SortableExample } from "./sortable-example";
+import { SwipeExample } from "./swipe-example";
 import { Toast, useNotifications } from "@/components/ui/toast";
 
 const subjects = [
@@ -254,7 +255,7 @@ export function DesignSystemTest() {
       { value: "controls", label: "Controls", content: <div className="ca:grid ca:gap-3"><ControlsExample/><SampleForm/></div> },
       { value: "states", label: "States", content: <FeedbackExample/> },
       { value: "collections", label: "Collections", content: <div className="ca:grid ca:gap-3"><SelectionExample/><CollectionsExample/></div> },
-      { value: "layouts", label: "Layouts", content: <div className="ca:grid ca:gap-3"><LayoutExample/><ScrollFullscreenExample/><SortableExample/></div> },
+      { value: "layouts", label: "Layouts", content: <div className="ca:grid ca:gap-3"><LayoutExample/><ScrollFullscreenExample/><SortableExample/><SwipeExample/></div> },
     ]}/>
   </section>;
 }

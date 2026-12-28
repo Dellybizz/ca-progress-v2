@@ -25,7 +25,7 @@ test("folder tiles have a scoped tab stop and touch moves require eligible rows"
  assert.match(gestures,/selected\.some\(id=>!eligible\.has\(id\)\)/);
 });
 test("every Phase 4 package is governed permanently",()=>{
- for(const file of ["AGENTS.md","DESIGN.md"])for(const doc of ["CORE-INTERACTIONS","POINTER-INTERACTIONS","SELECTION-AND-FOCUS","DRAG-AND-DROP"])assert.ok(read(file).includes(doc),file+" missing "+doc);
+ for(const file of ["AGENTS.md","DESIGN.md"])for(const doc of ["CORE-INTERACTIONS","POINTER-INTERACTIONS","SELECTION-AND-FOCUS","DRAG-AND-DROP","SWIPE-AND-GESTURES"])assert.ok(read(file).includes(doc),file+" missing "+doc);
 });
 
 test("Today only reorders flexible tasks through its existing draft and save path",()=>{

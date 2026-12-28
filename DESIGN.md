@@ -480,3 +480,7 @@ Use [the shared selection and focus contract](docs/design/SELECTION-AND-FOCUS.md
 ## Pointer interaction and drag-and-drop — 4.02 / 4.04 (binding)
 
 Use the [shared pointer policy](docs/design/POINTER-INTERACTIONS.md) and [drag-and-drop contract](docs/design/DRAG-AND-DROP.md). Separate pointer, touch and keyboard activation, preserve scoped permission and undo semantics, require a valid drop target, and provide non-drag alternatives. Specialist file-transfer and document geometry engines retain their distinct responsibilities.
+
+## Swipe and gesture interactions — 4.05
+
+Horizontal collections use the production SwipeCarousel or its shared viewport and controller. Keep buttons and position announcements available, preserve vertical scrolling and pinch zoom, and respect the shared motion preferences. See [SWIPE-AND-GESTURES.md](docs/design/SWIPE-AND-GESTURES.md).
