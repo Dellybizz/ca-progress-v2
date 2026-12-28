@@ -14,7 +14,27 @@ function Example({kind="modal"}:{kind?:"modal"|"drawer"|"sheet"}) {
 const meta={title:"Overlays/Dialog, drawer and bottom sheet",component:Example,args:{kind:"modal"}} satisfies Meta<typeof Example>;
 export default meta;
 type Story=StoryObj<typeof meta>;
-const play: NonNullable<Story["play"]>=async ({canvasElement})=>{const canvas=within(canvasElement);const body=within(canvasElement.ownerDocument.body);const open=canvas.getByRole("button",{name:"Open dialog"});open.focus();await userEvent.keyboard("{Enter}");const dialog = await body.findByRole("dialog",{name:"Study preferences"});await expect(dialog).toHaveAccessibleDescription("Set how many hours you plan to study.");await checkAccessibility(dialog);await userEvent.tab();await expect(body.getByRole("spinbutton",{name:"Study target"})).toHaveFocus();await userEvent.keyboard("{Escape}");await waitFor(()=>expect(body.queryByRole("dialog")).not.toBeInTheDocument());await waitFor(()=>expect(open).toHaveFocus());};
+const play: NonNullable<Story["play"]> = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const body = within(canvasElement.ownerDocument.body);
+  const open = canvas.getByRole("button", { name: "Open dialog" });
+  open.focus();
+  await userEvent.keyboard("{Enter}");
+  const dialog = await body.findByRole("dialog", { name: "Study preferences" });
+  await expect(dialog).toHaveAccessibleDescription("Set how many hours you plan to study.");
+
+  // Measure contrast once the overlay fade and panel entrance have finished.
+  const animations = [...dialog.getAnimations(), ...(dialog.parentElement?.getAnimations() ?? [])];
+  await Promise.allSettled(animations.map(animation => animation.finished));
+  await checkAccessibility(dialog);
+
+  await userEvent.tab();
+  await expect(body.getByRole("spinbutton", { name: "Study target" })).toHaveFocus();
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
+  await waitFor(() => expect(open).toHaveFocus());
+};
+
 export const Dialog:Story={play};
 export const SideDrawer:Story={args:{kind:"drawer"},play};
 export const MobileSheet:Story={args:{kind:"sheet"},globals:{viewport:{value:"phone",isRotated:false}},play};
