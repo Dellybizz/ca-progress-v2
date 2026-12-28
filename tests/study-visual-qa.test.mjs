@@ -66,7 +66,7 @@ test("Study timer uses the requested focused dial and control-panel composition"
   assert.match(css, /grid-template-areas:"preview controls" "preview rail"/);
   assert.match(timer, /study-timer-ring__progress/);
   assert.match(timer, /setInterval\(tick, 100\)/);
-  assert.match(css, /stroke-dashoffset \.12s linear/);
+  assert.match(css, /stroke-dashoffset var\(--motion-micro\) var\(--ease-linear\)/);
   assert.match(css, /study-timer-dial>\.study-timer-ring\{position:absolute/);
   assert.match(css, /is-stopwatch \.study-timer-ring/);
 });
