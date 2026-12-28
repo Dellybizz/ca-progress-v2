@@ -34,11 +34,11 @@ export const Preview: StoryObj<typeof meta> = {
     const sidebar = within(canvas.getByRole("complementary",{name:"Chapter filters"}));
     const showFilters = sidebar.queryByRole("button",{name:"Expand filters"});
     if (showFilters) await userEvent.click(showFilters);
-    await userEvent.click(sidebar.getByRole("button",{name:"Law",exact:true}));
+    await userEvent.click(sidebar.getByRole("button",{name:/^Law$/}));
     await userEvent.click(sidebar.getByRole("button",{name:"Collapse filters"}));
     await expect(tracker.getByRole("group",{name:"Syllabus progress: Law"})).toBeVisible();
     await userEvent.click(sidebar.getByRole("button",{name:"Expand filters"}));
-    await userEvent.click(sidebar.getByRole("button",{name:"All subjects",exact:true}));
+    await userEvent.click(sidebar.getByRole("button",{name:/^All subjects$/}));
     await userEvent.click(sidebar.getByRole("button",{name:"Collapse filters"}));
     await expect(sidebar.getByRole("button",{name:"Expand filters"})).toHaveAttribute("aria-expanded","false");
     await userEvent.type(search, "inventories");
