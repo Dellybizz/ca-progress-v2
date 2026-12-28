@@ -200,18 +200,19 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
   const browse = materials === null
     ? <StatusState state="error" title="Resources are temporarily unavailable" description="Try loading the catalogue again."
       action={<Button type="button" onClick={() => router.refresh()}>Retry</Button>} />
-    : <div className={styles.browse}>
-      <div className={styles.toolbar}>
-        <Input label="Search resources" leading={<Icon name="search" size={16} />} type="search" value={query} maxLength={160}
-          placeholder="Title, subject or attempt" onChange={event => { setQuery(event.target.value); setPage(1); }} />
-        <Button type="button" variant="secondary" size="sm" aria-controls="resources-filter-sidebar"
-          aria-expanded={filterOpen} onClick={() => setSidebarPreference(!filterOpen)}>
-          {filterOpen ? "Hide filters" : "Show filters"}{activeFilterCount > 0 && " (" + activeFilterCount + ")"}
-        </Button>
-      </div>
-      <div className={styles.filterLayout}>
-        <aside id="resources-filter-sidebar" className={styles.filterSidebar} aria-label="Resource filters" hidden={!filterOpen}>
-          <h2>Filters</h2>
+    : <div className={styles.filterLayout}>
+        <aside className={styles.filterSidebar} aria-label="Resource filters" data-collapsed={!filterOpen || undefined}>
+          <div className={styles.filterHeader}>
+            {filterOpen && <h2>Filters</h2>}
+            <Tooltip label={filterOpen ? "Hide filters" : "Show filters"}>
+              <Button type="button" variant="ghost" size="sm" aria-controls="resources-filter-fields"
+                aria-label={filterOpen ? "Hide filters" : "Show filters"} aria-expanded={filterOpen}
+                onClick={() => setSidebarPreference(!filterOpen)}>
+                <Icon name="sidebar" size="control" />
+              </Button>
+            </Tooltip>
+          </div>
+          <div id="resources-filter-fields" className={styles.filterFields} hidden={!filterOpen}>
           <FilterSelect label="Course" value={filters.level} options={Object.entries(courses)}
             onChange={value => applyFilter("level", value)} />
           <FilterSelect label="Material type" value={filters.category} options={[["", "All types"], ...Object.entries(categories)]}
@@ -222,8 +223,12 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
           {filterOption("series", "Series", unique(subjectRows.flatMap(row => row.series ? [String(row.series)] : [])), "All series")}
           {filterOption("chapter", "Chapter", unique(subjectRows.flatMap(row => row.chapters)), "All chapters")}
           {filterOption("topic", "Topic", unique(subjectRows.flatMap(row => row.topics)), "All topics")}
+          </div>
         </aside>
         <div className={styles.filteredResults}>
+          <Input className={styles.search} aria-label="Search resources" leading={<Icon name="search" size={16} />}
+            type="search" value={query} maxLength={160} placeholder="Title, subject or attempt"
+            onChange={event => { setQuery(event.target.value); setPage(1); }} />
       {activeFilterCount > 0 && <div className={styles.filterChips} aria-label="Applied filters">
         {filterChips.filter(([, value]) => value).map(([key, value]) =>
           <Button key={key} type="button" size="sm" variant="secondary" aria-label={"Remove filter " + value}
@@ -259,11 +264,10 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
         <Button type="button" variant="secondary" disabled={page === pageCount} onClick={() => setPage(page + 1)}>Next</Button>
       </nav>}
         </div>
-      </div>
     </div>;
 
   return <main className={styles.page}>
-    <h1 className={styles.heading}>Resources</h1>
+    <h1 className="ca:sr-only">Resources</h1>
     <Tabs ariaLabel="Resources sections" items={[
       { value: "browse", label: "Browse", content: browse },
       { value: "study", label: `Study list (${shortlist.length})`, content:
