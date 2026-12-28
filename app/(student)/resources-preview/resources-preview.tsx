@@ -104,15 +104,20 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
   const storageKey = sessionScope ? resourceSessionKey(sessionScope) : undefined;
   useEffect(() => {
     if (!storageKey) return;
-    try {
-      const raw = JSON.parse(sessionStorage.getItem(storageKey) ?? "null");
-      const next = restoreResourceBrowse(raw, initial, explicitQuery);
-      setFilters(next.filters); setQuery(next.query); setLayout(next.layout); setPage(next.page);
-      setSidebarDesktop(next.sidebarDesktop); setSidebarMobile(next.sidebarMobile);
-      setSaved(next.saved); setTab(next.tab); scroll.current = next.scroll;
-      restoreScroll.current = true;
-    } catch { /* Browser storage is optional. */ }
-    setReady(true);
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      try {
+        const raw = JSON.parse(sessionStorage.getItem(storageKey) ?? "null");
+        const next = restoreResourceBrowse(raw, initial, explicitQuery);
+        setFilters(next.filters); setQuery(next.query); setLayout(next.layout); setPage(next.page);
+        setSidebarDesktop(next.sidebarDesktop); setSidebarMobile(next.sidebarMobile);
+        setSaved(next.saved); setTab(next.tab); scroll.current = next.scroll;
+        restoreScroll.current = true;
+      } catch { /* Browser storage is optional. */ }
+      setReady(true);
+    });
+    return () => { cancelled = true; };
   }, [storageKey, initial, explicitQuery]);
   const feedback = useNotifications();
   const all = useMemo(() => materials ?? [], [materials]);
