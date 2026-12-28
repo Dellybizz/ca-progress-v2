@@ -543,20 +543,34 @@
   padding: var(--size-6) var(--size-12) var(--size-10);
   border-block-start: var(--border-width-thin) solid var(--color-border);
 }
-.saveIndicator {
+.commitActions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-6);
+}
+.commitIcon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  width: var(--size-24);
-  height: var(--size-24);
-  color: var(--color-success);
-  background: var(--color-success-soft);
-  border-radius: var(--radius-full);
 }
-.saveIndicator[data-dirty=true] {
+.page[data-progress-preview] .commitActions .commitButton > span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-6);
+}
+.page[data-progress-preview] .commitActions[data-dirty=false] .commitButton {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  border-color: transparent;
+  cursor: default;
+  opacity: 1;
+}
+.page[data-progress-preview] .commitActions[data-dirty=true] .commitIcon {
   color: var(--color-danger);
   background: var(--color-danger-soft);
+  padding: var(--size-4);
+  border-radius: var(--radius-full);
 }
 .candidateMetrics {
   display: grid;
@@ -652,6 +666,10 @@
   color: var(--color-brand-strong);
   font-weight: var(--font-weight-medium);
 }
+.page[data-progress-preview] .chapterGroup[data-expanded=true] .disclosureHeader {
+  background: var(--color-surface-strong);
+  border-block-end: var(--border-width-thin) solid var(--color-border);
+}
 .page[data-progress-preview] .unitList {
   margin: 0;
   padding: 0;
@@ -663,10 +681,32 @@
 .page[data-progress-preview] .unitList::before,
 .page[data-progress-preview] .workspace .unitRow::before { display: none; }
 .page[data-progress-preview] .workspace .unitList > .unitRow {
+  background: var(--color-surface-muted);
   border-top: var(--border-width-thin) solid var(--color-border);
 }
+.page[data-progress-preview] .workspace .unitList > .unitRow::before {
+  display: block;
+  inset: 0 auto 0 var(--size-20);
+  width: 0;
+  height: auto;
+  border: 0;
+  border-inline-start: var(--border-width-thin) solid var(--color-border-strong);
+  border-radius: 0;
+  background: transparent;
+  transform: none;
+}
 .page[data-progress-preview] .workspace .unitList > .unitRow .rowHeading {
-  padding-inline-start: var(--size-16);
+  position: relative;
+  padding-inline-start: var(--size-32);
+}
+.page[data-progress-preview] .workspace .unitList > .unitRow .rowHeading::before {
+  content: "";
+  position: absolute;
+  inset-block-start: var(--size-14);
+  inset-inline-start: var(--size-12);
+  width: var(--size-12);
+  border-block-start: var(--border-width-thin) solid var(--color-border-strong);
+  pointer-events: none;
 }
 .page[data-progress-preview] .workspace .unitRow .rowHeading h3,
 .page[data-progress-preview] .workspace .parentRow .rowHeading h3 {
@@ -682,6 +722,13 @@
   border-radius: var(--radius-sm);
   font-size: var(--font-size-small);
   font-weight: var(--font-weight-semibold);
+}
+.page[data-progress-preview] .workspace .unitList > .unitRow .rowHeading h3 {
+  font-weight: var(--font-weight-medium);
+}
+.page[data-progress-preview] .workspace .unitList > .unitRow .rowHeading h3 b {
+  background: var(--color-surface);
+  border: var(--border-width-thin) solid var(--color-border-strong);
 }
 .page[data-progress-preview] .workspace .unitRow .rowMeta {
   margin-inline-start: var(--size-36);
