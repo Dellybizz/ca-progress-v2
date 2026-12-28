@@ -172,7 +172,9 @@ export function ProgressTracker({
   const [subject, setSubject] = useState(subjectLocked && model.chapters[0] ? model.chapters[0].subjectId : "all");
   const [group, setGroup] = useState("all");
   const [completion, setCompletion] = useState("all");
-  const mobileFilters=useSyncExternalStore(preview?subscribePreviewFilterViewport:subscribeFilterViewport,preview?previewFilterViewportIsMobile:filterViewportIsMobile,filterViewportServerSnapshot);
+  const legacyMobileFilters=useSyncExternalStore(subscribeFilterViewport,filterViewportIsMobile,filterViewportServerSnapshot);
+  const previewMobileFilters=useSyncExternalStore(subscribePreviewFilterViewport,previewFilterViewportIsMobile,filterViewportServerSnapshot);
+  const mobileFilters=preview?previewMobileFilters:legacyMobileFilters;
   const [filterVisibility,setFiltersOpen]=useState<boolean|null>(null);
   const filtersOpen=filterVisibility??!mobileFilters;
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -412,7 +414,7 @@ export function ProgressTracker({
         <div className={styles.candidateCompletion}>
           <div><span>First Completion</span><strong>{firstPercent}%</strong></div>
           <progress value={overview.completed} max={Math.max(1,overview.total)} aria-label={`Units completed: ${overviewScope}`}/>
-          <p>{overview.completed} of {overview.total} units completed</p>
+          <p>Completed: {overview.completed} of {overview.total} {overview.total===1?"unit":"units"}</p>
         </div>
         <AdaptiveGrid layout="metrics" density="compact" className={styles.candidateMetrics}>
           {metrics.filter(metric=>metric.key!=="completed").map(metric=><div key={metric.key} className={styles.candidateMetric}>
