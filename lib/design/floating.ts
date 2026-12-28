@@ -6,9 +6,9 @@ import {
 const edge = 8;
 
 /** Place a nonmodal surface while its reference and content are mounted. */
-export function positionFloating(reference: ReferenceElement, floating: HTMLElement, placement: Placement) {
+export function positionFloating(reference: ReferenceElement, floating: HTMLElement, placement: Placement, matchReferenceWidth = false) {
   const original = {
-    maxWidth: floating.style.maxWidth, maxHeight: floating.style.maxHeight,
+    width: floating.style.width, maxWidth: floating.style.maxWidth, maxHeight: floating.style.maxHeight,
     position: floating.style.position, left: floating.style.left, top: floating.style.top,
     right: floating.style.right, opacity: floating.style.opacity,
   };
@@ -32,9 +32,10 @@ export function positionFloating(reference: ReferenceElement, floating: HTMLElem
         offset(4),
         flip({ padding: edge }),
         shift({ padding: edge }),
-        size({ padding: edge, apply({ availableWidth, availableHeight }) {
+        size({ padding: edge, apply({ availableWidth, availableHeight, rects }) {
           if (!active || request !== generation) return;
-          floating.style.maxWidth = cap(maxWidth, availableWidth);
+          if (matchReferenceWidth) floating.style.width = `${Math.min(rects.reference.width, Math.max(0, availableWidth))}px`;
+          floating.style.maxWidth = cap(matchReferenceWidth ? "none" : maxWidth, availableWidth);
           floating.style.maxHeight = cap(maxHeight, availableHeight);
         } }),
       ],
