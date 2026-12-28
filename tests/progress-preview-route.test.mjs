@@ -44,15 +44,19 @@ test("both preview URLs select the isolated design and the default stays on the 
 });
 
 
-test("preview presents a single tracker title, icon-only save status and flat sub-unit rows", () => {
+test("preview presents a single tracker title, integrated save state and nested sub-unit rows", () => {
   const tracker = read("components/progress/progress-tracker.tsx");
   const css = read("components/progress/progress-preview.module.css");
   assert.match(tracker, /<h2>Syllabus tracker<\/h2>/);
   assert.match(tracker, /styles\.resultCount\}>\{overview\.total\}/);
   assert.doesNotMatch(tracker, /Saved totals · unsaved changes|>Syllabus progress<\/strong>/);
-  assert.match(tracker, /className=\{styles\.saveIndicator\} data-dirty=\{dirty\}/);
+  assert.match(tracker, /className=\{styles\.commitActions\} data-dirty=\{dirty\}/);
+  assert.match(tracker, /\{dirty&&<Button[^>]*onClick=\{discardChanges\}/);
+  assert.match(tracker, /\{dirty\?"Save changes":"Saved"\}/);
   assert.match(tracker, /if\(!dirty\)return;\s*const warn=\(event:BeforeUnloadEvent\)=>\{event\.preventDefault\(\)/);
-  assert.match(css, /\.saveIndicator\[data-dirty=true\][\s\S]*?color: var\(--color-danger\)/);
+  assert.match(css, /\.commitActions\[data-dirty=true\] \.commitIcon[\s\S]*?color: var\(--color-danger\)/);
+  assert.match(css, /\.commitActions\[data-dirty=false\] \.commitButton[\s\S]*?color: var\(--color-success\)/);
   assert.match(css, /\.unitList::before,\s*\.page\[data-progress-preview\] \.workspace \.unitRow::before \{ display: none; \}/);
-  assert.match(css, /\.unitList > \.unitRow \.rowHeading \{\s*padding-inline-start: var\(--size-16\)/);
+  assert.match(css, /\.unitList > \.unitRow \.rowHeading \{[\s\S]*?padding-inline-start: var\(--size-32\)/);
+  assert.match(css, /\.unitList > \.unitRow::before \{[\s\S]*?border-inline-start:/);
 });
