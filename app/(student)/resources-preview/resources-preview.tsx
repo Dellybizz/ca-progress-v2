@@ -12,7 +12,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { AdaptiveGrid } from "@/components/ui/layout";
-import { Select } from "@/components/ui/select";
+import { MenuSelect } from "@/components/ui/select";
 import { SortableGroup, SortableRow } from "@/components/ui/sortable";
 import { StatusState } from "@/components/ui/status-state";
 import { Tabs } from "@/components/ui/tabs";
@@ -54,9 +54,7 @@ type Filters = ReturnType<typeof defaultFilters>;
 function FilterSelect({ label, value, onChange, options }: {
   label: string; value: string; onChange: (value: string) => void; options: [string, string][];
 }) {
-  return <Select label={label} value={value} onChange={event => onChange(event.target.value)}>
-    {options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
-  </Select>;
+  return <MenuSelect label={label} value={value} options={options} onChange={onChange} />;
 }
 
 function DocumentThumbnail({ document, label, fullCardName }: {
