@@ -32,7 +32,7 @@ export function Popover({ open, onClose, label, trigger, children, role = "dialo
         if (event.target instanceof Node && triggerRef.current?.contains(event.target)) event.preventDefault();
       }}
       onDismiss={onClose}>
-      <section ref={panel} id={panelId} className="ui-popover" style={{ opacity: 0, overflow: "auto" }} role={role} aria-label={label}>
+      <section ref={panel} id={panelId} className="ui-popover" data-trigger-width={matchTriggerWidth || undefined} style={{ opacity: 0, overflow: "auto" }} role={role} aria-label={label}>
         <PopoverCloseContext.Provider value={closeAndRestoreFocus}>{children}</PopoverCloseContext.Provider>
       </section>
     </DismissableLayer> : null}
