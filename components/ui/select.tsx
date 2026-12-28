@@ -19,15 +19,16 @@ export function MenuSelect({ label, value, options, onChange }: {
   onChange: (value: string) => void;
 }) {
   const selected = options.find(([key]) => key === value)?.[1] ?? label;
-  return <Field label={label}>{attributes =>
+  return <Field label={label}>{attributes => <>
+    <span id={attributes.id + "-selection"} className="ca:sr-only">{selected}</span>
     <Menu label={label} matchTriggerWidth items={options.map(([key, text]) => ({
       id: key, label: text, checked: key === value, onSelect: () => onChange(key),
     }))} trigger={({ open, toggle, controlsId, onKeyDown }) =>
       <button {...attributes} type="button" className="ui-select ui-menu-select"
-        aria-label={label} aria-description={selected} aria-haspopup="menu"
+        aria-label={label} aria-describedby={attributes.id + "-selection"} aria-haspopup="menu"
         aria-expanded={open} aria-controls={controlsId} onClick={toggle} onKeyDown={onKeyDown}>
         <span>{selected}</span><Icon name="chevronDown" size="small" />
       </button>
     } />
-  }</Field>;
+  </>}</Field>;
 }
