@@ -270,7 +270,9 @@
 
 .filterSidebar[data-collapsed] {
   flex: 0 0 auto;
-  padding: var(--size-4);
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 .filterHeader {
@@ -283,4 +285,55 @@
 .filterFields:not([hidden]) {
   display: grid;
   gap: var(--size-12);
+}
+
+.filterLayout {
+  --resource-control-height: var(--size-36);
+}
+
+.search :global(.ui-input-wrap),
+.filterHeader {
+  min-height: var(--resource-control-height);
+}
+
+.filterSidebar {
+  padding-block-start: 0;
+}
+
+.filterHeader {
+  min-height: calc(var(--resource-control-height) - var(--border-width-thin));
+}
+
+.filterToggle[data-slot="button"] {
+  width: var(--resource-control-height);
+  min-height: var(--resource-control-height);
+  padding: 0;
+  border-radius: var(--radius-sm);
+}
+
+.filterSidebar[data-collapsed] .filterToggle {
+  border: var(--border-width-thin) solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.filterSidebar[data-collapsed] .filterToggle:hover {
+  background: var(--color-surface-strong);
+}
+
+.viewSwitch[data-slot="button"] {
+  padding: var(--size-4);
+}
+
+.viewSwitch > span {
+  display: flex;
+}
+
+.viewSwitch [data-active] {
+  padding: var(--size-4) var(--size-8);
+  border-radius: var(--radius-sm);
+}
+
+.viewSwitch [data-active="true"] {
+  color: var(--color-brand);
+  background: var(--color-brand-soft);
 }
