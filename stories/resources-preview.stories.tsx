@@ -26,12 +26,17 @@ export const BrowseAndOrganise: Story = {
     const toggle = canvas.getByRole("button", { name: /^(Show|Hide) filters/ });
     if (toggle.getAttribute("aria-expanded") === "false") await userEvent.click(toggle);
     const sidebar = within(canvas.getByRole("complementary", { name: "Resource filters" }));
-    await expect(sidebar.queryByRole("combobox", { name: /Series|Chapter|Topic/ })).not.toBeInTheDocument();
+    await expect(sidebar.queryByRole("button", { name: /Series|Chapter|Topic/ })).not.toBeInTheDocument();
     const results = canvas.getByRole("region", { name: "Resource results" });
     await expect(getComputedStyle(results).overflowY).toBe("auto");
-    await userEvent.selectOptions(sidebar.getByRole("combobox", { name: "Course" }), "foundation");
+    async function choose(label: string, option: string) {
+      await userEvent.click(sidebar.getByRole("button", { name: label }));
+      const menu = await canvas.findByRole("menu", { name: label });
+      await userEvent.click(within(menu).getByRole("menuitemradio", { name: option }));
+    }
+    await choose("Course", "Foundation");
     await expect(canvas.getByText("No matching resources")).toBeVisible();
-    await userEvent.selectOptions(sidebar.getByRole("combobox", { name: "Course" }), "intermediate");
+    await choose("Course", "Intermediate");
     for (const label of ["Questions", "Answers"]) {
       const link = canvas.getByRole("link", { name: label });
       await expect(link).toBeVisible();
@@ -41,12 +46,12 @@ export const BrowseAndOrganise: Story = {
       await waitFor(() => expect(tooltip).toBeVisible());
       await userEvent.unhover(link);
     }
-    await userEvent.selectOptions(sidebar.getByRole("combobox", { name: "Group" }), "Group II");
-    await userEvent.selectOptions(sidebar.getByRole("combobox", { name: "Subject" }), "Auditing and Ethics");
-    await userEvent.selectOptions(sidebar.getByRole("combobox", { name: "Attempt" }), "May 2026");
+    await choose("Group", "Group II");
+    await choose("Subject", "Audit");
+    await choose("Attempt", "May 2026");
     await userEvent.click(toggle);
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await expect(sidebar.queryByRole("combobox", { name: "Course" })).not.toBeInTheDocument();
+    await expect(sidebar.queryByRole("button", { name: "Course" })).not.toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Remove filter Audit" })).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Remove filter May 2026" })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Remove filter Group II" }));
@@ -66,10 +71,10 @@ export const BrowseAndOrganise: Story = {
     const row = within(list).getByRole("listitem");
     const question = within(row).getByRole("link", { name: "Questions" });
     const answer = within(row).getByRole("link", { name: "Answers" });
-    await expect(question.querySelector("canvas")).toBeInTheDocument();
-    await expect(answer.querySelector("canvas")).toBeInTheDocument();
-    await expect(within(row).getByRole("heading", { name: "May 2026" }).getBoundingClientRect().left)
-      .toBeGreaterThanOrEqual(answer.getBoundingClientRect().right);
+    await expect(question).toBeVisible();
+    await expect(answer).toBeVisible();
+    await expect(row.querySelector("canvas")).not.toBeInTheDocument();
+    await expect(within(row).getByText("May 2026", { exact: true })).toBeVisible();
     const bookmark = canvas.getByRole("button", { name: "Study list for Auditing and Ethics, Audit question paper" });
     await expect(bookmark).toHaveAttribute("aria-pressed", "false");
     await userEvent.click(bookmark);

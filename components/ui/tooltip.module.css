@@ -10,3 +10,25 @@
   color: var(--color-surface);
   font-size: var(--font-size-caption);
 }
+
+.tooltip[data-floating-side] {
+  --tooltip-enter-offset: 0px;
+  animation: tooltip-enter var(--transition-fast) both;
+}
+
+.tooltip[data-floating-side="top"] {
+  --tooltip-enter-offset: var(--size-4);
+}
+
+.tooltip[data-floating-side="bottom"] {
+  --tooltip-enter-offset: calc(-1 * var(--size-4));
+}
+
+@keyframes tooltip-enter {
+  from { opacity: 0; translate: 0 var(--tooltip-enter-offset); }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tooltip[data-floating-side] { animation: none; }
+}

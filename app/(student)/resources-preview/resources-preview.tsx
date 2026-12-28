@@ -7,12 +7,12 @@ import { PdfCover } from "@/components/resources/pdf-cover";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { DataList, DataListItem } from "@/components/ui/data-view";
+import { DataList, DataListActions, DataListContent, DataListDescription, DataListItem, DataListTitle } from "@/components/ui/data-view";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { AdaptiveGrid } from "@/components/ui/layout";
-import { Select } from "@/components/ui/select";
+import { MenuSelect } from "@/components/ui/select";
 import { SortableGroup, SortableRow } from "@/components/ui/sortable";
 import { StatusState } from "@/components/ui/status-state";
 import { Tabs } from "@/components/ui/tabs";
@@ -54,9 +54,7 @@ type Filters = ReturnType<typeof defaultFilters>;
 function FilterSelect({ label, value, onChange, options }: {
   label: string; value: string; onChange: (value: string) => void; options: [string, string][];
 }) {
-  return <Select label={label} value={value} onChange={event => onChange(event.target.value)}>
-    {options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
-  </Select>;
+  return <MenuSelect label={label} value={value} options={options} onChange={onChange} />;
 }
 
 function DocumentThumbnail({ document, label, fullCardName }: {
@@ -70,7 +68,10 @@ function DocumentThumbnail({ document, label, fullCardName }: {
     <Link className={fullCardName ? styles.thumbnail + " " + styles.cardLink : styles.thumbnail}
       prefetch={false} aria-label={fullCardName ?? label}
       href={viewerHref(document.view, route, "Resources preview")}>
-      <PdfCover source={document.coverSource} className={styles.cover} />
+      <span className={styles.thumbnailMedia}>
+        <PdfCover source={document.coverSource} className={styles.cover} />
+        <span className={styles.thumbnailLabel} aria-hidden="true">{label}</span>
+      </span>
     </Link>
   </Tooltip>;
 }
@@ -209,7 +210,8 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
               </Button>
             </Tooltip>
           </div>
-          <div id="resources-filter-fields" className={styles.filterFields} hidden={!filterOpen}>
+          <div id="resources-filter-fields" className={styles.filterFields} aria-hidden={!filterOpen} inert={!filterOpen}>
+          <div className={styles.filterFieldBody}>
           <FilterSelect label="Course" value={filters.level} options={Object.entries(courses)}
             onChange={value => applyFilter("level", value)} />
           <FilterSelect label="Material type" value={filters.category} options={[["", "All types"], ...Object.entries(categories)]}
@@ -217,6 +219,7 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
           {filterOption("group", "Group", unique(levelRows.map(row => row.group)), "All groups")}
           {filterOption("subject", "Subject", subjectOptions, "All subjects", intermediateSubjectLabels)}
           {filterOption("attempt", "Attempt", unique(subjectRows.map(row => row.attempt)), "All attempts")}
+          </div>
           </div>
         </aside>
         <div className={styles.filteredResults}>
@@ -247,7 +250,23 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
         <AdaptiveGrid flow="fill" density="compact" equalRows className={styles.grid}>{rows.map(row => resourceCard(row))}</AdaptiveGrid> :
         <DataList label="Academic resources" className={styles.resourceList}>
           {rows.map(row => <DataListItem key={row.id} size="compact" className={styles.resourceRow}>
-            {resourceCard(row)}
+            <DataListContent>
+              <DataListTitle>{materialTitle(row)}</DataListTitle>
+              <DataListDescription>{row.subject} · {categories[row.category] ?? row.category}</DataListDescription>
+            </DataListContent>
+            <DataListActions>
+              {row.paper && <Button asChild size="sm" variant="secondary">
+                <Link prefetch={false} href={viewerHref(row.paper.view, route, "Resources preview")}>
+                  {row.answers.length || row.category === "pyq" ? "Questions" : "PDF"}
+                </Link>
+              </Button>}
+              {row.answers.map((answer, index) => <Button asChild size="sm" variant="secondary" key={answer.view}>
+                <Link prefetch={false} href={viewerHref(answer.view, route, "Resources preview")}>
+                  {row.answers.length > 1 ? "Answers " + (index + 1) : "Answers"}
+                </Link>
+              </Button>)}
+              {saveButton(row)}
+            </DataListActions>
           </DataListItem>)}
         </DataList>}
       </div>
