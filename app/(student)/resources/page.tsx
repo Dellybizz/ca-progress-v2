@@ -4,6 +4,7 @@ import {studyFilesDestination,resourceTab} from '@/lib/resources/navigation';
 import {getStudentContext} from '@/lib/academic/student-context';
 import {academicCatalogue} from '@/lib/resources/academic-catalogue';
 import {AcademicCatalogue} from '@/components/resources/academic-catalogue';
+import {ResourcesPreview} from '../resources-preview/resources-preview';
 import {AcademicWeightage} from '@/components/resources/academic-weightage';
 
 export const dynamic = 'force-dynamic';
@@ -27,5 +28,11 @@ export default async function ResourcesPage({searchParams}:{searchParams:Promise
   console.error('Academic catalogue unavailable',{type:error instanceof Error?error.name:'unknown'});
   return null;
  });
- return <AcademicCatalogue materials={materials??[]} params={params} defaultLevel={level} unavailable={!materials}/>;
+ // Preserve existing advanced links and the old catalogue as an explicit fallback.
+ if(params.view==='classic'||params.series!==undefined||params.chapter!==undefined||params.topic!==undefined||params.sort!==undefined){
+  return <AcademicCatalogue materials={materials??[]} params={params} defaultLevel={level} unavailable={!materials}/>;
+ }
+ return <ResourcesPreview key={context.contextKey+JSON.stringify(params)} materials={materials} initialLevel={context.selection?.level??'intermediate'}
+  initialParams={params} sessionScope={context.userId?context.contextKey:undefined} route="/resources"/>;
 }
+
