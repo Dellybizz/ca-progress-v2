@@ -14,8 +14,7 @@
   gap: var(--size-8);
 }
 
-.search :global(.ui-input-wrap),
-.viewControls [data-slot="native-select"] {
+.search :global(.ui-input-wrap) {
   min-height: var(--size-32);
   padding-block: var(--size-4);
   font-size: var(--font-size-small);
@@ -233,22 +232,29 @@
 }
 
 .filterLayout {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: start;
+  display: grid;
+  grid-template-columns: var(--size-240) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  height: 100%;
   gap: var(--size-16);
 }
 
+.filterLayout[data-collapsed] {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
 .filteredResults {
-  display: grid;
-  flex: 999 1 min(100%, var(--size-480));
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
   gap: var(--size-12);
 }
 
 .filterSidebar {
   display: grid;
-  flex: 1 1 var(--size-240);
+  align-self: start;
   min-width: 0;
   gap: var(--size-12);
   padding: var(--size-12);
@@ -269,7 +275,6 @@
 }
 
 .filterSidebar[data-collapsed] {
-  flex: 0 0 auto;
   padding: 0;
   border: 0;
   background: transparent;
@@ -336,4 +341,74 @@
 .viewSwitch [data-active="true"] {
   color: var(--color-brand);
   background: var(--color-brand-soft);
+}
+
+:global(html):has([data-resource-preview-workspace]),
+:global(body):has([data-resource-preview-workspace]) {
+  overflow: hidden;
+}
+
+:global(.app-main):has(> :global(.content-wrap) > [data-resource-preview-workspace]) {
+  display: flex;
+  flex-direction: column;
+  height: var(--interface-viewport-height, var(--app-viewport-height, 100dvh));
+  min-height: 0;
+  overflow: hidden;
+}
+
+:global(.content-wrap):has(> [data-resource-preview-workspace]) {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.page[data-resource-preview-workspace] {
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.page > [data-slot="tabs"] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
+
+.page [data-slot="tabs-content"] {
+  min-height: 0;
+}
+
+.filteredResults > :not(.resultsScroll) {
+  flex: none;
+}
+
+.studyLayout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: var(--size-12);
+}
+
+.resultsScroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.resultsScroll::-webkit-scrollbar-button {
+  display: none;
+}
+
+/* cp-responsive: viewport:tablet-prev */
+@media (max-width: 719px) {
+  .filterLayout:not([data-collapsed]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .filterFields:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
