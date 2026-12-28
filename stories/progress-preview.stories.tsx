@@ -90,7 +90,9 @@ export const Preview: StoryObj<typeof meta> = {
     await expect(reveal).toHaveAttribute("inert");
     await expect(reveal).toHaveAttribute("aria-hidden","true");
     await waitFor(()=>expect(reveal.getBoundingClientRect().height).toBe(0));
-    await userEvent.keyboard("{Space}");
+    disclosure.focus();
+    await expect(disclosure).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
     await expect(disclosure).toHaveAttribute("aria-expanded","true");
     await expect(reveal).not.toHaveAttribute("inert");
     await waitFor(()=>expect(reveal.getBoundingClientRect().height).toBeGreaterThan(0));
