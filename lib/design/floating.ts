@@ -12,6 +12,7 @@ export function positionFloating(reference: ReferenceElement, floating: HTMLElem
     position: floating.style.position, left: floating.style.left, top: floating.style.top,
     right: floating.style.right, opacity: floating.style.opacity,
   };
+  const originalSide = floating.getAttribute("data-floating-side");
   const computed = getComputedStyle(floating);
   const { maxWidth, maxHeight } = computed;
   const cap = (authorLimit: string, available: number) => {
@@ -37,12 +38,19 @@ export function positionFloating(reference: ReferenceElement, floating: HTMLElem
           floating.style.maxHeight = cap(maxHeight, availableHeight);
         } }),
       ],
-    }).then(({ x, y }) => {
+    }).then(({ x, y, placement: resolvedPlacement }) => {
       if (!active || request !== generation) return;
+      floating.dataset.floatingSide = resolvedPlacement.split("-")[0];
       Object.assign(floating.style, { position: "fixed", left: `${x}px`, top: `${y}px`, right: "auto", opacity: "1" });
     });
   });
-  return () => { active = false; stop(); Object.assign(floating.style, original); };
+  return () => {
+    active = false;
+    stop();
+    Object.assign(floating.style, original);
+    if (originalSide === null) floating.removeAttribute("data-floating-side");
+    else floating.setAttribute("data-floating-side", originalSide);
+  };
 }
 
 export function pointReference(x: number, y: number, contextElement: Element) {
