@@ -12,7 +12,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { AdaptiveGrid } from "@/components/ui/layout";
-import { Menu } from "@/components/ui/popover";
 import { Select } from "@/components/ui/select";
 import { SortableGroup, SortableRow } from "@/components/ui/sortable";
 import { StatusState } from "@/components/ui/status-state";
@@ -205,7 +204,7 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
           <div className={styles.filterHeader}>
             {filterOpen && <h2>Filters</h2>}
             <Tooltip label={filterOpen ? "Hide filters" : "Show filters"}>
-              <Button type="button" variant="ghost" size="sm" aria-controls="resources-filter-fields"
+              <Button type="button" variant="ghost" size="sm" className={styles.filterToggle} aria-controls="resources-filter-fields"
                 aria-label={filterOpen ? "Hide filters" : "Show filters"} aria-expanded={filterOpen}
                 onClick={() => setSidebarPreference(!filterOpen)}>
                 <Icon name="sidebar" size="control" />
@@ -241,13 +240,12 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
         <div className={styles.viewControls}>
           <FilterSelect label="Sort by" value={sort} options={Object.entries(sorts)}
             onChange={value => { setSort(value); setPage(1); }} />
-          <Menu label="Results layout" trigger={({ open, toggle, controlsId, onKeyDown }) =>
-            <Button type="button" size="sm" variant="secondary" aria-haspopup="menu" aria-expanded={open} aria-controls={controlsId}
-              onKeyDown={onKeyDown} onClick={toggle}>{layout === "cards" ? "Card view" : "List view"}</Button>}
-            items={[
-              { id: "cards", label: "Card view", onSelect: () => setLayout("cards") },
-              { id: "list", label: "List view", onSelect: () => setLayout("list") },
-            ]} />
+          <Button type="button" role="switch" aria-checked={layout === "list"} aria-label="List view"
+            size="sm" variant="secondary" className={styles.viewSwitch}
+            onClick={() => setLayout(current => current === "cards" ? "list" : "cards")}>
+            <span data-active={layout === "cards"}>Cards</span>
+            <span data-active={layout === "list"}>List</span>
+          </Button>
         </div>
       </div>
       {rows.length === 0 ? <EmptyState title="No matching resources" description="Try another search or clear your filters."
