@@ -36,8 +36,9 @@ test("both preview URLs select the isolated design and the default stays on the 
   assert.doesNotMatch(legacyPreview, /<OfflineSnapshot/);
   assert.match(component, /<ProgressTracker model=\{model\} redesign=\{redesign\} preview=\{preview\}/);
   assert.match(tracker, /preview = false/);
-  assert.match(tracker, /preview&&<Card className=\{styles.candidateOverview\}/);
-  assert.match(tracker, /metrics\.filter\(metric=>metric.key!=="completed"\)/);
-  assert.match(css, /\.page\[data-progress-preview\][\s\S]*grid-template-columns: var\(--size-240\)/);
+  assert.match(tracker, /preview \? <Card className=\{styles.candidateTracker\}/);
+  assert.match(tracker, /\{toolbar\}[\s\S]*styles\.candidateOverview[\s\S]*<\/Card> : toolbar\}/);
+  assert.match(css, /\.filterSubjectGrid \{ grid-template-columns:repeat\(2,minmax\(0,1fr\)\); \}/);
+  assert.doesNotMatch(css, /\.page\[data-progress-preview\] \.workspace \{\s*grid-template-columns: var\(--size-240\)/);
   assert.match(css, /\.page\[data-progress-preview\][\s\S]*var\(--touch-target\)/);
 });

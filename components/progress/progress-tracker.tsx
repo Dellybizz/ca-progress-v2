@@ -11,10 +11,9 @@ import styles from "./progress-preview.module.css";
 import { subjectTitleMotion } from "@/lib/progress/subject-title-motion.mjs";
 import { Icon } from "@/components/ui/icon";
 import { Button } from "@/components/ui/button";
-import { Card, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { MenuSelect } from "@/components/ui/select";
-import { AdaptiveGrid } from "@/components/ui/layout";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Alert, StatusState } from "@/components/ui/status-state";
 import type { ProgressChapter, ProgressReadyModel, ProgressStage, ProgressState } from "@/lib/progress/types";
@@ -318,7 +317,7 @@ export function ProgressTracker({
 
   const overviewChapterCount=parentRows.filter(row=>(subject==="all"||row.subjectId===subject)&&(group==="all"||row.groupCode===group)).length;
   const scopedTracked=preview?tracked.filter(row=>(subject==="all"||row.subjectId===subject)&&(group==="all"||row.groupCode===group)):[];
-  const metrics=preview?STAGES.map(stage=>({key:stage.key,label:stage.label,count:scopedTracked.filter(row=>stageEnabled(row.state,stage.key)).length})):[];
+  const metrics=preview?STAGES.map(stage=>({key:stage.key,label:stage.label,count:stage.key==="completed"?overview.completed:scopedTracked.filter(row=>stageEnabled(row.state,stage.key)).length})):[];
   const firstPercent=overview.total?Math.round(overview.completed/overview.total*100):0;
   const overviewScope=subject==="all"?(group==="all"?"All subjects":groups.find(item=>item.code===group)?.name??"Selected group"):shortSubjectTitle(subjects.find(item=>item.id===subject)?.title??"Selected subject");
 
@@ -371,6 +370,24 @@ export function ProgressTracker({
       </div>
     </article>;
   }
+  const toolbar = (
+      <div className="progress-action-bar">
+        {redesign ? <div className={styles.trackerTitle}>
+          {preview ? <h2>Chapter tracker</h2> : <h2 ref={titleTrack} className={styles.subjectTitleTrack} aria-label="Chapter tracker"><span data-title-layer className={styles.defaultTitle}>Chapter tracker</span>{grouped.map(item=><span key={item.title} data-title-layer className={styles.subjectTitleLayer} aria-hidden="true">{shortSubjectTitle(item.title)}</span>)}</h2>}
+          {preview&&<span className={styles.resultCount}>{filtered.length} {filtered.length===1?"chapter":"chapters"} shown</span>}
+        </div> : searchFilter}
+        {redesign&&(preview?<Input className={styles.candidateSearch} leading={<Icon name="search" size="small"/>} value={query} onChange={event=>applyFilters({query:event.target.value})} placeholder="Search chapters…" aria-label="Search chapters"/>:<label className={styles.toolbarSearch}><Icon name="search" size={18}/><input value={query} onChange={event=>applyFilters({query:event.target.value})} placeholder="Search chapters…" aria-label="Search chapters"/></label>)}
+        <div className="progress-export-actions">
+          <button type="button" onClick={downloadExcel} aria-label="Download Excel" title={redesign ? "Download Excel" : undefined}>
+            {redesign ? <Icon name="download" size={18} /> : "Download Excel"}
+          </button>
+        </div>
+        <div className="progress-draft-actions">
+          {preview?<><Button type="button" variant="secondary" size="sm" disabled={!dirty||saveState==="saving"} onClick={discardChanges}>Discard</Button><Button type="button" size="sm" disabled={!dirty} isLoading={saveState==="saving"} loadingLabel="Saving…" onClick={()=>void saveChanges()}>Save changes</Button></>:<><button type="button" className="ui-button ui-button--secondary" disabled={!dirty || saveState === "saving"} onClick={discardChanges}>Discard</button>
+          <button type="button" className="ui-button ui-button--primary" disabled={!dirty || saveState === "saving"} onClick={() => void saveChanges()}>{saveState === "saving" ? "Saving…" : "Save changes"}</button></>}
+        </div>
+      </div>
+  );
   return (
     <div className={redesign ? `progress-workspace ${styles.workspace}` : "progress-workspace"} data-filters-open={redesign?filtersOpen:undefined}>
       {redesign ? <>
@@ -388,41 +405,24 @@ export function ProgressTracker({
         </div>
       </aside></> : <>{groupFilter}{subjectFilter}</>}
       <div className={redesign ? styles.content : undefined} inert={preview&&mobileFilters&&filtersOpen||undefined} style={redesign ? undefined : { display: "contents" }}>
-      <div className="progress-action-bar">
-        {redesign ? <div className={styles.trackerTitle}>
-          <h2 ref={titleTrack} className={styles.subjectTitleTrack} aria-label="Chapter tracker"><span data-title-layer className={styles.defaultTitle}>Chapter tracker</span>{grouped.map(item=><span key={item.title} data-title-layer className={styles.subjectTitleLayer} aria-hidden="true">{shortSubjectTitle(item.title)}</span>)}</h2>
-          {preview&&<span className={styles.resultCount}>{filtered.length} {filtered.length===1?"chapter":"chapters"} shown</span>}
-        </div> : searchFilter}
-        {redesign&&(preview?<Input className={styles.candidateSearch} leading={<Icon name="search" size="small"/>} value={query} onChange={event=>applyFilters({query:event.target.value})} placeholder="Search chapters…" aria-label="Search chapters"/>:<label className={styles.toolbarSearch}><Icon name="search" size={18}/><input value={query} onChange={event=>applyFilters({query:event.target.value})} placeholder="Search chapters…" aria-label="Search chapters"/></label>)}
-        <div className="progress-export-actions">
-          <button type="button" onClick={downloadExcel} aria-label="Download Excel" title={redesign ? "Download Excel" : undefined}>
-            {redesign ? <Icon name="download" size={18} /> : "Download Excel"}
-          </button>
+      {preview ? <Card className={styles.candidateTracker} role="region" aria-label="Chapter tracker and syllabus progress">
+        {toolbar}
+        <div className={styles.candidateOverview} role="group" aria-label={`Syllabus progress: ${overviewScope}`}>
+          <div className={styles.candidateSummaryHeader}>
+            <span><strong>Syllabus progress</strong> · {overviewScope} · {overview.total} trackable {overview.total===1?"unit":"units"}</span>
+            <span>{dirty?"Saved totals · unsaved changes":"Saved progress"}</span>
+          </div>
+          <div className={styles.candidateMetrics}>
+            {metrics.map(metric=><div key={metric.key} className={styles.candidateMetric} data-completion={metric.key==="completed"||undefined}>
+              <span>{metric.label}</span>
+              <strong>{metric.count}<small> / {overview.total}</small>{metric.key==="completed"&&<small> · {firstPercent}%</small>}</strong>
+              <progress value={metric.count} max={Math.max(1,overview.total)} aria-label={`${metric.key==="completed"?"Units completed":metric.label}: ${overviewScope}`}/>
+            </div>)}
+          </div>
         </div>
-        <div className="progress-draft-actions">
-          {preview?<><Button type="button" variant="secondary" size="sm" disabled={!dirty||saveState==="saving"} onClick={discardChanges}>Discard</Button><Button type="button" size="sm" disabled={!dirty} isLoading={saveState==="saving"} loadingLabel="Saving…" onClick={()=>void saveChanges()}>Save changes</Button></>:<><button type="button" className="ui-button ui-button--secondary" disabled={!dirty || saveState === "saving"} onClick={discardChanges}>Discard</button>
-          <button type="button" className="ui-button ui-button--primary" disabled={!dirty || saveState === "saving"} onClick={() => void saveChanges()}>{saveState === "saving" ? "Saving…" : "Save changes"}</button></>}
-        </div>
-      </div>
+      </Card> : toolbar}
 
       <div ref={scrollPane} className={redesign?styles.scrollBody:undefined} style={redesign?undefined:{display:"contents"}} tabIndex={redesign?0:undefined} role={redesign?"region":undefined} aria-label={redesign?"Chapter progress list":undefined}>
-      {preview&&<Card className={styles.candidateOverview} role="region" aria-label={`Syllabus progress: ${overviewScope}`}>
-        <div className={styles.candidateSummaryHeader}>
-          <div><CardTitle>Syllabus progress</CardTitle><p>{overviewScope} · {overviewChapterCount} {overviewChapterCount===1?"chapter":"chapters"} · {overview.total} trackable {overview.total===1?"unit":"units"}</p></div>
-          <span className={styles.savedLabel}>{dirty?"Saved totals · unsaved changes":"Saved progress"}</span>
-        </div>
-        <div className={styles.candidateCompletion}>
-          <div><span>First Completion</span><strong>{firstPercent}%</strong></div>
-          <progress value={overview.completed} max={Math.max(1,overview.total)} aria-label={`Units completed: ${overviewScope}`}/>
-          <p>Completed: {overview.completed} of {overview.total} {overview.total===1?"unit":"units"}</p>
-        </div>
-        <AdaptiveGrid layout="metrics" density="compact" className={styles.candidateMetrics}>
-          {metrics.filter(metric=>metric.key!=="completed").map(metric=><div key={metric.key} className={styles.candidateMetric}>
-            <span>{metric.label}</span><strong>{metric.count}<small> / {overview.total}</small></strong>
-            <progress value={metric.count} max={Math.max(1,overview.total)} aria-label={`${metric.label}: ${overviewScope}`}/>
-          </div>)}
-        </AdaptiveGrid>
-      </Card>}
       {redesign && !preview && <section className={styles.overview} aria-label={`Syllabus progress: ${overviewScope}`}>
         <div className={styles.overviewMain}>
           <span className={styles.overviewBook}><Icon name="book" size={25}/></span>
