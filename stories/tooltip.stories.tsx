@@ -51,3 +51,15 @@ export const HybridInput: StoryObj<typeof meta> = {
     await userEvent.unhover(trigger);
   },
 };
+
+export const ScrollDismissal: StoryObj<typeof meta> = {
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole("button", { name: "Tooltip trigger" });
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.hover(trigger);
+    await waitFor(() => expect(body.getByRole("tooltip")).toBeVisible());
+    canvasElement.dispatchEvent(new Event("scroll"));
+    await waitFor(() => expect(body.queryByRole("tooltip")).not.toBeInTheDocument());
+    await userEvent.unhover(trigger);
+  },
+};
