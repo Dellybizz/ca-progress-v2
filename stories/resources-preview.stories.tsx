@@ -30,9 +30,9 @@ export const BrowseAndOrganise: Story = {
     const results = canvas.getByRole("region", { name: "Resource results" });
     await expect(getComputedStyle(results).overflowY).toBe("auto");
     async function choose(label: string, option: string) {
-      await userEvent.click(sidebar.getByRole("button", { name: label, exact: true }));
+      await userEvent.click(sidebar.getByRole("button", { name: label }));
       const menu = await canvas.findByRole("menu", { name: label });
-      await userEvent.click(within(menu).getByRole("menuitemradio", { name: option, exact: true }));
+      await userEvent.click(within(menu).getByRole("menuitemradio", { name: option }));
     }
     await choose("Course", "Foundation");
     await expect(canvas.getByText("No matching resources")).toBeVisible();
