@@ -56,6 +56,7 @@
 .cardHeader .cardCopy {
   display: grid;
   justify-items: start;
+  padding-inline-end: var(--size-12);
   min-width: 0;
   max-width: 100%;
 }
@@ -222,11 +223,13 @@
 }
 
 .resourceList[data-slot="item-group"] {
-  gap: 0;
+  gap: var(--size-8);
+  border: 0;
 }
 
 .resourceList [data-slot="item"].resourceRow {
-  padding-inline: var(--size-12);
+  padding: var(--size-8) var(--size-12);
+  background: var(--color-surface);
 }
 
 .resourceList [data-slot="item-actions"] {
@@ -410,6 +413,7 @@
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  overflow-anchor: none;
   scrollbar-width: thin;
 }
 
@@ -432,6 +436,19 @@
 .thumbnailMedia {
   position: relative;
   display: block;
+  width: var(--size-72);
+  height: var(--size-96);
+}
+
+.thumbnailMedia .cover {
+  position: absolute;
+  inset: 0;
+}
+
+.thumbnailMedia .cover > canvas {
+  position: absolute;
+  inset: 0;
+  margin: auto;
 }
 
 .thumbnailLabel {
@@ -440,10 +457,10 @@
   inset-block-end: 0;
   padding: var(--size-4);
   border-radius: 0 0 var(--radius-sm) var(--radius-sm);
-  background: var(--color-surface-inverse);
+  background: color-mix(in srgb, var(--color-surface-inverse) 58%, transparent);
   color: var(--color-surface);
   font-size: var(--font-size-micro);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-label);
   text-align: center;
   pointer-events: none;
 }
@@ -452,5 +469,35 @@
   .filterLayout,
   .filterFields {
     transition: none;
+  }
+}
+
+.resourceRow [data-slot="item-title"] {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--size-8);
+  font-size: var(--font-size-control);
+}
+
+.resourceRow [data-slot="item-description"] {
+  font-size: var(--font-size-small);
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-8);
+  margin-block: var(--size-8);
+  color: var(--color-text-soft);
+  font-size: var(--font-size-small);
+}
+
+@media (pointer: fine) {
+  .pagination [data-slot="button"],
+  .resourceRow [data-slot="button"] {
+    min-height: var(--size-28);
+    padding-inline: var(--size-8);
   }
 }
