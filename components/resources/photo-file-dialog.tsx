@@ -1,5 +1,5 @@
 'use client';
-import {motionDuration} from "@/lib/design/motion-duration";
+import {motionDuration} from "@/lib/design/motion-duration.mjs";
 import {lockDocumentScroll} from "@/lib/design/scroll-lock";
 import {lazy,Suspense,useEffect,useRef,useState,type KeyboardEvent} from 'react';
 import type {ManagedFile} from '@/lib/resources/file-manager';

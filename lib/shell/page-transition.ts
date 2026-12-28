@@ -1,3 +1,5 @@
+import { parseMotionTime } from "../design/motion-duration.mjs";
+
 // One route identity for top-level, nested and URL-controlled page tabs.
 // Search/filter text and hash changes are not page switches.
 export function pageTransitionKey(pathname:string,search:Pick<URLSearchParams,'get'>){
@@ -18,8 +20,8 @@ export function playPageTransition(doc:Document,win:Window,content:HTMLElement){
  const bounds=transitionBounds(content.getBoundingClientRect(),win.innerWidth,win.innerHeight,
   header?.getBoundingClientRect().bottom??0,footer&&footer.getBoundingClientRect().height>0?footer.getBoundingClientRect().top:win.innerHeight);
  if(!bounds)return;
- const duration=Number.parseFloat(win.getComputedStyle(doc.documentElement).getPropertyValue('--motion-base'));
- if(!Number.isFinite(duration)||duration<=0)return;
+ const duration=parseMotionTime(win.getComputedStyle(doc.documentElement).getPropertyValue('--motion-base'));
+ if(!duration)return;
  const layer=doc.createElement('div');
  layer.className='app-page-transition';
  layer.setAttribute('aria-hidden','true');

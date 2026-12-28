@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
+import { parseMotionTime } from "../lib/design/motion-duration.mjs";
 import { Button } from "../components/ui/button";
 
 function Example() {
@@ -20,7 +21,7 @@ export const TimingAndEasing: StoryObj<typeof meta> = {
     const root = canvasElement.ownerDocument.documentElement;
     const duration = (node: HTMLElement) => {
       const first = getComputedStyle(node).transitionDuration.split(",")[0].trim();
-      return Number.parseFloat(first) * (first.endsWith("ms") ? 1 : 1000);
+      return parseMotionTime(first);
     };
 
     if (root.dataset.reduceMotion === "true" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -29,8 +30,8 @@ export const TimingAndEasing: StoryObj<typeof meta> = {
       return;
     }
 
-    await expect(duration(button)).toBeCloseTo(Number.parseFloat(getComputedStyle(root).getPropertyValue("--motion-fast")));
-    await expect(duration(utility)).toBeCloseTo(Number.parseFloat(getComputedStyle(root).getPropertyValue("--motion-base")));
+    await expect(duration(button)).toBeCloseTo(parseMotionTime(getComputedStyle(root).getPropertyValue("--motion-fast")));
+    await expect(duration(utility)).toBeCloseTo(parseMotionTime(getComputedStyle(root).getPropertyValue("--motion-base")));
     const fast = root.style.getPropertyValue("--motion-fast");
     const base = root.style.getPropertyValue("--motion-base");
     const ease = root.style.getPropertyValue("--ease-standard");
