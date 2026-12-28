@@ -53,7 +53,8 @@ test("adaptive shell covers safe areas, keyboard-sized viewports and reduced mot
   assert.match(css, /safe-area-inset-bottom/);
   assert.match(css, /100dvh/);
   assert.match(css, /orientation:landscape/);
-  assert.match(css, /prefers-reduced-motion/);
+  assert.match(read("apps/mobile/src/main.tsx"), /import "\.\.\/\.\.\/\.\.\/app\/styles\/tokens\.css"/);
+  assert.match(read("app/styles/tokens.css"), /@media \(prefers-reduced-motion: reduce\)[\s\S]*transition-duration: var\(--motion-reduced\)/);
   assert.match(css, /max-width:760px/);
 });
 

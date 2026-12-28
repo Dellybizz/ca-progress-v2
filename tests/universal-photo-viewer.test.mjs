@@ -73,11 +73,12 @@ test('photo browsing stays inside the current filtered order and uses one animat
  assert.match(dialog,/ca-photo-v2-stage\[data-pan=true\]/);
  assert.match(dialog,/next<0\|\|next>=files.length/);
  assert.match(dialog,/onAnimationEnd=/);
+ assert.match(dialog,/motionDuration\(dialog.current\?\?document.documentElement,"base"\)/);
  assert.match(dialog,/closingRef.current/);
  assert.match(dialog,/prefers-reduced-motion/);
- assert.match(css,/ca-photo-dialog-in .24s/);
- assert.match(css,/ca-photo-dialog-out .18s/);
- assert.match(css,/ca-photo-backdrop-out .18s/);
+ assert.match(css,/ca-photo-dialog-in var\(--motion-surface\)/);
+ assert.match(css,/ca-photo-dialog-out var\(--motion-base\)/);
+ assert.match(css,/ca-photo-backdrop-out var\(--motion-base\)/);
 });
 
 test('photos use the same header, vertical sidebar and loading UI in every presentation',()=>{
