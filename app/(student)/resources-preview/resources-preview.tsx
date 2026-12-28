@@ -249,10 +249,13 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
         action={<Button type="button" variant="secondary" onClick={reset}>Clear filters</Button>} /> : layout === "cards" ?
         <AdaptiveGrid flow="fill" density="compact" equalRows className={styles.grid}>{rows.map(row => resourceCard(row))}</AdaptiveGrid> :
         <DataList label="Academic resources" className={styles.resourceList}>
-          {rows.map(row => <DataListItem key={row.id} size="compact" className={styles.resourceRow}>
+          {rows.map(row => <DataListItem key={row.id} variant="outline" size="compact" className={styles.resourceRow}>
             <DataListContent>
-              <DataListTitle>{materialTitle(row)}</DataListTitle>
-              <DataListDescription>{row.subject} · {categories[row.category] ?? row.category}</DataListDescription>
+              <DataListTitle>
+                <span>{materialTitle(row)}</span>
+                <Badge>{categories[row.category] ?? row.category}</Badge>
+              </DataListTitle>
+              <DataListDescription>{row.subject}</DataListDescription>
             </DataListContent>
             <DataListActions>
               {row.paper && <Button asChild size="sm" variant="secondary">
@@ -269,10 +272,10 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
             </DataListActions>
           </DataListItem>)}
         </DataList>}
-      {pageCount > 1 && <nav aria-label="Resource pages" className="ca:mt-3 ca:flex ca:flex-wrap ca:items-center ca:gap-2">
-        <Button type="button" variant="secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</Button>
+      {pageCount > 1 && <nav aria-label="Resource pages" className={styles.pagination}>
+        <Button type="button" size="sm" variant="secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</Button>
         <span role="status">Page {page} of {pageCount}</span>
-        <Button type="button" variant="secondary" disabled={page === pageCount} onClick={() => setPage(page + 1)}>Next</Button>
+        <Button type="button" size="sm" variant="secondary" disabled={page === pageCount} onClick={() => setPage(page + 1)}>Next</Button>
       </nav>}
         </div>
         </div>
