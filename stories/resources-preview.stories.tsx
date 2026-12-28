@@ -66,10 +66,10 @@ export const BrowseAndOrganise: Story = {
     const row = within(list).getByRole("listitem");
     const question = within(row).getByRole("link", { name: "Questions" });
     const answer = within(row).getByRole("link", { name: "Answers" });
-    await expect(question.querySelector("canvas")).toBeInTheDocument();
-    await expect(answer.querySelector("canvas")).toBeInTheDocument();
-    await expect(within(row).getByRole("heading", { name: "May 2026" }).getBoundingClientRect().left)
-      .toBeGreaterThanOrEqual(answer.getBoundingClientRect().right);
+    await expect(question).toBeVisible();
+    await expect(answer).toBeVisible();
+    await expect(row.querySelector("canvas")).not.toBeInTheDocument();
+    await expect(within(row).getByText("May 2026", { exact: true })).toBeVisible();
     const bookmark = canvas.getByRole("button", { name: "Study list for Auditing and Ethics, Audit question paper" });
     await expect(bookmark).toHaveAttribute("aria-pressed", "false");
     await userEvent.click(bookmark);
