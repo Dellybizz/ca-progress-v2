@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { PdfCover } from "@/components/resources/pdf-cover";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -42,13 +42,12 @@ const categories: Record<string, string> = {
 const courses: Record<string, string> = {
   "": "All courses", foundation: "Foundation", intermediate: "Intermediate", final: "Final",
 };
-const sorts: Record<string, string> = { newest: "Newest first", oldest: "Oldest first", title: "Title A-Z" };
 const unique = (values: readonly string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
 const subjectOrder = Object.keys(intermediateSubjectLabels);
 const subjectRank = (subject: string) => subjectOrder.includes(subject) ? subjectOrder.indexOf(subject) : subjectOrder.length;
 const materialTitle = (material: Material) => material.attempt || material.title;
 const defaultFilters = (level: string) => ({
-  level, subject: "", category: "", group: "", attempt: "", series: "", chapter: "", topic: "",
+  level, subject: "", category: "", group: "", attempt: "",
 });
 type Filters = ReturnType<typeof defaultFilters>;
 
@@ -83,7 +82,7 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
   const desktop = useSyncExternalStore(subscribeDesktop, () => desktopViewport().matches, () => false);
   const filterOpen = sidebarPreference ?? desktop;
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState("newest");
+  const resultsScroll = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<"cards" | "list">("cards");
   const [page, setPage] = useState(1);
   const [saved, setSaved] = useState<string[]>([]);
@@ -93,7 +92,10 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
   const groupRows = levelRows.filter(row => !filters.group || row.group === filters.group);
   const subjectOptions = unique(groupRows.map(row => row.subject)).sort((a, b) => subjectRank(a) - subjectRank(b));
   const subjectRows = groupRows.filter(row => !filters.subject || row.subject === filters.subject);
-  const matches = filterMaterials(all, { ...filters, q: query, sort });
+  const matches = filterMaterials(all, { ...filters, q: query });
+  useEffect(() => {
+    if (resultsScroll.current) resultsScroll.current.scrollTop = 0;
+  }, [filters, page, query]);
   const pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
   const rows = matches.slice((page - 1) * pageSize, page * pageSize);
   const byId = new Map(all.map(row => [row.id, row]));
@@ -170,9 +172,6 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
     if (key === "level") next.group = "";
     if (key === "level" || key === "group" || key === "subject") {
       next.attempt = "";
-      next.series = "";
-      next.chapter = "";
-      next.topic = "";
     }
     return next;
   }
@@ -191,15 +190,14 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
     ["level", filters.level !== initialLevel ? courses[filters.level] ?? filters.level : ""],
     ["category", categories[filters.category] ?? ""],
     ["group", filters.group], ["subject", intermediateSubjectLabels[filters.subject] ?? filters.subject],
-    ["attempt", filters.attempt], ["series", filters.series && "Series " + filters.series],
-    ["chapter", filters.chapter], ["topic", filters.topic],
+    ["attempt", filters.attempt],
   ] as const;
   const activeFilterCount = filterChips.filter(([, value]) => value).length;
 
   const browse = materials === null
     ? <StatusState state="error" title="Resources are temporarily unavailable" description="Try loading the catalogue again."
       action={<Button type="button" onClick={() => router.refresh()}>Retry</Button>} />
-    : <div className={styles.filterLayout}>
+    : <div className={styles.filterLayout} data-collapsed={!filterOpen || undefined}>
         <aside className={styles.filterSidebar} aria-label="Resource filters" data-collapsed={!filterOpen || undefined}>
           <div className={styles.filterHeader}>
             {filterOpen && <h2>Filters</h2>}
@@ -219,9 +217,6 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
           {filterOption("group", "Group", unique(levelRows.map(row => row.group)), "All groups")}
           {filterOption("subject", "Subject", subjectOptions, "All subjects", intermediateSubjectLabels)}
           {filterOption("attempt", "Attempt", unique(subjectRows.map(row => row.attempt)), "All attempts")}
-          {filterOption("series", "Series", unique(subjectRows.flatMap(row => row.series ? [String(row.series)] : [])), "All series")}
-          {filterOption("chapter", "Chapter", unique(subjectRows.flatMap(row => row.chapters)), "All chapters")}
-          {filterOption("topic", "Topic", unique(subjectRows.flatMap(row => row.topics)), "All topics")}
           </div>
         </aside>
         <div className={styles.filteredResults}>
@@ -238,8 +233,6 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
         {Object.entries(filters).some(([key, value]) => key === "level" ? value !== initialLevel : Boolean(value)) &&
           <Button type="button" variant="ghost" size="sm" onClick={reset}>Reset filters</Button>}
         <div className={styles.viewControls}>
-          <FilterSelect label="Sort by" value={sort} options={Object.entries(sorts)}
-            onChange={value => { setSort(value); setPage(1); }} />
           <Button type="button" role="switch" aria-checked={layout === "list"} aria-label="List view"
             size="sm" variant="secondary" className={styles.viewSwitch}
             onClick={() => setLayout(current => current === "cards" ? "list" : "cards")}>
@@ -248,6 +241,7 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
           </Button>
         </div>
       </div>
+      <div ref={resultsScroll} className={styles.resultsScroll} role="region" aria-label="Resource results" tabIndex={0}>
       {rows.length === 0 ? <EmptyState title="No matching resources" description="Try another search or clear your filters."
         action={<Button type="button" variant="secondary" onClick={reset}>Clear filters</Button>} /> : layout === "cards" ?
         <AdaptiveGrid flow="fill" density="compact" equalRows className={styles.grid}>{rows.map(row => resourceCard(row))}</AdaptiveGrid> :
@@ -256,6 +250,7 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
             {resourceCard(row)}
           </DataListItem>)}
         </DataList>}
+      </div>
       {pageCount > 1 && <nav aria-label="Resource pages" className="ca:flex ca:flex-wrap ca:items-center ca:gap-2">
         <Button type="button" variant="secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</Button>
         <span role="status">Page {page} of {pageCount}</span>
@@ -264,17 +259,19 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
         </div>
     </div>;
 
-  return <main className={styles.page}>
+  return <main className={styles.page} data-resource-preview-workspace>
     <h1 className="ca:sr-only">Resources</h1>
     <Tabs ariaLabel="Resources sections" items={[
       { value: "browse", label: "Browse", content: browse },
       { value: "study", label: `Study list (${shortlist.length})`, content:
-        shortlist.length ? <div className="ca:grid ca:gap-3">
+        shortlist.length ? <div className={styles.studyLayout}>
           <p>Drag to reorder, or use Space and the arrow keys on a reorder handle. This list is temporary.</p>
+          <div className={styles.resultsScroll} role="region" aria-label="Saved resources" tabIndex={0}>
           <SortableGroup ids={shortlist.map(row => row.id)} onMove={move}>
             <AdaptiveGrid flow="fill" density="compact" className={styles.grid}>{shortlist.map(row => <SortableRow key={row.id} id={row.id}
               label={`Reorder ${row.subject}, ${materialTitle(row)}`}>{handle => resourceCard(row, handle)}</SortableRow>)}</AdaptiveGrid>
           </SortableGroup>
+          </div>
         </div> : <EmptyState title="Your study list is empty" description="Add resources from Browse to build a temporary study list." /> },
     ]} />
     {feedback.visible.map(({ id, ...notification }) => <Toast key={id} {...notification} onDismiss={() => feedback.dismiss(id)} />)}

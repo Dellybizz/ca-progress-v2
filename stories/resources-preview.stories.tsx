@@ -26,6 +26,9 @@ export const BrowseAndOrganise: Story = {
     const toggle = canvas.getByRole("button", { name: /^(Show|Hide) filters/ });
     if (toggle.getAttribute("aria-expanded") === "false") await userEvent.click(toggle);
     const sidebar = within(canvas.getByRole("complementary", { name: "Resource filters" }));
+    await expect(sidebar.queryByRole("combobox", { name: /Series|Chapter|Topic/ })).not.toBeInTheDocument();
+    const results = canvas.getByRole("region", { name: "Resource results" });
+    await expect(getComputedStyle(results).overflowY).toBe("auto");
     await userEvent.selectOptions(sidebar.getByRole("combobox", { name: "Course" }), "foundation");
     await expect(canvas.getByText("No matching resources")).toBeVisible();
     await userEvent.selectOptions(sidebar.getByRole("combobox", { name: "Course" }), "intermediate");
