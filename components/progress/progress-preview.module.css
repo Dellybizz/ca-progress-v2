@@ -635,13 +635,16 @@
 .page[data-progress-preview] .chapterDisclosure {
   min-height: var(--size-44);
   padding: var(--size-8);
-  grid-template-columns: var(--size-18) var(--size-32) minmax(0,1fr);
+  grid-template-columns: var(--size-28) minmax(0,1fr) var(--size-28);
   gap: var(--size-8);
 }
 .page[data-progress-preview] .chapterNumber {
-  width: var(--size-32);
-  min-height: var(--size-32);
-  font-size: var(--font-size-label);
+  width: var(--size-28);
+  min-height: var(--size-28);
+  padding: var(--size-4);
+  background: var(--color-surface-strong);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text);
   border-radius: var(--radius-sm);
 }
@@ -670,6 +673,43 @@
   background: var(--color-surface-strong);
   border-block-end: var(--border-width-thin) solid var(--color-border);
 }
+/* The title begins on the ordinary chapter column; the end-of-row chevron is the disclosure. */
+.page[data-progress-preview] .chapterDisclosure .disclosureChevron {
+  width: var(--size-28);
+  min-height: var(--size-28);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-soft);
+}
+.page[data-progress-preview] .chapterDisclosure .disclosureChevron svg {
+  transform: rotate(-90deg);
+  transition: transform var(--transition-base);
+}
+.page[data-progress-preview] .chapterDisclosure[aria-expanded=true] .disclosureChevron svg {
+  transform: rotate(0deg);
+}
+.page[data-progress-preview] .chapterDisclosure:hover .disclosureChevron {
+  background: var(--color-surface);
+}
+.page[data-progress-preview] .unitReveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows var(--transition-base), opacity var(--transition-base);
+}
+.page[data-progress-preview] .unitReveal[data-open=true] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.page[data-progress-preview] .unitReveal > .unitList {
+  min-height: 0;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page[data-progress-preview] .unitReveal,
+  .page[data-progress-preview] .chapterDisclosure .disclosureChevron svg {
+    transition: none;
+  }
+}
 .page[data-progress-preview] .unitList {
   margin: 0;
   padding: 0;
@@ -694,6 +734,11 @@
   border-radius: 0;
   background: transparent;
   transform: none;
+}
+/* End the rail exactly at the final child's elbow, not at the next chapter. */
+.page[data-progress-preview] .workspace .unitList > .unitRow:last-child::before {
+  inset-block-end: auto;
+  height: calc(var(--size-8) + var(--size-14));
 }
 .page[data-progress-preview] .workspace .unitList > .unitRow .rowHeading {
   position: relative;
@@ -832,3 +877,4 @@
   }
   .page[data-progress-preview] .workspace[data-filters-open=false] .sidebar { padding: 0; border: 0; }
 }
+
