@@ -2,16 +2,18 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { PdfCover } from "@/components/resources/pdf-cover";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CollectionPagination, CollectionViewSwitch } from "@/components/ui/collection-controls";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataList, DataListActions, DataListContent, DataListDescription, DataListItem, DataListTitle } from "@/components/ui/data-view";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { AdaptiveGrid } from "@/components/ui/layout";
+import { Menu } from "@/components/ui/popover";
 import { MenuSelect } from "@/components/ui/select";
 import { SortableGroup, SortableRow } from "@/components/ui/sortable";
 import { StatusState } from "@/components/ui/status-state";
@@ -20,6 +22,7 @@ import { Toast, useNotifications } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
 import { filterMaterials, intermediateSubjectLabels, type Material, type PdfLink } from "@/lib/resources/material-rows";
 import { viewerHref } from "@/lib/resources/preview-navigation";
+import { defaultResourceFilters as defaultFilters, hasResourceQuery, resourceBrowseDefaults, resourceSessionKey, restoreResourceBrowse, swapResourceOrder, type ResourceFilters as Filters, type ResourceParams } from "@/lib/resources/collection-state";
 
 import styles from "./resources-preview.module.css";
 
@@ -32,7 +35,6 @@ function subscribeDesktop(listener: () => void) {
   return () => media.removeEventListener("change", listener);
 }
 
-const route = "/resources-preview";
 const pageSize = 18;
 const categories: Record<string, string> = {
   pyq: "Previous year papers", rtp: "Revision test papers", mtp: "Mock test papers",
@@ -46,10 +48,12 @@ const unique = (values: readonly string[]) => [...new Set(values.filter(Boolean)
 const subjectOrder = Object.keys(intermediateSubjectLabels);
 const subjectRank = (subject: string) => subjectOrder.includes(subject) ? subjectOrder.indexOf(subject) : subjectOrder.length;
 const materialTitle = (material: Material) => material.attempt || material.title;
-const defaultFilters = (level: string) => ({
-  level, subject: "", category: "", group: "", attempt: "",
-});
-type Filters = ReturnType<typeof defaultFilters>;
+const materialDetail = (material: Material) => {
+  const standardPaper = material.attempt && material.title.startsWith(material.subject) && material.title.includes(material.attempt);
+  const detail = standardPaper ? material.title.slice(material.title.indexOf(material.attempt) + material.attempt.length).trim() : material.attempt && material.title !== material.attempt ? material.title : "";
+  return [material.subject, detail, material.seriesLabel || (material.series ? "Series " + material.series : "")].filter(Boolean).join(" · ");
+};
+const documentName = (material: Material, label: string) => label + " — " + material.subject + ", " + material.title;
 
 function FilterSelect({ label, value, onChange, options }: {
   label: string; value: string; onChange: (value: string) => void; options: [string, string][];
@@ -57,17 +61,19 @@ function FilterSelect({ label, value, onChange, options }: {
   return <MenuSelect label={label} value={value} options={options} onChange={onChange} />;
 }
 
-function DocumentThumbnail({ document, label, fullCardName }: {
+function DocumentThumbnail({ document, label, accessibleName, fullCardName, route }: {
   document: PdfLink | null;
   label: string;
   fullCardName?: string;
+  accessibleName: string;
+  route: string;
 }) {
   if (!document) return <span className={styles.emptyCover} data-slot="resource-cover-placeholder" aria-hidden="true" />;
 
   return <Tooltip label={label}>
     <Link className={fullCardName ? styles.thumbnail + " " + styles.cardLink : styles.thumbnail}
-      prefetch={false} aria-label={fullCardName ?? label}
-      href={viewerHref(document.view, route, "Resources preview")}>
+      prefetch={false} aria-label={fullCardName ?? accessibleName}
+      href={viewerHref(document.view, route, route === "/resources" ? "Resources" : "Resources preview")}>
       <span className={styles.thumbnailMedia}>
         <PdfCover source={document.coverSource} className={styles.cover} />
         <span className={styles.thumbnailLabel} aria-hidden="true">{label}</span>
@@ -76,36 +82,80 @@ function DocumentThumbnail({ document, label, fullCardName }: {
   </Tooltip>;
 }
 
-export function ResourcesPreview({ materials, initialLevel }: { materials: Material[] | null; initialLevel: string }) {
+export function ResourcesPreview({ materials, initialLevel, initialParams = {}, sessionScope, route = "/resources-preview" }: {
+  materials: Material[] | null; initialLevel: string; initialParams?: ResourceParams; sessionScope?: string; route?: string;
+}) {
   const router = useRouter();
-  const [filters, setFilters] = useState(() => defaultFilters(initialLevel));
-  const [sidebarPreference, setSidebarPreference] = useState<boolean>();
+  const [initial] = useState(() => resourceBrowseDefaults(initialLevel, initialParams));
+  const [explicitQuery] = useState(() => hasResourceQuery(initialParams));
+  const [filters, setFilters] = useState(initial.filters);
+  const [sidebarDesktop, setSidebarDesktop] = useState<boolean>();
+  const [sidebarMobile, setSidebarMobile] = useState<boolean>();
   const desktop = useSyncExternalStore(subscribeDesktop, () => desktopViewport().matches, () => false);
-  const filterOpen = sidebarPreference ?? desktop;
-  const [query, setQuery] = useState("");
+  const filterOpen = desktop ? sidebarDesktop ?? true : sidebarMobile ?? false;
+  const [query, setQuery] = useState(initial.query);
   const resultsScroll = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<"cards" | "list">("cards");
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(initial.page);
   const [saved, setSaved] = useState<string[]>([]);
+  const [tab, setTab] = useState<"browse" | "study">("browse");
+  const [ready, setReady] = useState(!sessionScope);
+  const scroll = useRef(0), restoreScroll = useRef(false);
+  const storageKey = sessionScope ? resourceSessionKey(sessionScope) : undefined;
+  useEffect(() => {
+    if (!storageKey) return;
+    try {
+      const raw = JSON.parse(sessionStorage.getItem(storageKey) ?? "null");
+      const next = restoreResourceBrowse(raw, initial, explicitQuery);
+      setFilters(next.filters); setQuery(next.query); setLayout(next.layout); setPage(next.page);
+      setSidebarDesktop(next.sidebarDesktop); setSidebarMobile(next.sidebarMobile);
+      setSaved(next.saved); setTab(next.tab); scroll.current = next.scroll;
+      restoreScroll.current = true;
+    } catch { /* Browser storage is optional. */ }
+    setReady(true);
+  }, [storageKey, initial, explicitQuery]);
   const feedback = useNotifications();
-  const all = materials ?? [];
+  const all = useMemo(() => materials ?? [], [materials]);
   const levelRows = all.filter(row => !filters.level || row.level === filters.level);
   const groupRows = levelRows.filter(row => !filters.group || row.group === filters.group);
-  const subjectOptions = unique(groupRows.map(row => row.subject)).sort((a, b) => subjectRank(a) - subjectRank(b));
+  const subjectOptions = unique(groupRows.map(row => row.subject)).sort((a, b) => filters.level === "intermediate" ? subjectRank(a) - subjectRank(b) : 0);
   const subjectRows = groupRows.filter(row => !filters.subject || row.subject === filters.subject);
-  const matches = filterMaterials(all, { ...filters, q: query });
-  useEffect(() => {
-    if (resultsScroll.current) resultsScroll.current.scrollTop = 0;
-  }, [filters, page, query]);
+  const matches = useMemo(() => filterMaterials(all, { ...filters, q: query }), [all, filters, query]);
   const pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
-  const rows = matches.slice((page - 1) * pageSize, page * pageSize);
+  const currentPage = Math.min(page, pageCount);
+  const rows = matches.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const byId = new Map(all.map(row => [row.id, row]));
   const shortlist = saved.flatMap(id => {
     const row = byId.get(id);
     return row ? [row] : [];
   });
+  function resetScroll() {
+    scroll.current = 0;
+    if (resultsScroll.current) resultsScroll.current.scrollTop = 0;
+  }
+  useLayoutEffect(() => {
+    if (ready && restoreScroll.current && resultsScroll.current && tab === "browse") {
+      resultsScroll.current.scrollTop = scroll.current;
+      restoreScroll.current = false;
+    }
+  }, [ready, tab, currentPage, layout, materials]);
+  useEffect(() => {
+    if (!ready || !storageKey || materials === null) return;
+    try { sessionStorage.setItem(storageKey, JSON.stringify({
+      filters, query, layout, page: currentPage, sidebarDesktop, sidebarMobile, saved, tab, scroll: scroll.current,
+    })); } catch { /* Browser storage is optional. */ }
+  }, [ready, storageKey, filters, query, layout, currentPage, sidebarDesktop, sidebarMobile, saved, tab, materials]);
+  function rememberScroll() {
+    scroll.current = resultsScroll.current?.scrollTop ?? 0;
+    if (!storageKey || !ready) return;
+    try {
+      const previous = sessionStorage.getItem(storageKey);
+      if (previous) sessionStorage.setItem(storageKey, JSON.stringify({ ...JSON.parse(previous), scroll: scroll.current }));
+    } catch { /* Browser storage is optional. */ }
+  }
 
   function reset() {
+    resetScroll();
     setFilters(defaultFilters(initialLevel));
     setQuery("");
     setPage(1);
@@ -118,15 +168,7 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
   }
 
   function move(source: string, target: string) {
-    setSaved(current => {
-      const from = current.indexOf(source);
-      const to = current.indexOf(target);
-      if (from < 0 || to < 0 || from === to) return current;
-      const next = [...current];
-      next.splice(from, 1);
-      next.splice(to, 0, source);
-      return next;
-    });
+    setSaved(current => swapResourceOrder(current, source, target));
   }
 
   function saveButton(material: Material) {
@@ -139,7 +181,7 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
     </Tooltip>;
   }
 
-  function resourceCard(material: Material, handle?: ReactNode) {
+  function resourceCard(material: Material, handle?: ReactNode, position?: number) {
     const single = Number(Boolean(material.paper)) + material.answers.length === 1;
     const fullCardName = single ? "Open " + material.title : undefined;
     const [answer, ...additionalAnswers] = material.answers;
@@ -147,22 +189,31 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
     return <Card key={material.id} className={styles.card}>
       <CardHeader className={styles.cardHeader}>
         <div className={styles.thumbnails}>
-          <DocumentThumbnail document={material.paper} label={material.answers.length || material.category === "pyq" ? "Questions" : "PDF"}
+          <DocumentThumbnail route={route} document={material.paper} accessibleName={documentName(material, material.answers.length || material.category === "pyq" ? "Questions" : "PDF")} label={material.answers.length || material.category === "pyq" ? "Questions" : "PDF"}
             fullCardName={fullCardName} />
           <div className={styles.answerSlot}>
-            <DocumentThumbnail document={answer ?? null} label="Answers" fullCardName={fullCardName} />
-            {additionalAnswers.length > 0 && <div className={styles.additionalAnswers} aria-label="Additional answers">
-              {additionalAnswers.map((extra, index) => <Link key={extra.view} prefetch={false}
-                href={viewerHref(extra.view, route, "Resources preview")}>{extra.label ?? "Answers " + (index + 2)}</Link>)}
+            <DocumentThumbnail route={route} document={answer ?? null} label="Answers" accessibleName={documentName(material, "Answers")} fullCardName={fullCardName} />
+            {additionalAnswers.length > 0 && <div className={styles.additionalAnswers}>
+              <Menu label={documentName(material, "Additional answers")} items={additionalAnswers.map((extra, index) => ({
+                id: extra.view, label: extra.label ?? "Answers " + (index + 2),
+                onSelect: () => router.push(viewerHref(extra.view, route, route === "/resources" ? "Resources" : "Resources preview")),
+              }))} trigger={({ open, toggle, controlsId, onKeyDown }) =>
+                <Button size="sm" variant="secondary" aria-label={documentName(material, "Additional answers")} aria-haspopup="menu"
+                  aria-expanded={open} aria-controls={controlsId} onClick={toggle} onKeyDown={onKeyDown}>+{additionalAnswers.length}</Button>} />
             </div>}
           </div>
         </div>
         <div className={styles.cardCopy}>
           <Badge>{categories[material.category] ?? material.category}</Badge>
           <CardTitle title={material.title}>{materialTitle(material)}</CardTitle>
-          <CardDescription>{material.subject}</CardDescription>
+          <CardDescription title={materialDetail(material)}>{materialDetail(material)}</CardDescription>
         </div>
-        <CardAction className={styles.cardAction}>{handle ?? saveButton(material)}{handle && saveButton(material)}</CardAction>
+        <CardAction className={styles.cardAction}>{handle ?? saveButton(material)}{handle && <>
+          <Menu label={"Move " + material.title} items={[
+            { id: "up", label: "Move earlier", disabled: position === undefined || position === 0, onSelect: () => { if (position !== undefined && position > 0) move(material.id, shortlist[position - 1].id); } },
+            { id: "down", label: "Move later", disabled: position === undefined || position >= shortlist.length - 1, onSelect: () => { if (position !== undefined && position < shortlist.length - 1) move(material.id, shortlist[position + 1].id); } },
+          ]} trigger={({ open, toggle, controlsId, onKeyDown }) => <Button size="sm" variant="ghost" aria-label={"Move " + material.title} aria-haspopup="menu" aria-expanded={open} aria-controls={controlsId} onClick={toggle} onKeyDown={onKeyDown}><Icon name="chevronDown" size="small" /></Button>} />
+          {saveButton(material)}</>}</CardAction>
       </CardHeader>
     </Card>;
   }
@@ -178,6 +229,7 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
   }
 
   function applyFilter(key: keyof Filters, value: string) {
+    resetScroll();
     setFilters(current => changeFilter(current, key, value));
     setPage(1);
   }
@@ -205,7 +257,7 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
             <Tooltip label={filterOpen ? "Hide filters" : "Show filters"}>
               <Button type="button" variant="ghost" size="sm" className={styles.filterToggle} aria-controls="resources-filter-fields"
                 aria-label={filterOpen ? "Hide filters" : "Show filters"} aria-expanded={filterOpen}
-                onClick={() => setSidebarPreference(!filterOpen)}>
+                onClick={() => desktop ? setSidebarDesktop(!filterOpen) : setSidebarMobile(!filterOpen)}>
                 <Icon name="sidebar" size="control" />
               </Button>
             </Tooltip>
@@ -223,51 +275,52 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
           </div>
         </aside>
         <div className={styles.filteredResults}>
-          <Input className={styles.search} aria-label="Search resources" leading={<Icon name="search" size={16} />}
+          <Input className={styles.search} aria-label="Search resources" leading={<Icon name="search" size="control" />}
             type="search" value={query} maxLength={160} placeholder="Title, subject or attempt"
-            onChange={event => { setQuery(event.target.value); setPage(1); }} />
+            onChange={event => { resetScroll(); setQuery(event.target.value); setPage(1); }} />
       {activeFilterCount > 0 && <div className={styles.filterChips} aria-label="Applied filters">
         {filterChips.filter(([, value]) => value).map(([key, value]) =>
           <Button key={key} type="button" size="sm" variant="secondary" aria-label={"Remove filter " + value}
-            onClick={() => applyFilter(key, key === "level" ? initialLevel : "")}>{value}<Icon name="close" size={12} /></Button>)}
+            onClick={() => applyFilter(key, key === "level" ? initialLevel : "")}>{value}<Icon name="close" size="small" /></Button>)}
       </div>}
       <div className={styles.resultsBar}>
         <p role="status">{matches.length} {matches.length === 1 ? "material" : "materials"}</p>
         {Object.entries(filters).some(([key, value]) => key === "level" ? value !== initialLevel : Boolean(value)) &&
           <Button type="button" variant="ghost" size="sm" onClick={reset}>Reset filters</Button>}
         <div className={styles.viewControls}>
-          <Button type="button" role="switch" aria-checked={layout === "list"} aria-label="List view"
-            size="sm" variant="secondary" className={styles.viewSwitch}
-            onClick={() => setLayout(current => current === "cards" ? "list" : "cards")}>
-            <span data-active={layout === "cards"}>Cards</span>
-            <span data-active={layout === "list"}>List</span>
-          </Button>
+          {route === "/resources" && <Menu label="More resources" items={[
+            { id: "videos", label: "Videos", onSelect: () => router.push("/resources/videos") },
+            { id: "weightage", label: "Academic weightage", onSelect: () => router.push("/resources?view=weightage") },
+            { id: "classic", label: "Advanced catalogue", onSelect: () => router.push("/resources?view=classic") },
+          ]} trigger={({ open, toggle, controlsId, onKeyDown }) => <Button size="sm" variant="ghost" aria-label="More resources" aria-haspopup="menu" aria-expanded={open} aria-controls={controlsId} onClick={toggle} onKeyDown={onKeyDown}>More<Icon name="chevronDown" size="small" /></Button>} />}
+
+          <CollectionViewSwitch layout={layout} onChange={setLayout}  />
         </div>
       </div>
-      <div ref={resultsScroll} className={styles.resultsScroll} role="region" aria-label="Resource results" tabIndex={0}>
-      {rows.length === 0 ? <EmptyState title="No matching resources" description="Try another search or clear your filters."
+      <div ref={resultsScroll} onScroll={rememberScroll} className={styles.resultsScroll} role="region" aria-label="Resource results" tabIndex={0}>
+      {rows.length === 0 ? <EmptyState title={all.length ? "No matching resources" : "No resources available"} description={all.length ? "Try another search or clear your filters." : "Published academic materials will appear here."}
         action={<Button type="button" variant="secondary" onClick={reset}>Clear filters</Button>} /> : layout === "cards" ?
         <AdaptiveGrid flow="fill" density="compact" equalRows className={styles.grid}>{rows.map(row => resourceCard(row))}</AdaptiveGrid> :
         <DataList label="Academic resources" className={styles.resourceList}>
           {rows.map(row => <DataListItem key={row.id} variant="outline" size="compact" className={styles.resourceRow}>
             <DataListContent>
               <DataListTitle>
-                <span>{materialTitle(row)}</span>
+                <span title={row.title}>{materialTitle(row)}</span>
                 <Badge>{categories[row.category] ?? row.category}</Badge>
               </DataListTitle>
-              <DataListDescription>{row.subject}</DataListDescription>
+              <DataListDescription>{materialDetail(row)}</DataListDescription>
             </DataListContent>
             <DataListActions>
               <div className={styles.listDocumentSlot}>
               {row.paper && <Button asChild size="sm" variant="secondary">
-                <Link prefetch={false} href={viewerHref(row.paper.view, route, "Resources preview")}>
+                <Link prefetch={false} aria-label={documentName(row, row.answers.length || row.category === "pyq" ? "Questions" : "PDF")} href={viewerHref(row.paper.view, route, route === "/resources" ? "Resources" : "Resources preview")}>
                   {row.answers.length || row.category === "pyq" ? "Questions" : "PDF"}
                 </Link>
               </Button>}
               </div>
               <div className={styles.listDocumentSlot}>
               {row.answers.map((answer, index) => <Button asChild size="sm" variant="secondary" key={answer.view}>
-                <Link prefetch={false} href={viewerHref(answer.view, route, "Resources preview")}>
+                <Link prefetch={false} aria-label={documentName(row, row.answers.length > 1 ? "Answers " + (index + 1) : "Answers")} href={viewerHref(answer.view, route, route === "/resources" ? "Resources" : "Resources preview")}>
                   {row.answers.length > 1 ? "Answers " + (index + 1) : "Answers"}
                 </Link>
               </Button>)}
@@ -276,26 +329,23 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
             </DataListActions>
           </DataListItem>)}
         </DataList>}
-      {pageCount > 1 && <nav aria-label="Resource pages" className={styles.pagination}>
-        <Button type="button" size="sm" variant="secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</Button>
-        <span role="status">Page {page} of {pageCount}</span>
-        <Button type="button" size="sm" variant="secondary" disabled={page === pageCount} onClick={() => setPage(page + 1)}>Next</Button>
-      </nav>}
+      <CollectionPagination page={currentPage} pageCount={pageCount} label="Resource pages"
+        onChange={next => { resetScroll(); setPage(next); }} />
         </div>
         </div>
     </div>;
 
   return <main className={styles.page} data-resource-preview-workspace>
     <h1 className="ca:sr-only">Resources</h1>
-    <Tabs ariaLabel="Resources sections" items={[
+    <Tabs ariaLabel="Resources sections" value={tab} onValueChange={value => setTab(value === "study" ? "study" : "browse")} items={[
       { value: "browse", label: "Browse", content: browse },
       { value: "study", label: `Study list (${shortlist.length})`, content:
         shortlist.length ? <div className={styles.studyLayout}>
-          <p>Drag to reorder, or use Space and the arrow keys on a reorder handle. This list is temporary.</p>
+          <p>Drag to reorder, or use Space and the arrow keys on a reorder handle. This list is saved for this browser session.</p>
           <div className={styles.resultsScroll} role="region" aria-label="Saved resources" tabIndex={0}>
           <SortableGroup ids={shortlist.map(row => row.id)} onMove={move}>
-            <AdaptiveGrid flow="fill" density="compact" className={styles.grid}>{shortlist.map(row => <SortableRow key={row.id} id={row.id}
-              label={`Reorder ${row.subject}, ${materialTitle(row)}`}>{handle => resourceCard(row, handle)}</SortableRow>)}</AdaptiveGrid>
+            <AdaptiveGrid flow="fill" density="compact" className={styles.grid}>{shortlist.map((row, position) => <SortableRow key={row.id} id={row.id}
+              label={`Reorder ${row.subject}, ${materialTitle(row)}`}>{handle => resourceCard(row, handle, position)}</SortableRow>)}</AdaptiveGrid>
           </SortableGroup>
           </div>
         </div> : <EmptyState title="Your study list is empty" description="Add resources from Browse to build a temporary study list." /> },
@@ -303,3 +353,4 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
     {feedback.visible.map(({ id, ...notification }) => <Toast key={id} {...notification} onDismiss={() => feedback.dismiss(id)} />)}
   </main>;
 }
+
