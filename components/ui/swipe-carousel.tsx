@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode, type RefCallback } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { Button } from "./button";
 import { Icon } from "./icon";
@@ -53,16 +53,17 @@ export function useSwipeCarousel() {
 
 type Slide = { id: string; label: string; content: ReactNode };
 
-export function SwipeViewport({ carousel, slides, className = "" }: {
-  carousel: ReturnType<typeof useSwipeCarousel>;
+export function SwipeViewport({ viewportRef, selectedIndex, slides, className = "" }: {
+  viewportRef: RefCallback<HTMLDivElement>;
+  selectedIndex: number;
   slides: readonly Slide[];
   className?: string;
 }) {
-  return <div ref={carousel.viewportRef} className={styles.viewport + " " + className} data-slot="swipe-viewport">
+  return <div ref={viewportRef} className={styles.viewport + " " + className} data-slot="swipe-viewport">
     <div className={styles.track}>
       {slides.map(({ id, label, content }, index) =>
         <div key={id} className={styles.slide} role="group" aria-roledescription="slide"
-          aria-label={label + ", " + (index + 1) + " of " + slides.length} inert={index !== carousel.index} aria-hidden={index !== carousel.index || undefined}>
+          aria-label={label + ", " + (index + 1) + " of " + slides.length} inert={index !== selectedIndex} aria-hidden={index !== selectedIndex || undefined}>
           {content}
         </div>
       )}
@@ -71,12 +72,11 @@ export function SwipeViewport({ carousel, slides, className = "" }: {
 }
 
 export function SwipeCarousel({ label, slides }: { label: string; slides: readonly Slide[] }) {
-  const carousel = useSwipeCarousel();
-  const { index, select } = carousel;
+  const { index, select, viewportRef } = useSwipeCarousel();
   if (!slides.length) return null;
 
   return <div role="group" aria-roledescription="carousel" aria-label={label}>
-    <SwipeViewport carousel={carousel} slides={slides}/>
+    <SwipeViewport viewportRef={viewportRef} selectedIndex={index} slides={slides}/>
     {slides.length > 1 && <div className={styles.controls}>
       <Button type="button" size="sm" variant="secondary" aria-label="Previous slide"
         aria-disabled={index === 0} onClick={() => { if (index > 0) select(index - 1); }}>
