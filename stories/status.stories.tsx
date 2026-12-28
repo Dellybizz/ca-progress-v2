@@ -23,7 +23,9 @@ export const RetryRecovery: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("alert")).toHaveTextContent("Unable to load resources");
     await userEvent.click(canvas.getByRole("button",{name:"Retry"}));
-    await expect(canvas.getByRole("status",{name:"Retrying resources"})).toHaveAttribute("aria-busy", "true");
+    const status = canvas.getByText("Retrying resources", { selector: '[role="status"]' });
+    await expect(status.closest("[aria-busy=true]")).toBeNull();
+    await expect(canvasElement.querySelector("[data-slot=loading-state]")).toHaveAttribute("aria-busy", "true");
     await expect(canvas.queryByRole("alert")).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button",{name:"Complete sample retry"}));
     await expect(canvas.getByRole("status")).toHaveTextContent("Resources loaded");
