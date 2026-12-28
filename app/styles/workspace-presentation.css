@@ -118,7 +118,11 @@ body:has(.workspace-mode-control[data-expanded=true]) .mobile-bottom-nav{opacity
 .ca-viewer-actions {display:flex;align-items:center;gap:var(--size-8);flex-wrap:wrap;}
 .ca-viewer-actions button,.ca-viewer-actions a {display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:34px;padding:5px var(--size-8);border:0;border-radius:var(--radius-xs);background:transparent;color:inherit;font:inherit;font-size:12px;text-decoration:none;cursor:pointer;}
 .ca-viewer-actions button:disabled {opacity:.55;cursor:not-allowed;}
-.ca-viewer-actions button:hover:not(:disabled),.ca-viewer-actions a:hover {background:#ffffff1a;}
+.ca-viewer-actions :is(button,a),.ca-viewer-tool {transition:background var(--transition-fast),filter var(--transition-fast);}
+.ca-viewer-actions [data-interaction-hover]:not(:disabled) {background:var(--viewer-header-hover);}
+@media (hover: hover) and (pointer: fine) {
+  .ca-viewer-actions :is(button,a):hover:not([data-interaction-motion]):not(:disabled) {background:var(--viewer-header-hover);}
+}
 .ca-viewer-actions a[aria-label="Download original"]>span {display:none;}
 .ca-viewer-actions :focus-visible,.ca-viewer-tool:focus-visible {outline:2px solid var(--color-brand);outline-offset:1px;}
 .ca-viewer-body {display:flex;flex:1;min-width:0;min-height:0;overflow:hidden;}
@@ -126,7 +130,11 @@ body:has(.workspace-mode-control[data-expanded=true]) .mobile-bottom-nav{opacity
 .ca-viewer-sidebar::-webkit-scrollbar {display:none;}
 .ca-viewer-tool {flex:0 0 var(--ca-viewer-tool-size);width:var(--ca-viewer-tool-size);height:var(--ca-viewer-tool-size);min-height:var(--ca-viewer-tool-size);display:grid;place-items:center;background:transparent;border:0;border-radius:var(--radius-xs);padding:0;font:inherit;font-size:11px;color:inherit;cursor:pointer;}
 .ca-viewer-tool:disabled {opacity:.5;cursor:default;}
-.ca-viewer-tool:hover:not(:disabled),.ca-viewer-tool[aria-pressed=true] {background:var(--ca-pdf-toolbar-hover);}
+.ca-viewer-tool[data-interaction-hover]:not(:disabled),.ca-viewer-tool[aria-pressed=true] {background:var(--ca-pdf-toolbar-hover);}
+@media (hover: hover) and (pointer: fine) {
+  .ca-viewer-tool:hover:not([data-interaction-motion]):not(:disabled) {background:var(--ca-pdf-toolbar-hover);}
+}
+:is(.ca-viewer-tool,.ca-viewer-actions button):is([data-interaction-press],:active):not(:disabled):not([aria-disabled="true"]) {filter:brightness(var(--press-brightness));}
 .ca-viewer-divider {height:1px;width:24px;flex:none;background:var(--ca-pdf-toolbar-border);}
 .ca-viewer-zoom-group,.ca-pdf-zoom-group {display:flex;flex:none;flex-direction:column;align-items:center;gap:var(--ca-viewer-zoom-gap);width:var(--ca-viewer-zoom-width);padding:var(--ca-viewer-zoom-inset) 0;border-radius:var(--radius-xs);background:var(--ca-pdf-toolbar-hover);box-sizing:border-box;}
 .ca-viewer-zoom-group input {box-sizing:border-box;height:24px;}

@@ -28,6 +28,7 @@ for (const p of sources) {
   }
   if (/\.(?:tsx|jsx|ts|js)$/.test(p)) {
     const code=read(p);
+    if (/\bwhile(?:Hover|Tap)\s*=/.test(code)) failures.push(p + ": use the shared interaction motion adapter for hover and press feedback.");
     // Stock utility timings would create a separate motion scale.
     for (const match of code.matchAll(/(?:^|[\s"'\x60])ca:(?:[\w@-]+:)*(?:duration-\d+|delay-\d+|ease-(?:linear|in|out|in-out)|animate-(?:spin|ping|pulse|bounce))(?=[\s"'\x60<>]|$)/gm)) {
       failures.push(p + ": use the shared motion tokens instead of " + match[0].trim());

@@ -1,6 +1,7 @@
 'use client';
 
 import {useState,type ReactNode} from 'react';
+import {useInteractionMotion} from '@/lib/design/interaction-motion';
 import {ViewerIcon,type ViewerIconName} from './viewer-icon';
 
 /** Shared filename, command placement and icon treatment, independent of the renderer. */
@@ -13,8 +14,9 @@ export function ViewerHeader({title,detail,actions,close}:{title:string;detail?:
 export function ViewerSidebar({label,children}:{label:string;children:ReactNode}){
  return <aside className="ca-viewer-sidebar" aria-label={label}>{children}</aside>;
 }
-export function ViewerTool({name,label,disabled,pressed,onClick}:{name:ViewerIconName;label:string;disabled?:boolean;pressed?:boolean;onClick:()=>void}){
- return <button type="button" className="ca-viewer-tool" title={label} aria-label={label} disabled={disabled} aria-pressed={pressed} onClick={onClick}><ViewerIcon name={name} size={20}/></button>;
+export function ViewerTool({name,label,disabled,pressed,onClick,className='ca-viewer-tool'}:{name:ViewerIconName;label:string;disabled?:boolean;pressed?:boolean;onClick:()=>void;className?:string}){
+ const interactionRef=useInteractionMotion<HTMLButtonElement>();
+ return <button type="button" ref={interactionRef} className={className} title={label} aria-label={label} disabled={disabled} aria-pressed={pressed} onClick={onClick}><ViewerIcon name={name} size={20}/></button>;
 }
 export function ViewerZoomControls({percent,disabled,onZoom,onZoomIn,onZoomOut,canZoomIn,canZoomOut,onFit,label='Zoom',fitLabel='Fit to screen'}:{percent:number;disabled?:boolean;onZoom:(value:number)=>void;onZoomIn:()=>void;onZoomOut:()=>void;canZoomIn:boolean;canZoomOut:boolean;onFit:()=>void;label?:string;fitLabel?:string}){
  const [draft,setDraft]=useState<string|null>(null);

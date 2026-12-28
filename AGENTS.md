@@ -122,3 +122,7 @@ Follow [the accessibility contract](docs/design/ACCESSIBILITY.md). AppShell owns
 ## Permanent animation timings and easing — Design System 5.01
 
 Use the [motion contract](docs/design/MOTION.md). Keep visual durations, delays and easing in the central Open Props-based CSS registry. Native CSS, Tailwind defaults, shared controls and renderer adapters consume the same tokens. Preserve the system and site reduced-motion preferences. The token checker rejects local timings, including raw fallbacks and motion utilities that bypass the scale.
+
+## Permanent hover, press and selection motion - Design System 5.02
+
+Use the [shared motion contract](docs/design/MOTION.md#hover-press-and-selection--502) and production shared controls. Use the Motion gesture adapter for shared React hover and press feedback and central CSS for visual state, including the Notes button adapter. Preserve native activation, ARIA state, focus, stable target geometry and both reduced-motion preferences. Do not add page-local Motion hover or tap effects.

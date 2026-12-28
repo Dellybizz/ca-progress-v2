@@ -181,7 +181,7 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
     return <Tooltip label={selected ? "Remove from study list" : "Add to study list"}>
       <Button type="button" variant="ghost" size="sm" className={styles.bookmark} aria-pressed={selected}
         aria-label={`Study list for ${material.subject}, ${material.title}`} onClick={() => toggleSaved(material)}>
-        <Icon name="bookmark" size="control" />
+        <Icon name="bookmark" size="control" data-selection-indicator="" />
       </Button>
     </Tooltip>;
   }
