@@ -60,3 +60,15 @@ test("preview presents a single tracker title, integrated save state and nested 
   assert.match(css, /\.unitList > \.unitRow \.rowHeading \{[\s\S]*?padding-inline-start: var\(--size-32\)/);
   assert.match(css, /\.unitList > \.unitRow::before \{[\s\S]*?border-inline-start:/);
 });
+
+
+test("preview disclosure aligns with chapter numbers, terminates its rail, animates, and protects drafts", () => {
+  const tracker = read("components/progress/progress-tracker.tsx");
+  const css = read("components/progress/progress-preview.module.css");
+  assert.match(tracker, /data-open=\{open\} inert=\{!open\} aria-hidden=\{!open\}/);
+  assert.match(tracker, /event\.preventDefault\(\);event\.returnValue="Unsaved progress changes"/);
+  assert.match(css, /\.chapterDisclosure \{[^}]*grid-template-columns: var\(--size-28\) minmax\(0,1fr\) var\(--size-28\)/);
+  assert.match(css, /\.unitReveal \{[^}]*grid-template-rows: 0fr;[^}]*transition: grid-template-rows var\(--transition-base\)/);
+  assert.match(css, /\.unitReveal\[data-open=true\] \{[^}]*grid-template-rows: 1fr/);
+  assert.match(css, /\.unitRow:last-child::before \{[^}]*inset-block-end: auto;[^}]*height: calc\(var\(--size-8\) \+ var\(--size-14\)\)/);
+});
