@@ -24,6 +24,22 @@ export function Tooltip({ label, children }: { label: string; children: ReactEle
     if (open && reference.current && content.current) return positionFloating(reference.current, content.current, "top");
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return;
+    const anchor = reference.current;
+    const view = anchor?.ownerDocument.defaultView;
+    if (!anchor || !view) return;
+    const dismissOnScroll = (event: Event) => {
+      const target = event.target;
+      if (target !== view && (!(target instanceof Node) || !target.contains(anchor))) return;
+      clearTimeout(leave.current);
+      setHovered(false);
+      setDismissed(true);
+    };
+    view.addEventListener("scroll", dismissOnScroll, { capture: true, passive: true });
+    return () => view.removeEventListener("scroll", dismissOnScroll, true);
+  }, [open]);
+
   const describedBy = [children.props["aria-describedby"], open ? tooltipId : undefined].filter(Boolean).join(" ") || undefined;
   return <span ref={reference} className={styles.reference}
     onPointerDown={event => { if (event.pointerType === "touch") { clearTimeout(leave.current); setHovered(false); setFocused(false); setDismissed(true); } }}

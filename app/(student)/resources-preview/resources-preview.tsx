@@ -269,12 +269,12 @@ export function ResourcesPreview({ materials, initialLevel }: { materials: Mater
             </DataListActions>
           </DataListItem>)}
         </DataList>}
-      </div>
-      {pageCount > 1 && <nav aria-label="Resource pages" className="ca:flex ca:flex-wrap ca:items-center ca:gap-2">
+      {pageCount > 1 && <nav aria-label="Resource pages" className="ca:mt-3 ca:flex ca:flex-wrap ca:items-center ca:gap-2">
         <Button type="button" variant="secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</Button>
         <span role="status">Page {page} of {pageCount}</span>
         <Button type="button" variant="secondary" disabled={page === pageCount} onClick={() => setPage(page + 1)}>Next</Button>
       </nav>}
+        </div>
         </div>
     </div>;
 
