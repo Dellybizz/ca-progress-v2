@@ -34,6 +34,9 @@ export const BrowseAndOrganise: Story = {
       const menu = await canvas.findByRole("menu", { name: label });
       await userEvent.click(within(menu).getByRole("menuitemradio", { name: option }));
     }
+    const course = sidebar.getByRole("button", { name: "Course" });
+    const materialType = sidebar.getByRole("button", { name: "Material type" });
+    await waitFor(() => expect(course.getBoundingClientRect().width).toBeCloseTo(materialType.getBoundingClientRect().width));
     await choose("Course", "Foundation");
     await expect(canvas.getByText("No matching resources")).toBeVisible();
     await choose("Course", "Intermediate");
