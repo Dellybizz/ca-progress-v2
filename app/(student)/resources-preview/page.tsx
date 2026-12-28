@@ -18,5 +18,6 @@ export default async function ResourcesPreviewPage() {
     getStudentContext(),
   ]);
 
-  return <ResourcesPreview materials={materials} initialLevel={context.selection?.level ?? "intermediate"} />;
+  return <ResourcesPreview materials={materials} initialLevel={context.selection?.level ?? "intermediate"} sessionScope={context.userId ? context.contextKey : undefined} />;
 }
+

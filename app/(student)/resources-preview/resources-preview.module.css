@@ -35,7 +35,7 @@
 }
 
 .grid[data-layout="cards"][data-auto-cols="auto-fill"] {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--size-320)), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--layout-card-min)), 1fr));
   gap: var(--size-16);
 }
 
@@ -134,16 +134,19 @@
   background: var(--color-surface);
 }
 
-.cardAction [data-slot="button"]:not(.bookmark) {
-  opacity: 0;
-  pointer-events: none;
+@media (hover: hover) and (pointer: fine) {
+  .cardAction [data-slot="button"]:not(.bookmark) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .card:hover .cardAction [data-slot="button"],
+  .card:focus-within .cardAction [data-slot="button"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
-.card:hover .cardAction [data-slot="button"],
-.card:focus-within .cardAction [data-slot="button"] {
-  opacity: 1;
-  pointer-events: auto;
-}
 
 .thumbnails {
   display: grid;
@@ -184,30 +187,15 @@
 
 .additionalAnswers {
   position: absolute;
-  inset-inline-start: 0;
-  inset-block-start: 100%;
+  inset-inline-end: 0;
+  inset-block-start: 0;
   z-index: 2;
-  display: grid;
-  min-width: var(--size-120);
-  padding: var(--size-4);
-  border: var(--border-width-thin) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  font-size: var(--font-size-small);
-  opacity: 0;
-  pointer-events: none;
 }
 
-.answerSlot:hover .additionalAnswers,
-.answerSlot:focus-within .additionalAnswers {
-  opacity: 1;
-  pointer-events: auto;
+.additionalAnswers [data-slot="button"] {
+  min-width: var(--size-32);
+  padding-inline: var(--size-4);
 }
-
-.additionalAnswers a {
-  padding: var(--size-4);
-}
-
 
 .bookmark[data-slot="button"] {
   min-width: var(--size-36);
@@ -361,24 +349,6 @@
   background: var(--color-surface-strong);
 }
 
-.viewSwitch[data-slot="button"] {
-  padding: var(--size-4);
-}
-
-.viewSwitch > span {
-  display: flex;
-}
-
-.viewSwitch [data-active] {
-  padding: var(--size-4) var(--size-8);
-  border-radius: var(--radius-sm);
-}
-
-.viewSwitch [data-active="true"] {
-  color: var(--color-brand);
-  background: var(--color-brand-soft);
-}
-
 :global(html):has(.page[data-resource-preview-workspace]),
 :global(body):has(.page[data-resource-preview-workspace]) {
   overflow: hidden;
@@ -501,18 +471,7 @@
   font-size: var(--font-size-small);
 }
 
-.pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--size-8);
-  margin-block: var(--size-8);
-  color: var(--color-text-soft);
-  font-size: var(--font-size-small);
-}
-
 @media (pointer: fine) {
-  .pagination [data-slot="button"],
   .resourceRow [data-slot="button"] {
     min-height: var(--size-28);
     padding-inline: var(--size-8);
@@ -533,4 +492,29 @@
   :global(.content-wrap):has(> .page[data-resource-preview-workspace]) {
     padding-block-end: var(--size-8);
   }
+}
+
+
+
+@media (pointer: coarse) {
+  .filterLayout {
+    --resource-control-height: var(--touch-target);
+  }
+
+  .bookmark[data-slot="button"],
+  .additionalAnswers [data-slot="button"] {
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+  }
+
+  .resourceList [data-slot="item-actions"] [data-slot="button"] {
+    min-height: var(--touch-target);
+  }
+}
+
+.loadingCard {
+  background: var(--color-surface);
+  border: var(--border-width-thin) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--size-12);
 }

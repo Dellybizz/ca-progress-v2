@@ -1,0 +1,34 @@
+.viewSwitch[data-slot="button"] {
+  padding: var(--size-4);
+}
+
+.viewSwitch > span {
+  display: flex;
+}
+
+.viewSwitch [data-active] {
+  padding: var(--size-4) var(--size-8);
+  border-radius: var(--radius-sm);
+}
+
+.viewSwitch [data-active="true"] {
+  color: var(--color-brand);
+  background: var(--color-brand-soft);
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-8);
+  margin-block: var(--size-8);
+  color: var(--color-text-soft);
+  font-size: var(--font-size-small);
+}
+
+@media (pointer: fine) {
+  .pagination [data-slot="button"] {
+    min-height: var(--size-28);
+    padding-inline: var(--size-8);
+  }
+}

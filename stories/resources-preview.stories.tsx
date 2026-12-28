@@ -41,7 +41,7 @@ export const BrowseAndOrganise: Story = {
     await expect(canvas.getByText("No matching resources")).toBeVisible();
     await choose("Course", "Intermediate");
     for (const label of ["Questions", "Answers"]) {
-      const link = canvas.getByRole("link", { name: label });
+      const link = canvas.getByRole("link", { name: new RegExp("^" + label + " —") });
       await expect(link).toBeVisible();
       await expect(link.querySelector("canvas")).toBeInTheDocument();
       await userEvent.hover(link);
@@ -62,7 +62,7 @@ export const BrowseAndOrganise: Story = {
     await userEvent.type(search, "unmatched");
     await expect(canvas.getByText("No matching resources")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
-    await expect(canvas.getByRole("link", { name: "Questions" })).toHaveAttribute("href",
+    await expect(canvas.getByRole("link", { name: /^Questions —/ })).toHaveAttribute("href",
       "/resources/library/audit-preview?from=%2Fresources-preview&label=Resources+preview");
     await expect(canvas.getByRole("button", { name: "Study list for Auditing and Ethics, Audit question paper" })).toBeVisible();
     const viewSwitch = canvas.getByRole("switch", { name: "List view" });
@@ -72,8 +72,8 @@ export const BrowseAndOrganise: Story = {
     const list = canvas.getByRole("list", { name: "Academic resources" });
     await expect(list).toBeVisible();
     const row = within(list).getByRole("listitem");
-    const question = within(row).getByRole("link", { name: "Questions" });
-    const answer = within(row).getByRole("link", { name: "Answers" });
+    const question = within(row).getByRole("link", { name: /^Questions —/ });
+    const answer = within(row).getByRole("link", { name: /^Answers —/ });
     await expect(question).toBeVisible();
     await expect(answer).toBeVisible();
     await expect(row.querySelector("canvas")).not.toBeInTheDocument();
@@ -108,11 +108,39 @@ export const SingleDocument: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("link", { name: "Open Audit question paper" })).toBeVisible();
-    await expect(canvas.queryByRole("link", { name: "Questions" })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("link", { name: /^Questions —/ })).not.toBeInTheDocument();
     const placeholder = canvasElement.querySelector('[data-slot="resource-cover-placeholder"]');
     const cover = canvas.getByRole("link", { name: "Open Audit question paper" });
     await expect(placeholder).toBeInTheDocument();
     await expect(placeholder?.getBoundingClientRect().width).toEqual(cover.getBoundingClientRect().width);
     await expect(canvas.getByRole("button", { name: "Study list for Auditing and Ethics, Audit question paper" })).toBeInTheDocument();
+  },
+};
+
+
+
+export const ReorderAndMultipleAnswers: Story = {
+  args: {
+    materials: [
+      ...meta.args.materials.map(material => ({ ...material, answers: [...material.answers, { view: "/resources/library/audit-extra", download: null, original: null, label: "Part II" }] })),
+      ...meta.args.materials.map(material => ({ ...material, id: "other", title: "Other question paper", attempt: "January 2026", month: "2026-01" })),
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: /^Additional answers —/ }));
+    const additional = await canvas.findByRole("menuitem", { name: "Part II" });
+    await waitFor(() => expect(additional).toBeVisible());
+    await userEvent.keyboard("{Escape}");
+    for (const button of canvas.getAllByRole("button", { name: /^Study list for/ })) await userEvent.click(button);
+    await userEvent.click(canvas.getByRole("tab", { name: "Study list (2)" }));
+    const move = canvas.getByRole("button", { name: "Move Other question paper" });
+    move.focus();
+    await userEvent.click(move);
+    const earlier = await canvas.findByRole("menuitem", { name: "Move earlier" });
+    await waitFor(() => expect(earlier).toBeVisible());
+    await userEvent.click(earlier);
+    const saved = within(canvas.getByRole("region", { name: "Saved resources" }));
+    await expect(saved.getAllByRole("button", { name: /^Reorder/ })[0]).toHaveAccessibleName("Reorder Auditing and Ethics, January 2026");
   },
 };
