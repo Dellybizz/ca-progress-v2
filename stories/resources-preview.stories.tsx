@@ -129,14 +129,17 @@ export const ReorderAndMultipleAnswers: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: /^Additional answers —/ }));
-    await expect(await canvas.findByRole("menuitem", { name: "Part II" })).toBeVisible();
+    const additional = await canvas.findByRole("menuitem", { name: "Part II" });
+    await waitFor(() => expect(additional).toBeVisible());
     await userEvent.keyboard("{Escape}");
     for (const button of canvas.getAllByRole("button", { name: /^Study list for/ })) await userEvent.click(button);
     await userEvent.click(canvas.getByRole("tab", { name: "Study list (2)" }));
     const move = canvas.getByRole("button", { name: "Move Other question paper" });
     move.focus();
     await userEvent.click(move);
-    await userEvent.click(await canvas.findByRole("menuitem", { name: "Move earlier" }));
+    const earlier = await canvas.findByRole("menuitem", { name: "Move earlier" });
+    await waitFor(() => expect(earlier).toBeVisible());
+    await userEvent.click(earlier);
     const saved = within(canvas.getByRole("region", { name: "Saved resources" }));
     await expect(saved.getAllByRole("button", { name: /^Reorder/ })[0]).toHaveAccessibleName("Reorder Auditing and Ethics, January 2026");
   },
