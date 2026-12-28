@@ -6,10 +6,10 @@ import { usePathname } from "next/navigation";
 import { lockDocumentScroll } from "@/lib/design/scroll-lock";
 import { Icon } from "./icon";
 
-type OverlayProps = { open: boolean; onClose: () => void; title: string; children: ReactNode };
+type OverlayProps = { open: boolean; onClose: () => void; title: string; description?: string; children: ReactNode };
 type Kind = "modal" | "drawer" | "sheet";
 
-function Overlay({ open, onClose, title, children, kind }: OverlayProps & { kind: Kind }) {
+function Overlay({ open, onClose, title, description, children, kind }: OverlayProps & { kind: Kind }) {
   const effectClose = useEffectEvent(onClose);
   const pathname = usePathname();
   const previousPath = useRef(pathname);
@@ -42,7 +42,7 @@ function Overlay({ open, onClose, title, children, kind }: OverlayProps & { kind
   return <Dialog.Root open={open} onOpenChange={next => { if (!next) onClose(); }}>
     <Dialog.Portal container={fullscreenHost ?? undefined}>
       <Dialog.Overlay data-slot="dialog-overlay" className={`ui-overlay ui-overlay--${kind}`}>
-        <Dialog.Content asChild aria-describedby={undefined} aria-modal="true"
+        <Dialog.Content asChild {...(!description ? { "aria-describedby": undefined } : {})} aria-modal="true"
           onEscapeKeyDown={event => { if (lock.current && !lock.current.isTop()) event.preventDefault(); }}
           onOpenAutoFocus={() => {
             returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -57,7 +57,7 @@ function Overlay({ open, onClose, title, children, kind }: OverlayProps & { kind
               <div><span className="ui-dialog__eyebrow">CA Progress</span><Dialog.Title asChild><h2>{title}</h2></Dialog.Title></div>
               <Dialog.Close asChild><button type="button" className="ui-icon-button" aria-label={`Close ${title}`}><Icon name="close" /></button></Dialog.Close>
             </header>
-            <div className="ui-dialog__body">{children}</div>
+            <div className="ui-dialog__body">{description && <Dialog.Description>{description}</Dialog.Description>}{children}</div>
           </section>
         </Dialog.Content>
       </Dialog.Overlay>

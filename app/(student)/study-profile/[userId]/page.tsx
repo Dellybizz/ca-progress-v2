@@ -17,7 +17,7 @@ type VisibleStudyProfile = {
 };
 
 function unavailable() {
-  return <main className="page-shell"><Card><CardHeader title="Study profile unavailable" description="This profile does not exist or its privacy settings do not allow this view."/><CardBody><Link href="/dashboard">Back to dashboard</Link></CardBody></Card></main>;
+  return <div className="page-shell"><Card><CardHeader title="Study profile unavailable" description="This profile does not exist or its privacy settings do not allow this view."/><CardBody><Link href="/dashboard">Back to dashboard</Link></CardBody></Card></div>;
 }
 
 export default async function StudyProfilePage({ params }: { params: Promise<{ userId: string }> }) {
@@ -31,7 +31,7 @@ export default async function StudyProfilePage({ params }: { params: Promise<{ u
   }
   if (!profile) return unavailable();
 
-  return <main className="page-shell">
+  return <div className="page-shell">
     <div className="page-heading"><div><p className="eyebrow">Study Profile</p><h1>{profile.displayName}</h1><p>{profile.publicBio || "No public bio added."}</p></div></div>
     <div className="profile-v2__grid">
       {(profile.caLevel || profile.attemptKey) ? <Card><CardHeader title="Study setup" description="Only fields this student chose to share are shown."/><CardBody><div className="profile-form-stack">{profile.caLevel ? <p><strong>CA level:</strong> {profile.caLevel}</p> : null}{profile.attemptKey ? <p><strong>Target attempt:</strong> {profile.attemptKey}</p> : null}</div></CardBody></Card> : null}
@@ -39,5 +39,5 @@ export default async function StudyProfilePage({ params }: { params: Promise<{ u
       {profile.streak ? <Card><CardHeader title="Consistency" description="Study-session aggregates only."/><CardBody><div className="profile-form-stack"><p><strong>Current streak:</strong> {profile.streak.currentStreakDays} day{profile.streak.currentStreakDays === 1 ? "" : "s"}</p><p><strong>Active days in the last 14:</strong> {profile.streak.activeDaysLast14}</p></div></CardBody></Card> : null}
     </div>
     {profile.relationship === "owner" ? <p style={{ marginTop: 18 }}><Link href="/settings/profile">Manage Study Profile privacy</Link></p> : null}
-  </main>;
+  </div>;
 }

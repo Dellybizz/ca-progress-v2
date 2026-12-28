@@ -139,7 +139,7 @@ export default async function PlansPage({searchParams}:{searchParams:Promise<Rec
   const filtered=plans.filter(p=>!query.view||String(p.plan_id)===query.view),terms=new Map<string,Row>(operations.offerTerms.map(row=>[String(row.policy_version_id),row])),contracts=new Map<string,number>(operations.contractCounts.map(row=>[String(row.policy_version_id),Number(row.contract_count??0)]));
   const liveIds=new Set(plans.filter(p=>Number(p.is_live)===1).map(p=>String(p.id))),guarded=new Set(features.filter(f=>liveIds.has(String(f.policy_version_id))&&Number(f.enabled)===1).map(f=>String(f.feature_key))),missingGuards=advertised.filter(feature=>!guarded.has(feature));
   const nowMs=Date.parse(operations.nowIso);
-  return <main style={{maxWidth:1220,margin:"0 auto",padding:"28px 22px 52px"}}>
+  return <div style={{maxWidth:1220,margin:"0 auto",padding:"28px 22px 52px"}}>
     <p className="eyebrow">COMMERCIAL CONTROL CENTRE</p><h1>Plans, access and pricing</h1><p>Draft safely, compare against the effective policy, preview student terms and publish only validated commercial contracts. Existing paid subscriptions keep their contracted policy unless an explicit transition is scheduled.</p>{query.notice?<p className="ui-notice ui-notice--success" role="status">{query.notice}</p>:null}
     <PageTabs section={section} view={query.view}/><PlanFilter section={section} view={query.view} plans={plans}/>
     {section==="plans"?<PlansSection plans={filtered} canEdit={canEdit} canManage={canManage}/>:null}
@@ -147,5 +147,5 @@ export default async function PlansPage({searchParams}:{searchParams:Promise<Rec
     {section==="pricing"?<PricingSection plans={filtered} terms={terms} contracts={contracts} canEdit={canEdit} nowMs={nowMs}/>:null}
     {section==="scheduled"?<ScheduledSection plans={filtered} scheduledChanges={operations.scheduledChanges} commercialChanges={operations.commercialChanges} canManage={canManage} nowMs={nowMs}/>:null}
     {section==="usage"?<UsageSection user={query.user} meters={meters} canOverride={canOverride}/>:null}
-  </main>;
+  </div>;
 }

@@ -340,7 +340,7 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
         </div>
     </div>;
 
-  return <main className={styles.page} data-resource-preview-workspace>
+  return <div className={styles.page} data-resource-preview-workspace>
     <h1 className="ca:sr-only">Resources</h1>
     <Tabs ariaLabel="Resources sections" value={tab} onValueChange={value => setTab(value === "study" ? "study" : "browse")} items={[
       { value: "browse", label: "Browse", content: browse },
@@ -356,6 +356,6 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
         </div> : <EmptyState title="Your study list is empty" description="Add resources from Browse to build a temporary study list." /> },
     ]} />
     {feedback.visible.map(({ id, ...notification }) => <Toast key={id} {...notification} onDismiss={() => feedback.dismiss(id)} />)}
-  </main>;
+  </div>;
 }
 

@@ -20,7 +20,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
   const result = await searchAdminUsers({ query, page: requestedPage });
   const pageHref = (page: number) => `/admin/users?${new URLSearchParams({ ...(result.query ? { q: result.query } : {}), page: String(page) }).toString()}`;
 
-  return <main className="admin-page">
+  return <div className="admin-page">
     <PageHeader preview={false} eyebrow="People" title="Users" description="Search by name, email or stable application user ID. Private notes, files and test contents are not exposed here."/>
 
     <form method="get" className="admin-page__filters">
@@ -48,5 +48,5 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
       {result.page > 1 ? <Link href={pageHref(result.page - 1)}>← Previous</Link> : <span/>}
       {result.page < result.totalPages ? <Link href={pageHref(result.page + 1)}>Next →</Link> : <span/>}
     </nav>
-  </main>;
+  </div>;
 }

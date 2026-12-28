@@ -9,7 +9,7 @@ export const dynamic='force-dynamic';
 export default async function AdminTests(){
  await requireAdminPageCapability('resources.configure');
  const questions=await publishedTestOptions();
- return <main className={styles.bank}><Link href="/admin/resources/questions">Question Bank</Link><h1>Test Builder</h1>
+ return <div className={styles.bank}><Link href="/admin/resources/questions">Question Bank</Link><h1>Test Builder</h1>
  <Link href="/admin/resources/tests/expert">Expert paper checking</Link>
- <TestBuilder questions={questions}/><LiveMockAdmin now={new Date().getTime()}/></main>;
+ <TestBuilder questions={questions}/><LiveMockAdmin now={new Date().getTime()}/></div>;
 }

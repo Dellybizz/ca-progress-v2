@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { LoadingRegion } from "../components/ui/skeleton";
+import { checkAccessibility } from "./check-accessibility";
 import { AppShell } from "../components/shell/app-shell";
 
 const meta = {
@@ -44,5 +46,21 @@ export const Operations: Story = {
     await userEvent.keyboard("{ArrowRight}");
     await waitFor(() => expect(desktop!.getBoundingClientRect().width).toBeGreaterThan(width));
   
+  },
+};
+
+export const LoadingWorkspace: Story = {
+  args: { children: <LoadingRegion label="Loading workspace"><h1>Workspace preview</h1></LoadingRegion> },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByRole("main")).toHaveLength(1);
+    const status = canvas.getAllByRole("status").find(node => node.textContent === "Loading workspace");
+    await expect(status).toBeInTheDocument();
+    await expect(status?.closest("[aria-busy=true]")).toBeNull();
+    const skip = canvas.getByRole("link", { name: "Skip to content" });
+    skip.focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(canvas.getByRole("main")).toHaveFocus();
+    await checkAccessibility(canvasElement);
   },
 };

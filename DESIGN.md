@@ -484,3 +484,7 @@ Use the [shared pointer policy](docs/design/POINTER-INTERACTIONS.md) and [drag-a
 ## Swipe and gesture interactions — 4.05
 
 Horizontal collections use the production SwipeCarousel or its shared viewport and controller. Keep buttons and position announcements available, preserve vertical scrolling and pinch zoom, and respect the shared motion preferences. See [SWIPE-AND-GESTURES.md](docs/design/SWIPE-AND-GESTURES.md).
+
+## Accessibility and screen reader support — 4.06
+
+Use the [shared accessibility contract](docs/design/ACCESSIBILITY.md) for landmarks, focus, dialog descriptions and loading announcements. Exercise open and invalid states in Storybook and use native semantics across layouts and input methods.

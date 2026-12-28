@@ -21,7 +21,7 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
   const query = param(params.q) ?? "";
   const events = await listAdminAudit({ query, limit: 100 });
 
-  return <main style={shell}>
+  return <div style={shell}>
     <header style={{ marginBottom: 20 }}>
       <p style={{ margin: 0, fontSize: 13, color: "var(--muted-foreground, #6f6a78)" }}>SECURITY</p>
       <h1 style={{ margin: "6px 0", fontSize: 28 }}>Admin audit log</h1>
@@ -47,5 +47,5 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
         <div style={{ marginTop: 8, fontSize: 11, color: "var(--muted-foreground, #6f6a78)" }}>Trace {event.traceId ?? "—"} · {event.reversible ? "Marked reversible" : "No automatic undo"}</div>
       </article>) : <div style={card}>No audit events matched this search.</div>}
     </div>
-  </main>;
+  </div>;
 }

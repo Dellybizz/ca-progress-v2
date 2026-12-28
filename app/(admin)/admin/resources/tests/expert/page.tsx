@@ -20,7 +20,7 @@ export default async function ExpertReviewQueue({searchParams}:{searchParams:Pro
  const scripts=checking&&review?await db().prepare('SELECT id FROM centre_scripts WHERE attempt_id=? AND user_id=?')
   .bind(review.attempt_id,review.user_id).all<{id:string}>():null;
 
- return <main className={styles.bank}>
+ return <div className={styles.bank}>
   <Link href="/admin/resources/tests">Test Builder</Link>
   <h1>Expert paper checking</h1>
   {hasAdminCapability(actor.role,'billing.manage')&&<section className={styles.card}>
@@ -68,5 +68,5 @@ export default async function ExpertReviewQueue({searchParams}:{searchParams:Pro
     <label>Reply<textarea name="message" maxLength={4000} required/></label>
    </ExpertReviewForm>
   </section>}
- </main>;
+ </div>;
 }

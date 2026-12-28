@@ -20,10 +20,10 @@ export default async function CuratedResourcePreview({params,searchParams}: {
     if(!doc||(protectedDocument(doc.kind)&&!await academicAnswerAccess()))notFound();
     const source=`/api/curated-resources/${encodeURIComponent(doc.id)}/paper?repository=1`;
     const original=safeSource(doc.official);
-    if(doc.rights==='link-only')return <main className="phase7-page">
+    if(doc.rights==='link-only')return <div className="phase7-page">
       <Link href="/resources">Back to resources</Link><p>This document is available from its original source.</p>
       {original&&<a href={source}>View original source</a>}
-    </main>;
+    </div>;
     return <FullscreenPdfPreview source={source} filename={doc.filename??undefined} title={doc.title}
       initialPage={Math.max(1,Math.min(300,Math.floor(Number(page)||1)))}
       close={<ViewerCloseLink/>}/>;

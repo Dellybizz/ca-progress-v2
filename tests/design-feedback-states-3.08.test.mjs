@@ -8,7 +8,7 @@ test("every Next route loader shares loading semantics without replacing route g
   const routes = walk("app").filter(path => basename(path) === "loading.tsx");
   assert.ok(routes.length >= 40);
   for (const route of routes) assert.match(read(route), /<Loading(?:Region|State)\b|export \{ default \} from/, route);
-  assert.match(read("components/ui/skeleton.tsx"), /role="status" aria-busy="true" aria-label=\{label\}/);
+  assert.match(read("components/ui/skeleton.tsx"), /role="status" aria-atomic="true">\{label\}<\/span>\s*<div[^>]*aria-busy="true"/);
   assert.match(read("components/ui/skeleton.tsx"), /data-slot="skeleton"[\s\S]*aria-hidden="true"/);
 });
 test("3.08 uses central feedback slots and reduced motion with recovery stories", () => {

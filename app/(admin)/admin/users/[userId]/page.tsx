@@ -16,7 +16,7 @@ export default async function AdminUserDetailPage({params}:{params:Promise<{user
   const user=await getAdminUserById(decodeURIComponent(userId));
   if(!user)notFound();
   const access=await getUserSubscriptionAccess(user.userId);
-  return <main className="admin-page">
+  return <div className="admin-page">
     <PageHeader preview={false} eyebrow="Users" title={user.displayName??"Unnamed user"} description="A privacy-scoped account overview. Study notes, files, test answers and identity-provider subjects are intentionally excluded."/>
     <div className="admin-user-actions"><Link className="ui-button ui-button--ghost" href="/admin/users">← All users</Link><Link className="ui-button ui-button--primary" href={`/admin/users/${encodeURIComponent(user.userId)}/subscription-access`}>Subscription access</Link></div>
     <section className="admin-detail-grid" aria-label="User identity and academic profile">
@@ -25,5 +25,5 @@ export default async function AdminUserDetailPage({params}:{params:Promise<{user
       <article className="ui-card admin-detail-card"><h2>Effective access</h2><p className="admin-access-source"><strong>{access.effective.planName??access.effective.label}</strong><span>{access.effective.label}</span></p><p>{access.effective.detail}</p><p><Link href={`/admin/users/${encodeURIComponent(user.userId)}/subscription-access`}>View all access sources and history →</Link></p></article>
       <article className="ui-card admin-detail-card"><h2>Billing summary</h2><dl><dt>Subscription records</dt><dd>{access.subscriptions.length}</dd><dt>Payment orders</dt><dd>{access.payments.length}</dd><dt>Manual grants</dt><dd>{access.grants.length}</dd><dt>Promotions / rewards</dt><dd>{access.promotions.length+access.rewards.length}</dd></dl></article>
     </section>
-  </main>;
+  </div>;
 }

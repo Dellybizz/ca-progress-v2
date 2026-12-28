@@ -20,24 +20,24 @@ import styles from '@/components/questions/question-bank.module.css';
 export const dynamic='force-dynamic';
 export default async function TestCentrePage({searchParams}:{searchParams:Promise<{attempt?:string;level?:string;mode?:string;event?:string;status?:string;q?:string;cohort?:string;ref?:string;page?:string;format?:string;attemptType?:string}>}){
  const user=await optionalUser();
- if(!user)return <main className={styles.bank}><h1 className="sr-only">Test Centre</h1><LoginRequired next="/tests/centre" title="Sign in to take tests and resume attempts"/></main>;
+ if(!user)return <div className={styles.bank}><h1 className="sr-only">Test Centre</h1><LoginRequired next="/tests/centre" title="Sign in to take tests and resume attempts"/></div>;
  const params=await searchParams;
  if(params.attempt){
   if(typeof params.attempt!=='string'||!/^[a-f0-9-]{36}$/i.test(params.attempt))notFound();
   const result=await examinationResult(user.id,params.attempt);
-  if(result)return <main className={styles.bank}><Link href="/tests/centre?mode=attempts">My Attempts</Link><ExamResult result={result} user={user.id}/></main>;
+  if(result)return <div className={styles.bank}><Link href="/tests/centre?mode=attempts">My Attempts</Link><ExamResult result={result} user={user.id}/></div>;
   const attempt=await attemptView(user.id,params.attempt);
   if(!attempt)notFound();
   if(attempt.submitted&&attempt.answeringMode){
    const closedResult=await examinationResult(user.id,attempt.id);
-   if(closedResult)return <main className={styles.bank}><Link href="/tests/centre?mode=attempts">My Attempts</Link><ExamResult result={closedResult} user={user.id}/></main>;
+   if(closedResult)return <div className={styles.bank}><Link href="/tests/centre?mode=attempts">My Attempts</Link><ExamResult result={closedResult} user={user.id}/></div>;
   }
-  return <main className={styles.bank}><Link href="/tests/centre?mode=attempts">My Attempts</Link>
+  return <div className={styles.bank}><Link href="/tests/centre?mode=attempts">My Attempts</Link>
    <TestAttempt key={attempt.id+':'+attempt.submitted+':'+attempt.questions.filter(q=>q.locked).length} attempt={attempt}/>
    {attempt.submitted&&!attempt.answeringMode&&<ExpertReviewSummary userId={user.id} attemptId={attempt.id} hasScripts={attempt.scripts.length>0} questions={attempt.questions}/>}
-  </main>;
+  </div>;
  }
- if(params.mode==='attempts'||params.mode==='performance')return <main className={styles.bank}><ExamHistory data={await examHistory(user.id)} mode={params.mode} params={params}/></main>;
+ if(params.mode==='attempts'||params.mode==='performance')return <div className={styles.bank}><ExamHistory data={await examHistory(user.id)} mode={params.mode} params={params}/></div>;
  const [data,context]=await Promise.all([centreDashboard(user.id),getStudentContext()]);
  const level=resourceLevels.find(item=>item===(params.level??context.selection?.level))??'intermediate';
  const mistakes=params.mode==='mistakes'?await centreMistakes(user.id):undefined;
@@ -46,7 +46,7 @@ export default async function TestCentrePage({searchParams}:{searchParams:Promis
  const mode=modes.find(([id])=>id===params.mode)?.[0]??'chapter';
  const tests=data.tests.filter(test=>test.level===level&&test.kind===mode);
  const complete=data.attempts.filter(a=>a.submitted_at!==null).length;
- return <main className={styles.bank}>
+ return <div className={styles.bank}>
   <h1>Test Centre</h1>
   <div className={styles.row}><span className={styles.sticker}>{complete} submitted</span><span className={styles.sticker}>{data.attempts.length-complete} in history awaiting submission</span><Link href="/tests">Private test archive</Link></div>
   <nav aria-label="Test type" className={styles.row}>{modes.map(([id,label])=><Link key={id} className={styles.sticker} aria-current={mode===id?'page':undefined} href={`/tests/centre?level=${level}&mode=${id}`}>{label}</Link>)}</nav>
@@ -67,5 +67,5 @@ export default async function TestCentrePage({searchParams}:{searchParams:Promis
     {tests.map(test=><article key={test.id} className={styles.card}><h3>{test.title}</h3><p>{test.duration} minutes</p><StartTest id={test.id} practice={practice}/></article>)}
    </section>
   </>}
- </main>;
+ </div>;
 }

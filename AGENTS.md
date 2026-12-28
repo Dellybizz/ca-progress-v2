@@ -114,3 +114,7 @@ Use the shared [pointer policy](docs/design/POINTER-INTERACTIONS.md) for hover a
 ## Permanent swipe and gesture interactions — Design System 4.05
 
 Use the [shared swipe contract](docs/design/SWIPE-AND-GESTURES.md) for horizontal snapping collections. Preserve native vertical scroll and browser pinch zoom, provide labeled non-gesture controls, and respect both reduced-motion preferences. Keep document, player and editor gestures scoped to their existing renderer. Exercise production interaction paths in Storybook.
+
+## Permanent accessibility and screen reader support — Design System 4.06
+
+Follow [the accessibility contract](docs/design/ACCESSIBILITY.md). AppShell owns the main landmark on student and admin routes. Use native names, state and focus behavior through the shared components. Exercise transient states with axe-core and verify keyboard and screen reader behavior separately. Keep isolated viewers and editors responsible for their own document accessibility.

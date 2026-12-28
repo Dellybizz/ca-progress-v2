@@ -27,7 +27,7 @@ export default async function ChapterPractice({searchParams}:{searchParams:Promi
    const {bank}=await getQuestionBankContext();
    const structured=await bank.getQuestion(id,revision);
    if(!structured) notFound();
-   return <main className={styles.bank}>
+   return <div className={styles.bank}>
     <Link href={`/resources/practice?${new URLSearchParams({level:structured.level,subject:structured.subject,chapter:structured.chapter})}`}>Back to chapter practice</Link>
     <h1>{structured.title}</h1>
     <p>{structured.subject} / {structured.chapter}</p>
@@ -36,7 +36,7 @@ export default async function ChapterPractice({searchParams}:{searchParams:Promi
     <Link href={`/practice/notes?question=${encodeURIComponent(structured.id)}`}>Notes for this question</Link>
     {structured.occurrences.length>0&&<h2>Original occurrences</h2>}
     {structured.occurrences.map(item=><p key={item.id}>{[item.sourceType,item.attemptId?.split(':').at(-1),`Question ${item.originalNumber}`,`PDF page ${item.page}`].filter(Boolean).join(' · ')}</p>)}
-   </main>;
+   </div>;
   }
   const resource=question.resource_id?await getCuratedResource(question.resource_id):null;
   const requested=value('solution')==='1';
@@ -44,7 +44,7 @@ export default async function ChapterPractice({searchParams}:{searchParams:Promi
   const solution=viewer?.userId?await legacyPracticeSolution(id,revision,viewer.userId):null;
   const reveal=Boolean(solution);
   const href=`/resources/practice?question=${id}&revision=${revision}`;
-  return <main className={styles.bank}>
+  return <div className={styles.bank}>
    <Link href={`/resources/practice?${new URLSearchParams({level:question.level,subject:question.subject,chapter:question.chapter})}`}>Back to chapter practice</Link>
    <h1>{question.title}</h1>
    <p>{[question.subject,question.chapter,question.scheme,question.applicability,question.difficulty,question.marks_half/2+' marks'].filter(Boolean).join(' / ')}</p>
@@ -60,7 +60,7 @@ export default async function ChapterPractice({searchParams}:{searchParams:Promi
    </section>)}
    {requested&&!reveal&&<p>Solution unavailable. Sign in and finish any open strict test before revealing it.</p>}
    <Link href={reveal?href:href+'&solution=1'} prefetch={false}>{reveal?'Hide worked solution':'Show worked solution'}</Link>
-  </main>;
+  </div>;
  }
  const context=await getStudentContext();
  const selected=context.selection?.level??'intermediate';
@@ -72,7 +72,7 @@ export default async function ChapterPractice({searchParams}:{searchParams:Promi
  if(revisionHub){
   const assets=(await listCuratedResources()).filter(item=>item.level===level&&(item.category==='notes'||item.category==='reference'));
   const results=assets.filter(item=>(!subject||item.subject===subject)&&(!chapter||item.chapter===chapter));
-  return <main className={styles.bank}>
+  return <div className={styles.bank}>
    <nav className={styles.row} aria-label="Resource tools"><Link href="/resources?tab=icai">Official Library</Link><Link href={`/resources/practice?level=${level}`}>Question Bank</Link></nav>
    <h1>Revision Hub</h1>
    <form className={styles.form}>
@@ -87,13 +87,13 @@ export default async function ChapterPractice({searchParams}:{searchParams:Promi
     <h2><Link href={`/resources/library/${item.id}`}>{item.title}</Link></h2>
     <p>{[resourceCategories[item.category],item.subject,item.chapter,item.scheme,item.applicability].filter(Boolean).join(' · ')}</p>
    </article>)}
-  </main>;
+  </div>;
  }
  const [questions,facets,structured]=await Promise.all([
   practiceQuestions(level,subject,chapter,source,kind,topic,search),questionFacets(level),
   structuredPracticeQuestions(level,subject,chapter,source,kind,topic,search),
  ]);
- return <main className={styles.bank}>
+ return <div className={styles.bank}>
   <nav className={styles.row} aria-label="Resource tools"><Link href="/resources?tab=icai">Official Library</Link><Link href={`/resources/practice?view=revision&level=${level}`}>Revision Hub</Link></nav><h1>Question Bank</h1>
   <Link href={`/resources/practice?view=pyq&level=${level}`}>Exam Intelligence</Link>
   <nav className={styles.row} aria-label="CA level">
@@ -123,5 +123,5 @@ export default async function ChapterPractice({searchParams}:{searchParams:Promi
    </div>
   </article>)}
   {questions.length===100&&<p>Showing the first 100 questions. Filter by subject or chapter to narrow the list.</p>}
- </main>;
+ </div>;
 }

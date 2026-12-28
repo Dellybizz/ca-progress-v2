@@ -167,7 +167,7 @@ export function StudyBuddyWorkspace({ ownerUserId, initialDashboard, initialComp
     </article>):<p className="buddy-muted">{incoming?'No incoming requests.':'No sent requests.'}</p>}</div>;
   }
 
-  return <main className="study-buddy-page buddy-refined">
+  return <div className="study-buddy-page buddy-refined">
     {preview?<div className="buddy-preview-notice">Design preview · sample data. <a href="/study-buddy">Back to your buddies</a></div>:null}
     <header className="buddy-page-heading"><h1 className="sr-only">Study Buddy</h1><Button variant="secondary" disabled={!buddy||tab!=='buddies'} aria-expanded={sharingOpen} onClick={()=>setSharingOpen(value=>!value)}><Icon name="settings" size={17}/>Sharing settings</Button></header>
     <nav className="buddy-tabs" aria-label="Study buddy views">{([
@@ -215,5 +215,5 @@ export function StudyBuddyWorkspace({ ownerUserId, initialDashboard, initialComp
         </>:<div className="buddy-welcome"><span><Icon name="community" size={44}/></span><h2>{tab==='buddies'?'Find your study buddy':'Study on your terms'}</h2><p>{tab==='buddies'?'Send a request to someone you know and keep each other going.':'Accept a request to connect. You choose what to share.'}</p><small>No public people-search or follower feed.</small></div>}
       </section>
     </div>
-  </main>;
+  </div>;
 }

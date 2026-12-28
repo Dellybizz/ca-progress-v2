@@ -48,7 +48,7 @@ export default async function VideosPage({searchParams}:{searchParams:Promise<Pa
  const continuing=plainBrowse?(await listPublishedVideoLibrary(user.id,{...filters,mode:'continue'},'',undefined)).videos.slice(0,3):[];
  const selected=modes.find(([mode])=>mode===filters.mode)?.[1]??'Browse';
  const rows=listing?.videos??[];
- return <main className="ca-video-catalogue ca-video-library">
+ return <div className="ca-video-catalogue ca-video-library">
   <header className="ca-video-library-header"><div><h1>Video library</h1><p>Lectures and chapter-wise learning</p></div><Link href="/resources" className="ca-video-materials-link"><Icon name="book" size={17}/> Academic materials <Icon name="chevron" size={15}/></Link></header>
   <nav className="ca-video-library-tabs" aria-label="Video library">{modes.map(([mode,label])=><Link key={mode} aria-current={filters.mode===mode?'page':undefined} href={videoCatalogueHref(q,undefined,{...filters,mode})}>{label}</Link>)}</nav>
   <VideoCatalogueSearch key={origin} initialQuery={q} filters={filters} facets={facets} subjects={subjects}/>
@@ -57,5 +57,5 @@ export default async function VideosPage({searchParams}:{searchParams:Promise<Pa
   {filters.mode==='playlists'&&playlists.length>0?<div className="ca-video-library-grid">{playlists.map(playlist=><PlaylistCard playlist={playlist} key={playlist.chapter_id+':'+playlist.subject_id} origin={origin}/>)}</div>:rows.length>0?<div className="ca-video-library-grid">{rows.map(video=><VideoCard video={video} origin={origin} key={video.id}/>)}</div>:<div className="ca-video-library-empty"><div><Icon name={filters.mode==='playlists'?'layers':filters.mode==='history'||filters.mode==='continue'?'clock':'search'} size={28}/></div><strong>{plainBrowse?'No lectures published yet':emptyLabels[filters.mode]}</strong><p>{plainBrowse?'Published lectures will appear here.':filters.mode==='playlists'?'Chapter playlists appear when lessons are assigned and ordered.':'Try browsing all published videos.'}</p>{!plainBrowse&&<Link href="/resources/videos">Browse all videos</Link>}</div>}
   {listing&&(listing.after||listing.next)&&<nav className="ca-video-catalogue-pagination" aria-label="Video catalogue pages">{listing.after&&<Link href={videoCatalogueHref(q,undefined,filters)}>First page</Link>}{listing.next&&<Link href={videoCatalogueHref(q,listing.next,filters)}>More videos <Icon name="chevron" size={16}/></Link>}</nav>}
   </section>
- </main>;
+ </div>;
 }

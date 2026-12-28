@@ -46,7 +46,7 @@ export function QuestionEditor({questions,resources}:{questions:QuestionVersion[
   }catch(error){setStatus(error instanceof Error?error.message:'Request failed.');}
   finally{setBusy(false);}
  }
- return <main className={styles.bank}>
+ return <div className={styles.bank}>
   <Link href="/admin/resources/library">Resource Manager</Link><h1>Question Bank</h1>
   <p role="status">{status}</p>
   <section className={styles.card}>
@@ -102,5 +102,5 @@ export function QuestionEditor({questions,resources}:{questions:QuestionVersion[
     <button disabled={busy}>Approve and publish</button>
    </form>}</div>
   </article>)}
- </main>;
+ </div>;
 }
