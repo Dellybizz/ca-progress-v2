@@ -23,11 +23,12 @@ type Story = StoryObj<typeof meta>;
 export const BrowseAndOrganise: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Course" }), "foundation");
+    const toggle = canvas.getByRole("button", { name: /^(Show|Hide) filters/ });
+    if (toggle.getAttribute("aria-expanded") === "false") await userEvent.click(toggle);
+    const sidebar = within(canvas.getByRole("complementary", { name: "Resource filters" }));
+    await userEvent.selectOptions(sidebar.getByRole("combobox", { name: "Course" }), "foundation");
     await expect(canvas.getByText("No matching resources")).toBeVisible();
-    await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Course" }), "intermediate");
-    await expect(canvas.queryByRole("combobox", { name: "Subject" })).not.toBeInTheDocument();
-    await expect(canvas.queryByRole("combobox", { name: "Attempt" })).not.toBeInTheDocument();
+    await userEvent.selectOptions(sidebar.getByRole("combobox", { name: "Course" }), "intermediate");
     for (const label of ["Questions", "Answers"]) {
       const link = canvas.getByRole("link", { name: label });
       await expect(link).toBeVisible();
@@ -37,12 +38,11 @@ export const BrowseAndOrganise: Story = {
       await waitFor(() => expect(tooltip).toBeVisible());
       await userEvent.unhover(link);
     }
-    await userEvent.click(canvas.getByRole("button", { name: "More filters" }));
-    const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Filter resources" });
-    await userEvent.selectOptions(within(sheet).getByRole("combobox", { name: "Group" }), "Group II");
-    await userEvent.selectOptions(within(sheet).getByRole("combobox", { name: "Subject" }), "Auditing and Ethics");
-    await userEvent.selectOptions(within(sheet).getByRole("combobox", { name: "Attempt" }), "May 2026");
-    await userEvent.click(within(sheet).getByRole("button", { name: "Apply filters" }));
+    await userEvent.selectOptions(sidebar.getByRole("combobox", { name: "Group" }), "Group II");
+    await userEvent.selectOptions(sidebar.getByRole("combobox", { name: "Subject" }), "Auditing and Ethics");
+    await userEvent.selectOptions(sidebar.getByRole("combobox", { name: "Attempt" }), "May 2026");
+    await userEvent.click(toggle);
+    await expect(canvas.queryByRole("complementary", { name: "Resource filters" })).not.toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Remove filter Audit" })).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Remove filter May 2026" })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Remove filter Group II" }));
