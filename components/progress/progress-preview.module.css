@@ -497,6 +497,10 @@
 .page[data-progress-preview] .filterSubjectGrid { margin-block-start: var(--size-6); }
 .page[data-progress-preview] .filterSubjectGrid button:first-child { grid-column: 1 / -1; }
 .page[data-progress-preview] .clearFilters { width: 100%; }
+.page[data-progress-preview] .workspace[data-filters-open=true] .filterForm {
+  visibility: visible;
+  transition-delay: 0s;
+}
 .page[data-progress-preview] .filterBackdrop { display: none; }
 .page[data-progress-preview] .workspace .content { grid-column: 2; }
 .page[data-progress-preview] .candidateTracker { flex: none; min-inline-size: 0; }
