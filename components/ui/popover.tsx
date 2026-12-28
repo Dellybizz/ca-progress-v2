@@ -11,17 +11,18 @@ type PopoverProps = {
   trigger: (props: PopoverTriggerProps) => ReactNode;
   children: ReactNode;
   role?: "dialog" | "menu";
+  matchTriggerWidth?: boolean;
 };
 
-export function Popover({ open, onClose, label, trigger, children, role = "dialog" }: PopoverProps) {
+export function Popover({ open, onClose, label, trigger, children, role = "dialog", matchTriggerWidth = false }: PopoverProps) {
   const triggerRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const panel = useRef<HTMLElement>(null);
   const restoreFocus = () => triggerRef.current?.querySelector<HTMLElement>("button:not(:disabled),[href],[tabindex]:not([tabindex='-1'])")?.focus({ preventScroll: true });
   const closeAndRestoreFocus = () => { restoreFocus(); onClose(); };
   useLayoutEffect(() => {
-    if (open && triggerRef.current && panel.current) return positionFloating(triggerRef.current, panel.current, "bottom-end");
-  }, [open]);
+    if (open && triggerRef.current && panel.current) return positionFloating(triggerRef.current, panel.current, matchTriggerWidth ? "bottom-start" : "bottom-end", matchTriggerWidth);
+  }, [open, matchTriggerWidth]);
   return <div className="ui-popover-root">
     <div ref={triggerRef}>{trigger({ controlsId: panelId, expanded: open })}</div>
     {open ? <DismissableLayer asChild
@@ -38,16 +39,16 @@ export function Popover({ open, onClose, label, trigger, children, role = "dialo
   </div>;
 }
 
-export type MenuItem = { id: string; label: string; disabled?: boolean; onSelect: () => void };
-export function Menu({ label, trigger, items }: { label: string; trigger: (props: { open: boolean; toggle: () => void; controlsId: string; onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => void }) => ReactNode; items: readonly MenuItem[] }) {
+export type MenuItem = { id: string; label: string; disabled?: boolean; checked?: boolean; onSelect: () => void };
+export function Menu({ label, trigger, items, matchTriggerWidth }: { label: string; trigger: (props: { open: boolean; toggle: () => void; controlsId: string; onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => void }) => ReactNode; items: readonly MenuItem[]; matchTriggerWidth?: boolean }) {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const initial = useRef<"first" | "last">("first");
-  const enabledItems = useCallback(() => Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? []), []);
+  const enabledItems = useCallback(() => Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled),[role="menuitemradio"]:not(:disabled)') ?? []), []);
   useEffect(() => {
     if (!open) return;
     const controls = enabledItems();
-    (initial.current === "last" ? controls.at(-1) : controls[0])?.focus();
+    (controls.find(control => control.getAttribute("aria-checked") === "true") ?? (initial.current === "last" ? controls.at(-1) : controls[0]))?.focus();
   }, [enabledItems, open]);
   const close = useCallback(() => setOpen(false), []);
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -60,7 +61,7 @@ export function Menu({ label, trigger, items }: { label: string; trigger: (props
     const match = ordered.find(button => button.textContent?.trim().toLowerCase().startsWith(event.key.toLowerCase()));
     if (match) { event.preventDefault(); match.focus(); }
   };
-  return <Popover open={open} onClose={close} label={label} role="menu" trigger={({ controlsId }) => trigger({ open, controlsId, toggle: () => { initial.current = "first"; setOpen(value => !value); },
+  return <Popover open={open} onClose={close} label={label} role="menu" matchTriggerWidth={matchTriggerWidth} trigger={({ controlsId }) => trigger({ open, controlsId, toggle: () => { initial.current = "first"; setOpen(value => !value); },
     onKeyDown: event => {
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
       event.preventDefault();
@@ -82,6 +83,6 @@ function MenuContent({ menuRef, items, onKeyDown }: {
     if (event.key === "Tab" && event.shiftKey) { event.preventDefault(); closeAndRestoreFocus(); return; }
     onKeyDown(event);
   }}>
-    {items.map(item => <button type="button" role="menuitem" tabIndex={-1} key={item.id} disabled={item.disabled} onClick={() => { closeAndRestoreFocus(); item.onSelect(); }}>{item.label}</button>)}
+    {items.map(item => <button type="button" role={item.checked === undefined ? "menuitem" : "menuitemradio"} aria-checked={item.checked} tabIndex={-1} key={item.id} disabled={item.disabled} onClick={() => { closeAndRestoreFocus(); item.onSelect(); }}>{item.label}</button>)}
   </div>;
 }
