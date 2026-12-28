@@ -1,3 +1,4 @@
+import "../../app/styles/tokens.css";
 import {useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import type {OnboardingAssets} from '../../components/auth/onboarding/design-system';

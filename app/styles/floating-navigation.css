@@ -70,7 +70,7 @@
   }
   .floating-primary > a, .floating-primary > .ui-popover-root > div > button,
   .floating-more, .app-shell--floating .command-trigger {
-    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+    transition: background-color var(--motion-feedback) var(--ease-standard), color var(--motion-feedback) var(--ease-standard), border-color var(--motion-feedback) var(--ease-standard);
   }
   .floating-more:hover, .app-shell--floating .command-trigger:hover {
     background-color: var(--color-bg-subtle);
@@ -108,7 +108,7 @@
     position: relative;
     inset: auto;
     transform-origin: top right;
-    animation: dock-panel-open 180ms cubic-bezier(.2,.75,.25,1) both;
+    animation: dock-panel-open var(--motion-base) var(--ease-emphasized) both;
   }
   .app-shell--floating .floating-academic-context {
     max-inline-size: 100%;
@@ -162,10 +162,10 @@
     opacity:0;
     transform:translate3d(calc(var(--dock-active-index,0) * (var(--dock-item-width) + 2px)),-50%,0);
     will-change:transform,opacity;
-    transition:opacity 140ms ease;
+    transition:opacity var(--motion-fast) var(--ease-standard);
   }
   .floating-primary[data-active=true]::before {opacity:1;}
-  .floating-primary[data-active=true][data-slide=true]::before {transition:transform 220ms cubic-bezier(.22,.8,.25,1),opacity 140ms ease;}
+  .floating-primary[data-active=true][data-slide=true]::before {transition:transform var(--motion-move) var(--ease-emphasized),opacity var(--motion-fast) var(--ease-standard);}
   .floating-primary > a,.floating-primary > .ui-popover-root > div > button {
     position:relative;
     inline-size:var(--dock-item-width);
@@ -199,7 +199,7 @@
     background:var(--color-surface);
   }
   .app-shell--floating .mobile-app-bar strong {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .mobile-bottom-nav a,.mobile-bottom-nav button {transition:color 160ms ease,background-color 160ms ease;}
+  .mobile-bottom-nav a,.mobile-bottom-nav button {transition:color var(--motion-feedback) var(--ease-standard),background-color var(--motion-feedback) var(--ease-standard);}
 }
 @media (prefers-reduced-motion: reduce) {
   .floating-primary::before,.floating-primary[data-active=true][data-slide=true]::before,.mobile-bottom-nav a,.mobile-bottom-nav button {transition:none;}

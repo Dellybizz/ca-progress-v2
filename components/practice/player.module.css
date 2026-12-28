@@ -58,8 +58,8 @@
 }
 .submissionDialog[open]{display:flex;flex-direction:column}
 .questionDialog{
-  --answer-motion:300ms;
-  --answer-easing:cubic-bezier(.22,.75,.24,1);
+  --answer-motion:var(--motion-measure);
+  --answer-easing:var(--ease-emphasized);
   transition:width var(--answer-motion) var(--answer-easing),
     grid-template-columns var(--answer-motion) var(--answer-easing);
 }
@@ -74,10 +74,10 @@
   color:var(--practice-ink);background:light-dark(#fff, var(--color-surface));
   border-radius:10px;visibility:hidden;
   clip-path:circle(0 at left center);
-  transition:clip-path var(--answer-motion) var(--answer-easing),visibility 0s linear var(--answer-motion);
+  transition:clip-path var(--answer-motion) var(--answer-easing),visibility var(--motion-instant) var(--ease-linear) var(--answer-motion);
 }
 .questionDialog[data-answer-open=true] .answerViewer{
-  visibility:visible;clip-path:circle(150vmax at left center);transition-delay:0s;
+  visibility:visible;clip-path:circle(150vmax at left center);transition-delay:var(--motion-instant);
 }
 .answerHeader{
   display:flex;align-items:center;justify-content:space-between;gap:.5rem;
@@ -101,7 +101,7 @@
   .questionDialog[data-answer-open=true] .questionShell{visibility:hidden}
 }
 @media(prefers-reduced-motion:reduce){
-  .questionDialog{--answer-motion:0s}
+  .questionDialog{--answer-motion:var(--motion-instant)}
 }
 .questionDialog::backdrop{background:#252b5085}
 .submissionDialog::backdrop{background:#24284a52}

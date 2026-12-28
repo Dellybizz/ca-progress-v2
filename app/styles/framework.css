@@ -120,6 +120,8 @@
   --leading-ui-tight: var(--line-height-tight);
   --leading-ui-label: var(--line-height-label);
   --leading-ui-body: var(--line-height-body);
+  --default-transition-duration: var(--motion-base);
+  --default-transition-timing-function: var(--ease-standard);
   --spacing-touch: var(--touch-target);
   --spacing-gutter: var(--page-gutter);
   --spacing-content: var(--content-max);

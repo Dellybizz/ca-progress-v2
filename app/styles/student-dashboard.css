@@ -372,7 +372,7 @@
   border: var(--border-width-thin) solid var(--color-border);
   border-radius: 13px;
   background: var(--color-surface);
-  transition: border-color .18s ease, transform .18s ease;
+  transition: border-color var(--motion-base) var(--ease-standard), transform var(--motion-base) var(--ease-standard);
 }
 
 .dashboard-subject-card:hover {
@@ -439,7 +439,7 @@
   padding: var(--size-10);
   border: var(--border-width-thin) solid var(--color-border);
   border-radius: var(--radius-lg);
-  transition: background .16s ease, border-color .16s ease;
+  transition: background var(--motion-feedback) var(--ease-standard), border-color var(--motion-feedback) var(--ease-standard);
 }
 
 .dashboard-quick-action:hover {
@@ -618,7 +618,7 @@
   inset: 0;
   transform: translateX(-100%);
   background: linear-gradient(90deg, transparent, rgba(127, 127, 127, .09), transparent);
-  animation: dashboard-shimmer 1.4s infinite;
+  animation: dashboard-shimmer var(--motion-shimmer) var(--ease-standard) infinite;
 }
 
 .dashboard-skeleton--title {

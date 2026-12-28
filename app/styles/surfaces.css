@@ -141,7 +141,4 @@
 }
 /* cp-responsive: viewport:fit-1180 */@media (min-width: 1180px) { .desktop-sidebar { padding-inline: var(--size-16); } .dashboard-hero { padding: var(--size-34) var(--size-38); } }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-}
 .not-found-wrap { width: min(720px, calc(100% - 32px)); margin: 72px auto; }

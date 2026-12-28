@@ -24,8 +24,8 @@ test('visual click feedback is immediate but actual committed routes supersede i
 test('dock animation only uses compositor properties and actual aria-current follows committed route',()=>{
  const css=read('app/styles/floating-navigation.css');
  const component=read('components/shell/floating-navigation.tsx');
- assert.match(css,/transition:transform 220ms/);
- assert.doesNotMatch(css,/transition:left 220ms/);
+ assert.match(css,/transition:transform var\(--motion-move\)/);
+ assert.doesNotMatch(css,/transition:\s*left\b/);
  assert.match(css,/translate3d\(calc\(var\(--dock-active-index/);
  assert.match(component,/data-selected=\{routeIsActive\(item,visualPath\)\}/);
  assert.match(component,/activeHref=activeNavigationItem\("student",pathname\)\?\.href/);

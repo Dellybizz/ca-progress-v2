@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import {fontFaces} from './font-faces.mjs';
+import { unmanagedMotion } from './motion-governance.mjs';
 
 const root = process.cwd();
 const tokenPath = "app/styles/tokens.css";
@@ -43,6 +44,11 @@ function literalLedger() {
 }
 const expectedMirror = "/* Generated from app/styles/tokens.css. Do not edit this copy. */\n" + fontFaces + "\n\n" + source.split(marker)[0].trimEnd() + "\n";
 if (!source.includes(marker)) throw Error("Canonical token boundary missing");
+const motionFailures = [...managed, ...walk("apps/mobile/src")].flatMap(path =>
+  unmanagedMotion(declarations(read(path)).map(([, , property, value]) => [property, value]))
+    .map(signature => path + ": " + signature),
+);
+if (motionFailures.length) throw Error("Use central animation timing and easing tokens:\n" + motionFailures.join("\n"));
 const {ledger, collisions} = literalLedger();
 if (collisions.length) throw Error("Reserved design tokens are declared outside the central registry:\n" + collisions.join("\n"));
 if (process.argv.includes("--sync-mirror")) {

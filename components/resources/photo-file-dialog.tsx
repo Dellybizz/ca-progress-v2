@@ -1,4 +1,5 @@
 'use client';
+import {motionDuration} from "@/lib/design/motion-duration";
 import {lockDocumentScroll} from "@/lib/design/scroll-lock";
 import {lazy,Suspense,useEffect,useRef,useState,type KeyboardEvent} from 'react';
 import type {ManagedFile} from '@/lib/resources/file-manager';
@@ -36,7 +37,7 @@ export function PhotoFileDialog({file,files,onNavigate,onClose}:{file:ManagedFil
   closingRef.current=true;
   if(expanded()||window.matchMedia('(prefers-reduced-motion: reduce)').matches||dialog.current?.closest('[data-reduce-motion=true]')){onClose();return;}
   setClosing(true);
-  closeTimer.current=window.setTimeout(onClose,220);
+  closeTimer.current=window.setTimeout(onClose,motionDuration(dialog.current??document.documentElement,"base")+40);
  }
  function navigate(step:number){
   if(closingRef.current||expanded())return;

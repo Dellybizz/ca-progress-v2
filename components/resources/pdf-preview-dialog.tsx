@@ -1,4 +1,5 @@
 'use client';
+import {motionDuration} from "@/lib/design/motion-duration";
 import {lockDocumentScroll} from "@/lib/design/scroll-lock";
 
 import {useEffect,useRef,useState,type ReactNode} from 'react';
@@ -26,7 +27,7 @@ export function PdfPreviewDialog({title,onClose,closeLabel="Close PDF preview",c
   closingRef.current=true;
   if(document.fullscreenElement||window.matchMedia('(prefers-reduced-motion: reduce)').matches||dialog.current?.closest('[data-reduce-motion=true]')){onClose();return;}
   setClosing(true);
-  timer.current=window.setTimeout(onClose,180);
+  timer.current=window.setTimeout(onClose,motionDuration(dialog.current??document.documentElement,"feedback")+20);
  }
  const close=<button type="button" aria-label={closeLabel} title={closeLabel} onClick={requestClose}><ViewerIcon name="x" size={18}/></button>;
  return <dialog ref={dialog} className="ca-pdf-dialog" data-windowed="true" data-closing={closing} aria-label={`PDF preview: ${title}`}

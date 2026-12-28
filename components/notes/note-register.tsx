@@ -1,4 +1,5 @@
 'use client';
+import { motionDuration } from "@/lib/design/motion-duration";
 import {useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore,type CSSProperties,type MouseEvent,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {AssetImage} from '@/components/assets/asset-image';
@@ -165,7 +166,7 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
   inkPointerPage.current=null;
   const pending=addedPage.current;
   const appended=pending?.page===start;
-  const animate=appended&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const animate=appended&&document.documentElement.dataset.reduceMotion!=='true'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const behavior=animate?'smooth':'instant';
   const pageElements=el.querySelectorAll<HTMLElement>('.note-register-sheet');
   if(!appended&&previous.page===start&&previous.request===pageRequest)return;
@@ -195,11 +196,15 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
    frame=requestAnimationFrame(()=>{
     addedPage.current=null;
     reveal();
+    const motionStyle=getComputedStyle(host);
+    const duration=motionDuration(host,"emphasis");
+    const easing=motionStyle.getPropertyValue('--ease-emphasized').trim();
+    if(!duration||!easing)return;
     const end=Math.min(pageElements.length,stacked?start+1:start);
     for(let i=start-1;i<end;i++){
      pageElements[i].animate(
       [{opacity:.2,transform:'translateY(32px)'},{opacity:1,transform:'translateY(0)'}],
-      {duration:420,easing:'cubic-bezier(.2,.7,.25,1)'}
+      {duration,easing}
      );
     }
    });

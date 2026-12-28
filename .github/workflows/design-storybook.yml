@@ -15,6 +15,7 @@ on:
       - 'tests/design-core-interaction-4.01.test.mjs'
       - 'tests/design-selection-4.03.test.mjs'
       - 'tests/design-phase4-audit.test.mjs'
+      - 'tests/design-motion-5.01.test.mjs'
       - 'tests/floating-navigation.test.mjs'
       - 'scripts/design/**'
       - 'public/viewers/spreadsheet/viewer.css'
@@ -44,7 +45,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: node --test tests/design-storybook-1.06.test.mjs tests/design-responsive-2.01.test.mjs tests/design-core-interaction-4.01.test.mjs tests/design-selection-4.03.test.mjs tests/design-phase4-audit.test.mjs tests/floating-navigation.test.mjs
+      - run: node --test tests/design-storybook-1.06.test.mjs tests/design-responsive-2.01.test.mjs tests/design-core-interaction-4.01.test.mjs tests/design-selection-4.03.test.mjs tests/design-phase4-audit.test.mjs tests/design-motion-5.01.test.mjs tests/floating-navigation.test.mjs
       - run: npm run build-storybook
       - run: npx playwright install --with-deps chromium
       - run: npm run test:storybook

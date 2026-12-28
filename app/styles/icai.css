@@ -400,7 +400,7 @@
   border-radius: 50%;
   background: var(--color-info);
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-info) 15%, transparent);
-  animation: icai-pulse 1.4s ease-in-out infinite;
+  animation: icai-pulse var(--motion-shimmer) var(--ease-balanced) infinite;
 }
 .icai-progress {
   height: 8px;
@@ -414,7 +414,7 @@
   min-width: 2%;
   border-radius: inherit;
   background: var(--color-info);
-  transition: width 0.3s ease;
+  transition: width var(--motion-measure) var(--ease-standard);
 }
 
 .icai-runtime-panel {

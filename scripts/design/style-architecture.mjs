@@ -28,6 +28,10 @@ for (const p of sources) {
   }
   if (/\.(?:tsx|jsx|ts|js)$/.test(p)) {
     const code=read(p);
+    // Stock utility timings would create a separate motion scale.
+    for (const match of code.matchAll(/(?:^|[\s"'\x60])ca:(?:[\w@-]+:)*(?:duration-\d+|delay-\d+|ease-(?:linear|in|out|in-out)|animate-(?:spin|ping|pulse|bounce))(?=[\s"'\x60<>]|$)/gm)) {
+      failures.push(p + ": use the shared motion tokens instead of " + match[0].trim());
+    }
     // Arbitrary values and important flags bypass token governance. Use CSS
     // modules for measured geometry and central named utilities for UI styling.
     for(const m of code.matchAll(/(?:^|[\s"'`])ca:[^\s"'`<>]+/gm)){

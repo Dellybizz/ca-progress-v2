@@ -37,5 +37,5 @@ test('fresh authenticated metadata is checked before cached bytes and slow loads
   assert.match(read(path),/UniversalPhotoViewer|ViewerState loadingLabel="Loading photo"/);
  }
  assert.match(read('components/viewers/viewer-chrome.tsx'),/role="status" aria-label=\{loadingLabel\}/);
- assert.match(read('app/styles/workspace-presentation.css'),/ca-photo-spinner-reveal .12s ease-out .35s both/);
+ assert.match(read('app/styles/workspace-presentation.css'),/ca-photo-spinner-reveal var\(--motion-micro\) var\(--ease-enter\) var\(--motion-reveal-delay\) both/);
 });
