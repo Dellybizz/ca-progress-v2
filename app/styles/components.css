@@ -331,10 +331,37 @@
 .ui-popover-root { position: relative; width: fit-content; }
 .ui-popover { position: absolute; z-index: 80; top: calc(100% + 8px); right: 0; width: min(320px,calc(100vw - 32px)); padding: var(--size-6); border: var(--border-width-thin) solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-md); }
 .ui-menu { display: grid; gap: 2px; }
-.ui-menu [role="menuitem"] { min-height: var(--touch-target); width: 100%; padding: 0 var(--size-10); border-radius: var(--radius-sm); background: transparent; color: var(--color-text-soft); text-align: left; cursor: pointer; }
-.ui-menu [role="menuitem"]:hover, .ui-menu [role="menuitem"]:focus-visible { background: var(--color-surface-muted); color: var(--color-text); }
-.ui-menu [role="menuitem"]:disabled { opacity: .5; cursor: not-allowed; }
+.ui-menu :is([role="menuitem"], [role="menuitemradio"]) { min-height: var(--touch-target); width: 100%; padding: 0 var(--size-10); border-radius: var(--radius-sm); background: transparent; color: var(--color-text-soft); text-align: left; cursor: pointer; }
+.ui-menu :is([role="menuitem"], [role="menuitemradio"]):hover, .ui-menu :is([role="menuitem"], [role="menuitemradio"]):focus-visible { background: var(--color-surface-muted); color: var(--color-text); }
+.ui-menu :is([role="menuitem"], [role="menuitemradio"]):disabled { opacity: .5; cursor: not-allowed; }
 
 /* cp-responsive: viewport:content-comfort-prev */@media (max-width: 699px) {
   .ui-popover { position: fixed; inset: auto 0 0; width: 100%; padding: var(--size-10) max(var(--size-10),env(safe-area-inset-right)) calc(var(--size-10) + env(safe-area-inset-bottom)) max(var(--size-10),env(safe-area-inset-left)); border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
+}
+
+.ui-menu-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-8);
+  padding-inline: var(--size-12);
+  text-align: start;
+}
+
+.ui-menu-select > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-menu-select > svg {
+  flex: none;
+  color: var(--color-text-soft);
+}
+
+.ui-menu [role="menuitemradio"][aria-checked="true"] {
+  background: var(--color-brand-soft);
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
 }
