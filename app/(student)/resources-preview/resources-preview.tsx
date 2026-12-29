@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { PdfCover } from "@/components/resources/pdf-cover";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ import { StatusState } from "@/components/ui/status-state";
 import { Tabs } from "@/components/ui/tabs";
 import { Toast, useNotifications } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
-import { filterMaterials, intermediateSubjectLabels, type Material, type PdfLink } from "@/lib/resources/material-rows";
+import { academicResourceGroup, resourceGroups, filterMaterials, intermediateSubjectLabels, type Material, type PdfLink } from "@/lib/resources/material-rows";
 import { viewerHref } from "@/lib/resources/preview-navigation";
 import { defaultResourceFilters as defaultFilters, hasResourceQuery, resourceBrowseDefaults, resourceSessionKey, restoreResourceBrowse, swapResourceOrder, type ResourceFilters as Filters, type ResourceParams } from "@/lib/resources/collection-state";
 
@@ -41,7 +41,7 @@ const categories: Record<string, string> = {
   mcq: "MCQ booklets", notes: "Revision notes", reference: "References",
 };
 const courses: Record<string, string> = {
-  "": "All courses", foundation: "Foundation", intermediate: "Intermediate", final: "Final",
+  foundation: "Foundation", intermediate: "Intermediate", final: "Final",
 };
 const unique = (values: readonly string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
 const subjectOrder = Object.keys(intermediateSubjectLabels);
@@ -73,6 +73,30 @@ function DocumentThumbnail({ document, label, accessibleName, fullCardName, rout
       </span>
     </Link>
   </Tooltip>;
+}
+
+/** The approved resource rail and its real layout transition, also used in motion testing. */
+export function ResourceFilterRail({open,onToggle,fields,children,label="Resource filters"}:{
+  open:boolean; onToggle:()=>void; fields:ReactNode; children:ReactNode; label?:string;
+}) {
+  const id=useId();
+  return <div className={styles.filterLayout} data-collapsed={!open || undefined}>
+    <aside className={styles.filterSidebar} aria-label={label} data-collapsed={!open || undefined}>
+      <div className={styles.filterHeader}>
+        {open && <h2>Filters</h2>}
+        <Tooltip label={open ? "Hide filters" : "Show filters"}>
+          <Button type="button" variant="ghost" size="sm" className={styles.filterToggle} aria-controls={id}
+            aria-label={open ? "Hide filters" : "Show filters"} aria-expanded={open} onClick={onToggle}>
+            <Icon name="sidebar" size="control"/>
+          </Button>
+        </Tooltip>
+      </div>
+      <div id={id} className={styles.filterFields} aria-hidden={!open} inert={!open}>
+        <div className={styles.filterFieldBody}>{fields}</div>
+      </div>
+    </aside>
+    <div className={styles.filteredResults}>{children}</div>
+  </div>;
 }
 
 export function ResourcesPreview({ materials, initialLevel, initialParams = {}, sessionScope, route = "/resources-preview" }: {
@@ -113,10 +137,13 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
     return () => { cancelled = true; };
   }, [storageKey, initial, explicitQuery]);
   const feedback = useNotifications();
-  const all = useMemo(() => materials ?? [], [materials]);
+  const all = useMemo(() => (materials ?? []).map(row => ({...row, group: academicResourceGroup(row)})), [materials]);
   const levelRows = all.filter(row => !filters.level || row.level === filters.level);
   const groupRows = levelRows.filter(row => !filters.group || row.group === filters.group);
-  const subjectOptions = unique(groupRows.map(row => row.subject)).sort((a, b) => filters.level === "intermediate" ? subjectRank(a) - subjectRank(b) : 0);
+  const subjectOptions = unique([...groupRows.map(row => row.subject),
+    ...(filters.level === "intermediate" ? subjectOrder.filter(subject => !filters.group ||
+      academicResourceGroup({level: "intermediate", subject, group: ""}) === filters.group) : [])])
+    .sort((a, b) => filters.level === "intermediate" ? subjectRank(a) - subjectRank(b) : 0);
   const subjectRows = groupRows.filter(row => !filters.subject || row.subject === filters.subject);
   const matches = useMemo(() => filterMaterials(all, { ...filters, q: query }), [all, filters, query]);
   const pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
@@ -233,7 +260,9 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
   }
 
   function filterOption(key: keyof Filters, label: string, values: string[], empty: string, labels: Record<string, string> = {}) {
-    return <FilterChoice kind={key === "group" || key === "subject" || key === "level" ? "academic" : "standard"} label={label} value={filters[key]} options={[["", key === "group" && filters.level && values.length === 2 ? "Both groups" : empty, key === "group" && filters.level && values.length === 2 ? "Both" : "All"], ...values.map((value): [string, string] => [value, labels[value] ?? value])]}
+    const academic = key === "group" || key === "subject";
+    return <FilterChoice kind={academic ? "academic" : "standard"} presentation={academic ? undefined : "menu"} label={label} value={filters[key]}
+      options={[[ "", key === "group" ? "Both" : empty], ...values.map((value): [string, string] => [value, labels[value] ?? value])]}
       onChange={value => applyFilter(key, value)} />;
   }
 
@@ -248,31 +277,16 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
   const browse = materials === null
     ? <StatusState state="error" title="Resources are temporarily unavailable" description="Try loading the catalogue again."
       action={<Button type="button" onClick={() => router.refresh()}>Retry</Button>} />
-    : <div className={styles.filterLayout} data-collapsed={!filterOpen || undefined}>
-        <aside className={styles.filterSidebar} aria-label="Resource filters" data-collapsed={!filterOpen || undefined}>
-          <div className={styles.filterHeader}>
-            {filterOpen && <h2>Filters</h2>}
-            <Tooltip label={filterOpen ? "Hide filters" : "Show filters"}>
-              <Button type="button" variant="ghost" size="sm" className={styles.filterToggle} aria-controls="resources-filter-fields"
-                aria-label={filterOpen ? "Hide filters" : "Show filters"} aria-expanded={filterOpen}
-                onClick={() => desktop ? setSidebarDesktop(!filterOpen) : setSidebarMobile(!filterOpen)}>
-                <Icon name="sidebar" size="control" />
-              </Button>
-            </Tooltip>
-          </div>
-          <div id="resources-filter-fields" className={styles.filterFields} aria-hidden={!filterOpen} inert={!filterOpen}>
-          <div className={styles.filterFieldBody}>
-          <FilterChoice kind="academic" label="Course" value={filters.level} options={Object.entries(courses).map(([value, label]) => value === "" ? [value, label, "All"] as const : [value, label] as const)}
+    : <ResourceFilterRail open={filterOpen} onToggle={() => desktop ? setSidebarDesktop(!filterOpen) : setSidebarMobile(!filterOpen)}
+      fields={<>
+          <FilterChoice kind="academic" label="Level" value={filters.level} options={Object.entries(courses).map(([value, label]) => [value, label, value === "intermediate" ? "Inter" : label] as const)}
             onChange={value => applyFilter("level", value)} />
-          <FilterChoice label="Material type" value={filters.category} options={[["", "All types"], ...Object.entries(categories)]}
-            onChange={value => applyFilter("category", value)} />
-          {filterOption("group", "Group", unique(levelRows.map(row => row.group)), "All groups")}
+          {resourceGroups(filters.level).length > 0 && filterOption("group", "Group", resourceGroups(filters.level), "Both")}
           {filterOption("subject", "Subject", subjectOptions, "All subjects", intermediateSubjectLabels)}
+          <FilterChoice presentation="menu" label="Material type" value={filters.category} options={[[ "", "All types"], ...Object.entries(categories)]}
+            onChange={value => applyFilter("category", value)} />
           {filterOption("attempt", "Attempt", unique(subjectRows.map(row => row.attempt)), "All attempts")}
-          </div>
-          </div>
-        </aside>
-        <div className={styles.filteredResults}>
+      </>}>
           <Input className={styles.search} aria-label="Search resources" leading={<Icon name="search" size="control" />}
             type="search" value={query} maxLength={160} placeholder="Title, subject or attempt"
             onChange={event => { resetScroll(); setQuery(event.target.value); setPage(1); }} />
@@ -330,8 +344,7 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
       <CollectionPagination page={currentPage} pageCount={pageCount} label="Resource pages"
         onChange={next => { resetScroll(); setPage(next); }} />
         </div>
-        </div>
-    </div>;
+    </ResourceFilterRail>;
 
   return <div className={styles.page} data-resource-preview-workspace>
     <h1 className="ca:sr-only">Resources</h1>
@@ -351,5 +364,6 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
     {feedback.visible.map(({ id, ...notification }) => <Toast key={id} {...notification} onDismiss={() => feedback.dismiss(id)} />)}
   </div>;
 }
+
 
 

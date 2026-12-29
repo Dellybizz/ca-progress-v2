@@ -466,8 +466,10 @@
 .page[data-progress-preview] .workspace .sidebar {
   position: relative;
   inset: auto;
+  align-self: start;
   width: auto;
   height: auto;
+  max-height: 100%;
   box-shadow: none;
   --filter-accent: var(--color-brand);
   --filter-active: var(--color-brand-soft);
@@ -923,5 +925,6 @@
   }
   .page[data-progress-preview] .workspace[data-filters-open=false] .sidebar { padding: 0; border: 0; }
 }
+
 
 

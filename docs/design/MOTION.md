@@ -36,3 +36,7 @@ Shared menus, the navigation dock and My Files context menus use Motion AnimateP
 The 5.01 registry supplies duration and easing to both paths. Site and system reduced motion shorten transitions while preserving cleanup. Storybook exercises dismissal order, focus restoration, canceled exits, and reduced motion across the production controls.
 
 [Motion AnimatePresence documentation](https://motion.dev/docs/react-animate-presence)
+
+
+## Live animation review
+The no-index student route /animation-test exercises production controls, the approved Resources rail (including adjacent content movement), modal, side drawer, filter sheet, menu, tooltip, hover/press/selection, tab changes, disclosure, progress, loading, feedback and drag/swipe examples. The appearance controls expose real browser motion preferences; all sample interactions are local. Keep the page connected to the existing components as motion phases are added; do not duplicate the production animation engine or timing values.

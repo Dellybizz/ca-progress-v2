@@ -105,3 +105,45 @@
   }
 }
 
+
+
+.academicSection { min-width: 0; }
+.academicHeading {
+  display: flex; align-items: center; gap: var(--size-8); list-style: none;
+  color: var(--color-text); cursor: pointer; font-size: var(--font-size-control);
+}
+.academicHeading::-webkit-details-marker { display: none; }
+.academicHeading > svg:first-child { color: var(--color-brand); flex-shrink: 0; }
+.academicHeading strong { flex: 1; font-weight: var(--font-weight-semibold); }
+.academicHeading > svg:last-child { transition: transform var(--transition-fast); }
+.academicSection[open] .academicHeading > svg:last-child { transform: rotate(180deg); }
+.academicGrid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--size-6); margin-block-start: var(--size-8);
+}
+.academicGrid[data-subject] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.academicGrid[data-subject] .academicTile:first-child { grid-column: 1 / -1; }
+.academicTile { display: flex; position: relative; min-width: 0; cursor: pointer; }
+.academicLabel {
+  display: flex; flex: 1; justify-content: center; align-items: center;
+  min-width: 0; min-height: var(--size-32); padding: var(--size-4);
+  border: var(--border-width-thin) solid var(--color-border);
+  border-radius: var(--radius-sm); background: var(--color-surface);
+  color: var(--color-text); font-size: var(--font-size-small); font-weight: var(--font-weight-medium);
+  text-align: center; overflow-wrap: anywhere;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.academicLabel[data-active="true"] { border-color: var(--color-brand); color: var(--color-brand-strong); background: var(--color-brand-soft); }
+.academicTile:active .academicLabel { box-shadow: var(--shadow-press); }
+.academicHeading:focus-visible, .academicTile input:focus-visible + .academicLabel {
+  outline: var(--border-width-strong) solid var(--color-focus); outline-offset: calc(-1 * var(--border-width-strong));
+}
+@media (hover: hover) and (pointer: fine) {
+  .academicTile:hover .academicLabel:not([data-active="true"]) { background: var(--color-surface-muted); border-color: var(--color-border-strong); }
+}
+@media (pointer: coarse) {
+  .academicHeading, .academicLabel { min-height: var(--touch-target); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .academicHeading > svg:last-child, .academicLabel { transition: none; }
+}

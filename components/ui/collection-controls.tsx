@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { Icon } from "./icon";
 import { Button } from "./button";
 import { MenuSelect } from "./select";
 import { filterChoicePresentation, type FilterChoiceKind, type FilterChoiceOption } from "@/lib/design/filter-choice";
@@ -19,16 +20,32 @@ export function CollectionViewSwitch({ layout, onChange, className }: {
 
 /** A filter is a single choice, not a binary switch. Native radios provide
  * arrow-key selection, Tab entry, and one checked value without custom handlers. */
-export function FilterChoice({ label, value, options, onChange, kind = "standard" }: {
+export function FilterChoice({ label, value, options, onChange, kind = "standard", presentation }: {
   label: string;
   value: string;
   options: readonly FilterChoiceOption[];
   onChange: (value: string) => void;
   kind?: FilterChoiceKind;
+  presentation?: "menu";
 }) {
   const id = useId();
-  if (filterChoicePresentation(options.length, kind) === "menu") {
+  if (presentation === "menu" || filterChoicePresentation(options.length, kind) === "menu") {
     return <MenuSelect label={label} value={value} options={options.map(([key, text]) => [key, text] as const)} onChange={onChange} />;
+  }
+  if (kind === "academic") {
+    const subject = label === "Subject";
+    return <details open className={styles.academicSection}>
+      <summary className={styles.academicHeading} id={id + "-label"}>
+        <Icon name={subject ? "book" : "layers"} size="control"/><strong>{label}</strong><Icon name="chevronDown" size="small"/>
+      </summary>
+      <div role="radiogroup" aria-labelledby={id + "-label"} data-slot="academic-filter" data-subject={subject || undefined} className={styles.academicGrid}>
+        {options.map(([key, text, short]) => <label key={key} className={styles.academicTile}>
+          <input type="radio" name={id} value={key} checked={key === value} onChange={() => onChange(key)}
+            aria-label={text} className="ca:sr-only"/>
+          <span className={styles.academicLabel} data-active={key === value}>{short ?? text}</span>
+        </label>)}
+      </div>
+    </details>;
   }
   return <div data-slot="field" className="ui-field">
     <span id={id + "-label"} data-slot="field-label" className="ui-field__label">{label}</span>
@@ -52,4 +69,5 @@ export function CollectionPagination({ page, pageCount, onChange, className, lab
     <Button type="button" size="sm" variant="secondary" disabled={page >= pageCount} onClick={() => onChange(page + 1)}>Next</Button>
   </nav>;
 }
+
 
