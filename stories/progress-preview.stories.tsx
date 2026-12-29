@@ -214,19 +214,23 @@ export const DefaultCompletion: StoryObj<typeof meta> = {
 export const MilestoneRenderIsolation: StoryObj<typeof meta> = {
   render: () => <RenderIsolationExample />,
   play: async ({canvasElement}) => {
-    const canvas = within(canvasElement);
-    const first = within(canvas.getByRole("group", {name:"Topic 1 stages"}));
-    const sibling = within(canvas.getByRole("group", {name:"Topic 2 stages"}));
+    // Scope accessible queries to the actual row and toolbar, so the test
+    // measures row renders instead of repeatedly scanning 615 stage buttons.
+    const first = within(canvasElement.querySelector<HTMLElement>('[role="group"][aria-label="Topic 1 stages"]')!);
+    const sibling = within(canvasElement.querySelector<HTMLElement>('[role="group"][aria-label="Topic 2 stages"]')!);
+    const measurement = within(canvasElement.querySelector<HTMLElement>('[aria-label="Render isolation controls"]')!);
+    const actions = within(canvasElement.querySelector<HTMLElement>(".progress-draft-actions")!);
     const button = first.getByRole("button", {name:"First Completion"});
+    const baseline = measurement.getByRole("button", {name:"Capture row baseline"});
     await expect(button).toHaveAttribute("aria-pressed", "false");
-    await expect(canvas.getByRole("button", {name:"Capture row baseline"})).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", {name:"Capture row baseline"}));
+    await expect(baseline).toBeVisible();
+    await userEvent.click(baseline);
     await userEvent.click(button);
     await expect(button).toHaveAttribute("aria-pressed", "true");
     await expect(sibling.getByRole("button", {name:"First Completion"})).toHaveAttribute("aria-pressed", "false");
-    await userEvent.click(canvas.getByRole("button", {name:"Read row updates"}));
-    await expect(canvas.getByRole("status", {name:"Row render measurement"})).toHaveTextContent("0 unaffected rows rendered");
-    await userEvent.click(canvas.getByRole("button", {name:"Discard"}));
+    await userEvent.click(measurement.getByRole("button", {name:"Read row updates"}));
+    await expect(measurement.getByRole("status", {name:"Row render measurement"})).toHaveTextContent("0 unaffected rows rendered");
+    await userEvent.click(actions.getByRole("button", {name:"Discard"}));
     await expect(button).toHaveAttribute("aria-pressed", "false");
   },
 };
@@ -245,9 +249,11 @@ function RenderIsolationExample() {
   });
   const [observed, setObserved] = useState<number>();
   return <>
+    <div role="group" aria-label="Render isolation controls">
     <button onClick={() => fixture.reads.clear()}>Capture row baseline</button>
     <button onClick={() => setObserved([...fixture.reads].filter(index => index !== 0).length)}>Read row updates</button>
     <output aria-label="Row render measurement">{observed === undefined ? "Ready" : `${observed} unaffected rows rendered`}</output>
+    </div>
     <ProgressTracker model={fixture.model} redesign/>
   </>;
 }
