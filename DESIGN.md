@@ -214,7 +214,7 @@ system when a canonical primitive exists.
 
 - Selectors apply immediately when safe and must not trigger a full-page loading state.
 - Academic selectors preserve Level → Group → Subject → Chapter dependency.
-- Use the shared `FilterChoice` in `components/ui/collection-controls.tsx` for single-select filters. Standard sets of up to four use the approved Cards/List compact segments; academic Level/Group/Subject sets of up to eight use bordered tile radios with section headings and icons. Larger sets and established menu filters use the existing MenuSelect. Level, Group, Subject precede remaining filters; available academic groups do not depend on resource inventory. See [the collection reference](docs/design/RESOURCE-COLLECTION-REFERENCE.md). Preserve full accessible option labels, keyboard navigation, reduced motion and touch targets.
+- Use the shared `FilterChoice` in `components/ui/collection-controls.tsx` for single-select filters. Standard sets of up to four use the approved Cards/List compact segments; academic Level/Group/Subject sets of up to eight use bordered tile radios without visible headings or disclosure chevrons; retain full accessible radio-group names. Use compact Fnd, Inter, Final level labels. Do not duplicate selections as removable chips. Larger sets and established menu filters use the existing MenuSelect. Menu filters retain their visible headings. Expanded side-by-side filter cards stretch to the workspace bottom with a four-pixel gap, including when empty. Collapsed icon centres align with the adjacent page control row. Level, Group, Subject precede remaining filters; available academic groups do not depend on resource inventory. See [the collection reference](docs/design/RESOURCE-COLLECTION-REFERENCE.md). Preserve full accessible option labels, keyboard navigation, reduced motion and touch targets.
 - Label the combined CA group segment “Both” when both groups are the actual scope; use “All” when the scope is genuinely unrestricted. Existing pages migrate individually after approval.
 - Subject labels use the agreed compact names: Law, Costing, Audit and FM SM.
 - Taxation subheadings are Income Tax (DT) and Goods and Services Tax (IDT).
@@ -493,5 +493,6 @@ Use the [shared accessibility contract](docs/design/ACCESSIBILITY.md) for landma
 ## Central animation timings and easing — 5.01
 
 Use the [central motion tokens](docs/design/MOTION.md) for UI animation and transition timing. Reuse the Open Props curves through CA Progress semantic aliases. Let CSS handle reduced motion and keep functional cleanup, input thresholds and network deadlines independent.
+
 
 
