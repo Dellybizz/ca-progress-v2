@@ -49,12 +49,11 @@ function Overlay({ open, onClose, title, description, children, kind }: OverlayP
           }}
           onCloseAutoFocus={event => {
             event.preventDefault();
-            const opener = returnFocus.current;
-            returnFocus.current = null;
             const activeDialog = document.activeElement?.closest('[aria-modal="true"]');
-            if (opener?.isConnected && (!activeDialog || activeDialog === event.target || activeDialog.contains(opener))) {
-              opener.focus({ preventScroll: true });
+            if (returnFocus.current?.isConnected && (!activeDialog || activeDialog === event.target || activeDialog.contains(returnFocus.current))) {
+              returnFocus.current.focus({ preventScroll: true });
             }
+            returnFocus.current = null;
           }}>
           <section data-slot="dialog-content" className={`ui-dialog ui-dialog--${kind}`}>
             <header inert={!open}>
