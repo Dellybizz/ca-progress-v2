@@ -262,8 +262,8 @@ export const StickySubjectHeading: StoryObj<typeof meta> = {
   play: async ({canvasElement}) => {
     const canvas=within(canvasElement);
     const pane=canvas.getByRole("region",{name:"Chapter progress list"});
-    const first=within(pane).getByRole("heading",{name:"Advanced Accounting",exact:true});
-    const second=within(pane).getByRole("heading",{name:"Law",exact:true});
+    const first=within(pane).getByRole("heading",{name:/^Advanced Accounting$/});
+    const second=within(pane).getByRole("heading",{name:/^Law$/});
     const edge=()=>pane.getBoundingClientRect().top;
     for(const heading of [first,second]){
       await expect(getComputedStyle(heading).position).toBe("sticky");
