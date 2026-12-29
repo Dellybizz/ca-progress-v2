@@ -80,6 +80,12 @@ export const BrowseAndOrganise: Story = {
     await expect(canvas.getByRole("link", { name: /^Questions —/ })).toHaveAttribute("href",
       "/resources/library/audit-preview?from=%2Fresources-preview&label=Resources+preview");
     await expect(canvas.getByRole("button", { name: "Study list for Auditing and Ethics, Audit question paper" })).toBeVisible();
+  },
+};
+
+export const CollectionLayoutsAndBookmark: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
     const viewSwitch = canvas.getByRole("switch", { name: "List view" });
     await expect(viewSwitch).toHaveAttribute("aria-checked", "false");
     await userEvent.click(viewSwitch);

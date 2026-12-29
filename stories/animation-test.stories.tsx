@@ -42,8 +42,12 @@ export const LayoutReflow: Story = {
     const trigger = canvas.getByRole("button", { name: "Rotate cards" });
     const root = canvasElement.ownerDocument.documentElement;
     const reduced = root.dataset.reduceMotion === "true" || matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const previous = root.style.getPropertyValue("--motion-move");
-    if (!reduced) root.style.setProperty("--motion-move", "750ms");
+    const transforms: string[] = [];
+    const observer = new MutationObserver(() => {
+      if (card.style.transform && card.style.transform !== "none") transforms.push(card.style.transform);
+    });
+    await waitFor(() => expect(card).toHaveAttribute("data-layout-projected", reduced ? "off" : "position"));
+    observer.observe(card, { attributes: true, attributeFilter: ["style"] });
     try {
       await userEvent.click(trigger);
       const reordered = list.getAllByRole("listitem");
@@ -51,15 +55,15 @@ export const LayoutReflow: Story = {
       await expect(reordered[0]).toHaveTextContent("Law");
       await expect(trigger).toHaveFocus();
       if (!reduced) {
-        await waitFor(() => expect(getComputedStyle(card).transform).not.toBe("none"));
-        const matrix = new DOMMatrixReadOnly(getComputedStyle(card).transform);
+        await waitFor(() => expect(transforms.length).toBeGreaterThan(0));
+        const matrix = new DOMMatrixReadOnly(transforms[0]);
         await expect(matrix.a).toBe(1);
         await expect(matrix.d).toBe(1);
       }
       await waitFor(() => expect(getComputedStyle(card).transform).toBe("none"));
+      if (reduced) await expect(transforms).toEqual([]);
     } finally {
-      if (previous) root.style.setProperty("--motion-move", previous);
-      else root.style.removeProperty("--motion-move");
+      observer.disconnect();
     }
   },
 };
