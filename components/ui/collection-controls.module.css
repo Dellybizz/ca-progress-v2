@@ -6,6 +6,11 @@
   display: flex;
 }
 
+.viewSwitch > span, .filterChoice, .academicGrid { isolation: isolate; }
+.segment, .academicLabel { position: relative; }
+.segmentText { position: relative; z-index: 1; min-width: 0; }
+.selectedPlate { position: absolute; inset: 0; border-radius: inherit; background: var(--color-brand-soft); pointer-events: none; }
+
 .segment {
   padding: var(--size-4) var(--size-8);
   border-radius: var(--radius-sm);
@@ -14,7 +19,6 @@
 
 .segment[data-active="true"] {
   color: var(--color-brand);
-  background: var(--color-brand-soft);
 }
 
 .filterChoice {
@@ -59,7 +63,6 @@
 
 .filterOption .segment[data-active="true"] {
   color: var(--color-brand-strong);
-  background: var(--color-brand-soft);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -133,7 +136,7 @@
   text-align: center; overflow-wrap: anywhere;
   transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
-.academicLabel[data-active="true"] { border-color: var(--color-brand); color: var(--color-brand-strong); background: var(--color-brand-soft); }
+.academicLabel[data-active="true"] { border-color: var(--color-brand); color: var(--color-brand-strong); }
 .academicTile:active .academicLabel { box-shadow: var(--shadow-press); }
 .academicHeading:focus-visible, .academicTile input:focus-visible + .academicLabel {
   outline: var(--border-width-strong) solid var(--color-focus); outline-offset: calc(-1 * var(--border-width-strong));

@@ -40,3 +40,15 @@ The 5.01 registry supplies duration and easing to both paths. Site and system re
 
 ## Live animation review
 The no-index student route /animation-test exercises production controls, the approved Resources rail (including adjacent content movement), modal, side drawer, filter sheet, menu, tooltip, hover/press/selection, tab changes, disclosure, progress, loading, feedback and drag/swipe examples. The appearance controls expose real browser motion preferences; all sample interactions are local. Keep the page connected to the existing components as motion phases are added; do not duplicate the production animation engine or timing values.
+
+## Layout and component transitions · 5.04
+
+The pinned Motion projection engine handles layout changes through the shared LayoutMotionGroup, LayoutIndicator, LayoutItem, and LayoutScrollRegion. The adapter converts the CSS duration to seconds and reads the existing standard easing. Motion's layout features load on demand. Both system and site reduced motion disable projection while keeping committed content and selection cues available.
+
+Shared tabs, the card/list switch, and segmented and academic filters move a decorative selection indicator between options. The underlying native controls and focus model remain in place. Each group has its own Motion layout ID namespace. Resources cards use position-only projection for retained items when the committed result IDs change. The results scroller participates in projection measurements. Scrolling, search updates with identical result IDs, and responsive resize do not request a new reflow animation.
+
+Pointer and keyboard sorting retain dnd-kit transforms. Resizing, continuous rail width changes, native disclosure geometry, and specialist viewer motion retain their current owners. Avoid projecting a whole live pane or scaling its text during a layout transition. Use position-only mode for stable record IDs and preserve one interactive DOM tree.
+
+The Animation test page exercises actual card reordering. Browser tests verify keyboard focus, DOM identity, motion without stretching card content, and reduced motion. The design architecture check rejects page-local Motion layout IDs and measurement configuration.
+
+[Motion layout animations](https://motion.dev/docs/react-layout-animations)

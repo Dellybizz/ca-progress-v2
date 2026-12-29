@@ -12,6 +12,7 @@ import { DataList, DataListActions, DataListContent, DataListDescription, DataLi
 import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
+import { LayoutItem, LayoutMotionGroup, LayoutScrollRegion } from "@/components/ui/layout-motion";
 import { AdaptiveGrid } from "@/components/ui/layout";
 import { Menu } from "@/components/ui/popover";
 import { SortableGroup, SortableRow } from "@/components/ui/sortable";
@@ -274,6 +275,7 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
   ] as const;
   const activeFilterCount = filterChips.filter(([, value]) => value).length;
 
+  const layoutVersion = rows.map(row => row.id).join(",");
   const browse = materials === null
     ? <StatusState state="error" title="Resources are temporarily unavailable" description="Try loading the catalogue again."
       action={<Button type="button" onClick={() => router.refresh()}>Retry</Button>} />
@@ -309,10 +311,12 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
           <CollectionViewSwitch layout={layout} onChange={setLayout}  />
         </div>
       </div>
-      <div ref={resultsScroll} onScroll={rememberScroll} className={styles.resultsScroll} role="region" aria-label="Resource results" tabIndex={0}>
+      <LayoutMotionGroup><LayoutScrollRegion ref={resultsScroll} onScroll={rememberScroll} className={styles.resultsScroll} role="region" aria-label="Resource results" tabIndex={0}>
       {rows.length === 0 ? <EmptyState title={all.length ? "No matching resources" : "No resources available"} description={all.length ? "Try another search or clear your filters." : "Published academic materials will appear here."}
         action={<Button type="button" variant="secondary" onClick={reset}>Clear filters</Button>} /> : layout === "cards" ?
-        <AdaptiveGrid flow="fill" density="compact" equalRows className={styles.grid}>{rows.map(row => resourceCard(row))}</AdaptiveGrid> :
+        <AdaptiveGrid flow="fill" density="compact" equalRows className={styles.grid}>
+          {rows.map(row => <LayoutItem key={row.id} version={layoutVersion} className="ca:grid ca:min-w-0">{resourceCard(row)}</LayoutItem>)}
+        </AdaptiveGrid> :
         <DataList label="Academic resources" className={styles.resourceList}>
           {rows.map(row => <DataListItem key={row.id} variant="outline" size="compact" className={styles.resourceRow}>
             <DataListContent>
@@ -343,7 +347,7 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
         </DataList>}
       <CollectionPagination page={currentPage} pageCount={pageCount} label="Resource pages"
         onChange={next => { resetScroll(); setPage(next); }} />
-        </div>
+      </LayoutScrollRegion></LayoutMotionGroup>
     </ResourceFilterRail>;
 
   return <div className={styles.page} data-resource-preview-workspace>

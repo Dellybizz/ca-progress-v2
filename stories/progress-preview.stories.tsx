@@ -34,7 +34,6 @@ export const Preview: StoryObj<typeof meta> = {
     await expect(indicator).toHaveAttribute("data-dirty","false");
     const beforeUnload = () => {const event = new Event("beforeunload",{cancelable:true});window.dispatchEvent(event);return event.defaultPrevented;};
     await expect(beforeUnload()).toBe(false);
-    const search = tracker.getByRole("textbox",{name:"Search chapters"});
     const summary = within(tracker.getByRole("group",{name:"Syllabus progress: All subjects"}));
     await expect(summary.getAllByRole("progressbar")).toHaveLength(5);
     await expect(tracker.getByRole("button",{name:/^Saved$/})).toHaveAttribute("aria-disabled","true");
@@ -69,6 +68,20 @@ export const Preview: StoryObj<typeof meta> = {
     await userEvent.click((await sidebar.findByRole("radio",{name:/^All subjects$/})).closest("label")!);
     await userEvent.click(sidebar.getByRole("button",{name:"Collapse filters"}));
     await expect(sidebar.getByRole("button",{name:"Expand filters"})).toHaveAttribute("aria-expanded","false");
+  },
+};
+
+export const DraftAndChapterDisclosure: StoryObj<typeof meta> = {
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const tracker = within(canvas.getByRole("region", {name:"Syllabus tracker"}));
+    const search = tracker.getByRole("textbox", {name:"Search chapters"});
+    const indicator = tracker.getByRole("status").parentElement!;
+    const beforeUnload = () => {
+      const event = new Event("beforeunload", {cancelable:true});
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
     await userEvent.type(search, "inventories");
     const rowControls = within(canvas.getByRole("group",{name:"Inventories stages"}));
     await expect(rowControls.getByRole("button",{name:"Revision 1"})).toBeDisabled();

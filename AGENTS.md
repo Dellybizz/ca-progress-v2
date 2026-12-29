@@ -130,3 +130,7 @@ Use the [shared motion contract](docs/design/MOTION.md#hover-press-and-selection
 ## Permanent menu, modal and drawer transitions - Design System 5.03
 
 Use the [overlay motion contract](docs/design/MOTION.md#menu-modal-and-drawer-transitions--503). Shared overlays use Radix and token-based CSS keyframes. Shared floating menus use Motion presence and the same CSS registry, with sole dismissal ownership in Radix and placement from Floating UI. Exit presentation must release interactive content immediately or retain modal focus and scroll containment until completion, as appropriate for the surface. New overlays should inherit the shared primitives and verify both motion preferences in Storybook.
+
+## Permanent layout and component transitions - Design System 5.04
+
+Use the shared [layout motion primitives](docs/design/MOTION.md#layout-and-component-transitions--504). Read the existing motion tokens, keep focus and DOM identity stable, and animate a committed layout change only when the feature owns it. Isolate shared selection indicators, measure scrolling containers where applicable, preserve reduced motion, and leave existing drag/resize engines responsible for their gestures.

@@ -127,13 +127,9 @@ export const InteractionFeedback: StoryObj<typeof meta> = {
     await expect(answers).toHaveFocus();
     await expect(answers).toHaveAttribute("aria-selected", "true");
     await expect(questions).toHaveAttribute("aria-selected", "false");
-    await waitFor(() => expect(getComputedStyle(answers, "::after").opacity).toBe("1"));
+    await expect(answers.querySelector("[data-layout-indicator]")).toBeVisible();
+    await expect(questions.querySelector("[data-layout-indicator]")).toBeNull();
     await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Suggested answers");
 
-    const root = canvasElement.ownerDocument.documentElement;
-    const reduced = root.dataset.reduceMotion === "true" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const selectionTiming = parseMotionTime(getComputedStyle(answers, "::after").transitionDuration);
-    if (reduced) await expect(selectionTiming).toBeLessThan(1);
-    else await expect(selectionTiming).toBeCloseTo(parseMotionTime(getComputedStyle(root).getPropertyValue("--motion-fast")));
   },
 };

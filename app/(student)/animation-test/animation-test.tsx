@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { CollectionViewSwitch, FilterChoice } from "@/components/ui/collection-controls";
 import { Icon } from "@/components/ui/icon";
+import { AdaptiveGrid } from "@/components/ui/layout";
+import { LayoutItem, LayoutMotionGroup } from "@/components/ui/layout-motion";
 import { Input } from "@/components/ui/input";
 import { Drawer, Modal } from "@/components/ui/overlay";
 import { Menu } from "@/components/ui/popover";
@@ -18,6 +20,8 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { AppearanceControls } from "@/components/preferences/appearance-controls";
 import { SortableExample } from "../design-system-test/sortable-example";
 import { SwipeExample } from "../design-system-test/swipe-example";
+
+const sampleCards = ["Accounting", "Law", "Tax"];
 
 type Surface = "dialog" | "drawer" | "sheet";
 export function AnimationTest() {
@@ -99,7 +103,22 @@ export function AnimationTest() {
         {notifications.visible.map(item=><Toast key={item.id} title={item.title} description={item.description} tone={item.tone} onDismiss={()=>notifications.dismiss(item.id)}/>)}
       </CardBody>
     </Card>
+    <LayoutMotionGroup><CardLayoutExample/></LayoutMotionGroup>
     <SortableExample/><SwipeExample/>
     <Card><CardHeader title="Appearance and reduced motion" description="These controls change your real browser preferences. Compare motion in the examples above."/><CardBody><AppearanceControls/></CardBody></Card>
   </section>;
+}
+
+export function CardLayoutExample() {
+  const [cardOrder, setCardOrder] = useState(sampleCards);
+  return <Card>
+      <CardHeader title="Card layout transitions" action={<Button variant="secondary" onClick={() => setCardOrder(order => [...order.slice(1), order[0]])}>Rotate cards</Button>}/>
+      <CardBody>
+          <AdaptiveGrid role="list" aria-label="Reflow example cards" density="compact" equalRows>
+            {cardOrder.map(subject => <LayoutItem key={subject} version={cardOrder.join(",")} role="listitem" className="ca:grid">
+              <Card><CardHeader title={subject}/></Card>
+            </LayoutItem>)}
+          </AdaptiveGrid>
+      </CardBody>
+    </Card>;
 }
