@@ -134,3 +134,7 @@ Use the [overlay motion contract](docs/design/MOTION.md#menu-modal-and-drawer-tr
 ## Permanent layout and component transitions - Design System 5.04
 
 Use the shared [layout motion primitives](docs/design/MOTION.md#layout-and-component-transitions--504). Read the existing motion tokens, keep focus and DOM identity stable, and animate a committed layout change only when the feature owns it. Isolate shared selection indicators, measure scrolling containers where applicable, preserve reduced motion, and leave existing drag/resize engines responsible for their gestures.
+
+## Permanent page navigation transitions - Design System 5.05
+
+Use the [page navigation contract](docs/design/MOTION.md#page-navigation-transitions--505). Shared navigation uses PageNavigationLink and the one root commit observer. Keep Next responsible for routing, scroll, and history. Bound native snapshot time, animate only the routed surface, and keep reduced motion and independent editors/viewers respected. Avoid page-level click interception, forced route remounts, and per-route animation clocks.

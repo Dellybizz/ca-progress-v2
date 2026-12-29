@@ -1,4 +1,4 @@
-import { parseMotionTime } from "./motion-duration.mjs";
+import { parseMotionEase, parseMotionTime } from "./motion-duration.mjs";
 import type { Transition } from "motion/react";
 
 const idle = "0ms|linear|reduce";
@@ -46,9 +46,5 @@ export function subscribeLayoutMotion(listener: () => void) {
 export function layoutMotionTransition(settings: string) {
   const [time, curve, policy] = settings.split("|");
   const duration = policy === "reduce" ? 0 : parseMotionTime(time) / 1000;
-  const bezier = curve.trim().match(/^cubic-bezier\(([^)]+)\)$/)?.[1].split(",").map(Number);
-  const ease = bezier?.length === 4 && bezier.every(Number.isFinite)
-    ? bezier as [number, number, number, number]
-    : "linear";
-  return { type: "tween", duration, ease } satisfies Transition;
+  return { type: "tween", duration, ease: parseMotionEase(curve) } satisfies Transition;
 }

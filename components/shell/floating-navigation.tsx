@@ -1,5 +1,5 @@
 "use client";
-import Link from 'next/link';
+import {PageNavigationLink as Link} from './page-navigation-link';
 import {AnimatePresence} from 'motion/react';
 import {useFloatingMotion} from '@/lib/design/floating-motion';
 import {DismissableLayer} from '@radix-ui/react-dismissable-layer';
