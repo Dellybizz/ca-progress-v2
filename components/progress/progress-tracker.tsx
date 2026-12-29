@@ -10,6 +10,7 @@ import { orderAccountingRows } from "@/lib/progress/accounting-order.mjs";
 import styles from "./progress-preview.module.css";
 import { subjectTitleMotion } from "@/lib/progress/subject-title-motion.mjs";
 import { Icon } from "@/components/ui/icon";
+import { ProgressTrack } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Card } from "@/components/ui/card";
@@ -422,7 +423,7 @@ export function ProgressTracker({
             {metrics.map(metric=><div key={metric.key} className={styles.candidateMetric} data-completion={metric.key==="completed"||undefined}>
               <span>{metric.label}</span>
               <strong>{metric.count}{metric.key==="completed"&&<small> · {firstPercent}%</small>}</strong>
-              <progress value={metric.count} max={Math.max(1,overview.total)} aria-label={`${metric.key==="completed"?"Units completed":metric.label}: ${overviewScope}`}/>
+              <ProgressTrack value={metric.count} max={Math.max(1,overview.total)} label={`${metric.key==="completed"?"Units completed":metric.label}: ${overviewScope}`}/>
             </div>)}
           </div>
         </div>
@@ -436,7 +437,7 @@ export function ProgressTracker({
             <h2>Completion <small>· {overviewScope} ({overviewChapterCount} {overviewChapterCount===1?"chapter":"chapters"})</small></h2>
             <div className={styles.overviewMeasure}>
               <strong>{overview.completed}<small> / {overview.total} {overview.total===1?"unit":"units"}</small></strong>
-              <progress value={overview.completed} max={Math.max(1,overview.total)} aria-label={`Units completed: ${overviewScope}`} />
+              <ProgressTrack value={overview.completed} max={Math.max(1,overview.total)} label={`Units completed: ${overviewScope}`} />
             </div>
           </div>
         </div>

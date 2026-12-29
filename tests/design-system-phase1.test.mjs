@@ -50,7 +50,7 @@ test("Phase 1 primitives avoid generic floating SaaS treatments", () => {
   assert.match(components, /\.ui-card\s*\{[\s\S]*?box-shadow:\s*none;/);
   assert.doesNotMatch(components, /translateY\(-1px\)/);
   assert.doesNotMatch(components, /translateY\(-2px\)/);
-  assert.match(components, /\.ui-progress span\s*\{[\s\S]*?background:\s*var\(--color-brand\);/);
+  assert.match(components, /\.ui-progress span\s*\{[\s\S]*?background:\s*var\(--progress-color, var\(--color-brand\)\);/);
   assert.match(components, /\.page-header__eyebrow\s*\{[\s\S]*?text-transform:\s*none;/);
   assert.match(components, /@media \(prefers-reduced-motion: reduce\)/);
 });

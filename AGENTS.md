@@ -138,3 +138,10 @@ Use the shared [layout motion primitives](docs/design/MOTION.md#layout-and-compo
 ## Permanent page navigation transitions - Design System 5.05
 
 Use the [page navigation contract](docs/design/MOTION.md#page-navigation-transitions--505). Shared navigation uses PageNavigationLink and the one root commit observer. Keep Next responsible for routing, scroll, and history. Bound native snapshot time, animate only the routed surface, and keep reduced motion and independent editors/viewers respected. Avoid page-level click interception, forced route remounts, and per-route animation clocks.
+
+## Permanent loading and progress motion - Design System 5.06
+
+Use the [loading motion contract](docs/design/MOTION.md#loading-and-progress-animations--506).
+Use the shared loading aliases and progress primitives. Pass null for unknown completion and preserve
+the actual value when work is measurable. Keep loading cues visible with reduced motion. Preserve
+placement, accessible status and feature-specific loading and completion rules.

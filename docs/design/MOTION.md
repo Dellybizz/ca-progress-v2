@@ -62,3 +62,13 @@ Next owns the route update and commit. A short snapshot deadline releases slow o
 Ordinary committed routes use the lightweight Motion opacity effect on a clipped, noninteractive layer. This covers cold links, programmatic routes, browser history, and browsers without native transitions. Editors and viewers avoid page effects. Search text, ordinary filters, and fragment changes preserve their existing interactions. Both animation paths use the 5.01 tokens and honor the site and device reduced-motion preferences.
 
 [Native View Transition API](https://developer.mozilla.org/en-US/docs/Web/API/Document/startViewTransition) · [Motion animation](https://motion.dev/docs/animate)
+
+## Loading and progress animations — 5.06
+
+The canonical tokens and generated public mirror contain the Open Props spin and blink keyframes with CA Progress timings. Use the loading animation aliases for spinners, quiet status indicators, skeletons and indeterminate progress. The shared skeleton sweeps a decorative overlay. Existing route skeletons can use the background sweep with their own placeholder geometry. Both site and system reduced-motion preferences leave static loading indicators, and the same CSS works before hydration.
+
+Use Progress with its label and ProgressTrack when a feature supplies its own framing. Pass the actual value and maximum or pass null when the amount of work is unknown. Known zero and unknown progress are distinct for visuals and assistive technology. Determinate fills use the central width transition, and their accessible value updates immediately. Native progress controls that already render task values, native media controls, the study timer ring and third-party renderers keep their own semantics and presentation. Only application-owned loading chrome uses these animations.
+
+The CSS guard rejects direct use of spinner and shimmer duration tokens outside the registry. Storybook exercises an unknown operation, known zero, a measurable update, both motion preferences and a quiet loading fallback.
+
+[Pinned Open Props animations source](https://github.com/argyleink/open-props/blob/f39ab7c377a0e047f930982e3611bbc95254a260/src/props.animations.css) · [Project licence copy](OPEN-PROPS-LICENSE.txt)

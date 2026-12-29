@@ -62,8 +62,7 @@
 }
 .ui-button--sm { min-height: var(--size-36); padding-inline: 11px; border-radius: var(--radius-sm); font-size: var(--font-size-small); }
 .ui-button--lg { min-height: var(--size-48); padding-inline: var(--size-18); border-radius: var(--radius-md); font-size: var(--font-size-control); }
-.ui-button__spinner { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin var(--motion-spinner) var(--ease-linear) infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
+.ui-button__spinner { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation:var(--loading-spin); }
 
 /* Form controls */
 .ui-input, .ui-select, .ui-field__control { color: var(--color-text); }
@@ -151,14 +150,18 @@
 .ui-progress-meta { display: flex; justify-content: space-between; gap: var(--size-12); color: var(--color-text-faint); font-size: var(--font-size-caption); }
 .ui-progress-meta strong { color: var(--color-text-soft); font-weight: var(--font-weight-semibold); }
 .ui-progress { width: 100%; height: 6px; overflow: hidden; border-radius: var(--radius-full); background: var(--color-surface-strong); }
-.ui-progress span { display: block; height: 100%; border-radius: inherit; background: var(--color-brand); transition: width var(--motion-measure) var(--ease-standard); }
+.ui-progress span { display: block; height: 100%; border-radius: inherit; background: var(--progress-color, var(--color-brand)); transition: var(--progress-fill-motion); }
+.ui-progress[data-indeterminate] span { width: 30%; margin-inline: auto; animation: var(--loading-progress); transition: none; }
+@media (forced-colors: active) {
+  .ui-progress { outline: var(--border-width-thin) solid CanvasText; }
+  .ui-progress span { forced-color-adjust: none; background: Highlight; }
+}
 .ui-progress--sm { height: 4px; }
 .ui-progress--lg { height: 8px; }
 
 /* Loading */
 .ui-skeleton { position: relative; display: block; overflow: hidden; border-radius: var(--radius-sm); background: var(--color-surface-strong); }
-.ui-skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-surface) 78%, transparent), transparent); animation: shimmer var(--motion-shimmer) var(--ease-balanced) infinite; }
-@keyframes shimmer { to { transform: translateX(100%); } }
+.ui-skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-surface) 78%, transparent), transparent); animation:var(--loading-shimmer); }
 :root[data-reduce-motion="true"] .ui-skeleton::after { display: none; }
 
 /* Empty states */

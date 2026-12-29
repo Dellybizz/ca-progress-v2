@@ -82,10 +82,7 @@
 .overviewMeasure { display:flex; align-items:center; gap:var(--size-12); min-width:0; flex-wrap:wrap; }
 .overview strong { color:var(--overview-accent); font-size:24px; line-height:1.15; white-space:nowrap; font-weight:750; }
 .overview small { color:var(--overview-muted); font-size:12px; font-weight:500; }
-.overview progress { display:block; flex:1 1 75px; min-width:45px; width:100%; height:8px; margin:0; appearance:none; border:0; border-radius:var(--radius-full); overflow:hidden; background:var(--overview-track); accent-color:var(--overview-accent); }
-.overview progress::-webkit-progress-bar { background:var(--overview-track); border-radius:var(--radius-full); }
-.overview progress::-webkit-progress-value { background:var(--overview-accent); border-radius:var(--radius-full); }
-.overview progress::-moz-progress-bar { background:var(--overview-accent); border-radius:var(--radius-full); }
+.overview [data-slot="progress"] { flex:1 1 75px; min-width:45px; height:8px; background:var(--overview-track); --progress-color:var(--overview-accent); }
 .overview dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:0; padding-left:var(--size-16); border-left:1px solid var(--overview-border); }
 .overview dl div { display:grid; grid-template-columns:28px minmax(0,1fr); align-items:center; column-gap:var(--size-10); row-gap:3px; border:1px solid var(--overview-border); background:var(--overview-tile); border-radius:var(--radius-lg); padding:9px var(--size-12); min-height:52px; }
 .overview dl svg { grid-row:1/3; color:var(--overview-accent); }
@@ -651,7 +648,7 @@
 .candidateMetric > strong { color: var(--color-text); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
 .candidateMetric[data-completion] > strong { color: var(--color-success); }
 .candidateMetric small { font-size: var(--font-size-small); font-weight: var(--font-weight-medium); }
-.candidateMetric progress {
+.candidateMetric [data-slot="progress"] {
   display: block;
   width: 100%;
   height: var(--size-4);
@@ -660,11 +657,8 @@
   border-radius: var(--radius-full);
   overflow: hidden;
   background: var(--color-surface-strong);
-  accent-color: var(--color-success);
+  --progress-color: var(--color-success);
 }
-.candidateMetric progress::-webkit-progress-bar { background: var(--color-surface-strong); }
-.candidateMetric progress::-webkit-progress-value { background: var(--color-success); border-radius: var(--radius-full); }
-.candidateMetric progress::-moz-progress-bar { background: var(--color-success); border-radius: var(--radius-full); }
 .page[data-progress-preview] .workspace :global(.progress-subject-section) {
   border-radius: var(--radius-lg);
   padding: var(--size-12);

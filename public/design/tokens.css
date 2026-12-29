@@ -446,6 +446,12 @@
   --ease-balanced: var(--op-ease-in-out-2);
   --ease-emphasized: var(--op-ease-expo-out);
   --ease-linear: linear;
+  --loading-spin: none;
+  --loading-blink: none;
+  --loading-shimmer: none;
+  --loading-background-sweep: none;
+  --loading-progress: none;
+  --progress-fill-motion: none;
   --transition-fast: var(--motion-fast) var(--ease-standard);
   --transition-base: var(--motion-base) var(--ease-standard);
 }
@@ -576,3 +582,36 @@
 /* Document paper has a separate fixed presentation, not a page UI theme. */
 /* Paper remains light and legible when the surrounding app uses dark mode. */
 .note-register .note-register-content,.note-register-print-flow{--color-text:#172033;--color-text-muted:#64748b;--color-text-faint:#94a3b8;--color-surface:#ffffff;--color-bg-subtle:#f8fafc;--color-border:#cbd5e1;--color-border-strong:#94a3b8}
+
+/* Loading motion is opt-in when both preferences allow it. The spin and blink
+   keyframes are from the pinned Open Props animations pack, namespaced here. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion="true"]) {
+    --loading-spin: ca-loading-spin var(--motion-spinner) var(--ease-linear) infinite;
+    --loading-blink: ca-loading-blink var(--motion-shimmer) var(--ease-balanced) infinite;
+    --loading-shimmer: ca-loading-shimmer var(--motion-shimmer) var(--ease-balanced) infinite;
+    --loading-background-sweep: ca-loading-background-sweep var(--motion-shimmer) var(--ease-balanced) infinite;
+    --loading-progress: ca-loading-progress var(--motion-shimmer) var(--ease-balanced) infinite;
+    --progress-fill-motion: width var(--motion-measure) var(--ease-standard);
+  }
+}
+
+@keyframes ca-loading-spin {
+  to { transform: rotate(1turn); }
+}
+@keyframes ca-loading-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .5; }
+}
+@keyframes ca-loading-shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+@keyframes ca-loading-background-sweep {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@keyframes ca-loading-progress {
+  from { transform: translateX(-220%); }
+  to { transform: translateX(220%); }
+}

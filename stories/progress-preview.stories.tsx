@@ -26,8 +26,8 @@ export default meta;
 export const Preview: StoryObj<typeof meta> = {
   play: async ({canvasElement}) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("progressbar",{name:"Units completed: All subjects"})).toHaveAttribute("value","1");
-    await expect(canvas.getByRole("progressbar",{name:"Revision 2: All subjects"})).toHaveAttribute("value","0");
+    await expect(canvas.getByRole("progressbar",{name:"Units completed: All subjects"})).toHaveAttribute("aria-valuenow","1");
+    await expect(canvas.getByRole("progressbar",{name:"Revision 2: All subjects"})).toHaveAttribute("aria-valuenow","0");
     const tracker = within(canvas.getByRole("region",{name:"Syllabus tracker"}));
     await expect(tracker.getByRole("heading",{name:"Syllabus tracker"})).toBeVisible();
     await expect(tracker.getByText("4 units",{exact:true})).toBeVisible();

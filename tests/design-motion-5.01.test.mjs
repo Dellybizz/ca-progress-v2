@@ -10,13 +10,14 @@ test("motion governance rejects raw values and token fallbacks in timing declara
     ["transition-timing-function", "cubic-bezier(.2, 0, .5, 1)"],
     ["--drawer-easing", "ease-in-out"],
     ["animation", "spin var(--motion-spinner) steps(2)"],
-  ]).length, 5);
+    ["animation", "local-shimmer var(--motion-shimmer) var(--ease-balanced) infinite"],
+  ]).length, 6);
 });
 
 test("motion governance accepts central tokens and leaves unrelated properties alone", () => {
   assert.deepEqual(unmanagedMotion([
     ["transition", "opacity var(--transition-base)"],
-    ["animation", "spin var(--motion-spinner) var(--ease-linear) infinite"],
+    ["animation", "var(--loading-spin)"],
     ["animation-delay", "var(--motion-ambient-offset)"],
     ["-webkit-transition", "none"],
     ["background-image", "linear-gradient(45deg, #000, #fff)"],
