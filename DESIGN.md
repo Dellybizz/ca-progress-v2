@@ -214,7 +214,8 @@ system when a canonical primitive exists.
 
 - Selectors apply immediately when safe and must not trigger a full-page loading state.
 - Academic selectors preserve Level → Group → Subject → Chapter dependency.
-- Use “Both groups”, not “All groups”, where both CA groups are the actual scope.
+- Use the shared `FilterChoice` in `components/ui/collection-controls.tsx` for single-select filters. Follow the approved Cards/List visual pattern; standard sets of up to four options and academic Course/Level/Group/Subject sets of up to eight (including All) use compact segmented radios. Larger sets use the existing MenuSelect. See [the collection reference](docs/design/RESOURCE-COLLECTION-REFERENCE.md). Preserve full accessible option labels, keyboard navigation, reduced motion and touch targets.
+- Label the combined CA group segment “Both” when both groups are the actual scope; use “All” when the scope is genuinely unrestricted. Existing pages migrate individually after approval.
 - Subject labels use the agreed compact names: Law, Costing, Audit and FM SM.
 - Taxation subheadings are Income Tax (DT) and Goods and Services Tax (IDT).
 - FM SM subheadings are Financial Management and Strategic Management.
@@ -492,3 +493,4 @@ Use the [shared accessibility contract](docs/design/ACCESSIBILITY.md) for landma
 ## Central animation timings and easing — 5.01
 
 Use the [central motion tokens](docs/design/MOTION.md) for UI animation and transition timing. Reuse the Open Props curves through CA Progress semantic aliases. Let CSS handle reduced motion and keep functional cleanup, input thresholds and network deadlines independent.
+
