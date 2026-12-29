@@ -2,6 +2,8 @@
 import Link from 'next/link';
 
 import {useDeferredValue,useEffect,useMemo,useRef,useState,useSyncExternalStore} from 'react';
+import {PublicQueryProvider} from '@/components/data/public-query-provider';
+import {usePublishedCatalogue} from '@/lib/resources/use-published-catalogue';
 import {useStudentContext} from '@/components/academic/student-context-provider';
 import {Icon} from '@/components/ui/icon';
 import {resourceCategories,resourceLevels,type CuratedResource} from '@/lib/resources/curated-types';
@@ -41,19 +43,24 @@ function parseSaved(value: string): Saved {
   return empty;
 }
 
-export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''}: {
+type CuratedLibraryProps = {
   apiBase?: string;
   initialLevel?: string | null;
   initialCategory?: string;
-}) {
+};
+
+export function CuratedLibrary(props: CuratedLibraryProps) {
+  return <PublicQueryProvider><CuratedLibraryContent {...props}/></PublicQueryProvider>;
+}
+
+function CuratedLibraryContent({apiBase = '', initialLevel, initialCategory = ''}: CuratedLibraryProps) {
   const context = useStudentContext(true);
   const storageKey = 'ca-curated-library:' + (context?.userId || 'guest');
   const [savedState,setSaved] = useState<{key: string; value: Saved}>();
   const stored = useSyncExternalStore(subscribeSaved,() => getCachedSaved(storageKey),() => '');
   const saved = savedState?.key === storageKey ? savedState.value : parseSaved(stored);
-  const [rows,setRows] = useState<CuratedResource[]>();
-  const [error,setError] = useState(false);
-  const [refresh,setRefresh] = useState(0);
+  const {data: rows, isError, isFetching, refetch} = usePublishedCatalogue(apiBase);
+  const error = isError && !isFetching;
   const [level,setLevel] = useState(resourceLevels.find(item => item === initialLevel) ?? 'intermediate');
   const [category,setCategory] = useState(Object.hasOwn(resourceCategories,initialCategory) ? initialCategory : '');
   const [query,setQuery] = useState('');
@@ -67,18 +74,6 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
   const readerAnchor = useRef<{id: string; top: number} | null>(null);
   const term = useDeferredValue(query.trim().toLowerCase());
   const showResults = () => resultsPanel.current?.scrollIntoView({block:'start'});
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch(apiBase + '/api/curated-resources', {signal:controller.signal,credentials:'omit'})
-      .then(async response => {
-        if (!response.ok) throw new Error('Library unavailable');
-        const data: CuratedResource[] = await response.json();
-        if (!controller.signal.aborted) { setRows(data); setError(false); }
-      })
-      .catch(() => { if (!controller.signal.aborted) setError(true); });
-    return () => controller.abort();
-  }, [apiBase,refresh]);
 
   useEffect(() => {
     const restoreReader = (event: PopStateEvent) => {
@@ -195,7 +190,7 @@ export function CuratedLibrary({apiBase = '', initialLevel, initialCategory = ''
           <option value="">All</option>{options[index].map(value => <option key={value}>{value}</option>)}
         </select></label>)}
       </div>
-      {error ? <p role="status">Connect to load the published library. <button type="button" onClick={() => {setError(false);setRefresh(refresh+1);}}>Retry</button></p>
+      {error ? <p role="status">Connect to load the published library. <button type="button" onClick={() => void refetch()}>Retry</button></p>
         : !rows ? <p role="status">Loading resources...</p> : !results.length && <p>{bookmarked ? 'No bookmarked resources match these filters.' : rows.length ? 'No resources match these filters.' : 'Published papers and study material will appear here.'}</p>}
       {results.length > 0 && !error && <p role="status">{results.length} {results.length === 1 ? 'resource' : 'resources'}</p>}
       {category === 'amendments' && results.length > 0 && <p>Check each notice’s applicability before using it for your attempt.</p>}
