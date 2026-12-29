@@ -17,15 +17,16 @@ function SelectionSegment({ active, className, children }: { active: boolean; cl
 }
 
 /** One complete, unclipped icon button for the approved collection filter rail. */
-export function FilterRailToggle({ open, controls, onToggle, ref, label }: {
+export function FilterRailToggle({ open, controls, onToggle, ref, label, mobileLabel = false }: {
   open: boolean; controls: string; onToggle: () => void;
-  ref?: Ref<HTMLButtonElement>; label?: string;
+  ref?: Ref<HTMLButtonElement>; label?: string; mobileLabel?: boolean;
 }) {
   const tooltip = open ? "Hide filters" : "Show filters";
   return <Tooltip label={tooltip}><Button ref={ref} type="button" variant={open ? "ghost" : "secondary"}
-    size="sm" className={styles.filterRailToggle} data-filter-rail-toggle="" aria-controls={controls}
+    size="sm" className={styles.filterRailToggle} data-filter-rail-toggle="" data-mobile-label={mobileLabel || undefined} aria-controls={controls}
     aria-label={label ?? tooltip} aria-expanded={open} onClick={onToggle}>
     <Icon name="sidebar" size="control"/>
+    {mobileLabel && <span className={styles.mobileFilterLabel} aria-hidden="true">{open ? "Done" : "Filters"}</span>}
   </Button></Tooltip>;
 }
 
@@ -94,6 +95,7 @@ export function CollectionPagination({ page, pageCount, onChange, className, lab
     <Button type="button" size="sm" variant="secondary" disabled={page >= pageCount} onClick={() => onChange(page + 1)}>Next</Button>
   </nav>;
 }
+
 
 
 

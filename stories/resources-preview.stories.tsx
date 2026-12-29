@@ -33,6 +33,9 @@ export const BrowseAndOrganise: Story = {
     if (window.matchMedia(viewportAtLeast("tablet")).matches) {
       await waitFor(() => expect(sidebarElement.parentElement!.getBoundingClientRect().bottom - sidebarElement.getBoundingClientRect().bottom).toBeCloseTo(4, 0));
     }
+    if (!window.matchMedia(viewportAtLeast("tablet")).matches) {
+      await expect(sidebarElement.getBoundingClientRect().width).toBeCloseTo(sidebarElement.parentElement!.getBoundingClientRect().width, 0);
+    }
     await expect(sidebar.queryByRole("button", { name: /Series|Chapter|Topic/ })).not.toBeInTheDocument();
     const results = canvas.getByRole("region", { name: "Resource results" });
     await expect(getComputedStyle(results).overflowY).toBe("auto");
@@ -86,6 +89,11 @@ export const BrowseAndOrganise: Story = {
       const centre = (element: Element) => { const box = element.getBoundingClientRect(); return box.top + box.height / 2; };
       await waitFor(() => expect(Math.abs(centre(toggle) - centre(searchFrame))).toBeLessThanOrEqual(2));
     }
+    if (!window.matchMedia(viewportAtLeast("tablet")).matches) {
+      await waitFor(() => expect(results.getBoundingClientRect().width).toBeCloseTo(sidebarElement.parentElement!.getBoundingClientRect().width, 0));
+      await expect(results.scrollWidth).toBeLessThanOrEqual(results.clientWidth + 1);
+      await expect(toggle.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    }
     await expect(sidebar.queryByRole("radiogroup", { name: "Level" })).not.toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: /^Remove filter / })).not.toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Reset filters" })).toBeVisible();
@@ -115,6 +123,11 @@ export const CollectionLayoutsAndBookmark: Story = {
     await expect(question).toBeVisible();
     await expect(answer).toBeVisible();
     await expect(row.querySelector("canvas")).not.toBeInTheDocument();
+    if (!window.matchMedia(viewportAtLeast("tablet")).matches) {
+      await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth + 1);
+      await expect(question.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+      await expect(answer.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    }
     await expect(within(row).getByText("May 2026", { exact: true })).toBeVisible();
     const bookmark = canvas.getByRole("button", { name: "Study list for Auditing and Ethics, Audit question paper" });
     await expect(bookmark).toHaveAttribute("aria-pressed", "false");
@@ -216,5 +229,31 @@ export const PersistScrollAtBoundary: Story = {
     const persisted = JSON.parse(sessionStorage.getItem(key) ?? "{}");
     await expect(persisted.scroll).toBe(results.scrollTop);
     await expect(persisted.layout).toBe("list");
+  },
+};
+
+
+/** Exercise the actual mobile shell compatibility cascade, not just a bare page. */
+export const MobileWorkspaceShell: Story = {
+  render: args => <div className="app-shell app-shell--r3 app-shell--floating">
+    <div className="app-main">
+      <header className="topbar">CA Progress</header>
+      <main className="content-wrap"><ResourcesPreview {...args}/></main>
+    </div>
+  </div>,
+  play: async ({canvasElement}) => {
+    if (window.matchMedia(viewportAtLeast("tablet")).matches) return;
+    const canvas = within(canvasElement);
+    const shell = canvasElement.querySelector<HTMLElement>(".app-main")!;
+    const pane = canvas.getByRole("region", {name:"Resource results"});
+    await waitFor(() => expect(getComputedStyle(shell).display).toBe("flex"));
+    await expect(pane.clientHeight).toBeGreaterThan(0);
+    await expect(pane.scrollWidth).toBeLessThanOrEqual(pane.clientWidth + 1);
+    const toggle = canvas.getByRole("button", {name:"Show filters"});
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute("aria-expanded","true");
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute("aria-expanded","false");
+    await expect(pane.clientHeight).toBeGreaterThan(0);
   },
 };

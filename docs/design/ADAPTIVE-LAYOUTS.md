@@ -20,3 +20,19 @@ Common CardHeader wraps actions instead of clipping them, shared PageHeader, car
 
 ## Verification
 The Storybook Adaptive content story checks actual computed layout, width boundaries, no horizontal overflow in the fixture, reachable action and input state across repeated width changes. The existing design-system test page adds the same live controls. Tests verify that legacy grid tracks are no longer redefined and the native Tailwind compiler emits the new container variant. `npm run design:sync` and `npm run design:check` remain required. The release runs the full existing suite; browser stories exercise desktop, tablet, phone and boundary viewports. Real Safari/Firefox and every privileged route need further device-specific visual acceptance; no claim of exhaustive cross-device parity.
+
+## Academic collection phone rail
+Resources and Progress use the canonical FilterRailToggle and the shared
+mobileFilterWorkspace layout roles from collection-controls.module.css.
+Below the registered tablet threshold, both open and closed rails use a
+single full-width column; the phone filter button has a visible label and
+the expanded filter fields scroll within a bounded region. The results pane
+does not retain an unused desktop rail column. Desktop and tablet rail
+geometry and the mounted filter state are unchanged. Keep all card and list
+actions in view on phones, allow resource copy to wrap, and keep the five
+milestone controls available with the central touch target. The mobile document-scroll compatibility stylesheet must exclude bounded
+academic workspaces from its auto-height and block-display overrides; the
+application shell continues to own viewport height and safe-area gutters.
+Do not animate the entire phone workspace when toggling a filter. The browser stories
+check actual width, overflow and touch-target geometry.
+

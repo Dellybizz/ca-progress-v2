@@ -25,6 +25,7 @@ import { viewerHref } from "@/lib/resources/preview-navigation";
 import { defaultResourceFilters as defaultFilters, hasResourceQuery, resourceBrowseDefaults, resourceSessionKey, restoreResourceBrowse, swapResourceOrder, type ResourceFilters as Filters, type ResourceParams } from "@/lib/resources/collection-state";
 
 import styles from "./resources-preview.module.css";
+import collectionStyles from "@/components/ui/collection-controls.module.css";
 
 import { filterRailOpen, useFilterRailDesktop } from "@/lib/design/filter-rail-viewport";
 
@@ -74,11 +75,11 @@ export function ResourceFilterRail({open,onToggle,fields,children,label="Resourc
   open:boolean; onToggle:()=>void; fields:ReactNode; children:ReactNode; label?:string;
 }) {
   const id=useId();
-  return <div className={styles.filterLayout} data-collapsed={!open || undefined}>
+  return <div className={styles.filterLayout + " " + collectionStyles.mobileFilterWorkspace} data-collapsed={!open || undefined}>
     <aside className={styles.filterSidebar} aria-label={label} data-collapsed={!open || undefined}>
       <div className={styles.filterHeader}>
         {open && <h2>Filters</h2>}
-        <FilterRailToggle open={open} controls={id} onToggle={onToggle}/>
+        <FilterRailToggle open={open} controls={id} onToggle={onToggle} mobileLabel/>
       </div>
       <div id={id} className={styles.filterFields} aria-hidden={!open} inert={!open}>
         <div className={styles.filterFieldBody}>{fields}</div>
@@ -358,6 +359,7 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
     {feedback.visible.map(({ id, ...notification }) => <Toast key={id} {...notification} onDismiss={() => feedback.dismiss(id)} />)}
   </div>;
 }
+
 
 
 

@@ -10,6 +10,7 @@ import { trackableRows, summarizeTrackedRows } from "@/lib/progress/tracked-rows
 import { groupWorkspaceRows } from "@/lib/progress/group-workspace-rows.mjs";
 import { orderAccountingRows } from "@/lib/progress/accounting-order.mjs";
 import styles from "./progress-preview.module.css";
+import collectionStyles from "@/components/ui/collection-controls.module.css";
 import { motionMode, observeMotionMode } from "@/lib/design/motion-policy.mjs";
 import { subjectTitleMotion } from "@/lib/progress/subject-title-motion.mjs";
 import { Icon } from "@/components/ui/icon";
@@ -416,11 +417,11 @@ export function ProgressTracker({
       </div>
   );
   return (
-    <div className={redesign ? `progress-workspace ${styles.workspace}` : "progress-workspace"} data-filters-open={redesign?filtersOpen:undefined}>
+    <div className={redesign ? `progress-workspace ${styles.workspace}${preview ? " " + collectionStyles.mobileFilterWorkspace : ""}` : "progress-workspace"} data-filters-open={redesign?filtersOpen:undefined}>
       {redesign ? <>
       {!preview&&filtersOpen&&<button type="button" className={styles.filterBackdrop} onClick={closeFilters} aria-label="Close filters"/>}
       <aside className={styles.sidebar} aria-label="Chapter filters" onKeyDown={preview ? event=>{if(event.key==="Escape"&&!event.defaultPrevented&&filtersOpen){event.preventDefault();closeFilters();}} : undefined}>
-        <div className={styles.filterHeader}>{preview?<>{filtersOpen&&<h2>Filters</h2>}<FilterRailToggle ref={filterToggleRef} open={filtersOpen} controls="progress-filters" label={filtersOpen?"Collapse filters":"Expand filters"} onToggle={()=>setFiltersOpen(!filtersOpen)}/></>:<><h2 aria-hidden={!filtersOpen}><Icon name="filter" size={21}/>Filters</h2><button ref={filterToggleRef} type="button" className={styles.filterToggle} onClick={()=>setFiltersOpen(!filtersOpen)} aria-controls="progress-filters" aria-expanded={filtersOpen} aria-label={filtersOpen?"Collapse filters":"Expand filters"} title={filtersOpen?"Collapse filters":"Expand filters"}><Icon name="panel-left" size={19}/></button></>}</div>
+        <div className={styles.filterHeader}>{preview?<>{filtersOpen&&<h2>Filters</h2>}<FilterRailToggle ref={filterToggleRef} open={filtersOpen} controls="progress-filters" mobileLabel label={filtersOpen?"Collapse filters":"Expand filters"} onToggle={()=>setFiltersOpen(!filtersOpen)}/></>:<><h2 aria-hidden={!filtersOpen}><Icon name="filter" size={21}/>Filters</h2><button ref={filterToggleRef} type="button" className={styles.filterToggle} onClick={()=>setFiltersOpen(!filtersOpen)} aria-controls="progress-filters" aria-expanded={filtersOpen} aria-label={filtersOpen?"Collapse filters":"Expand filters"} title={filtersOpen?"Collapse filters":"Expand filters"}><Icon name="panel-left" size={19}/></button></>}</div>
         <div className={styles.filterForm} id="progress-filters" inert={!filtersOpen} aria-hidden={!filtersOpen}>
           <div className={styles.filterBody}>
             {!subjectLocked&&groups.length>1&&(preview?<div className={styles.filterSection}><FilterChoice kind="academic" label="Group" value={group} options={[["all","Both"],...groups.map(item=>[item.code,item.name] as const)]} onChange={value=>applyFilters({group:value,subject:"all"})}/></div>:<details className={styles.filterSection} open><summary><Icon name="layers" size={18}/><strong>Group</strong><Icon name="chevron" size={15}/></summary><div className={styles.filterGroupGrid} role="group" aria-label="Group"><button type="button" aria-pressed={group==="all"} onClick={()=>applyFilters({group:"all",subject:"all"})}>Both groups</button>{groups.map(item=><button key={item.code} type="button" aria-pressed={group===item.code} onClick={()=>applyFilters({group:item.code,subject:"all"})}>{item.name}</button>)}</div></details>)}
@@ -475,6 +476,7 @@ export function ProgressTracker({
     </div>
   );
 }
+
 
 
 
