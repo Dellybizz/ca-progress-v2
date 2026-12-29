@@ -7,6 +7,7 @@ import {listPublishedVideoLibrary,listVideoLibraryFacets,listVideoLibrarySubject
 import {viewerHref} from '@/lib/resources/preview-navigation';
 import {videoCatalogueHref,normalizeVideoLibraryFilters,normalizeVideoSearch} from '@/lib/resources/video-catalogue';
 import {Icon} from '@/components/ui/icon';
+import {ProgressTrack} from '@/components/ui/progress';
 import {VideoCatalogueSearch} from '@/components/resources/video-catalogue-search';
 export const dynamic='force-dynamic';
 export const metadata:Metadata={title:'Video library | CA Progress'};
@@ -22,7 +23,7 @@ function Cover({video}:{video:VideoLibraryCard}){
   {video.has_thumbnail===1&&<Image src={'/api/resources/'+encodeURIComponent(video.id)+'/preview?revision='+encodeURIComponent(video.source_hash)} alt="" unoptimized fill sizes="(max-width: 680px) 100vw, (max-width: 1020px) 50vw, 320px"/>}
   <span className="ca-video-cover-play" aria-hidden="true"/>
   {video.duration_seconds&&video.duration_seconds>0&&<span className="ca-video-duration">{time(video.duration_seconds)}</span>}
-  {percent>0&&<div className="ca-video-card-progress" role="progressbar" aria-label="Watched portion" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><span style={{width:percent+'%'}}/></div>}
+  {percent>0&&<ProgressTrack className="ca-video-card-progress" size="sm" label="Watched portion" value={percent}/>}
  </div>;
 }
 function VideoCard({video,origin}:{video:VideoLibraryCard;origin:string}){

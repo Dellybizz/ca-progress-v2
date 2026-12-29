@@ -618,7 +618,7 @@
   inset: 0;
   transform: translateX(-100%);
   background: linear-gradient(90deg, transparent, rgba(127, 127, 127, .09), transparent);
-  animation: dashboard-shimmer var(--motion-shimmer) var(--ease-standard) infinite;
+  animation:var(--loading-background-sweep);
 }
 
 .dashboard-skeleton--title {
@@ -666,9 +666,6 @@
   margin: var(--size-16) 0 0 var(--size-26);
 }
 
-@keyframes dashboard-shimmer {
-  to { transform: translateX(100%); }
-}
 
 /* cp-responsive: viewport:fit-1050 */@media (max-width: 1050px) {
   .smart-dashboard-hero {

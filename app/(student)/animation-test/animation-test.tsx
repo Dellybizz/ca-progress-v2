@@ -99,7 +99,7 @@ export function AnimationTest() {
           <Button variant="secondary" onClick={notify}>Show notification</Button>
         </div>
         <Progress label="Sample progress" value={progress} showValue/>
-        {loading && <LoadingRegion label="Loading sample" className="ca:grid ca:gap-2"><Skeleton width="60%"/><Skeleton/><Skeleton width="80%"/></LoadingRegion>}
+        {loading && <><LoadingRegion label="Loading sample" className="ca:grid ca:gap-2"><Skeleton width="60%"/><Skeleton/><Skeleton width="80%"/></LoadingRegion><Progress label="Preparing sample" value={null} size="sm"/></>}
         {notifications.visible.map(item=><Toast key={item.id} title={item.title} description={item.description} tone={item.tone} onDismiss={()=>notifications.dismiss(item.id)}/>)}
       </CardBody>
     </Card>

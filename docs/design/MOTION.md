@@ -65,3 +65,13 @@ Ordinary committed routes use the lightweight Motion opacity effect on a clipped
 
 ### Dependent filter layout
 Use `FilterReveal` in the central collection controls for conditionally applicable filter rows. It animates the actual grid track from zero to intrinsic height with `motion-move` and `ease-standard`, the same timing as the selection indicator. Subsequent controls flow with the transition instead of jumping to the new position. Keep the same DOM identity and native radio semantics; the hidden row is inert and excluded from the accessibility tree from the instant the committed filter changes. Respect both motion preferences and verify intermediate geometry, not just the final state.
+
+## Loading and progress animations — 5.06
+
+The canonical tokens and generated public mirror contain the Open Props spin and blink keyframes with CA Progress timings. Use the loading animation aliases for spinners, quiet status indicators, skeletons and indeterminate progress. The shared skeleton sweeps a decorative overlay. Existing route skeletons can use the background sweep with their own placeholder geometry. Both site and system reduced-motion preferences leave static loading indicators, and the same CSS works before hydration.
+
+Use Progress with its label and ProgressTrack when a feature supplies its own framing. Pass the actual value and maximum or pass null when the amount of work is unknown. Known zero and unknown progress are distinct for visuals and assistive technology. Determinate fills use the central width transition, and their accessible value updates immediately. Native progress controls that already render task values, native media controls, the study timer ring and third-party renderers keep their own semantics and presentation. Only application-owned loading chrome uses these animations.
+
+The CSS guard rejects direct use of spinner and shimmer duration tokens outside the registry. Storybook exercises an unknown operation, known zero, a measurable update, both motion preferences and a quiet loading fallback.
+
+[Pinned Open Props animations source](https://github.com/argyleink/open-props/blob/f39ab7c377a0e047f930982e3611bbc95254a260/src/props.animations.css) · [Project licence copy](OPEN-PROPS-LICENSE.txt)

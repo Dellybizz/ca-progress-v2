@@ -400,7 +400,7 @@
   border-radius: 50%;
   background: var(--color-info);
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-info) 15%, transparent);
-  animation: icai-pulse var(--motion-shimmer) var(--ease-balanced) infinite;
+  animation:var(--loading-blink);
 }
 .icai-progress {
   height: 8px;
@@ -414,7 +414,7 @@
   min-width: 2%;
   border-radius: inherit;
   background: var(--color-info);
-  transition: width var(--motion-measure) var(--ease-standard);
+  transition: var(--progress-fill-motion);
 }
 
 .icai-runtime-panel {
@@ -499,12 +499,6 @@
 .icai-history small {
   color: var(--color-text-soft);
   font-size: var(--text-xs);
-}
-@keyframes icai-pulse {
-  50% {
-    opacity: 0.45;
-    transform: scale(0.85);
-  }
 }
 .icai-source-table,
 .icai-review-list {
