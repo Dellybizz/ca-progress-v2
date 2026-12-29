@@ -47,6 +47,7 @@ export const RapidReopen: Story = {
       await userEvent.click(trigger);
       const initial = canvas.getByRole("menu", { name: "File actions" });
       await waitFor(() => expect(getComputedStyle(initial).opacity).toBe("1"));
+      await expect(getComputedStyle(initial).translate).toBe("none");
       await userEvent.keyboard("{Escape}");
       await expect(trigger).toHaveFocus();
       await expect(canvas.queryByRole("menu")).not.toBeInTheDocument();

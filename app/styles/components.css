@@ -225,7 +225,7 @@
 }
 .ui-floating-motion[data-floating-side][data-state="open"] {
   opacity: 1;
-  translate: 0 0;
+  translate: none;
   transition: opacity var(--motion-fast) var(--ease-enter), translate var(--motion-fast) var(--ease-enter);
 }
 .ui-floating-motion[data-state="closed"] { pointer-events: none; }
