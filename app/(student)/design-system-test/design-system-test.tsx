@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { matchesSearch } from "@/lib/design/search";
 import { useRef, useState } from "react";
 import styles from "./scroll-test.module.css";
@@ -249,6 +250,7 @@ export function DesignSystemTest() {
     <header className="ca:grid ca:gap-2">
       <h1 id="design-system-test-title" className="text-heading">Design system test</h1>
       <p>Test shared CA Progress controls with sample data. Use the site navigation and keyboard skip link to check the application shell.</p>
+      <Link href="/animation-test">Open animation test</Link>
     </header>
     <Tabs ariaLabel="Design system tests" items={[
       { value: "appearance", label: "Appearance", content: <div className="ca:grid ca:gap-3"><AppearanceExample/></div> },
@@ -259,4 +261,5 @@ export function DesignSystemTest() {
     ]}/>
   </section>;
 }
+
 
