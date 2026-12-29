@@ -125,7 +125,7 @@
   border-radius: var(--radius-sm); background: var(--color-surface);
   color: var(--color-text); font-size: var(--font-size-small); font-weight: var(--font-weight-medium);
   text-align: center; overflow-wrap: anywhere;
-  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: background var(--transition-fast), color var(--motion-move) var(--ease-standard), border-color var(--motion-move) var(--ease-standard), box-shadow var(--transition-fast);
 }
 .academicLabel[data-active="true"] { border-color: var(--color-brand); color: var(--color-brand-strong); }
 .academicTile:active .academicLabel { box-shadow: var(--shadow-press); }
@@ -142,3 +142,38 @@
   .academicLabel { transition: none; }
 }
 
+
+/* Canonical rail icon button owns its entire rounded border. The collapsed
+   page wrapper must never clip it or draw a second rounded surface. */
+.filterRailToggle[data-slot="button"] {
+  flex: 0 0 var(--size-36);
+  width: var(--size-36);
+  min-width: var(--size-36);
+  height: var(--size-36);
+  min-height: var(--size-36);
+  padding: 0;
+  margin: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-soft);
+}
+@media (pointer: coarse) {
+  .filterRailToggle[data-slot="button"] {
+    flex-basis: var(--touch-target);
+    width: var(--touch-target);
+    min-width: var(--touch-target);
+    height: var(--touch-target);
+    min-height: var(--touch-target);
+  }
+}
+.filterReveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows var(--motion-move) var(--ease-standard),
+    opacity var(--motion-move) var(--ease-standard);
+}
+.filterReveal[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
+.filterRevealClip { min-height: 0; overflow: clip; }
+@media (prefers-reduced-motion: reduce) {
+  .filterReveal { transition: none; }
+}

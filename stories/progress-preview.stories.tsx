@@ -68,6 +68,11 @@ export const Preview: StoryObj<typeof meta> = {
     await userEvent.click(sidebar.getByRole("button",{name:"Collapse filters"}));
     const collapsed = sidebar.getByRole("button",{name:"Expand filters"});
     await expect(collapsed).toHaveAttribute("data-slot","button");
+    await expect(collapsed).toHaveAttribute("data-filter-rail-toggle","");
+    await expect(collapsed).toHaveAttribute("data-variant","secondary");
+    await expect(getComputedStyle(sidebarElement).overflow).toBe("visible");
+    await expect(getComputedStyle(sidebarElement).borderRadius).toBe("0px");
+    await waitFor(() => expect(getComputedStyle(collapsed).borderTopColor).not.toBe("rgba(0, 0, 0, 0)"));
     await waitFor(()=>expect(collapsed.getBoundingClientRect().width).toBe(window.matchMedia("(pointer:coarse)").matches?44:36));
     if (window.matchMedia(viewportAtLeast("desktop")).matches) {
       const searchFrame = tracker.getByRole("textbox", {name:"Search chapters"}).closest(".ui-input-wrap")!;
@@ -147,3 +152,44 @@ export const DraftAndChapterDisclosure: StoryObj<typeof meta> = {
 
 
 
+
+/** Inspect the actual moving geometry, not only the settled layout. */
+export const SubjectFilterMotion: StoryObj<typeof meta> = {
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const sidebar = within(canvas.getByRole("complementary",{name:"Chapter filters"}));
+    const show = sidebar.queryByRole("button",{name:"Expand filters"});
+    if (show) await userEvent.click(show);
+    const order = sidebar.getByRole("radiogroup",{name:"Accounts order"});
+    const reveal = order.closest("[data-filter-reveal]") as HTMLElement;
+    const completion = sidebar.getByRole("radiogroup",{name:"Completion"});
+    const law = within(sidebar.getByRole("radiogroup",{name:"Subject"})).getByRole("radio",{name:"Law"});
+    const all = within(sidebar.getByRole("radiogroup",{name:"Subject"})).getByRole("radio",{name:"All subjects"});
+    await waitFor(() => expect(reveal.getBoundingClientRect().height).toBeGreaterThan(10));
+    const startHeight = reveal.getBoundingClientRect().height;
+    const relativeY = () => completion.getBoundingClientRect().top - reveal.getBoundingClientRect().top;
+    const startY = relativeY();
+    const frames: {height:number; y:number}[] = [];
+    let frame = 0;
+    const collect = () => {frames.push({height:reveal.getBoundingClientRect().height,y:relativeY()}); frame=requestAnimationFrame(collect);};
+    const reduced = document.documentElement.dataset.reduceMotion === "true" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    try {
+      frame=requestAnimationFrame(collect);
+      await userEvent.click(law.closest("label")!);
+      await expect(law).toBeChecked();
+      await expect(reveal).toHaveAttribute("inert");
+      await expect(sidebar.queryByRole("radiogroup",{name:"Accounts order"})).not.toBeInTheDocument();
+      await waitFor(() => expect(reveal.getBoundingClientRect().height).toBeCloseTo(0,0));
+      const endY=relativeY();
+      await expect(endY).toBeLessThan(startY-10);
+      if (!reduced) {
+        await expect(frames.some(sample=>sample.height>1 && sample.height<startHeight-1 && sample.y<startY-1 && sample.y>endY+1)).toBe(true);
+      }
+      await userEvent.click(all.closest("label")!);
+      await expect(all).toBeChecked();
+      await waitFor(()=>expect(reveal.getBoundingClientRect().height).toBeCloseTo(startHeight,0));
+      await expect(sidebar.getByRole("radiogroup",{name:"Accounts order"})).toBe(order);
+      await expect(all).toHaveFocus();
+    } finally { cancelAnimationFrame(frame); }
+  },
+};

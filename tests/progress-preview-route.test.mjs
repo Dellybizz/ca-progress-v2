@@ -82,8 +82,9 @@ test("preview filters use the approved resource rail, shared toggle and motion",
   assert.match(css, /transition: grid-template-columns var\(--transition-base\)/);
   assert.match(css, /transition: grid-template-rows var\(--transition-base\), opacity var\(--transition-fast\)/);
   assert.match(css, /--progress-filter-control-height: var\(--touch-target\)/);
-  assert.match(tracker, /<Tooltip label=\{filtersOpen\?"Hide filters":"Show filters"\}/);
-  assert.match(tracker, /<Icon name="sidebar" size="control"\/>/);
+  assert.match(tracker, /<FilterRailToggle ref=\{filterToggleRef\}/);
+  assert.match(css, /\.page\[data-progress-preview\] \.workspace\[data-filters-open=false\] \.sidebar \{[^}]*overflow: visible/);
+  assert.match(tracker, /<FilterReveal open=\{accountingAvailable\}/);
   assert.match(tracker, /options=\{\[\["all","Both"\]/);
 });
 

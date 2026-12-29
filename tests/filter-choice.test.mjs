@@ -51,3 +51,15 @@ test("academic tiles are headingless, named, and not duplicated as removable res
   assert.doesNotMatch(resources, /Remove filter |filterChips/);
   assert.match(resources, /Reset filters/);
 });
+
+test("filter rails have one complete shared button and dependent fields use the marker timing", () => {
+  const shared = read("components/ui/collection-controls.tsx");
+  const css = read("components/ui/collection-controls.module.css");
+  assert.match(shared, /export function FilterRailToggle/);
+  assert.match(shared, /variant=\{open \? "ghost" : "secondary"\}/);
+  assert.match(shared, /<Icon name="sidebar" size="control"\/>/);
+  assert.match(shared, /data-filter-reveal="" data-open=\{open\} inert=\{!open\} aria-hidden=\{!open\}/);
+  assert.match(css, /grid-template-rows var\(--motion-move\) var\(--ease-standard\)/);
+  assert.match(read("app/(student)/resources-preview/resources-preview.tsx"), /<FilterRailToggle open=\{open\}/);
+  assert.match(read("components/progress/progress-tracker.tsx"), /<FilterRailToggle ref=/);
+});

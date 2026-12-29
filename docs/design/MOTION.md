@@ -63,6 +63,9 @@ Ordinary committed routes use the lightweight Motion opacity effect on a clipped
 
 [Native View Transition API](https://developer.mozilla.org/en-US/docs/Web/API/Document/startViewTransition) · [Motion animation](https://motion.dev/docs/animate)
 
+### Dependent filter layout
+Use `FilterReveal` in the central collection controls for conditionally applicable filter rows. It animates the actual grid track from zero to intrinsic height with `motion-move` and `ease-standard`, the same timing as the selection indicator. Subsequent controls flow with the transition instead of jumping to the new position. Keep the same DOM identity and native radio semantics; the hidden row is inert and excluded from the accessibility tree from the instant the committed filter changes. Respect both motion preferences and verify intermediate geometry, not just the final state.
+
 ## Loading and progress animations — 5.06
 
 The canonical tokens and generated public mirror contain the Open Props spin and blink keyframes with CA Progress timings. Use the loading animation aliases for spinners, quiet status indicators, skeletons and indeterminate progress. The shared skeleton sweeps a decorative overlay. Existing route skeletons can use the background sweep with their own placeholder geometry. Both site and system reduced-motion preferences leave static loading indicators, and the same CSS works before hydration.
