@@ -32,6 +32,14 @@ try{
         await page.goto("http://127.0.0.1:"+address.port+"/iframe.html?id="+story+"&viewMode=story&globals=theme:light",{waitUntil:"networkidle"});
         await page.getByRole("region",{name:region}).waitFor({state:"visible"});
         await page.evaluate(()=>document.fonts.ready);
+        if(name==="resources"){
+          const documents=page.locator('[data-slot="card"] a[aria-label^="Questions"],[data-slot="card"] a[aria-label^="Answers"]');
+          if(await documents.count()!==2) throw Error("Expected both document links");
+          for(const link of await documents.all()){
+            const box=await link.boundingBox();
+            if(!box||box.width<64||box.height<80||box.x<0||box.x+box.width>width) throw Error("Collapsed or clipped document thumbnail at "+width+"px: "+JSON.stringify(box));
+          }
+        }
         await page.screenshot({path:resolve(output,name+"-"+width+".png")});
         const trigger=page.getByRole("button",{name:"Show filters"});
         await trigger.click();

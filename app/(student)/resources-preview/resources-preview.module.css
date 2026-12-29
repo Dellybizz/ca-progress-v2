@@ -437,14 +437,17 @@
   .cardHeader .thumbnails {
     grid-column: 1 / -1;
     grid-row: 2;
-    grid-template-columns: repeat(2,minmax(0,var(--size-96)));
+    grid-template-columns: repeat(2,var(--size-96));
+    justify-items: start;
   }
+  /* The tooltip reference is inline-flex; definite dimensions prevent percentage
+     sizing from collapsing its document link in an intrinsic grid track. */
+  .cardHeader .thumbnail,
   .cardHeader .thumbnailMedia,
   .cardHeader .thumbnail .cover,
   .cardHeader .emptyCover {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 3 / 4;
+    width: var(--size-96);
+    height: var(--size-120);
   }
   .cardCopy [data-slot="card-title"],
   .cardCopy [data-slot="badge"] {
