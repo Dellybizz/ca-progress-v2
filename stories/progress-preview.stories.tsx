@@ -193,3 +193,17 @@ export const SubjectFilterMotion: StoryObj<typeof meta> = {
     } finally { cancelAnimationFrame(frame); }
   },
 };
+
+export const DefaultCompletion: StoryObj<typeof meta> = {
+  render: () => <ProgressTracker model={model} redesign/>,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const progress = canvas.getByRole("progressbar", {name:"Units completed: All subjects"});
+    const fill = progress.querySelector("[data-slot=progress-indicator]")!;
+    const dark = canvasElement.ownerDocument.documentElement.dataset.theme === "dark";
+    await expect(progress).toHaveAttribute("aria-valuenow", "1");
+    await expect(progress).toHaveAttribute("aria-valuemax", "4");
+    await expect(getComputedStyle(fill).backgroundColor).toBe(dark ? "rgb(133, 212, 150)" : "rgb(52, 139, 69)");
+    await expect(fill.getBoundingClientRect().width / progress.getBoundingClientRect().width).toBeCloseTo(.25, 2);
+  },
+};
