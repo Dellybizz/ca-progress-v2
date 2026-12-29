@@ -221,6 +221,11 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
 
     return <Card key={material.id} className={styles.card}>
       <CardHeader className={styles.cardHeader}>
+        <div className={styles.cardCopy}>
+          <Badge>{categories[material.category] ?? material.category}</Badge>
+          <CardTitle title={material.title}>{materialTitle(material)}</CardTitle>
+          <CardDescription title={materialDetail(material)}>{materialDetail(material)}</CardDescription>
+        </div>
         <div className={styles.thumbnails}>
           <DocumentThumbnail route={route} document={material.paper} accessibleName={documentName(material, material.answers.length || material.category === "pyq" ? "Questions" : "PDF")} label={material.answers.length || material.category === "pyq" ? "Questions" : "PDF"}
             fullCardName={fullCardName} />
@@ -235,11 +240,6 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
                   aria-expanded={open} aria-controls={controlsId} onClick={toggle} onKeyDown={onKeyDown}>+{additionalAnswers.length}</Button>} />
             </div>}
           </div>
-        </div>
-        <div className={styles.cardCopy}>
-          <Badge>{categories[material.category] ?? material.category}</Badge>
-          <CardTitle title={material.title}>{materialTitle(material)}</CardTitle>
-          <CardDescription title={materialDetail(material)}>{materialDetail(material)}</CardDescription>
         </div>
         <CardAction className={styles.cardAction}>{handle ?? saveButton(material)}{handle && <>
           <Menu label={"Move " + material.title} items={[

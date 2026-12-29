@@ -357,6 +357,9 @@ export const MobileWorkspaceShell: StoryObj<typeof meta> = {
     const toggle = canvas.getByRole("button", {name:"Show filters"});
     const search = canvas.getByRole("textbox",{name:"Search chapters"}).closest(".ui-input-wrap")!;
     await expect(Math.abs(toggle.getBoundingClientRect().top-search.getBoundingClientRect().top)).toBeLessThanOrEqual(4);
+    await expect(shell.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth+1);
+    await expect(pane.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth+1);
+    await expect(toggle.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth+1);
     const height = pane.clientHeight;
     await userEvent.click(toggle);
     const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog",{name:"Chapter filters"});

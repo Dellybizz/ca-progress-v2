@@ -54,6 +54,8 @@
 }
 
 .cardHeader .cardCopy {
+  grid-column: 2;
+  grid-row: 1;
   display: grid;
   justify-items: start;
   padding-inline-end: var(--size-12);
@@ -149,6 +151,8 @@
 
 
 .thumbnails {
+  grid-column: 1;
+  grid-row: 1;
   display: grid;
   grid-template-columns: repeat(2, var(--size-72));
   gap: var(--size-8);
@@ -424,8 +428,24 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--size-8);
   }
-  .cardHeader[data-slot="card-header"] { gap: var(--size-8); }
-  .cardHeader .cardCopy { padding-inline-end: 0; }
+  .cardHeader[data-slot="card-header"] {
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: start;
+    gap: var(--size-8);
+  }
+  .cardHeader .cardCopy { grid-column: 1; grid-row: 1; padding-inline-end: 0; }
+  .cardHeader .thumbnails {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    grid-template-columns: repeat(2,minmax(0,var(--size-96)));
+  }
+  .cardHeader .thumbnailMedia,
+  .cardHeader .thumbnail .cover,
+  .cardHeader .emptyCover {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 4;
+  }
   .cardCopy [data-slot="card-title"],
   .cardCopy [data-slot="badge"] {
     white-space: normal;
@@ -439,7 +459,8 @@
   .cardHeader .cardAction[data-slot="card-action"] {
     position: relative;
     inset: auto;
-    grid-column: 1 / -1;
+    grid-column: 2;
+    grid-row: 1;
     justify-self: end;
     background: transparent;
   }
@@ -461,10 +482,6 @@
     overflow-wrap: anywhere;
     min-width: 0;
     padding-inline: var(--size-4);
-  }
-
-  .filterSidebar:not([data-collapsed]) .filterFieldBody {
-    max-block-size: var(--collection-mobile-filter-max);
   }
 
   .filterFieldBody {

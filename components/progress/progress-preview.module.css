@@ -895,7 +895,7 @@
     gap: var(--size-4);
   }
   .page[data-progress-preview] .candidateMetric {
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
     font-size: var(--font-size-caption);
   }
   .page[data-progress-preview] .candidateMetric > strong { font-size: var(--font-size-small); }

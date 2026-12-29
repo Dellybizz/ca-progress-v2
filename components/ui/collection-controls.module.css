@@ -211,11 +211,22 @@
   gap: var(--size-6);
   white-space: nowrap;
 }
+.mobileFilterTrigger[data-slot="button"] > span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-6);
+}
 .mobileFilterFields {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-block-size: 0;
   gap: var(--size-12);
   min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
+.mobileFilterFields > * { flex: none; }
 .mobileFilterGroupLabel {
   grid-column: 1 / -1;
   font-size: var(--font-size-small);
@@ -236,15 +247,15 @@
 :global(.ui-dialog--sheet):has(.mobileFilterFields) > header { flex: none; }
 :global(.ui-dialog--sheet):has(.mobileFilterFields) > :global(.ui-dialog__body) {
   min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   padding-block-end: max(var(--size-12), env(safe-area-inset-bottom));
 }
 .mobileFilterFooter {
-  position: sticky;
-  bottom: 0;
+  flex: none;
   display: grid;
-  padding-block: var(--size-12);
+  padding-block-start: var(--size-12);
   background: var(--color-surface);
 }
 .mobileFilterFooter [data-slot="button"] { min-height: var(--touch-target); }

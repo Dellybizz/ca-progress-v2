@@ -348,7 +348,7 @@ export function ProgressTracker({
 
   const overviewChapterCount=parentRows.filter(row=>(subject==="all"||row.subjectId===subject)&&(group==="all"||row.groupCode===group)).length;
   const scopedTracked=preview?tracked.filter(row=>(subject==="all"||row.subjectId===subject)&&(group==="all"||row.groupCode===group)):[];
-  const metrics=preview?STAGES.map(stage=>({key:stage.key,label:stage.label,count:stage.key==="completed"?overview.completed:scopedTracked.filter(row=>stageEnabled(row.state,stage.key)).length})):[];
+  const metrics=preview?STAGES.map(stage=>({key:stage.key,label:stage.label,short:stage.short,count:stage.key==="completed"?overview.completed:scopedTracked.filter(row=>stageEnabled(row.state,stage.key)).length})):[];
   const firstPercent=overview.total?Math.round(overview.completed/overview.total*100):0;
   const overviewScope=subject==="all"?(group==="all"?"All subjects":groups.find(item=>item.code===group)?.name??"Selected group"):shortSubjectTitle(subjects.find(item=>item.id===subject)?.title??"Selected subject");
 
@@ -441,7 +441,7 @@ export function ProgressTracker({
         <div className={styles.candidateOverview} role="group" aria-label={`Syllabus progress: ${overviewScope}`}>
           <div className={styles.candidateMetrics}>
             {metrics.map(metric=><div key={metric.key} className={styles.candidateMetric} data-completion={metric.key==="completed"||undefined}>
-              <span>{metric.label}</span>
+              <span>{previewDesktop?metric.label:metric.short}</span>
               <strong>{metric.count}{metric.key==="completed"&&<small> · {firstPercent}%</small>}</strong>
               <ProgressTrack value={metric.count} max={Math.max(1,overview.total)} label={`${metric.key==="completed"?"Units completed":metric.label}: ${overviewScope}`}/>
             </div>)}
