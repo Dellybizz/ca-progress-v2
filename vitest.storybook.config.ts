@@ -33,13 +33,14 @@ export default defineConfig({
           name: "storybook-responsive-boundaries",
           browser: {
             enabled: true, headless: true, provider: browserProvider(),
-            instances: (["tablet", "desktop", "wide"] as const).flatMap(role => [-1, 0].map(offset => ({
+            instances: [{ browser: "chromium" as const, name: "compact-phone", viewport: {width:320,height:640} }, ...(["tablet", "desktop", "wide"] as const).flatMap(role => [-1, 0].map(offset => ({
               browser: "chromium" as const, name: role + (offset ? "-below" : "-at"),
               viewport: { width: viewportWidths[role] + offset, height: 900 },
-            }))),
+            })))],
           },
         },
       },
     ],
   },
 });
+

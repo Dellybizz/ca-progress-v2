@@ -6,7 +6,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { PdfCover } from "@/components/resources/pdf-cover";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CollectionPagination, CollectionViewSwitch, FilterChoice, FilterRailToggle } from "@/components/ui/collection-controls";
+import { CollectionFilterSheet, CollectionPagination, CollectionViewSwitch, FilterChoice, FilterRailToggle } from "@/components/ui/collection-controls";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataList, DataListActions, DataListContent, DataListDescription, DataListItem, DataListTitle } from "@/components/ui/data-view";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -25,7 +25,6 @@ import { viewerHref } from "@/lib/resources/preview-navigation";
 import { defaultResourceFilters as defaultFilters, hasResourceQuery, resourceBrowseDefaults, resourceSessionKey, restoreResourceBrowse, swapResourceOrder, type ResourceFilters as Filters, type ResourceParams } from "@/lib/resources/collection-state";
 
 import styles from "./resources-preview.module.css";
-import collectionStyles from "@/components/ui/collection-controls.module.css";
 
 import { filterRailOpen, useFilterRailDesktop } from "@/lib/design/filter-rail-viewport";
 
@@ -71,12 +70,13 @@ function DocumentThumbnail({ document, label, accessibleName, fullCardName, rout
 }
 
 /** The approved resource rail and its real layout transition, also used in motion testing. */
-export function ResourceFilterRail({open,onToggle,fields,children,label="Resource filters"}:{
-  open:boolean; onToggle:()=>void; fields:ReactNode; children:ReactNode; label?:string;
+export function ResourceFilterRail({open,onToggle,fields,children,search,active=false,label="Resource filters"}:{
+  open:boolean; onToggle:()=>void; fields:ReactNode; children:ReactNode; search?:ReactNode; active?:boolean; label?:string;
 }) {
   const id=useId();
-  return <div className={styles.filterLayout + " " + collectionStyles.mobileFilterWorkspace} data-collapsed={!open || undefined}>
-    <aside className={styles.filterSidebar} aria-label={label} data-collapsed={!open || undefined}>
+  const desktop = useFilterRailDesktop();
+  return <div className={styles.filterLayout} data-collapsed={!open || undefined} data-compact-filters={!desktop||undefined}>
+    {desktop&&<aside className={styles.filterSidebar} aria-label={label} data-collapsed={!open || undefined}>
       <div className={styles.filterHeader}>
         {open && <h2>Filters</h2>}
         <FilterRailToggle open={open} controls={id} onToggle={onToggle} mobileLabel/>
@@ -84,8 +84,11 @@ export function ResourceFilterRail({open,onToggle,fields,children,label="Resourc
       <div id={id} className={styles.filterFields} aria-hidden={!open} inert={!open}>
         <div className={styles.filterFieldBody}>{fields}</div>
       </div>
-    </aside>
-    <div className={styles.filteredResults}>{children}</div>
+    </aside>}
+    <div className={styles.filteredResults}>
+      {(search||!desktop)&&<div className={styles.searchRow}>{search}{!desktop&&<CollectionFilterSheet open={open} onOpenChange={next=>{if(next!==open)onToggle();}} label={label} active={active}>{fields}</CollectionFilterSheet>}</div>}
+      {children}
+    </div>
   </div>;
 }
 
@@ -218,6 +221,11 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
 
     return <Card key={material.id} className={styles.card}>
       <CardHeader className={styles.cardHeader}>
+        <div className={styles.cardCopy}>
+          <Badge>{categories[material.category] ?? material.category}</Badge>
+          <CardTitle title={material.title}>{materialTitle(material)}</CardTitle>
+          <CardDescription title={materialDetail(material)}>{materialDetail(material)}</CardDescription>
+        </div>
         <div className={styles.thumbnails}>
           <DocumentThumbnail route={route} document={material.paper} accessibleName={documentName(material, material.answers.length || material.category === "pyq" ? "Questions" : "PDF")} label={material.answers.length || material.category === "pyq" ? "Questions" : "PDF"}
             fullCardName={fullCardName} />
@@ -232,11 +240,6 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
                   aria-expanded={open} aria-controls={controlsId} onClick={toggle} onKeyDown={onKeyDown}>+{additionalAnswers.length}</Button>} />
             </div>}
           </div>
-        </div>
-        <div className={styles.cardCopy}>
-          <Badge>{categories[material.category] ?? material.category}</Badge>
-          <CardTitle title={material.title}>{materialTitle(material)}</CardTitle>
-          <CardDescription title={materialDetail(material)}>{materialDetail(material)}</CardDescription>
         </div>
         <CardAction className={styles.cardAction}>{handle ?? saveButton(material)}{handle && <>
           <Menu label={"Move " + material.title} items={[
@@ -284,10 +287,10 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
           <FilterChoice presentation="menu" label="Material type" value={filters.category} options={[[ "", "All types"], ...Object.entries(categories)]}
             onChange={value => applyFilter("category", value)} />
           {filterOption("attempt", "Attempt", attempts, "All attempts")}
-      </>}>
-          <Input className={styles.search} aria-label="Search resources" leading={<Icon name="search" size="control" />}
+      </>} active={Object.entries(filters).some(([key,value])=>key==="level"?value!==initialLevel:Boolean(value))} search={<Input className={styles.search} aria-label="Search resources" leading={<Icon name="search" size="control" />}
             type="search" value={query} maxLength={160} placeholder="Title, subject or attempt"
-            onChange={event => { resetScroll(); setQuery(event.target.value); setPage(1); }} />
+            onChange={event => { resetScroll(); setQuery(event.target.value); setPage(1); }} />}>
+
       <div className={styles.resultsBar}>
         <p role="status">{matches.length} {matches.length === 1 ? "material" : "materials"}</p>
         {Object.entries(filters).some(([key, value]) => key === "level" ? value !== initialLevel : Boolean(value)) &&

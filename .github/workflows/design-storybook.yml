@@ -49,6 +49,8 @@ jobs:
       - run: npm run build-storybook
       - run: npx playwright install --with-deps chromium
       - run: npm run test:storybook
+      - name: Capture academic phone and tablet review
+        run: node scripts/design/capture-academic-mobile.mjs
       - uses: actions/upload-artifact@v5
         with:
           name: ca-progress-storybook
