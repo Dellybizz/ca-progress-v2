@@ -12,11 +12,12 @@ Acceptance: run collection-state tests, existing Resources and Storybook tests, 
 
 ## Shared filter-choice rule (approved for future filter cards)
 
-The Resources and Progress preview filter cards consume the same `FilterChoice` component in `components/ui/collection-controls.tsx`. It reuses the Cards/List segmented appearance and central colour, radius, sizing and motion tokens. Unlike a binary view switch, filter choices are native single-select radios with accessible names, checked state, arrow-key navigation and focus indication. Do not implement independent page-local filter buttons or change the actual filter values.
+The Resources and Progress preview filter cards consume the same `FilterChoice` component in `components/ui/collection-controls.tsx`. It preserves the approved academic tile appearance and Cards/List segmented appearance and central colour, radius, sizing and motion tokens. Unlike a binary view switch, filter choices are native single-select radios with accessible names, checked state, arrow-key navigation and focus indication. Do not implement independent page-local filter buttons or change the actual filter values.
 
-- Standard filters with up to four choices (including the neutral option) use segments. Course, Level, Group and Subject use segments through eight choices; the shared layout wraps without truncating option labels.
+- Standard filters with up to four choices (including the neutral option) use segments. Level, Group and Subject use individually bordered tile radios through eight choices: three-column Level and Group, two-column Subject with full-width All subjects. Resources retains its existing Material type and Attempt menus. Resources sequence is Level, Group, Subject, Material type, Attempt; no All levels; initialize from the user level and keep both groups available even when inventory is empty. Foundation has no group selector.
 - Larger sets retain the existing `MenuSelect`, with its accessible menu and complete labels. The decision is centralized in `lib/design/filter-choice.ts`.
 - Compact visual labels are allowed, while full names remain accessible. Combined CA groups use “Both” for a genuine both-group scope.
 - Preserve dependency resets and session state, keep one mounted control tree at each width, allow the filter card body to scroll when options exceed its height, and respect 44px coarse-pointer targets.
 
 Adopt this rule when connecting each new page to the central bank; no automatic migration of unreviewed routes.
+
