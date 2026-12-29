@@ -41,16 +41,20 @@ export const BrowseAndOrganise: Story = {
       const menu = await canvas.findByRole("menu", { name: label });
       await userEvent.click(within(menu).getByRole("menuitemradio", { name: option }));
     }
-    const course = sidebar.getByRole("radiogroup", { name: "Course" });
+    const course = sidebar.getByRole("radiogroup", { name: "Level" });
     await expect(within(course).getByRole("radio", { name: "Intermediate" })).toBeChecked();
+    await expect(within(course).getAllByRole("radio")).toHaveLength(3);
+    const group = sidebar.getByRole("radiogroup", { name: "Group" });
+    await expect(within(group).getByRole("radio", { name: "Group 1" })).toBeVisible();
+    await expect(within(group).getByRole("radio", { name: "Group 2" })).toBeVisible();
     const materialType = sidebar.getByRole("button", { name: "Material type" });
     await waitFor(() => expect(course.getBoundingClientRect().width).toBeCloseTo(materialType.getBoundingClientRect().width));
     await choose("Material type", "Revision test papers");
     await expect(canvas.getByText("No matching resources")).toBeVisible();
     await choose("Material type", "All types");
-    await choose("Course", "Foundation");
+    await choose("Level", "Foundation");
     await expect(canvas.getByText("No matching resources")).toBeVisible();
-    await choose("Course", "Intermediate");
+    await choose("Level", "Intermediate");
     for (const label of ["Questions", "Answers"]) {
       const link = canvas.getByRole("link", { name: new RegExp("^" + label + " —") });
       await expect(link).toBeVisible();
@@ -60,15 +64,15 @@ export const BrowseAndOrganise: Story = {
       await waitFor(() => expect(tooltip).toBeVisible());
       await userEvent.unhover(link);
     }
-    await choose("Group", "Group II");
+    await choose("Group", "Group 2");
     await choose("Subject", "Audit");
     await choose("Attempt", "May 2026");
     await userEvent.click(toggle);
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await expect(sidebar.queryByRole("radiogroup", { name: "Course" })).not.toBeInTheDocument();
+    await expect(sidebar.queryByRole("radiogroup", { name: "Level" })).not.toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Remove filter Audit" })).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Remove filter May 2026" })).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Remove filter Group II" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Remove filter Group 2" }));
     const search = canvas.getByRole("searchbox", { name: "Search resources" });
     await userEvent.type(search, "unmatched");
     await expect(canvas.getByText("No matching resources")).toBeVisible();
@@ -155,4 +159,5 @@ export const ReorderAndMultipleAnswers: Story = {
     await expect(saved.getAllByRole("button", { name: /^Reorder/ })[0]).toHaveAccessibleName("Reorder Auditing and Ethics, January 2026");
   },
 };
+
 
