@@ -135,7 +135,7 @@ export function FilterDropdown<T extends string>({label,value,options,onChange}:
     {open?<DismissableLayer asChild
       onEscapeKeyDown={event=>{event.preventDefault();setOpen(false);}}
       onInteractOutside={event=>{if(event.target instanceof Node&&root.current?.contains(event.target))event.preventDefault();}}
-      onDismiss={()=>setOpen(false)}><ul id={id} role="listbox" aria-label={label} className={styles.filterSelectMenu}>
+      onDismiss={()=>setOpen(false)}><ul id={id} role="listbox" aria-label={label} className={styles.filterSelectMenu + " ui-floating-motion"} data-floating-side="bottom" data-state="open">
       {options.map((option,index)=><li key={option.value} id={`${id}-${index}`} role="option" aria-selected={option.value===value} data-active={index===active}
         onPointerMove={()=>setActive(index)} onPointerDown={event=>event.preventDefault()} onClick={()=>choose(index)}>
         <span>{option.label}</span>{option.value===value&&<Icon name="check" size={17}/>}

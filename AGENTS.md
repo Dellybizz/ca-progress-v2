@@ -126,3 +126,7 @@ Use the [motion contract](docs/design/MOTION.md). Keep visual durations, delays 
 ## Permanent hover, press and selection motion - Design System 5.02
 
 Use the [shared motion contract](docs/design/MOTION.md#hover-press-and-selection--502) and production shared controls. Use the Motion gesture adapter for shared React hover and press feedback and central CSS for visual state, including the Notes button adapter. Preserve native activation, ARIA state, focus, stable target geometry and both reduced-motion preferences. Do not add page-local Motion hover or tap effects.
+
+## Permanent menu, modal and drawer transitions - Design System 5.03
+
+Use the [overlay motion contract](docs/design/MOTION.md#menu-modal-and-drawer-transitions--503). Shared overlays use Radix and token-based CSS keyframes. Shared floating menus use Motion presence and the same CSS registry, with sole dismissal ownership in Radix and placement from Floating UI. Exit presentation must release interactive content immediately or retain modal focus and scroll containment until completion, as appropriate for the surface. New overlays should inherit the shared primitives and verify both motion preferences in Storybook.

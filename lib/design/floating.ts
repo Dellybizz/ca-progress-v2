@@ -42,7 +42,8 @@ export function positionFloating(reference: ReferenceElement, floating: HTMLElem
     }).then(({ x, y, placement: resolvedPlacement }) => {
       if (!active || request !== generation) return;
       floating.dataset.floatingSide = resolvedPlacement.split("-")[0];
-      Object.assign(floating.style, { position: "fixed", left: `${x}px`, top: `${y}px`, right: "auto", opacity: "1" });
+      Object.assign(floating.style, { position: "fixed", left: `${x}px`, top: `${y}px`, right: "auto" });
+      if (!floating.classList.contains("ui-floating-motion")) floating.style.opacity = "1";
     });
   });
   return () => {

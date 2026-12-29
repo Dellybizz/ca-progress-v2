@@ -35,11 +35,11 @@ function Overlay({ open, onClose, title, description, children, kind }: OverlayP
     };
   }, [open]);
 
-  const fullscreenHost = open && typeof document !== "undefined"
+  const fullscreenHost = typeof document !== "undefined"
     ? document.fullscreenElement as HTMLElement | null
     : null;
 
-  return <Dialog.Root open={open} onOpenChange={next => { if (!next) onClose(); }}>
+  return <Dialog.Root open={open} onOpenChange={next => { if (open && !next) onClose(); }}>
     <Dialog.Portal container={fullscreenHost ?? undefined}>
       <Dialog.Overlay data-slot="dialog-overlay" className={`ui-overlay ui-overlay--${kind}`}>
         <Dialog.Content asChild {...(!description ? { "aria-describedby": undefined } : {})} aria-modal="true"
@@ -49,8 +49,12 @@ function Overlay({ open, onClose, title, description, children, kind }: OverlayP
           }}
           onCloseAutoFocus={event => {
             event.preventDefault();
-            if (returnFocus.current?.isConnected) returnFocus.current.focus({ preventScroll: true });
+            const opener = returnFocus.current;
             returnFocus.current = null;
+            const activeDialog = document.activeElement?.closest('[aria-modal="true"]');
+            if (opener?.isConnected && (!activeDialog || activeDialog === event.target || activeDialog.contains(opener))) {
+              opener.focus({ preventScroll: true });
+            }
           }}>
           <section data-slot="dialog-content" className={`ui-dialog ui-dialog--${kind}`}>
             <header>

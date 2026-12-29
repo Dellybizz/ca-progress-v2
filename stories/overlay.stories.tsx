@@ -21,6 +21,7 @@ const play: NonNullable<Story["play"]> = async ({ canvasElement }) => {
   open.focus();
   await userEvent.keyboard("{Enter}");
   const dialog = await body.findByRole("dialog", { name: "Study preferences" });
+  await expect(dialog).toHaveStyle({ animationName: "ui-dialog-enter" });
   await expect(dialog).toHaveAccessibleDescription("Set how many hours you plan to study.");
 
   // Measure contrast once the overlay fade and panel entrance have finished.
@@ -30,8 +31,21 @@ const play: NonNullable<Story["play"]> = async ({ canvasElement }) => {
 
   await userEvent.tab();
   await expect(body.getByRole("spinbutton", { name: "Study target" })).toHaveFocus();
-  await userEvent.keyboard("{Escape}");
-  await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
+  const root = canvasElement.ownerDocument.documentElement;
+  const reduced = root.dataset.reduceMotion === "true" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fast = root.style.getPropertyValue("--motion-fast");
+  if (!reduced) root.style.setProperty("--motion-fast", "450ms");
+  try {
+    await userEvent.keyboard("{Escape}");
+    if (!reduced) {
+      await expect(dialog).toHaveAttribute("data-state", "closed");
+      await expect(dialog).toHaveStyle({ animationName: "ui-dialog-exit" });
+    }
+    await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
+  } finally {
+    if (fast) root.style.setProperty("--motion-fast", fast);
+    else root.style.removeProperty("--motion-fast");
+  }
   await waitFor(() => expect(open).toHaveFocus());
 };
 
