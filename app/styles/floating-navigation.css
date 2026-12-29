@@ -155,6 +155,7 @@
   }
   .floating-primary[data-active=true]::before {opacity:1;}
   .floating-primary[data-active=true][data-slide=true]::before {transition:transform var(--motion-move) var(--ease-emphasized),opacity var(--motion-fast) var(--ease-standard);}
+  .floating-primary[data-instant=true]::before {transition:none;}
   .floating-primary > a,.floating-primary > .ui-popover-root > div > button {
     position:relative;
     inline-size:var(--dock-item-width);

@@ -251,3 +251,29 @@ function RenderIsolationExample() {
     <ProgressTracker model={fixture.model} redesign/>
   </>;
 }
+
+/** The existing subject heading stays in its section and never animates. */
+export const StickySubjectHeading: StoryObj<typeof meta> = {
+  render: () => {
+    const chapters = ["Advanced Accounting","Corporate and Other Laws"].flatMap((subject,index) =>
+      Array.from({length:18},(_,i)=>row(`sticky-${index}-${i}`,`Chapter ${i+1}`,String(i+1),empty,subject)));
+    return <div className={styles.page} data-progress-preview="true" style={{height:"75vh"}}><ProgressTracker model={{...model,chapters,units:[]}} redesign preview/></div>;
+  },
+  play: async ({canvasElement}) => {
+    const canvas=within(canvasElement);
+    const pane=canvas.getByRole("region",{name:"Chapter progress list"});
+    const first=within(pane).getByRole("heading",{name:"Advanced Accounting",exact:true});
+    const second=within(pane).getByRole("heading",{name:"Law",exact:true});
+    const edge=()=>pane.getBoundingClientRect().top;
+    for(const heading of [first,second]){
+      await expect(getComputedStyle(heading).position).toBe("sticky");
+      const section=heading.closest("[data-progress-subject]")!;
+      // Offset from the section rather than the sticky heading's visual position.
+      pane.scrollTop+=section.getBoundingClientRect().top-edge()+100;
+      await waitFor(()=>expect(Math.abs(heading.getBoundingClientRect().top-edge())).toBeLessThanOrEqual(2));
+    }
+    pane.scrollTop=0;
+    await waitFor(()=>expect(first.getBoundingClientRect().top).toBeGreaterThanOrEqual(edge()));
+    await expect(canvas.getByRole("heading",{name:"Syllabus tracker"})).toBeVisible();
+  },
+};
