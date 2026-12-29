@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { PdfCover } from "@/components/resources/pdf-cover";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CollectionPagination, CollectionViewSwitch } from "@/components/ui/collection-controls";
+import { CollectionPagination, CollectionViewSwitch, FilterChoice } from "@/components/ui/collection-controls";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataList, DataListActions, DataListContent, DataListDescription, DataListItem, DataListTitle } from "@/components/ui/data-view";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -14,7 +14,6 @@ import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { AdaptiveGrid } from "@/components/ui/layout";
 import { Menu } from "@/components/ui/popover";
-import { MenuSelect } from "@/components/ui/select";
 import { SortableGroup, SortableRow } from "@/components/ui/sortable";
 import { StatusState } from "@/components/ui/status-state";
 import { Tabs } from "@/components/ui/tabs";
@@ -54,12 +53,6 @@ const materialDetail = (material: Material) => {
   return [material.subject, detail, material.seriesLabel || (material.series ? "Series " + material.series : "")].filter(Boolean).join(" · ");
 };
 const documentName = (material: Material, label: string) => label + " — " + material.subject + ", " + material.title;
-
-function FilterSelect({ label, value, onChange, options }: {
-  label: string; value: string; onChange: (value: string) => void; options: [string, string][];
-}) {
-  return <MenuSelect label={label} value={value} options={options} onChange={onChange} />;
-}
 
 function DocumentThumbnail({ document, label, accessibleName, fullCardName, route }: {
   document: PdfLink | null;
@@ -240,7 +233,7 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
   }
 
   function filterOption(key: keyof Filters, label: string, values: string[], empty: string, labels: Record<string, string> = {}) {
-    return <FilterSelect label={label} value={filters[key]} options={[["", empty], ...values.map((value): [string, string] => [value, labels[value] ?? value])]}
+    return <FilterChoice kind={key === "group" || key === "subject" || key === "level" ? "academic" : "standard"} label={label} value={filters[key]} options={[["", key === "group" && filters.level && values.length === 2 ? "Both groups" : empty, key === "group" && filters.level && values.length === 2 ? "Both" : "All"], ...values.map((value): [string, string] => [value, labels[value] ?? value])]}
       onChange={value => applyFilter(key, value)} />;
   }
 
@@ -269,9 +262,9 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
           </div>
           <div id="resources-filter-fields" className={styles.filterFields} aria-hidden={!filterOpen} inert={!filterOpen}>
           <div className={styles.filterFieldBody}>
-          <FilterSelect label="Course" value={filters.level} options={Object.entries(courses)}
+          <FilterChoice kind="academic" label="Course" value={filters.level} options={Object.entries(courses).map(([value, label]) => value === "" ? [value, label, "All"] as const : [value, label] as const)}
             onChange={value => applyFilter("level", value)} />
-          <FilterSelect label="Material type" value={filters.category} options={[["", "All types"], ...Object.entries(categories)]}
+          <FilterChoice label="Material type" value={filters.category} options={[["", "All types"], ...Object.entries(categories)]}
             onChange={value => applyFilter("category", value)} />
           {filterOption("group", "Group", unique(levelRows.map(row => row.group)), "All groups")}
           {filterOption("subject", "Subject", subjectOptions, "All subjects", intermediateSubjectLabels)}
@@ -358,4 +351,5 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
     {feedback.visible.map(({ id, ...notification }) => <Toast key={id} {...notification} onDismiss={() => feedback.dismiss(id)} />)}
   </div>;
 }
+
 

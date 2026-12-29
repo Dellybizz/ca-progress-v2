@@ -1,6 +1,9 @@
 "use client";
 
+import { useId } from "react";
 import { Button } from "./button";
+import { MenuSelect } from "./select";
+import { filterChoicePresentation, type FilterChoiceKind, type FilterChoiceOption } from "@/lib/design/filter-choice";
 import styles from "./collection-controls.module.css";
 
 /** Compact, two-mode collection control. Retain native switch activation and visible labels. */
@@ -9,9 +12,34 @@ export function CollectionViewSwitch({ layout, onChange, className }: {
 }) {
   return <Button type="button" role="switch" aria-checked={layout === "list"} aria-label="List view"
     size="sm" variant="secondary" className={[styles.viewSwitch, className].filter(Boolean).join(" ")} onClick={() => onChange(layout === "cards" ? "list" : "cards")}>
-    <span data-active={layout === "cards"}>Cards</span>
-    <span data-active={layout === "list"}>List</span>
+    <span className={styles.segment} data-active={layout === "cards"}>Cards</span>
+    <span className={styles.segment} data-active={layout === "list"}>List</span>
   </Button>;
+}
+
+/** A filter is a single choice, not a binary switch. Native radios provide
+ * arrow-key selection, Tab entry, and one checked value without custom handlers. */
+export function FilterChoice({ label, value, options, onChange, kind = "standard" }: {
+  label: string;
+  value: string;
+  options: readonly FilterChoiceOption[];
+  onChange: (value: string) => void;
+  kind?: FilterChoiceKind;
+}) {
+  const id = useId();
+  if (filterChoicePresentation(options.length, kind) === "menu") {
+    return <MenuSelect label={label} value={value} options={options.map(([key, text]) => [key, text] as const)} onChange={onChange} />;
+  }
+  return <div data-slot="field" className="ui-field">
+    <span id={id + "-label"} data-slot="field-label" className="ui-field__label">{label}</span>
+    <div role="radiogroup" aria-labelledby={id + "-label"} data-slot="filter-choice" data-multiline={options.length > 3 || undefined} className={styles.filterChoice}>
+      {options.map(([key, text, short]) => <label key={key} className={styles.filterOption}>
+        <input type="radio" name={id} value={key} checked={key === value} onChange={() => onChange(key)}
+          aria-label={text} className="ca:sr-only" />
+        <span className={styles.segment} data-active={key === value}>{short ?? text}</span>
+      </label>)}
+    </div>
+  </div>;
 }
 
 export function CollectionPagination({ page, pageCount, onChange, className, label = "Collection pages" }: {
@@ -24,3 +52,4 @@ export function CollectionPagination({ page, pageCount, onChange, className, lab
     <Button type="button" size="sm" variant="secondary" disabled={page >= pageCount} onClick={() => onChange(page + 1)}>Next</Button>
   </nav>;
 }
+
