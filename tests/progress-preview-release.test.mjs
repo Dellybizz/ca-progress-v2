@@ -57,7 +57,22 @@ test("Overview follows academic filters, not search or completion filters; dashb
 
 test("Reference filters use a compact collapsible panel with immediate selection",()=>{const tracker=read("components/progress/progress-tracker.tsx");assert.match(tracker,/applyFilters\(\{subject:item.id\}\)/);assert.match(tracker,/applyFilters\(\{query:event.target.value\}\)/);assert.doesNotMatch(tracker,/draftFilters|commitFilters|resetFilters/);assert.match(tracker,/onClick=\{closeFilters\}/);assert.doesNotMatch(tracker,/Current profile attempt|styles.filterAttempt/);assert.match(tracker,/filterGroupGrid/);assert.match(tracker,/filterSubjectGrid/);assert.doesNotMatch(tracker,/Apply Filters|styles.filterFooter/);const css=read("components/progress/progress-preview.module.css");assert.match(css,/\.filterSubjectGrid \{ grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);assert.match(css,/\.filterGroupGrid \{ grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);assert.match(css,/\.workspace\[data-filters-open=false\] \.sidebar/);assert.match(tracker,/inert=\{!filtersOpen\}/);assert.match(css,/\.filterBody \{[^}]*overflow-y:auto/);});
 
-test("Responsive filter visibility subscribes to the media query without setting state during an effect",()=>{const tracker=read("components/progress/progress-tracker.tsx");assert.match(tracker,/useSyncExternalStore\(subscribeFilterViewport,filterViewportIsMobile,filterViewportServerSnapshot\)/);assert.match(tracker,/const filtersOpen=filterVisibility\?\?!mobileFilters/);assert.match(tracker,/media.addEventListener\("change",notify\)/);assert.doesNotMatch(tracker,/useEffect\(\(\)=>\{if\(redesign&&window.matchMedia/);});
+test("Responsive filter visibility shares the resource rail viewport contract without setting state during an effect",()=>{
+ const tracker=read("components/progress/progress-tracker.tsx");
+ const resources=read("app/(student)/resources-preview/resources-preview.tsx");
+ const shared=read("lib/design/filter-rail-viewport.ts");
+ assert.match(tracker,/useSyncExternalStore\(subscribeFilterViewport,filterViewportIsMobile,filterViewportServerSnapshot\)/);
+ assert.match(tracker,/const previewDesktop=useFilterRailDesktop\(\)/);
+ assert.match(tracker,/const filtersOpen=preview\?filterRailOpen\(previewDesktop,previewDesktopVisibility,previewMobileVisibility\):filterVisibility\?\?!legacyMobileFilters/);
+ assert.match(resources,/const desktop = useFilterRailDesktop\(\)/);
+ assert.match(resources,/filterRailOpen\(desktop, sidebarDesktop, sidebarMobile\)/);
+ assert.match(shared,/window.matchMedia\(viewportAtLeast\("desktop"\)\)/);
+ assert.match(shared,/const serverSnapshot = \(\) => false/);
+ assert.match(shared,/useSyncExternalStore\(subscribeDesktop, desktopSnapshot, serverSnapshot\)/);
+ assert.match(shared,/media.addEventListener\("change", listener\)/);
+ assert.match(shared,/desktop \? desktopOverride \?\? true : mobileOverride \?\? false/);
+ assert.doesNotMatch(tracker,/useEffect\(\(\)=>\{if\(redesign&&window.matchMedia/);
+});
 
 test("Overview distinguishes canonical chapter count from trackable unit totals",()=>{const tracker=read("components/progress/progress-tracker.tsx");assert.match(tracker,/overviewChapterCount=parentRows\.filter\(row=>\(subject==="all"\|\|row\.subjectId===subject\)&&\(group==="all"\|\|row\.groupCode===group\)\)\.length/);assert.match(tracker,/<h2>Completion <small>· \{overviewScope\} \(\{overviewChapterCount\}/);assert.match(tracker,/overview\.total===1\?"unit":"units"/);assert.match(tracker,/overview\.revision1===1\?"unit":"units"/);assert.match(tracker,/overview\.test1===1\?"unit":"units"/);});
 
