@@ -159,3 +159,9 @@ Follow the [rendering contract](docs/design/RENDERING.md). Preserve server/clien
 boundaries. Use framework-native profiling, stable records and scoped memoization on measured
 paths. Keep synchronous browser storage and redundant DOM writes outside scroll and resize loops.
 Verify actual updates and restored state in a browser.
+
+## Permanent large list virtualisation - Design System 6.02
+
+Follow the [virtual list contract](docs/design/VIRTUAL-LISTS.md). Use the shared TanStack adapter
+for eligible large flat lists. Preserve stable record keys, measured layout, focus, and access
+to all entries. Keep pagination, data ownership, and specialist interactions independent.

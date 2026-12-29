@@ -1,6 +1,7 @@
 'use client';
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/data-view";
+import { VirtualList } from "@/components/ui/virtual-list";
 import {useState, type FormEvent} from 'react';
 import manager from "./resource-manager.module.css";
 import {ResourcePdfCover} from "./resource-pdf-cover";
@@ -12,6 +13,7 @@ import styles from './curated-library.module.css';
 type Entry = CuratedResource & {state: string; updated_at: string; source_url: string | null; correction_id: string | null};
 const fields = ['title','subject','group_label','chapter','year','session','scheme','applicability'] as const;
 const labels = ['Title','Subject','Group','Chapter','Year','Exam session or series','Syllabus scheme','Applicability / assessment year'];
+const revisionKey = (revision: CuratedRevision) => JSON.stringify([revision.resource_id, revision.version]);
 const required = new Set(['title','subject','year','session','scheme']);
 
 export function CuratedResourceAdmin({resources,coverage,revisions}: {resources: Entry[];coverage: ArchiveCoverage[];revisions: CuratedRevision[]}) {
@@ -244,13 +246,13 @@ export function CuratedResourceAdmin({resources,coverage,revisions}: {resources:
     </section>
     <section className={styles.panel}>
       <h2>Version history</h2>
-      {revisions.length ? <ul>{revisions.map(revision => <li key={revision.resource_id + revision.version}>
+      {revisions.length ? <VirtualList label="Resource versions" items={revisions} itemKey={revisionKey} className="ca:m-0 ca:list-none ca:p-0" renderItem={revision => <>
         {revision.title} � {revision.state} � <time dateTime={revision.version}>{revision.version}</time>
         <div className={styles.links}>
           <a href={`/api/curated-resources/${revision.resource_id}/paper?revision=${encodeURIComponent(revision.version)}`}>Historical PDF</a>
           {Boolean(revision.has_answer) && <a href={`/api/curated-resources/${revision.resource_id}/answer?revision=${encodeURIComponent(revision.version)}`}>Historical answer</a>}
         </div>
-      </li>)}</ul> : <p>Previous versions will appear after the first edit or publication change.</p>}
+      </>} /> : <p>Previous versions will appear after the first edit or publication change.</p>}
     </section>
   </div>;
 }
