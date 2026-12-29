@@ -42,7 +42,7 @@ export const Preview: StoryObj<typeof meta> = {
     const sidebar = within(canvas.getByRole("complementary",{name:"Chapter filters"}));
     const showFilters = sidebar.queryByRole("button",{name:"Expand filters"});
     if (showFilters) await userEvent.click(showFilters);
-    await expect(sidebar.getByRole("button",{name:"Both",exact:true})).toHaveAttribute("aria-pressed","true");
+    await expect(sidebar.getByRole("button",{name:/^Both$/})).toHaveAttribute("aria-pressed","true");
     await expect(sidebar.queryByRole("button",{name:"Both groups"})).not.toBeInTheDocument();
     await userEvent.click(await sidebar.findByRole("button",{name:/^Law$/}));
     await userEvent.click(sidebar.getByRole("button",{name:"Collapse filters"}));
