@@ -379,3 +379,23 @@ export const MobileWorkspaceShell: StoryObj<typeof meta> = {
 
   },
 };
+
+/** Long-name fixture for visual acceptance, using the same production workspace and controls. */
+export const CompactVisualReview: StoryObj<typeof meta> = {
+  render: () => {
+    const parent=row("standards","Presentation & Disclosures Based Accounting Standards","4");
+    const chapters=[parent,row("next","Other Accounting Standards","5")];
+    const units=[
+      {...row("as1","Disclosure of Accounting Policies","AS 1"),parentChapterId:parent.id},
+      {...row("as3","Cash Flow Statements","AS 3"),parentChapterId:parent.id},
+      {...row("as18","Related Party Disclosures","AS 18"),parentChapterId:parent.id},
+    ];
+    return <div className="app-shell app-shell--r3 app-shell--floating">
+      <div className="app-main"><header className="topbar">CA Progress</header>
+        <main className="content-wrap"><div className={styles.page} data-progress-preview="true" data-progress-workspace="true">
+          <ProgressTracker model={{...model,chapters,units}} redesign preview/>
+        </div></main>
+      </div>
+    </div>;
+  },
+};

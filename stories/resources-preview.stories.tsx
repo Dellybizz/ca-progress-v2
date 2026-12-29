@@ -289,3 +289,12 @@ export const MobileWorkspaceShell: Story = {
 
   },
 };
+
+/** Static real-shell fixture for reviewing the phone search and filter composition. */
+export const CompactVisualReview: Story = {
+  render: args => <div className="app-shell app-shell--r3 app-shell--floating">
+    <div className="app-main"><header className="topbar">CA Progress</header>
+      <main className="content-wrap"><ResourcesPreview {...args}/></main>
+    </div>
+  </div>,
+};
