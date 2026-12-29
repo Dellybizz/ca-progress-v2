@@ -40,3 +40,14 @@ test("segmented choices share theme, focus, touch and motion tokens", () => {
   assert.match(css, /transition: background var\(--transition-fast\)/);
 });
 
+
+
+test("academic tiles are headingless, named, and not duplicated as removable resource chips", () => {
+  const shared = read("components/ui/collection-controls.tsx");
+  const resources = read("app/(student)/resources-preview/resources-preview.tsx");
+  assert.match(shared, /role="radiogroup" aria-label=\{label\} data-slot="academic-filter"/);
+  assert.doesNotMatch(shared, /<details|academicHeading/);
+  assert.match(resources, /value === "foundation" \? "Fnd"/);
+  assert.doesNotMatch(resources, /Remove filter |filterChips/);
+  assert.match(resources, /Reset filters/);
+});
