@@ -12,7 +12,7 @@ const row = (id: string, title: string, number: string, state = empty, subject =
 });
 const model: ProgressReadyModel = {
   mode: "ready", viewerName: "Sample student", levelName: "Intermediate", attemptKey: "sample", groupLabel: "Group 1",
-  chapters: [row("a", "Inventories", "1"), row("b", "Cash flow statements", "2", completed), row("c", "Contract essentials", "1", empty, "Corporate and Other Laws"), row("p", "Asset standards", "3")],
+  chapters: [row("a", "Inventories", "1"), row("b", "Cash flow statements", "2", completed), {...row("c", "Contract essentials", "1", empty, "Corporate and Other Laws"),groupCode:"2",groupName:"Group 2"}, row("p", "Asset standards", "3")],
   units: [{...row("u", "Property and equipment", "AS 10"),parentChapterId:"p"}],
   analytics: { chapterCount: 4, completedCount: 1, completionPercent: 33, revision1Count: 1, revision2Count: 0, revisionPercent: 17, test1Count: 1, test2Count: 0, testPercent: 17, overallPercent: 20, stagesAddedLast7Days: 0, activeDaysLast7Days: 0, subjects: [], groups: [] },
   history: [],
@@ -42,8 +42,13 @@ export const Preview: StoryObj<typeof meta> = {
     const sidebar = within(canvas.getByRole("complementary",{name:"Chapter filters"}));
     const showFilters = sidebar.queryByRole("button",{name:"Expand filters"});
     if (showFilters) await userEvent.click(showFilters);
+    await expect(sidebar.getByRole("button",{name:"Both",exact:true})).toHaveAttribute("aria-pressed","true");
+    await expect(sidebar.queryByRole("button",{name:"Both groups"})).not.toBeInTheDocument();
     await userEvent.click(await sidebar.findByRole("button",{name:/^Law$/}));
     await userEvent.click(sidebar.getByRole("button",{name:"Collapse filters"}));
+    const collapsed = sidebar.getByRole("button",{name:"Expand filters"});
+    await expect(collapsed).toHaveAttribute("data-slot","button");
+    await waitFor(()=>expect(collapsed.getBoundingClientRect().width).toBe(window.matchMedia("(pointer:coarse)").matches?44:36));
     await expect(tracker.getByRole("group",{name:"Syllabus progress: Law"})).toBeVisible();
     await userEvent.click(sidebar.getByRole("button",{name:"Expand filters"}));
     await userEvent.click(await sidebar.findByRole("button",{name:/^All subjects$/}));
@@ -99,4 +104,5 @@ export const Preview: StoryObj<typeof meta> = {
     await expect(unit).toBeVisible();
   },
 };
+
 
