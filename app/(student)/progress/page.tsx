@@ -8,5 +8,5 @@ export const metadata: Metadata = { title: "Progress | CA Progress" };
 
 export default async function Page() {
   const model = await getProgressPageModel();
-  return <><OfflineSnapshot kind="progress" data={model}/><ProgressPage model={model} redesign/></>;
+  return <><OfflineSnapshot kind="progress" data={model}/><ProgressPage model={model} redesign preview/></>;
 }

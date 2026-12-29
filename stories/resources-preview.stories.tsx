@@ -26,6 +26,7 @@ export const BrowseAndOrganise: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const toggle = canvas.getByRole("button", { name: /^(Show|Hide) filters/ });
+    await waitFor(() => expect(toggle).toHaveAttribute("aria-expanded", String(window.matchMedia(viewportAtLeast("desktop")).matches)));
     if (toggle.getAttribute("aria-expanded") === "false") await userEvent.click(toggle);
     const sidebarElement = canvas.getByRole("complementary", { name: "Resource filters" });
     const sidebar = within(sidebarElement);

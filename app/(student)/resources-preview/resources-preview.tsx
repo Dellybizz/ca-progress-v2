@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PdfCover } from "@/components/resources/pdf-cover";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,14 +26,7 @@ import { defaultResourceFilters as defaultFilters, hasResourceQuery, resourceBro
 
 import styles from "./resources-preview.module.css";
 
-import { viewportAtLeast } from "@/lib/design/responsive";
-
-const desktopViewport = () => window.matchMedia(viewportAtLeast("desktop"));
-function subscribeDesktop(listener: () => void) {
-  const media = desktopViewport();
-  media.addEventListener("change", listener);
-  return () => media.removeEventListener("change", listener);
-}
+import { filterRailOpen, useFilterRailDesktop } from "@/lib/design/filter-rail-viewport";
 
 const pageSize = 18;
 const categories: Record<string, string> = {
@@ -104,8 +97,8 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
   const [filters, setFilters] = useState(initial.filters);
   const [sidebarDesktop, setSidebarDesktop] = useState<boolean>();
   const [sidebarMobile, setSidebarMobile] = useState<boolean>();
-  const desktop = useSyncExternalStore(subscribeDesktop, () => desktopViewport().matches, () => false);
-  const filterOpen = desktop ? sidebarDesktop ?? true : sidebarMobile ?? false;
+  const desktop = useFilterRailDesktop();
+  const filterOpen = filterRailOpen(desktop, sidebarDesktop, sidebarMobile);
   const [query, setQuery] = useState(initial.query);
   const resultsScroll = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<"cards" | "list">("cards");
