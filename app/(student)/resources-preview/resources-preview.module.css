@@ -259,8 +259,6 @@
   display: grid;
   align-self: start;
   min-width: 0;
-  min-height: 0;
-  grid-template-rows: auto minmax(0,1fr);
   gap: var(--size-12);
   padding: var(--size-12);
   background: var(--color-surface);
@@ -280,7 +278,6 @@
 }
 
 .filterSidebar[data-collapsed] {
-  gap: 0;
   padding: 0;
   border: 0;
   background: transparent;
@@ -307,15 +304,21 @@
 .filterFieldBody {
   display: grid;
   min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: clip;
   align-content: start;
   gap: var(--size-12);
 }
 
-.filterSidebar[data-collapsed] .filterFieldBody {
-  overflow: clip;
+.filterSidebar:not([data-collapsed]) .filterFieldBody {
+  max-block-size: 65dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
+.filterFieldBody > details + details {
+  border-block-start: var(--border-width-thin) solid var(--color-border);
+  padding-block-start: var(--size-8);
+}
+.filterSidebar[data-collapsed] .filterFieldBody { overflow: clip; }
 
 .filterLayout {
   --resource-control-height: var(--size-36);
@@ -416,12 +419,12 @@
     grid-template-rows: auto minmax(0, 1fr);
   }
 
-  .filterSidebar:not([data-collapsed]) {
-    max-block-size: 50dvh;
+  .filterSidebar:not([data-collapsed]) .filterFieldBody {
+    max-block-size: 45dvh;
   }
 
   .filterFieldBody {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -523,4 +526,5 @@
   border-radius: var(--radius-lg);
   padding: var(--size-12);
 }
+
 
