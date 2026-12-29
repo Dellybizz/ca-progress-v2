@@ -39,6 +39,7 @@ function LargeList<T>({ items, itemKey, renderItem, label, className }: VirtualL
     return [...new Set([...visible, ...neighbours])].sort((a, b) => a - b);
   }, [focusedIndex]);
 
+  // eslint-disable-next-line react-hooks/incompatible-library -- Read TanStack's mutable scroll and measurement state directly during render.
   const virtualizer = useVirtualizer({
     count: items.length,
     enabled: !fullList,
