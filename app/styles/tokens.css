@@ -409,8 +409,8 @@
   --bottom-nav-height: var(--size-64);
   --content-max: var(--size-1280);
   --touch-target: var(--size-44);
-  /* 5.02: dim a pressed control without affecting its hit area. */
-  --press-brightness: .88;
+  /* 5.02: mark a press without changing geometry or text contrast. */
+  --shadow-press: inset 0 0 0 var(--border-width-thin) color-mix(in srgb, currentColor 65%, transparent);
 
   /* 5.01: interaction timings, easing and longer visual cycles. */
   --motion-instant: 0ms;

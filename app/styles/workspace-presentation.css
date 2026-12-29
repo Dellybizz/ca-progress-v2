@@ -118,7 +118,7 @@ body:has(.workspace-mode-control[data-expanded=true]) .mobile-bottom-nav{opacity
 .ca-viewer-actions {display:flex;align-items:center;gap:var(--size-8);flex-wrap:wrap;}
 .ca-viewer-actions button,.ca-viewer-actions a {display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:34px;padding:5px var(--size-8);border:0;border-radius:var(--radius-xs);background:transparent;color:inherit;font:inherit;font-size:12px;text-decoration:none;cursor:pointer;}
 .ca-viewer-actions button:disabled {opacity:.55;cursor:not-allowed;}
-.ca-viewer-actions :is(button,a),.ca-viewer-tool {transition:background var(--transition-fast),filter var(--transition-fast);}
+.ca-viewer-actions :is(button,a),.ca-viewer-tool {transition:background var(--transition-fast),box-shadow var(--transition-fast);}
 .ca-viewer-actions [data-interaction-hover]:not(:disabled) {background:var(--viewer-header-hover);}
 @media (hover: hover) and (pointer: fine) {
   .ca-viewer-actions :is(button,a):hover:not([data-interaction-motion]):not(:disabled) {background:var(--viewer-header-hover);}
@@ -134,7 +134,7 @@ body:has(.workspace-mode-control[data-expanded=true]) .mobile-bottom-nav{opacity
 @media (hover: hover) and (pointer: fine) {
   .ca-viewer-tool:hover:not([data-interaction-motion]):not(:disabled) {background:var(--ca-pdf-toolbar-hover);}
 }
-:is(.ca-viewer-tool,.ca-viewer-actions button):is([data-interaction-press],:active):not(:disabled):not([aria-disabled="true"]) {filter:brightness(var(--press-brightness));}
+:is(.ca-viewer-tool,.ca-viewer-actions button):is([data-interaction-press],:active):not(:disabled):not([aria-disabled="true"]) {box-shadow:var(--shadow-press);}
 .ca-viewer-divider {height:1px;width:24px;flex:none;background:var(--ca-pdf-toolbar-border);}
 .ca-viewer-zoom-group,.ca-pdf-zoom-group {display:flex;flex:none;flex-direction:column;align-items:center;gap:var(--ca-viewer-zoom-gap);width:var(--ca-viewer-zoom-width);padding:var(--ca-viewer-zoom-inset) 0;border-radius:var(--radius-xs);background:var(--ca-pdf-toolbar-hover);box-sizing:border-box;}
 .ca-viewer-zoom-group input {box-sizing:border-box;height:24px;}
