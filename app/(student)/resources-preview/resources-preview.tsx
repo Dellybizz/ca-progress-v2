@@ -267,21 +267,13 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
       onChange={value => applyFilter(key, value)} />;
   }
 
-  const filterChips = [
-    ["level", filters.level !== initialLevel ? courses[filters.level] ?? filters.level : ""],
-    ["category", categories[filters.category] ?? ""],
-    ["group", filters.group], ["subject", intermediateSubjectLabels[filters.subject] ?? filters.subject],
-    ["attempt", filters.attempt],
-  ] as const;
-  const activeFilterCount = filterChips.filter(([, value]) => value).length;
-
   const layoutVersion = rows.map(row => row.id).join(",");
   const browse = materials === null
     ? <StatusState state="error" title="Resources are temporarily unavailable" description="Try loading the catalogue again."
       action={<Button type="button" onClick={() => router.refresh()}>Retry</Button>} />
     : <ResourceFilterRail open={filterOpen} onToggle={() => desktop ? setSidebarDesktop(!filterOpen) : setSidebarMobile(!filterOpen)}
       fields={<>
-          <FilterChoice kind="academic" label="Level" value={filters.level} options={Object.entries(courses).map(([value, label]) => [value, label, value === "intermediate" ? "Inter" : label] as const)}
+          <FilterChoice kind="academic" label="Level" value={filters.level} options={Object.entries(courses).map(([value, label]) => [value, label, value === "foundation" ? "Fnd" : value === "intermediate" ? "Inter" : label] as const)}
             onChange={value => applyFilter("level", value)} />
           {resourceGroups(filters.level).length > 0 && filterOption("group", "Group", resourceGroups(filters.level), "Both")}
           {filterOption("subject", "Subject", subjectOptions, "All subjects", intermediateSubjectLabels)}
@@ -292,11 +284,6 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
           <Input className={styles.search} aria-label="Search resources" leading={<Icon name="search" size="control" />}
             type="search" value={query} maxLength={160} placeholder="Title, subject or attempt"
             onChange={event => { resetScroll(); setQuery(event.target.value); setPage(1); }} />
-      {activeFilterCount > 0 && <div className={styles.filterChips} aria-label="Applied filters">
-        {filterChips.filter(([, value]) => value).map(([key, value]) =>
-          <Button key={key} type="button" size="sm" variant="secondary" aria-label={"Remove filter " + value}
-            onClick={() => applyFilter(key, key === "level" ? initialLevel : "")}>{value}<Icon name="close" size="small" /></Button>)}
-      </div>}
       <div className={styles.resultsBar}>
         <p role="status">{matches.length} {matches.length === 1 ? "material" : "materials"}</p>
         {Object.entries(filters).some(([key, value]) => key === "level" ? value !== initialLevel : Boolean(value)) &&
@@ -368,6 +355,7 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
     {feedback.visible.map(({ id, ...notification }) => <Toast key={id} {...notification} onDismiss={() => feedback.dismiss(id)} />)}
   </div>;
 }
+
 
 
 

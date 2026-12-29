@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { viewportAtLeast } from "../lib/design/responsive";
 import { ResourcesPreview } from "../app/(student)/resources-preview/resources-preview";
 
 const meta = {
@@ -25,7 +26,11 @@ export const BrowseAndOrganise: Story = {
     const canvas = within(canvasElement);
     const toggle = canvas.getByRole("button", { name: /^(Show|Hide) filters/ });
     if (toggle.getAttribute("aria-expanded") === "false") await userEvent.click(toggle);
-    const sidebar = within(canvas.getByRole("complementary", { name: "Resource filters" }));
+    const sidebarElement = canvas.getByRole("complementary", { name: "Resource filters" });
+    const sidebar = within(sidebarElement);
+    if (window.matchMedia(viewportAtLeast("tablet")).matches) {
+      await waitFor(() => expect(sidebarElement.parentElement!.getBoundingClientRect().bottom - sidebarElement.getBoundingClientRect().bottom).toBeCloseTo(4, 0));
+    }
     await expect(sidebar.queryByRole("button", { name: /Series|Chapter|Topic/ })).not.toBeInTheDocument();
     const results = canvas.getByRole("region", { name: "Resource results" });
     await expect(getComputedStyle(results).overflowY).toBe("auto");
@@ -44,6 +49,8 @@ export const BrowseAndOrganise: Story = {
     const course = sidebar.getByRole("radiogroup", { name: "Level" });
     await expect(within(course).getByRole("radio", { name: "Intermediate" })).toBeChecked();
     await expect(within(course).getAllByRole("radio")).toHaveLength(3);
+    await expect(within(course).getByText("Fnd")).toBeVisible();
+    await expect(sidebar.queryByRole("button",{name:"Level"})).not.toBeInTheDocument();
     const group = sidebar.getByRole("radiogroup", { name: "Group" });
     await expect(within(group).getByRole("radio", { name: "Group 1" })).toBeVisible();
     await expect(within(group).getByRole("radio", { name: "Group 2" })).toBeVisible();
@@ -69,10 +76,15 @@ export const BrowseAndOrganise: Story = {
     await choose("Attempt", "May 2026");
     await userEvent.click(toggle);
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    if (window.matchMedia(viewportAtLeast("desktop")).matches) {
+      const searchFrame = canvas.getByRole("searchbox", { name: "Search resources" }).closest(".ui-input-wrap")!;
+      const centre = (element: Element) => { const box = element.getBoundingClientRect(); return box.top + box.height / 2; };
+      await waitFor(() => expect(Math.abs(centre(toggle) - centre(searchFrame))).toBeLessThanOrEqual(2));
+    }
     await expect(sidebar.queryByRole("radiogroup", { name: "Level" })).not.toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Remove filter Audit" })).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Remove filter May 2026" })).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Remove filter Group 2" }));
+    await expect(canvas.queryByRole("button", { name: /^Remove filter / })).not.toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Reset filters" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Reset filters" }));
     const search = canvas.getByRole("searchbox", { name: "Search resources" });
     await userEvent.type(search, "unmatched");
     await expect(canvas.getByText("No matching resources")).toBeVisible();
@@ -165,5 +177,6 @@ export const ReorderAndMultipleAnswers: Story = {
     await expect(saved.getAllByRole("button", { name: /^Reorder/ })[0]).toHaveAccessibleName("Reorder Auditing and Ethics, January 2026");
   },
 };
+
 
 

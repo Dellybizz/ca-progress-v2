@@ -271,12 +271,6 @@
   font-size: var(--font-size-control);
 }
 
-.filterChips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--size-8);
-}
-
 .filterSidebar[data-collapsed] {
   padding: 0;
   border: 0;
@@ -292,6 +286,7 @@
 
 .filterFields {
   display: grid;
+  min-height: 0;
   grid-template-rows: 1fr;
   transition: grid-template-rows var(--transition-base), opacity var(--transition-fast);
 }
@@ -310,11 +305,10 @@
 }
 
 .filterSidebar:not([data-collapsed]) .filterFieldBody {
-  max-block-size: 65dvh;
   overflow-y: auto;
   overflow-x: hidden;
 }
-.filterFieldBody > details + details {
+.filterFieldBody > [data-slot="academic-filter"] + [data-slot="academic-filter"] {
   border-block-start: var(--border-width-thin) solid var(--color-border);
   padding-block-start: var(--size-8);
 }
@@ -490,7 +484,8 @@
 @media (min-width: 720px) {
   .filterSidebar:not([data-collapsed]) {
     align-self: stretch;
-    align-content: start;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
     margin-block-end: var(--size-4);
   }
 }
@@ -526,5 +521,6 @@
   border-radius: var(--radius-lg);
   padding: var(--size-12);
 }
+
 
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
-import { Icon } from "./icon";
 import { Button } from "./button";
 import { LayoutIndicator, LayoutMotionGroup } from "./layout-motion";
 import { MenuSelect } from "./select";
@@ -42,18 +41,13 @@ export function FilterChoice({ label, value, options, onChange, kind = "standard
   }
   if (kind === "academic") {
     const subject = label === "Subject";
-    return <details open className={styles.academicSection}>
-      <summary className={styles.academicHeading} id={id + "-label"}>
-        <Icon name={subject ? "book" : "layers"} size="control"/><strong>{label}</strong><Icon name="chevronDown" size="small"/>
-      </summary>
-      <LayoutMotionGroup><div role="radiogroup" aria-labelledby={id + "-label"} data-slot="academic-filter" data-subject={subject || undefined} className={styles.academicGrid}>
+    return <LayoutMotionGroup><div role="radiogroup" aria-label={label} data-slot="academic-filter" data-subject={subject || undefined} className={styles.academicGrid}>
         {options.map(([key, text, short]) => <label key={key} className={styles.academicTile}>
           <input type="radio" name={id} value={key} checked={key === value} onChange={() => onChange(key)}
             aria-label={text} className="ca:sr-only"/>
           <SelectionSegment className={styles.academicLabel} active={key === value}>{short ?? text}</SelectionSegment>
         </label>)}
-      </div></LayoutMotionGroup>
-    </details>;
+      </div></LayoutMotionGroup>;
   }
   return <div data-slot="field" className="ui-field">
     <span id={id + "-label"} data-slot="field-label" className="ui-field__label">{label}</span>
@@ -77,5 +71,6 @@ export function CollectionPagination({ page, pageCount, onChange, className, lab
     <Button type="button" size="sm" variant="secondary" disabled={page >= pageCount} onClick={() => onChange(page + 1)}>Next</Button>
   </nav>;
 }
+
 
 

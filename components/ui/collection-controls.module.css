@@ -110,20 +110,11 @@
 
 
 
-.academicSection { min-width: 0; }
-.academicHeading {
-  display: flex; align-items: center; gap: var(--size-8); list-style: none;
-  color: var(--color-text); cursor: pointer; font-size: var(--font-size-control);
-}
-.academicHeading::-webkit-details-marker { display: none; }
-.academicHeading > svg:first-child { color: var(--color-brand); flex-shrink: 0; }
-.academicHeading strong { flex: 1; font-weight: var(--font-weight-semibold); }
-.academicHeading > svg:last-child { transition: transform var(--transition-fast); }
-.academicSection[open] .academicHeading > svg:last-child { transform: rotate(180deg); }
 .academicGrid {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--size-6); margin-block-start: var(--size-8);
+  gap: var(--size-6);
 }
+.academicGrid:not([data-subject]) .academicLabel { overflow-wrap: normal; }
 .academicGrid[data-subject] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .academicGrid[data-subject] .academicTile:first-child { grid-column: 1 / -1; }
 .academicTile { display: flex; position: relative; min-width: 0; cursor: pointer; }
@@ -138,15 +129,16 @@
 }
 .academicLabel[data-active="true"] { border-color: var(--color-brand); color: var(--color-brand-strong); }
 .academicTile:active .academicLabel { box-shadow: var(--shadow-press); }
-.academicHeading:focus-visible, .academicTile input:focus-visible + .academicLabel {
+.academicTile input:focus-visible + .academicLabel {
   outline: var(--border-width-strong) solid var(--color-focus); outline-offset: calc(-1 * var(--border-width-strong));
 }
 @media (hover: hover) and (pointer: fine) {
   .academicTile:hover .academicLabel:not([data-active="true"]) { background: var(--color-surface-muted); border-color: var(--color-border-strong); }
 }
 @media (pointer: coarse) {
-  .academicHeading, .academicLabel { min-height: var(--touch-target); }
+  .academicLabel { min-height: var(--touch-target); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .academicHeading > svg:last-child, .academicLabel { transition: none; }
+  .academicLabel { transition: none; }
 }
+
