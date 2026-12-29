@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { viewportAtLeast } from "../lib/design/responsive";
@@ -207,3 +208,44 @@ export const DefaultCompletion: StoryObj<typeof meta> = {
     await expect(fill.getBoundingClientRect().width / progress.getBoundingClientRect().width).toBeCloseTo(.25, 2);
   },
 };
+
+export const MilestoneRenderIsolation: StoryObj<typeof meta> = {
+  render: () => <RenderIsolationExample />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const first = within(canvas.getByRole("group", {name:"Topic 1 stages"}));
+    const sibling = within(canvas.getByRole("group", {name:"Topic 2 stages"}));
+    const button = first.getByRole("button", {name:"First Completion"});
+    await expect(button).toHaveAttribute("aria-pressed", "false");
+    await expect(canvas.getByRole("button", {name:"Capture row baseline"})).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", {name:"Capture row baseline"}));
+    await userEvent.click(button);
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await expect(sibling.getByRole("button", {name:"First Completion"})).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(canvas.getByRole("button", {name:"Read row updates"}));
+    await expect(canvas.getByRole("status", {name:"Row render measurement"})).toHaveTextContent("0 unaffected rows rendered");
+    await userEvent.click(canvas.getByRole("button", {name:"Discard"}));
+    await expect(button).toHaveAttribute("aria-pressed", "false");
+  },
+};
+
+function RenderIsolationExample() {
+  const [fixture] = useState(() => {
+    const reads = new Set<number>();
+    const chapters = Array.from({length:123}, (_, index) => ({
+      ...row(String(index), "", String(index + 1)),
+      get title() {
+        reads.add(index);
+        return `Topic ${index + 1}`;
+      },
+    }));
+    return { reads, model: {...model, chapters, units: []} };
+  });
+  const [observed, setObserved] = useState<number>();
+  return <>
+    <button onClick={() => fixture.reads.clear()}>Capture row baseline</button>
+    <button onClick={() => setObserved([...fixture.reads].filter(index => index !== 0).length)}>Read row updates</button>
+    <output aria-label="Row render measurement">{observed === undefined ? "Ready" : `${observed} unaffected rows rendered`}</output>
+    <ProgressTracker model={fixture.model} redesign/>
+  </>;
+}

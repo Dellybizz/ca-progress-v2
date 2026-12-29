@@ -12,8 +12,10 @@ import { SessionRuntime } from "@/components/auth/session-runtime";
 
 export default async function StudentLayout({ children }: { children: React.ReactNode }) {
   const context = await getStudentContext();
-  const attempts = context.mode === "ready" ? await loadAttemptOptions() : [];
-  const guestSession = context.userId ? await isCurrentGuestTestUser(context.userId) : context.mode === "guest";
+  const [attempts, guestSession] = await Promise.all([
+    context.mode === "ready" ? loadAttemptOptions() : [],
+    context.userId ? isCurrentGuestTestUser(context.userId) : context.mode === "guest",
+  ]);
   const authenticated = !guestSession && context.mode !== "guest";
   const profile = authenticated && context.userId ? await getProfileForUser(context.userId) : null;
   const avatarUrl = profile && context.userId ? await getProfileAvatarAccessUrl(context.userId, profile.avatar_url) : null;
