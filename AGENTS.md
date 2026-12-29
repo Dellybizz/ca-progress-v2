@@ -165,3 +165,10 @@ Verify actual updates and restored state in a browser.
 Follow the [virtual list contract](docs/design/VIRTUAL-LISTS.md). Use the shared TanStack adapter
 for eligible large flat lists. Preserve stable record keys, measured layout, focus, and access
 to all entries. Keep pagination, data ownership, and specialist interactions independent.
+
+## Permanent client data fetching and caching - Design System 6.03
+
+Follow the [client query contract](docs/design/DATA-FETCHING.md). Use the shared TanStack Query
+provider for eligible public JSON reads. Keep private records request-scoped or explicitly bound
+to the authenticated identity. Keep offline sync, file bytes and server authorization in their
+current owners.
