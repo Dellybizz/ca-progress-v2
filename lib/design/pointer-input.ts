@@ -12,7 +12,7 @@ type DocumentInput = {
 const inputs = new WeakMap<Document, DocumentInput>();
 
 /** Adapt React Aria's touch compatibility window for shared hover surfaces. */
-function retainInput(document: Document) {
+export function retainPointerInput(document: Document) {
   let state = inputs.get(document);
   if (!state) {
     const next: DocumentInput = {
@@ -43,8 +43,12 @@ function followsTouch(document: Document) {
   return Boolean(input && performance.now() - input.touchAt < compatibilityWindowMs);
 }
 
+export function allowsPointerHover(document: Document, pointerType: string) {
+  return pointerType === "pen" || (pointerType === "mouse" && !followsTouch(document));
+}
+
 export function isHoverPointer(event: ReactPointerEvent<HTMLElement>) {
-  return event.pointerType === "pen" || (event.pointerType === "mouse" && !followsTouch(event.currentTarget.ownerDocument));
+  return allowsPointerHover(event.currentTarget.ownerDocument, event.pointerType);
 }
 
 export function isKeyboardVisibleFocus(target: HTMLElement) {
@@ -52,5 +56,5 @@ export function isKeyboardVisibleFocus(target: HTMLElement) {
 }
 
 export function usePointerInput() {
-  useEffect(() => retainInput(document), []);
+  useEffect(() => retainPointerInput(document), []);
 }

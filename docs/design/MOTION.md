@@ -16,3 +16,13 @@ The system accessibility setting and CA Progress preference remove decorative de
 Use npm run design:check to verify the token contract. Storybook checks real buttons and the Tailwind bridge at each standard viewport, with and without reduced motion. The guard prevents raw durations and easing in first-party CSS and rejects stock timing utilities that would bypass the central scale.
 
 [Upstream easing source at the approved Open Props revision](https://github.com/argyleink/open-props/blob/f39ab7c377a0e047f930982e3611bbc95254a260/src/props.easing.css)
+
+## Hover, press and selection · 5.02
+
+The pinned Motion 12.42.2 gesture engine supplies hover and press state to shared buttons, tabs, menu-select triggers and viewer toolbar controls. The adapter also uses CA Progress's 4.02 compatibility-pointer policy. It does not dispatch clicks or change selection. Radix, native controls and the 4.03 selection engine remain responsible for state, focus and activation.
+
+The shared stylesheet uses the central timing and easing for color, inset press outlines and selection indicators. Button press feedback does not affect dimensions or transform the target. Shared tabs fade their indicator when their actual ARIA selection changes. Use the data-selection-indicator slot on outline icons that fill when a shared button is pressed, such as resource bookmarks. Use native CSS feedback for plain links and buttons, passive cards, native form controls and the independently built Notes button. The Notes build consumes the same button rules. Document content and engine-owned editor/viewer interactions follow their existing contracts.
+
+Both appearance and OS reduced-motion preferences keep state cues visible while making changes effectively instant. Do not add page-local Motion whileHover and whileTap effects. Exercise the shared component with keyboard, mouse, touch cancellation and reduced motion in Storybook.
+
+[Motion source and MIT licence](https://github.com/motiondivision/motion) · [Project licence copy](motion-LICENSE.txt)

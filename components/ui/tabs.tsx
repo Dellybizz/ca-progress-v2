@@ -1,7 +1,14 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
+
+import { useInteractionMotion } from "../../lib/design/interaction-motion";
+
+function TabTrigger(props: Omit<ComponentProps<typeof TabsPrimitive.Trigger>, "ref">) {
+  const interactionRef = useInteractionMotion<HTMLButtonElement>();
+  return <TabsPrimitive.Trigger {...props} ref={interactionRef} data-slot="tabs-trigger" />;
+}
 
 export type TabItem = { value: string; label: string; content: ReactNode };
 
@@ -16,7 +23,7 @@ export function Tabs({ items, defaultValue, value, onValueChange, ariaLabel = "T
   return (
     <TabsPrimitive.Root data-slot="tabs" className="ui-tabs" value={active} onValueChange={change}>
       <TabsPrimitive.List data-slot="tabs-list" className="ui-tabs__list" aria-label={ariaLabel}>
-        {items.map(item => <TabsPrimitive.Trigger data-slot="tabs-trigger" key={item.value} value={item.value} onClick={() => { if (value === undefined) setSelected(item.value); }}>{item.label}</TabsPrimitive.Trigger>)}
+        {items.map(item => <TabTrigger key={item.value} value={item.value} onClick={() => { if (value === undefined) setSelected(item.value); }}>{item.label}</TabTrigger>)}
       </TabsPrimitive.List>
       {items.map(item => <TabsPrimitive.Content data-slot="tabs-content" key={item.value} value={item.value} forceMount hidden={active !== item.value} className="ui-tabs__panel">{item.content}</TabsPrimitive.Content>)}
     </TabsPrimitive.Root>

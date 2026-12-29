@@ -225,6 +225,7 @@
   --viewer-toolbar-text: #111827;
   --viewer-toolbar-border: #d1d5db;
   --viewer-toolbar-hover: #f3f4f6;
+  --viewer-header-hover: #ffffff1a;
   --palette-accent-indigo: #5b5bd6;
   --palette-accent-violet: #7456cf;
   --palette-accent-emerald: #0e8a7b;
@@ -408,6 +409,9 @@
   --bottom-nav-height: var(--size-64);
   --content-max: var(--size-1280);
   --touch-target: var(--size-44);
+  /* 5.02: mark a press without changing geometry or text contrast. */
+  --shadow-press: inset 0 0 0 var(--border-width-thin) color-mix(in srgb, currentColor 65%, transparent);
+
   /* 5.01: interaction timings, easing and longer visual cycles. */
   --motion-instant: 0ms;
   --motion-reduced: .01ms;

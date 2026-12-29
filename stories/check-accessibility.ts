@@ -9,6 +9,6 @@ export async function checkAccessibility(scope: HTMLElement) {
   await expect(violations.map(({ id, help, nodes }) => ({
     rule: id,
     help,
-    targets: nodes.map(node => node.target),
+    targets: nodes.map(node => ({ selector: node.target, detail: node.failureSummary })),
   }))).toEqual([]);
 }

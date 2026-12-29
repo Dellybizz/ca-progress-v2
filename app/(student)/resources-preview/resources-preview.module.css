@@ -202,14 +202,6 @@
   padding-inline: var(--size-4);
 }
 
-.bookmark[aria-pressed="true"] {
-  color: var(--color-brand);
-}
-
-.bookmark[aria-pressed="true"] svg {
-  fill: currentColor;
-}
-
 .resourceList[data-slot="item-group"] {
   gap: var(--size-8);
   border: 0;
