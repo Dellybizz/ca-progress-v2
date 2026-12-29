@@ -34,8 +34,9 @@ test("calm collection navigation shares one route policy for the workspace, dock
  const policy=read("lib/shell/page-motion-eligibility.ts");
  const dock=read("components/shell/floating-navigation.tsx");
  assert.match(policy,/!usesImmediateNavigation\(pathname\)/);
- assert.match(dock,/usesImmediateNavigation\(indicator.path\)\|\|usesImmediateNavigation\(visualPath\)/);
- assert.match(dock,/slide:next.slide&&!instant/);
+ assert.match(policy,/usesImmediateNavigation\(previous.path\) \|\| usesImmediateNavigation\(path\)/);
+ assert.match(policy,/slide:next.slide&&!instant/);
+ assert.match(dock,/nextDockPresentation\(indicator,dockIndex,visualPath\)/);
  assert.match(dock,/data-instant=\{indicator.instant\}/);
  assert.match(read("app/styles/floating-navigation.css"),/\.floating-primary\[data-instant=true\]::before\s*\{transition:none;/);
  for(const path of ["progress","planner","resources-preview"]) assert.match(read("app/(student)/"+path+"/loading.tsx"),/<LoadingRegion staticMotion/);
