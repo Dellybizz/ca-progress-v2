@@ -76,6 +76,9 @@ export const BrowseAndOrganise: Story = {
     await choose("Attempt", "May 2026");
     await userEvent.click(toggle);
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle).toHaveAttribute("data-filter-rail-toggle","");
+    await expect(toggle).toHaveAttribute("data-variant","secondary");
+    await waitFor(()=>expect(getComputedStyle(toggle).borderTopColor).not.toBe("rgba(0, 0, 0, 0)"));
     if (window.matchMedia(viewportAtLeast("desktop")).matches) {
       const searchFrame = canvas.getByRole("searchbox", { name: "Search resources" }).closest(".ui-input-wrap")!;
       const centre = (element: Element) => { const box = element.getBoundingClientRect(); return box.top + box.height / 2; };
