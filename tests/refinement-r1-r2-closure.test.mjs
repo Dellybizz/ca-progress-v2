@@ -35,7 +35,10 @@ test("R2 exposes every promised common primitive family with mobile outcome pari
   assert.match(data, /role="list"/);
   assert.match(data, /<table[\s\S]*<caption/);
   assert.match(status, /error[\s\S]*offline[\s\S]*stale/);
-  for (const behavior of ["pointerdown", "Escape", "ArrowDown", "ArrowUp", "Home", "End"]) assert.match(popover, new RegExp(behavior));
+  assert.match(popover, /<DismissableLayer asChild/);
+  assert.match(popover, /onInteractOutside=/);
+  assert.match(popover, /onDismiss=\{onClose\}/);
+  for (const behavior of ["Escape", "ArrowDown", "ArrowUp", "Home", "End"]) assert.match(popover, new RegExp(behavior));
   // 2.01: preserve outcome parity based on available component width, not the viewport.
   assert.match(data, /className="ui-data-view ca:@container\/data-view\b/);
   assert.match(data, /data-slot="table-container"/);
