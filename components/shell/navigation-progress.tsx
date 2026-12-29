@@ -1,28 +1,29 @@
 'use client';
 
-import {useEffect,useRef} from 'react';
+import {useLayoutEffect,useRef} from 'react';
 import {usePathname,useSearchParams} from 'next/navigation';
-import {pageTransitionKey,playPageTransition} from '@/lib/shell/page-transition';
+import {pageMotionAllowed} from '@/lib/shell/page-motion-eligibility';
+import {pageTransitionKey,playPageTransition,prefersImmediatePage,recordPageCommit} from '@/lib/shell/page-transition';
 
-// Mounted once by the root layout. Responds to committed routes, including
-// router.push/replace, history traversal and URL-backed tabs, not click intent.
+// One commit observer serves links, programmatic routes and history traversal.
 export function PageTransitionRuntime(){
  const pathname=usePathname();
  const search=useSearchParams();
  const key=pageTransitionKey(pathname,search);
- const previous=useRef<string|null>(null);
- useEffect(()=>{
+ const eligible=pageMotionAllowed(pathname,search);
+ const previous=useRef<{key:string;eligible:boolean}|null>(null);
+ useLayoutEffect(()=>{
   const old=previous.current;
-  previous.current=key;
-  if(old===null||old===key||window.matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.reduceMotion==='true')return;
-  const content=document.querySelector<HTMLElement>('.app-main > .content-wrap, .public-content')??document.querySelector<HTMLElement>('main');
+  previous.current={key,eligible};
+  const coveredByNative=recordPageCommit(document,key);
+  if(!old||old.key===key||!old.eligible||!eligible||coveredByNative||prefersImmediatePage(document,window))return;
+  const content=document.querySelector<HTMLElement>('[data-page-transition-content], .public-content')??document.querySelector<HTMLElement>('main');
   if(!content)return;
-  // Let the route paint before measuring a potentially large new DOM tree.
   let stop:(()=>void)|undefined;
   let frame=window.requestAnimationFrame(()=>{
    frame=window.requestAnimationFrame(()=>{if(content.isConnected)stop=playPageTransition(document,window,content);});
   });
   return()=>{window.cancelAnimationFrame(frame);stop?.();};
- },[key]);
+ },[eligible,key]);
  return null;
 }

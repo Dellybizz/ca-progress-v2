@@ -52,3 +52,13 @@ Pointer and keyboard sorting retain dnd-kit transforms. Resizing, continuous rai
 The Animation test page exercises actual card reordering. Browser tests verify keyboard focus, DOM identity, motion without stretching card content, and reduced motion. The design architecture check rejects page-local Motion layout IDs and measurement configuration.
 
 [Motion layout animations](https://motion.dev/docs/react-layout-animations)
+
+## Page navigation transitions · 5.05
+
+The shared PageNavigationLink keeps Next Link prefetching, history, scroll options, and modified-click behavior. A same-area revisit through the primary navigation can use the native View Transition API. Capture is restricted to the routed workspace. The header, bottom navigation, and global controls stay live. Route keys become eligible after a commit in the current tab and the record is bounded.
+
+Next owns the route update and commit. A short snapshot deadline releases slow or interrupted captures. The transition also releases on Back, redirects, loading states, a fullscreen workspace, or a change to reduced motion. Editors, document viewers, authentication, modal overlays, and large snapshots stay outside native capture.
+
+Ordinary committed routes use the lightweight Motion opacity effect on a clipped, noninteractive layer. This covers cold links, programmatic routes, browser history, and browsers without native transitions. Editors and viewers avoid page effects. Search text, ordinary filters, and fragment changes preserve their existing interactions. Both animation paths use the 5.01 tokens and honor the site and device reduced-motion preferences.
+
+[Native View Transition API](https://developer.mozilla.org/en-US/docs/Web/API/Document/startViewTransition) · [Motion animation](https://motion.dev/docs/animate)

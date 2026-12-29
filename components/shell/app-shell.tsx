@@ -41,7 +41,7 @@ export function AppShell({ children, area = "student", viewer, studentContext, a
           <div className="topbar-context"><span className="topbar-context__dot"/><div><strong>{workspaceLabel}</strong><span>{studentContext?.selection ? `${studentContext.selection.level.replace("_", " ")} · ${studentContext.selection.group.replace("_", " ")}` : "CA Progress"}</span></div></div>
           <TopbarControls area={area} navigation={area==='student'?<FloatingNavigation context={studentContext} attempts={attempts}/>:undefined} academicLabel={area==='student'?academicLabel:undefined}/>
         </header>
-        <main id={workspaceContentId} tabIndex={-1} className="content-wrap"><WorkspacePresentation>{children}</WorkspacePresentation></main>
+        <main id={workspaceContentId} tabIndex={-1} className="content-wrap" data-page-transition-content><WorkspacePresentation>{children}</WorkspacePresentation></main>
       </div>;
   return <ViewerProvider viewer={viewer}>
     <AdaptiveShellRuntime/><MobileOverscrollGuard/><EnvironmentBanner/>

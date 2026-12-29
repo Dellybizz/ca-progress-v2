@@ -1,8 +1,23 @@
-/* The only page-switch animation; never affects layout or input coordinates. */
-.app-page-transition{
- position:fixed;z-index:90;pointer-events:none;background:var(--color-surface,#fff);
- animation:app-page-switch var(--motion-base) var(--ease-enter) both;
+/* Capture just the routed workspace. Navigation and global overlays stay live. */
+:root[data-native-page-transition] { view-transition-name: none; }
+:root[data-native-page-transition] [data-page-transition-content] { view-transition-name: ca-page; }
+::view-transition { pointer-events:none; }
+::view-transition-group(ca-page) { animation: none; }
+::view-transition-old(ca-page) { animation: ca-page-exit var(--motion-base) var(--ease-exit) both; }
+::view-transition-new(ca-page) { animation: ca-page-enter var(--motion-base) var(--ease-enter) both; }
+@keyframes ca-page-exit { to { opacity: 0; } }
+@keyframes ca-page-enter { from { opacity: 0; } }
+
+.app-page-transition {
+  position: fixed;
+  z-index: 90;
+  opacity: 0;
+  pointer-events:none;
+  background: var(--color-surface);
 }
-@keyframes app-page-switch{from{opacity:.32}to{opacity:0}}
-@media(prefers-reduced-motion:reduce){.app-page-transition{display:none;animation:none}}
-html[data-reduce-motion=true] .app-page-transition{display:none;animation:none}
+
+:root[data-reduce-motion="true"] .app-page-transition { display: none; }
+:root[data-reduce-motion="true"]::view-transition { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .app-page-transition, ::view-transition { display: none; }
+}

@@ -17,8 +17,8 @@ test('route transitions do not key or transform the shared shell or editor',()=>
  const css=read('app/styles/navigation-progress.css');
  assert.doesNotMatch(workspace,/\.animate\(/);
  assert.match(read('app/layout.tsx'),/<PageTransitionRuntime\/>/);
- assert.match(runtime,/previous\.current=key/);
- assert.match(runtime,/dataset\.reduceMotion==='true'/);
+ assert.match(runtime,/previous\.current=\{key,eligible\}/);
+ assert.match(runtime,/prefersImmediatePage\(document,window\)/);
  assert.match(runtime,/playPageTransition\(document,window,content\)/);
  assert.doesNotMatch(runtime,/addEventListener\("click"|setPending/);
  assert.match(css,/pointer-events:none/);

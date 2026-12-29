@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { PageNavigationLink as Link } from "./page-navigation-link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { BottomSheet } from "@/components/ui/overlay";
