@@ -13,12 +13,12 @@ export const MotionScenarios: Story = {
     await userEvent.click(rail.getByRole("button", {name:"Hide filters"}));
     await expect(rail.getByRole("button", {name:"Show filters"})).toHaveAttribute("aria-expanded","false");
     await userEvent.click(rail.getByRole("button", {name:"Show filters"}));
-    await expect(rail.getByRole("radiogroup",{name:"Group"})).toBeVisible();
+    await waitFor(()=>expect(rail.getByRole("radiogroup",{name:"Group"})).toBeVisible());
     for (const [trigger,title] of [["Open modal","Modal transition"],["Open side drawer","Side drawer transition"],["Open filter sheet","Filter sheet transition"]]) {
       const button = canvas.getByRole("button",{name:trigger});
       await userEvent.click(button);
       const dialog = await body.findByRole("dialog",{name:title});
-      await expect(dialog).toBeVisible();
+      await waitFor(()=>expect(dialog).toBeVisible());
       await userEvent.keyboard("{Escape}");
       await waitFor(()=>expect(body.queryByRole("dialog",{name:title})).not.toBeInTheDocument());
       await waitFor(()=>expect(button).toHaveFocus());
