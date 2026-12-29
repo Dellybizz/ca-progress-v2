@@ -22,3 +22,5 @@ The Resources and Progress preview filter cards consume the same `FilterChoice` 
 Adopt this rule when connecting each new page to the central bank; no automatic migration of unreviewed routes.
 
 
+
+- Both rails use the central `FilterRailToggle` button in its ghost (expanded) and secondary (collapsed) states. The collapsed rail is a transparent, unclipped wrapper; the button alone owns the complete rounded outline. Keep page-specific vertical alignment separate from the shared control geometry. For conditionally applicable filters, keep the shared `FilterReveal` mounted in normal flow, make hidden content inert immediately, and animate the dependent space with the same motion-move and standard easing as the selected plate. Do not instantly remove an order control and leave the completion selector jumping while the subject highlight moves.

@@ -62,3 +62,6 @@ Next owns the route update and commit. A short snapshot deadline releases slow o
 Ordinary committed routes use the lightweight Motion opacity effect on a clipped, noninteractive layer. This covers cold links, programmatic routes, browser history, and browsers without native transitions. Editors and viewers avoid page effects. Search text, ordinary filters, and fragment changes preserve their existing interactions. Both animation paths use the 5.01 tokens and honor the site and device reduced-motion preferences.
 
 [Native View Transition API](https://developer.mozilla.org/en-US/docs/Web/API/Document/startViewTransition) · [Motion animation](https://motion.dev/docs/animate)
+
+### Dependent filter layout
+Use `FilterReveal` in the central collection controls for conditionally applicable filter rows. It animates the actual grid track from zero to intrinsic height with `motion-move` and `ease-standard`, the same timing as the selection indicator. Subsequent controls flow with the transition instead of jumping to the new position. Keep the same DOM identity and native radio semantics; the hidden row is inert and excluded from the accessibility tree from the instant the committed filter changes. Respect both motion preferences and verify intermediate geometry, not just the final state.

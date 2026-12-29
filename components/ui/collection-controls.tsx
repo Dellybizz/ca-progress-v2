@@ -1,7 +1,9 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useId, type ReactNode, type Ref } from "react";
 import { Button } from "./button";
+import { Icon } from "./icon";
+import { Tooltip } from "./tooltip";
 import { LayoutIndicator, LayoutMotionGroup } from "./layout-motion";
 import { MenuSelect } from "./select";
 import { filterChoicePresentation, type FilterChoiceKind, type FilterChoiceOption } from "@/lib/design/filter-choice";
@@ -12,6 +14,27 @@ function SelectionSegment({ active, className, children }: { active: boolean; cl
     {active && <LayoutIndicator className={styles.selectedPlate} />}
     <span className={styles.segmentText}>{children}</span>
   </span>;
+}
+
+/** One complete, unclipped icon button for the approved collection filter rail. */
+export function FilterRailToggle({ open, controls, onToggle, ref, label }: {
+  open: boolean; controls: string; onToggle: () => void;
+  ref?: Ref<HTMLButtonElement>; label?: string;
+}) {
+  const tooltip = open ? "Hide filters" : "Show filters";
+  return <Tooltip label={tooltip}><Button ref={ref} type="button" variant={open ? "ghost" : "secondary"}
+    size="sm" className={styles.filterRailToggle} data-filter-rail-toggle="" aria-controls={controls}
+    aria-label={label ?? tooltip} aria-expanded={open} onClick={onToggle}>
+    <Icon name="sidebar" size="control"/>
+  </Button></Tooltip>;
+}
+
+/** Animate dependent fields in normal flow; closed fields are immediately inert.
+ * Share the selection indicator's motion-move duration and standard easing. */
+export function FilterReveal({ open, children }: { open: boolean; children: ReactNode }) {
+  return <div className={styles.filterReveal} data-filter-reveal="" data-open={open} inert={!open} aria-hidden={!open}>
+    <div className={styles.filterRevealClip}>{children}</div>
+  </div>;
 }
 
 /** Compact, two-mode collection control. Retain native switch activation and visible labels. */

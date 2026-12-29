@@ -6,7 +6,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncEx
 import { PdfCover } from "@/components/resources/pdf-cover";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CollectionPagination, CollectionViewSwitch, FilterChoice } from "@/components/ui/collection-controls";
+import { CollectionPagination, CollectionViewSwitch, FilterChoice, FilterRailToggle } from "@/components/ui/collection-controls";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataList, DataListActions, DataListContent, DataListDescription, DataListItem, DataListTitle } from "@/components/ui/data-view";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -85,12 +85,7 @@ export function ResourceFilterRail({open,onToggle,fields,children,label="Resourc
     <aside className={styles.filterSidebar} aria-label={label} data-collapsed={!open || undefined}>
       <div className={styles.filterHeader}>
         {open && <h2>Filters</h2>}
-        <Tooltip label={open ? "Hide filters" : "Show filters"}>
-          <Button type="button" variant="ghost" size="sm" className={styles.filterToggle} aria-controls={id}
-            aria-label={open ? "Hide filters" : "Show filters"} aria-expanded={open} onClick={onToggle}>
-            <Icon name="sidebar" size="control"/>
-          </Button>
-        </Tooltip>
+        <FilterRailToggle open={open} controls={id} onToggle={onToggle}/>
       </div>
       <div id={id} className={styles.filterFields} aria-hidden={!open} inert={!open}>
         <div className={styles.filterFieldBody}>{fields}</div>
