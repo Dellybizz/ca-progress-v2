@@ -76,7 +76,14 @@ export const Preview: StoryObj<typeof meta> = {
     await expect(getComputedStyle(sidebarElement).overflow).toBe("visible");
     await expect(getComputedStyle(sidebarElement).borderRadius).toBe("0px");
     await waitFor(() => expect(getComputedStyle(collapsed).borderTopColor).not.toBe("rgba(0, 0, 0, 0)"));
-    await waitFor(()=>expect(collapsed.getBoundingClientRect().width).toBe(window.matchMedia("(pointer:coarse)").matches?44:36));
+    if (window.matchMedia(viewportAtLeast("tablet")).matches) {
+      await waitFor(()=>expect(collapsed.getBoundingClientRect().width).toBe(window.matchMedia("(pointer:coarse)").matches?44:36));
+    } else {
+      const pane = canvas.getByRole("region", {name:"Chapter progress list"});
+      await waitFor(() => expect(pane.getBoundingClientRect().width).toBeCloseTo(sidebarElement.parentElement!.getBoundingClientRect().width, 0));
+      await expect(collapsed.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+      await expect(pane.scrollWidth).toBeLessThanOrEqual(pane.clientWidth + 1);
+    }
     if (window.matchMedia(viewportAtLeast("desktop")).matches) {
       const searchFrame = tracker.getByRole("textbox", {name:"Search chapters"}).closest(".ui-input-wrap")!;
       const centre = (element: Element) => { const box = element.getBoundingClientRect(); return box.top + box.height / 2; };
@@ -103,6 +110,13 @@ export const DraftAndChapterDisclosure: StoryObj<typeof meta> = {
     };
     await userEvent.type(search, "inventories");
     const rowControls = within(canvas.getByRole("group",{name:"Inventories stages"}));
+    if (!window.matchMedia(viewportAtLeast("tablet")).matches) {
+      const group = canvas.getByRole("group",{name:"Inventories stages"});
+      await expect(group.scrollWidth).toBeLessThanOrEqual(group.clientWidth + 1);
+      for (const button of rowControls.getAllByRole("button")) {
+        await expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+      }
+    }
     await expect(rowControls.getByRole("button",{name:"Revision 1"})).toBeDisabled();
     await userEvent.click(rowControls.getByRole("button",{name:"First Completion"}));
     await expect(rowControls.getByRole("button",{name:"Revision 1"})).toBeEnabled();
@@ -114,6 +128,13 @@ export const DraftAndChapterDisclosure: StoryObj<typeof meta> = {
     await expect(tracker.getByRole("button",{name:/^Saved$/})).toHaveAttribute("aria-disabled","true");
     await expect(tracker.queryByRole("button",{name:"Discard"})).not.toBeInTheDocument();
     await expect(beforeUnload()).toBe(false);
+    if (!window.matchMedia(viewportAtLeast("tablet")).matches) {
+      const group = canvas.getByRole("group",{name:"Inventories stages"});
+      await expect(group.scrollWidth).toBeLessThanOrEqual(group.clientWidth + 1);
+      for (const button of rowControls.getAllByRole("button")) {
+        await expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+      }
+    }
     await expect(rowControls.getByRole("button",{name:"Revision 1"})).toBeDisabled();
     await userEvent.clear(search);
     await userEvent.type(search,"no matching chapter");
@@ -283,3 +304,4 @@ export const StickySubjectHeading: StoryObj<typeof meta> = {
     await expect(canvas.getByRole("heading",{name:"Syllabus tracker"})).toBeVisible();
   },
 };
+

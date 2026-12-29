@@ -177,3 +177,26 @@
 @media (prefers-reduced-motion: reduce) {
   .filterReveal { transition: none; }
 }
+
+/* Shared phone filter rail contract. Desktop rails retain the icon-only control.
+   Both workspaces share the same full-width flow and bounded filter region. */
+.mobileFilterLabel { display: none; }
+/* cp-responsive: viewport:tablet-prev */
+@media (max-width:719px) {
+  .mobileFilterWorkspace {
+    --collection-mobile-columns: minmax(0, 1fr);
+    --collection-mobile-rows: auto minmax(0, 1fr);
+    --collection-mobile-filter-max: 36dvh;
+    --collection-mobile-gap: var(--size-8);
+  }
+  .filterRailToggle[data-slot="button"][data-mobile-label] {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: var(--touch-target);
+    height: auto;
+    min-height: var(--touch-target);
+    padding-inline: var(--size-12);
+    gap: var(--size-6);
+  }
+  .mobileFilterLabel { display: inline; }
+}
