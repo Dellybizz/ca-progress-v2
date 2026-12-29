@@ -14,7 +14,7 @@ test("every Next route loader shares loading semantics without replacing route g
 test("3.08 uses central feedback slots and reduced motion with recovery stories", () => {
   for (const slot of ["empty", "empty-header", "empty-title", "empty-description", "empty-content"]) assert.ok(read("components/ui/empty-state.tsx").includes(`data-slot="${slot}"`));
   assert.match(read("components/states/status-panel.tsx"), /data-slot="alert"/);
-  assert.match(read("app/styles/components.css"), /data-reduce-motion="true"\] \.ui-skeleton::after \{ display: none; \}/);
+  assert.match(read("app/styles/components.css"), /data-reduce-motion="true"\] \.ui-skeleton::after,\s*\[data-static-loading\] \.ui-skeleton::after \{ display: none; \}/);
   assert.match(read("stories/empty-state.stories.tsx"), /FilterEmptyRecovery/);
   assert.match(read("stories/status.stories.tsx"), /RetryRecovery/);
 });
