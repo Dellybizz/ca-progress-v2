@@ -42,6 +42,8 @@ export const Preview: StoryObj<typeof meta> = {
     await expect(tracker.queryByRole("button",{name:"Discard"})).not.toBeInTheDocument();
     const sidebarElement = canvas.getByRole("complementary",{name:"Chapter filters"});
     const sidebar = within(sidebarElement);
+    const toggle = sidebar.getByRole("button",{name:/^(Expand|Collapse) filters$/});
+    await waitFor(() => expect(toggle).toHaveAttribute("aria-expanded", String(window.matchMedia(viewportAtLeast("desktop")).matches)));
     const showFilters = sidebar.queryByRole("button",{name:"Expand filters"});
     if (showFilters) await userEvent.click(showFilters);
     if (window.matchMedia(viewportAtLeast("tablet")).matches) {

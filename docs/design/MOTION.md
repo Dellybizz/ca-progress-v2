@@ -59,7 +59,7 @@ The shared PageNavigationLink keeps Next Link prefetching, history, scroll optio
 
 Next owns the route update and commit. A short snapshot deadline releases slow or interrupted captures. The transition also releases on Back, redirects, loading states, a fullscreen workspace, or a change to reduced motion. Editors, document viewers, authentication, modal overlays, and large snapshots stay outside native capture.
 
-Ordinary committed routes use the lightweight Motion opacity effect on a clipped, noninteractive layer. This covers cold links, programmatic routes, browser history, and browsers without native transitions. Editors and viewers avoid page effects. Search text, ordinary filters, and fragment changes preserve their existing interactions. Both animation paths use the 5.01 tokens and honor the site and device reduced-motion preferences.
+Ordinary committed routes use the lightweight Motion opacity effect on a clipped, noninteractive layer. This covers cold links, programmatic routes, browser history, and browsers without native transitions. Editors and viewers avoid page effects. Resources (including its preview) and Planner use immediate navigation on entry and exit in both native and fallback paths. Keep local filter and selection transitions; do not layer a workspace fade over them. Search text, ordinary filters, and fragment changes preserve their existing interactions. Both animation paths use the 5.01 tokens and honor the site and device reduced-motion preferences.
 
 [Native View Transition API](https://developer.mozilla.org/en-US/docs/Web/API/Document/startViewTransition) · [Motion animation](https://motion.dev/docs/animate)
 

@@ -496,3 +496,7 @@ Use the [central motion tokens](docs/design/MOTION.md) for UI animation and tran
 
 
 
+
+## Approved collection entry and navigation motion
+
+Resources and Progress use the shared filter-rail viewport contract: start collapsed at hydration and expand on desktop using the existing rail transition; smaller viewports remain collapsed by default. Resources and Planner navigate immediately in either direction, excluding workspace snapshot and fallback fades while retaining local motion. See [motion](docs/design/MOTION.md) and the [collection reference](docs/design/RESOURCE-COLLECTION-REFERENCE.md).

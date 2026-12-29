@@ -5,7 +5,7 @@ import { activeNavigationItem } from "../components/shell/navigation-contract.ts
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
-test("the Progress design candidate shares production data and stays separate from the default route", () => {
+test("the approved Progress design is the default and shares production data with its preview", () => {
   const candidate = read("app/(student)/progress-preview/page.tsx");
   const current = read("app/(student)/progress/page.tsx");
   const component = read("components/progress/progress-page.tsx");
@@ -14,7 +14,7 @@ test("the Progress design candidate shares production data and stays separate fr
   assert.match(candidate, /robots: \{ index: false, follow: false \}/);
   assert.doesNotMatch(candidate, /<OfflineSnapshot/);
   assert.match(current, /<OfflineSnapshot kind="progress"/);
-  assert.match(current, /<ProgressPage model=\{model\} redesign\/>/);
+  assert.match(current, /<ProgressPage model=\{model\} redesign preview\/>/);
   assert.match(component, /preview = false/);
   assert.equal(component.match(/data-progress-preview=\{preview \|\| undefined\}/g)?.length, 3);
   assert.match(read("app/(student)/progress-preview/loading.tsx"), /from "\.\.\/progress\/loading"/);
@@ -27,7 +27,7 @@ test("the preview uses the Progress navigation state without replacing its desti
 });
 
 
-test("both preview URLs select the isolated design and the default stays on the existing tracker layout", () => {
+test("both preview URLs retain the approved default design", () => {
   const legacyPreview = read("app/(student)/progress/preview/page.tsx");
   const component = read("components/progress/progress-page.tsx");
   const tracker = read("components/progress/progress-tracker.tsx");

@@ -2,6 +2,7 @@
 import { DismissableLayer } from "@radix-ui/react-dismissable-layer";
 
 import { viewportAtMost } from "@/lib/design/responsive";
+import { filterRailOpen, useFilterRailDesktop } from "@/lib/design/filter-rail-viewport";
 import Link from "next/link";
 import { memo, useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { dependentStages, applyStageToggle } from "@/lib/progress/stage-toggle.mjs";
@@ -93,13 +94,6 @@ function subscribeFilterViewport(notify:()=>void){
 }
 function filterViewportIsMobile(){return window.matchMedia(FILTER_MOBILE_QUERY).matches;}
 function filterViewportServerSnapshot(){return false;}
-const PREVIEW_FILTER_MOBILE_QUERY = viewportAtMost("tablet-prev");
-function subscribePreviewFilterViewport(notify:()=>void){
-  const media=window.matchMedia(PREVIEW_FILTER_MOBILE_QUERY);
-  media.addEventListener("change",notify);
-  return ()=>media.removeEventListener("change",notify);
-}
-function previewFilterViewportIsMobile(){return window.matchMedia(PREVIEW_FILTER_MOBILE_QUERY).matches;}
 
 type FilterOption<T extends string> = { value:T; label:string };
 export function FilterDropdown<T extends string>({label,value,options,onChange}:{label:string;value:T;options:readonly FilterOption<T>[];onChange:(value:T)=>void}){
@@ -200,10 +194,16 @@ export function ProgressTracker({
   const [group, setGroup] = useState("all");
   const [completion, setCompletion] = useState("all");
   const legacyMobileFilters=useSyncExternalStore(subscribeFilterViewport,filterViewportIsMobile,filterViewportServerSnapshot);
-  const previewMobileFilters=useSyncExternalStore(subscribePreviewFilterViewport,previewFilterViewportIsMobile,filterViewportServerSnapshot);
-  const mobileFilters=preview?previewMobileFilters:legacyMobileFilters;
-  const [filterVisibility,setFiltersOpen]=useState<boolean|null>(null);
-  const filtersOpen=filterVisibility??!mobileFilters;
+  const previewDesktop=useFilterRailDesktop();
+  const [previewDesktopVisibility,setPreviewDesktopVisibility]=useState<boolean>();
+  const [previewMobileVisibility,setPreviewMobileVisibility]=useState<boolean>();
+  const [filterVisibility,setLegacyFiltersOpen]=useState<boolean|null>(null);
+  const filtersOpen=preview?filterRailOpen(previewDesktop,previewDesktopVisibility,previewMobileVisibility):filterVisibility??!legacyMobileFilters;
+  function setFiltersOpen(open:boolean){
+    if(!preview)setLegacyFiltersOpen(open);
+    else if(previewDesktop)setPreviewDesktopVisibility(open);
+    else setPreviewMobileVisibility(open);
+  }
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
 

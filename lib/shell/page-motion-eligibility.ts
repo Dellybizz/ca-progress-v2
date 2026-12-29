@@ -4,6 +4,7 @@ import { isFullSizeWorkspace } from "./workspace-presentation";
 export function pageMotionAllowed(pathname: string, search: Pick<URLSearchParams, "get">) {
   return !isFullSizeWorkspace(pathname, search.get("attempt"))
     && !isViewerRoute(pathname)
+    && !/^\/(?:resources(?:-preview)?|planner)(?:\/|$)/.test(pathname)
     && !/^\/(?:notes-2|resource-preview|viewers|login|logout|auth|onboarding|account\/setup)(?:\/|$)/.test(pathname);
 }
 
