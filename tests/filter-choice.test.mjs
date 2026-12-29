@@ -5,10 +5,10 @@ import { filterChoicePresentation } from "../lib/design/filter-choice.ts";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
-test("shared filter choice keeps small standard and academic sets segmented and larger lists in a menu", () => {
+test("shared filter choice keeps small standard and academic sets as tiles and larger lists in a menu", () => {
   for (const count of [1, 2, 3, 4]) assert.equal(filterChoicePresentation(count), "segments");
   for (const count of [5, 8, 12]) assert.equal(filterChoicePresentation(count), "menu");
-  for (const count of [2, 4, 5, 7, 8]) assert.equal(filterChoicePresentation(count, "academic"), "segments");
+  for (const count of [2, 4, 5, 7, 8]) assert.equal(filterChoicePresentation(count, "academic"), "tiles");
   for (const count of [9, 12, 20]) assert.equal(filterChoicePresentation(count, "academic"), "menu");
 });
 
@@ -25,8 +25,8 @@ test("both filter cards adopt the central choice and reuse native radio and exis
   assert.match(progress, /<FilterChoice kind="academic" label="Subject"/);
   assert.match(progress, /<FilterChoice label="Accounts order"/);
   assert.match(progress, /<FilterChoice label="Completion"/);
-  assert.match(resources, /<FilterChoice kind="academic" label="Course"/);
-  assert.match(resources, /<FilterChoice label="Material type"/);
+  assert.match(resources, /<FilterChoice kind="academic" label="Level"/);
+  assert.match(resources, /<FilterChoice presentation="menu" label="Material type"/);
   assert.doesNotMatch(resources, /function FilterSelect\(/);
   assert.match(read("DESIGN.md"), /Use the shared `FilterChoice`/);
 });
@@ -39,3 +39,4 @@ test("segmented choices share theme, focus, touch and motion tokens", () => {
   assert.match(css, /prefers-reduced-motion: reduce/);
   assert.match(css, /transition: background var\(--transition-fast\)/);
 });
+
