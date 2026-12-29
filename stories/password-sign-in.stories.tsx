@@ -35,8 +35,8 @@ function mockSession(accountId?: string) {
 
 async function submitLogin(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
-  await userEvent.type(canvas.getByLabel("Username"), "test.learner");
-  await userEvent.type(canvas.getByLabel("Password", { exact: true }), "test-password");
+  await userEvent.type(canvas.getByLabelText("Username"), "test.learner");
+  await userEvent.type(canvas.getByLabelText("Password", { exact: true }), "test-password");
   await userEvent.click(canvas.getByRole("button", { name: "Log in" }));
   return canvas;
 }
