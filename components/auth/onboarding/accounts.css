@@ -6,3 +6,17 @@
 /* cp-responsive: viewport:phone-small */@media(max-width:360px){.ca-account-compact .ca-onboarding-panel{padding:20px}.ca-account-compact .ca-onboarding-heading h1{font-size:26px}.ca-account-options{font-size:11px}.ca-account-options .ca-account-remember,.ca-account-options .ca-account-link{font-size:11px}}
 
 .ca-account-credentials .ca-onboarding-heading{margin-bottom:18px}.ca-account-secondary{display:flex;justify-content:space-between;gap:16px;margin-top:8px}.ca-account-secondary .ca-account-link{text-decoration:none;padding:8px 4px}.ca-account-secondary .ca-account-link:hover{text-decoration:underline}
+
+.ca-account-compact form .ca-onboarding-button[type="submit"] {
+  background: var(--color-brand-strong);
+  color: var(--color-brand-contrast);
+}
+
+.ca-account-compact .ca-account-link {
+  color: var(--color-brand-strong);
+}
+
+.ca-account-compact .ca-onboarding-feedback.is-error {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
