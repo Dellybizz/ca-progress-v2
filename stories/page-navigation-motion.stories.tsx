@@ -34,10 +34,9 @@ export default meta;
 export const CommittedNavigation: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
     const search = new URLSearchParams();
-    for (const path of ["/resources", "/resources-preview", "/resources/library", "/planner", "/planner/today"]) {
+    for (const path of ["/resources", "/resources-preview", "/resources/library", "/planner", "/planner/today", "/progress", "/progress-preview", "/progress/preview"]) {
       await expect(pageMotionAllowed(path, search)).toBe(false);
     }
-    await expect(pageMotionAllowed("/progress", search)).toBe(true);
     await expect(pageMotionAllowed("/dashboard", search)).toBe(true);
     const canvas = within(canvasElement);
     const doc = canvasElement.ownerDocument;

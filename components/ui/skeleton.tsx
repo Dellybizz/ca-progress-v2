@@ -1,14 +1,15 @@
 import type { ReactNode } from "react";
 
 /** One accessible loading region around the real layout's decorative placeholders. */
-export function LoadingRegion({ label, children, className }: {
+export function LoadingRegion({ label, children, className, staticMotion = false }: {
   label: string;
   children: ReactNode;
   className?: string;
+  staticMotion?: boolean;
 }) {
   return <>
     <span className="ca:sr-only" role="status" aria-atomic="true">{label}</span>
-    <div className={className} data-slot="loading-state" aria-busy="true">{children}</div>
+    <div className={className} data-slot="loading-state" data-static-loading={staticMotion||undefined} aria-busy="true">{children}</div>
   </>;
 }
 

@@ -55,8 +55,7 @@ export const ReflowAndState: Story = {
     await waitFor(check);
     const wideColumns = columns();
     await userEvent.click(canvas.getByRole("button",{name:"Compact"}));
-    await waitFor(check);
-    await expect(columns()).toBe(1);
+    await waitFor(async () => { await check(); await expect(columns()).toBe(1); });
     await expect(wideColumns).toBeGreaterThanOrEqual(columns());
     await expect(input).toHaveValue("Module 2");
     await expect(canvas.getByRole("button",{name:"Review progress"})).toBeEnabled();

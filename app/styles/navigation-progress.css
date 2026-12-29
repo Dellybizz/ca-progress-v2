@@ -1,3 +1,7 @@
+/* Route-loading placeholders remain readable without shimmer on calm pages. */
+.progress-loading[data-static-loading] > span,
+.phase6-loading[data-static-loading] > div { animation:none; background:var(--color-bg-subtle); }
+
 /* Capture just the routed workspace. Navigation and global overlays stay live. */
 :root[data-native-page-transition] { view-transition-name: none; }
 :root[data-native-page-transition] [data-page-transition-content] { view-transition-name: ca-page; }

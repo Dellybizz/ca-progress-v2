@@ -36,5 +36,5 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" data-accent="indigo" data-density="comfortable" suppressHydrationWarning><head><meta id="ca-browser-theme" name="theme-color" content={browserThemeColors.light} suppressHydrationWarning/><script dangerouslySetInnerHTML={{ __html: appearanceBootScript }}/></head><body><AppearanceRuntime/><Suspense fallback={null}><PageTransitionRuntime/></Suspense>{children}<SetupSyncRuntime ownerId={null}/><NativeRuntime/><NativeUpdateGate/><PwaRuntime releaseVersion={APP_RELEASE_CONTRACT.web.version}/></body></html>;
+  return <html lang="en" data-scroll-behavior="smooth" data-accent="indigo" data-density="comfortable" suppressHydrationWarning><head><meta id="ca-browser-theme" name="theme-color" content={browserThemeColors.light} suppressHydrationWarning/><script dangerouslySetInnerHTML={{ __html: appearanceBootScript }}/></head><body><AppearanceRuntime/><Suspense fallback={null}><PageTransitionRuntime/></Suspense>{children}<SetupSyncRuntime ownerId={null}/><NativeRuntime/><NativeUpdateGate/><PwaRuntime releaseVersion={APP_RELEASE_CONTRACT.web.version}/></body></html>;
 }

@@ -162,7 +162,8 @@
 /* Loading */
 .ui-skeleton { position: relative; display: block; overflow: hidden; border-radius: var(--radius-sm); background: var(--color-surface-strong); }
 .ui-skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-surface) 78%, transparent), transparent); animation:var(--loading-shimmer); }
-:root[data-reduce-motion="true"] .ui-skeleton::after { display: none; }
+:root[data-reduce-motion="true"] .ui-skeleton::after,
+[data-static-loading] .ui-skeleton::after { display: none; }
 
 /* Empty states */
 .ui-empty { display: flex; align-items: flex-start; gap: var(--size-12); padding: var(--size-18); border: var(--border-width-thin) solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface-muted); }

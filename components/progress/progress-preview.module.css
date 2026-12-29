@@ -438,8 +438,7 @@
 }
 
 
-/* Opt-in design candidate. No new palette or global defaults; the existing
-   Progress route continues to render the legacy workspace above. */
+/* Approved Progress design. Keep the shared palette and existing layout. */
 .page[data-progress-preview] {
   --chapter-tint: var(--color-surface);
   --chapter-open: var(--color-surface-muted);
@@ -653,7 +652,14 @@
   padding: var(--size-4) 0 var(--size-8);
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-semibold);
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: var(--color-surface);
 }
+/* Preserve the existing heading and layout; native sticky positioning keeps
+   the current subject visible until its own section scrolls out. */
+.page[data-progress-preview] .scrollBody { scroll-padding-block-start: var(--size-36); }
 .page[data-progress-preview] .workspace :global(.progress-chapter-list) {
   gap: 0;
 }

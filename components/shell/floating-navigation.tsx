@@ -8,6 +8,7 @@ import {useCallback,useEffect,useId,useRef,useState,type ReactNode,type CSSPrope
 import {Icon} from '@/components/ui/icon';
 import {isHoverPointer,usePointerInput} from '@/lib/design/pointer-input';
 import {nextDockIndicator,visualDockPath,isPlainDockClick,DOCK_INTENT_TIMEOUT,type DockIntent,type DockIndicator} from '@/lib/shell/dock-motion';
+import {usesImmediateNavigation} from '@/lib/shell/page-motion-eligibility';
 import {AttemptSwitcher} from './attempt-switcher';
 import {activeNavigationItem,routeIsActive,shellNavigation,type ShellNavItem} from './navigation-contract';
 import type {StudentContextContract} from '@/lib/academic/student-context';
@@ -101,8 +102,12 @@ export function FloatingNavigation({context,attempts=[]}:{context?:StudentContex
   const dockItems=[...floatingPrimaryNavigation,...floatingShortcuts];
   const activeIndex=dockItems.findIndex(item=>routeIsActive(item,visualPath));
   const dockIndex=activeIndex>=0?activeIndex:peopleActive?dockItems.length:-1;
-  const [indicator,setIndicator]=useState<DockIndicator>(()=>({requested:dockIndex,index:Math.max(0,dockIndex),slide:false}));
-  if(indicator.requested!==dockIndex)setIndicator(nextDockIndicator(indicator,dockIndex));
+  const [indicator,setIndicator]=useState<DockIndicator & {path:string;instant:boolean}>(()=>({requested:dockIndex,index:Math.max(0,dockIndex),slide:false,path:visualPath,instant:usesImmediateNavigation(visualPath)}));
+  if(indicator.requested!==dockIndex||indicator.path!==visualPath){
+    const instant=usesImmediateNavigation(indicator.path)||usesImmediateNavigation(visualPath);
+    const next=nextDockIndicator(indicator,dockIndex);
+    setIndicator({...next,path:visualPath,instant,slide:next.slide&&!instant});
+  }
   const onNavigate=(event:MouseEvent<HTMLAnchorElement>,item:ShellNavItem)=>{
     if(!isPlainDockClick(event))return;
     // Urgent click feedback, before Next starts the route-loading transition.
@@ -111,7 +116,7 @@ export function FloatingNavigation({context,attempts=[]}:{context?:StudentContex
   };
   const renderLink=(item:ShellNavItem)=><Link key={item.href} href={item.href} prefetch onClick={event=>onNavigate(event,item)} data-selected={routeIsActive(item,visualPath)} aria-current={item.href===activeHref?'page':undefined}><Icon name={item.icon} size={18}/><span>{item.label}</span></Link>;
   return <div className="floating-navigation">
-    <nav className="floating-primary" aria-label="Student main navigation" data-route-root-navigation data-active={dockIndex>=0} data-slide={indicator.slide} style={{"--dock-active-index":indicator.index} as CSSProperties}>
+    <nav className="floating-primary" aria-label="Student main navigation" data-route-root-navigation data-active={dockIndex>=0} data-slide={indicator.slide} data-instant={indicator.instant} style={{"--dock-active-index":indicator.index} as CSSProperties}>
       {dockItems.map(renderLink)}
       <DockDisclosure {...controls('people')} label="People" icon="community" active={peopleActive}>
         <div className="floating-link-list">{floatingPeopleNavigation.map(renderLink)}</div>

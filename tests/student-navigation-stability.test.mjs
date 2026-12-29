@@ -29,3 +29,17 @@ test('the dock and profile shortcut use prefetched client links',()=>{
  assert.match(read('components/shell/topbar-controls.tsx'),/<Link href="\/settings\/profile" prefetch className="floating-academic-context"/);
  assert.match(read('app/(student)/my-study-files/loading.tsx'),/\.\.\/resources\/loading/);
 });
+
+test("calm collection navigation shares one route policy for the workspace, dock and static placeholders",()=>{
+ const policy=read("lib/shell/page-motion-eligibility.ts");
+ const dock=read("components/shell/floating-navigation.tsx");
+ assert.match(policy,/!usesImmediateNavigation\(pathname\)/);
+ assert.match(dock,/usesImmediateNavigation\(indicator.path\)\|\|usesImmediateNavigation\(visualPath\)/);
+ assert.match(dock,/slide:next.slide&&!instant/);
+ assert.match(dock,/data-instant=\{indicator.instant\}/);
+ assert.match(read("app/styles/floating-navigation.css"),/\.floating-primary\[data-instant=true\]::before\s*\{transition:none;/);
+ for(const path of ["progress","planner","resources-preview"]) assert.match(read("app/(student)/"+path+"/loading.tsx"),/<LoadingRegion staticMotion/);
+ assert.match(read("components/ui/skeleton.tsx"),/data-static-loading=\{staticMotion\|\|undefined\}/);
+});
+
+test("Next suppresses CSS smooth scrolling during route changes and history restoration",()=>{assert.match(read("app/layout.tsx"),/<html[^>]*data-scroll-behavior="smooth"/);});
