@@ -7,8 +7,8 @@ import {usePathname} from 'next/navigation';
 import {useCallback,useEffect,useId,useRef,useState,type ReactNode,type CSSProperties,type MouseEvent,type ComponentProps} from 'react';
 import {Icon} from '@/components/ui/icon';
 import {isHoverPointer,usePointerInput} from '@/lib/design/pointer-input';
-import {nextDockIndicator,visualDockPath,isPlainDockClick,DOCK_INTENT_TIMEOUT,type DockIntent,type DockIndicator} from '@/lib/shell/dock-motion';
-import {usesImmediateNavigation} from '@/lib/shell/page-motion-eligibility';
+import {visualDockPath,isPlainDockClick,DOCK_INTENT_TIMEOUT,type DockIntent} from '@/lib/shell/dock-motion';
+import {usesImmediateNavigation,nextDockPresentation,type DockPresentation} from '@/lib/shell/page-motion-eligibility';
 import {AttemptSwitcher} from './attempt-switcher';
 import {activeNavigationItem,routeIsActive,shellNavigation,type ShellNavItem} from './navigation-contract';
 import type {StudentContextContract} from '@/lib/academic/student-context';
@@ -102,12 +102,8 @@ export function FloatingNavigation({context,attempts=[]}:{context?:StudentContex
   const dockItems=[...floatingPrimaryNavigation,...floatingShortcuts];
   const activeIndex=dockItems.findIndex(item=>routeIsActive(item,visualPath));
   const dockIndex=activeIndex>=0?activeIndex:peopleActive?dockItems.length:-1;
-  const [indicator,setIndicator]=useState<DockIndicator & {path:string;instant:boolean}>(()=>({requested:dockIndex,index:Math.max(0,dockIndex),slide:false,path:visualPath,instant:usesImmediateNavigation(visualPath)}));
-  if(indicator.requested!==dockIndex||indicator.path!==visualPath){
-    const instant=usesImmediateNavigation(indicator.path)||usesImmediateNavigation(visualPath);
-    const next=nextDockIndicator(indicator,dockIndex);
-    setIndicator({...next,path:visualPath,instant,slide:next.slide&&!instant});
-  }
+  const [indicator,setIndicator]=useState<DockPresentation>(()=>({requested:dockIndex,index:Math.max(0,dockIndex),slide:false,path:visualPath,instant:usesImmediateNavigation(visualPath)}));
+  if(indicator.requested!==dockIndex||indicator.path!==visualPath)setIndicator(nextDockPresentation(indicator,dockIndex,visualPath));
   const onNavigate=(event:MouseEvent<HTMLAnchorElement>,item:ShellNavItem)=>{
     if(!isPlainDockClick(event))return;
     // Urgent click feedback, before Next starts the route-loading transition.
