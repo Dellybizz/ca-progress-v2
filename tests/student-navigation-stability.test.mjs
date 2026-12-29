@@ -41,3 +41,5 @@ test("calm collection navigation shares one route policy for the workspace, dock
  for(const path of ["progress","planner","resources-preview"]) assert.match(read("app/(student)/"+path+"/loading.tsx"),/<LoadingRegion staticMotion/);
  assert.match(read("components/ui/skeleton.tsx"),/data-static-loading=\{staticMotion\|\|undefined\}/);
 });
+
+test("Next suppresses CSS smooth scrolling during route changes and history restoration",()=>{assert.match(read("app/layout.tsx"),/<html[^>]*data-scroll-behavior="smooth"/);});
