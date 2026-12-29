@@ -116,7 +116,7 @@
 }
 .academicGrid:not([data-subject]) .academicLabel { overflow-wrap: normal; }
 .academicGrid[data-subject] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.academicGrid[data-subject] .academicTile:first-child { grid-column: 1 / -1; }
+.academicGrid[data-subject] .academicTile:first-of-type { grid-column: 1 / -1; }
 .academicTile { display: flex; position: relative; min-width: 0; cursor: pointer; }
 .academicLabel {
   display: flex; flex: 1; justify-content: center; align-items: center;
@@ -178,7 +178,8 @@
   .filterReveal { transition: none; }
 }
 
-/* Shared phone filter rail contract. Desktop rails retain the icon-only control.
+/* Legacy rail compatibility. Adaptive academic workspaces use the modal sheet.
+   Desktop rails retain the icon-only control.
    Both workspaces share the same full-width flow and bounded filter region. */
 .mobileFilterLabel { display: none; }
 /* cp-responsive: viewport:tablet-prev */
@@ -200,3 +201,50 @@
   }
   .mobileFilterLabel { display: inline; }
 }
+
+
+/* A single shared touch filter surface, rendered through the standard BottomSheet. */
+.mobileFilterTrigger[data-slot="button"] {
+  flex: 0 0 auto;
+  min-height: var(--touch-target);
+  min-width: var(--touch-target);
+  gap: var(--size-6);
+  white-space: nowrap;
+}
+.mobileFilterFields {
+  display: grid;
+  gap: var(--size-12);
+  min-width: 0;
+}
+.mobileFilterGroupLabel {
+  grid-column: 1 / -1;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-soft);
+}
+.mobileFilterFields [data-slot="native-select"],
+.mobileFilterFields .academicLabel,
+.mobileFilterFields .filterOption .segment {
+  min-height: var(--touch-target);
+}
+:global(.ui-dialog--sheet):has(.mobileFilterFields) {
+  max-height: 85dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+:global(.ui-dialog--sheet):has(.mobileFilterFields) > header { flex: none; }
+:global(.ui-dialog--sheet):has(.mobileFilterFields) > :global(.ui-dialog__body) {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-block-end: max(var(--size-12), env(safe-area-inset-bottom));
+}
+.mobileFilterFooter {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  padding-block: var(--size-12);
+  background: var(--color-surface);
+}
+.mobileFilterFooter [data-slot="button"] { min-height: var(--touch-target); }

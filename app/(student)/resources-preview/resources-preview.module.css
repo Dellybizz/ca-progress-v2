@@ -390,27 +390,27 @@
   display: none;
 }
 
-/* cp-responsive: viewport:tablet-prev */
-@media (max-width: 719px) {
-  .filterLayout, .filterLayout[data-collapsed] {
-    grid-template-columns: var(--collection-mobile-columns);
-    grid-template-rows: var(--collection-mobile-rows);
-    gap: var(--collection-mobile-gap);
+/* The compact filter trigger sits alongside search; the central sheet
+   never claims a grid row or reduces the results viewport. */
+.searchRow {
+  display: flex;
+  align-items: center;
+  gap: var(--size-8);
+  min-width: 0;
+}
+.searchRow > .search { flex: 1 1 0; min-width: 0; }
+/* cp-responsive: viewport:desktop-prev */
+@media (max-width: 899px) {
+  .filterLayout[data-compact-filters] {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: minmax(0,1fr);
+    gap: var(--size-8);
     transition: none;
   }
-
-  .filterSidebar[data-collapsed] .filterHeader {
-    justify-content: flex-start;
-  }
-
-  .filterSidebar[data-collapsed] .filterFields {
-    display: none;
-  }
-
-  .filterSidebar:not([data-collapsed]) {
-    min-height: 0;
-    grid-template-rows: auto minmax(0, 1fr);
-  }
+  .search :global(.ui-input-wrap) { min-height: var(--touch-target); }
+}
+/* cp-responsive: viewport:tablet-prev */
+@media (max-width: 719px) {
   .filteredResults, .page [data-slot="tabs-content"] { min-width: 0; }
   .filteredResults { gap: var(--size-8); overflow-y: auto; }
   .search :global(.ui-input-wrap) { min-height: var(--touch-target); }

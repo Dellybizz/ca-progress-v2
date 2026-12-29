@@ -869,77 +869,95 @@
 .page[data-progress-preview] .workspace .chapterGroup {
   contain-intrinsic-block-size: auto calc(var(--size-72) + var(--progress-expanded-units,0) * var(--size-64));
 }
-/* cp-responsive: viewport:tablet-prev */@media (max-width:719px) {
-  .page[data-progress-preview] .workspace,
-  .page[data-progress-preview] .workspace[data-filters-open=false],
-  .page[data-progress-preview] .workspace[data-filters-open=true] {
-    grid-template-columns: var(--collection-mobile-columns);
-    grid-template-rows: var(--collection-mobile-rows);
-    gap: var(--collection-mobile-gap);
+/* Phone and tablet use the same compact workspace and modal filter entry.
+   The desktop rail is never compressed into the content. */
+/* cp-responsive: viewport:desktop-prev */@media (max-width:899px) {
+  .page[data-progress-preview] .workspace[data-compact-filters] {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: minmax(0,1fr);
+    gap: var(--size-8);
     transition: none;
   }
-  .page[data-progress-preview] .workspace .content {
+  .page[data-progress-preview] .workspace[data-compact-filters] .content {
     grid-column: 1;
-    grid-row: 2;
-    overflow-y: auto;
+    grid-row: 1;
+    overflow: hidden;
+    gap: var(--size-8);
   }
-  .page[data-progress-preview] .workspace[data-filters-open=true] .sidebar {
-    max-block-size: var(--collection-mobile-filter-max);
-    align-self: start;
-    font-size: var(--font-size-body);
+  .page[data-progress-preview] .scrollBody {
+    min-block-size: 0;
+    padding-inline-end: 0;
+    gap: var(--size-8);
   }
-  .page[data-progress-preview] .workspace[data-filters-open=false] .sidebar .filterForm {
-    display: none;
-  }
-  .page[data-progress-preview] .workspace[data-filters-open=false] .filterHeader {
-    justify-content: flex-start;
-  }
-  .page[data-progress-preview] .workspace .sidebar .filterForm {
-    flex: 1 1 0;
-  }
-  .page[data-progress-preview] .scrollBody { min-block-size: var(--size-96); padding-inline-end: 0; }
   .page[data-progress-preview] .candidateOverview { padding: var(--size-8); }
   .page[data-progress-preview] .candidateMetrics {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(5,minmax(0,1fr));
     gap: var(--size-4);
   }
-  .page[data-progress-preview] .candidateMetric { overflow-wrap: anywhere; font-size: var(--font-size-caption); }
+  .page[data-progress-preview] .candidateMetric {
+    overflow-wrap: anywhere;
+    font-size: var(--font-size-caption);
+  }
   .page[data-progress-preview] .candidateMetric > strong { font-size: var(--font-size-small); }
   .page[data-progress-preview] .candidateMetric small { font-size: var(--font-size-caption); }
   .page[data-progress-preview] .content .candidateTracker :global(.progress-action-bar) {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto auto;
+    grid-template-areas: "title export save" "search search filters";
+    align-items: center;
+    gap: var(--size-8);
     padding: var(--size-8);
-    justify-content: flex-start;
   }
+  .page[data-progress-preview] .content .candidateTracker :global(.progress-action-bar):has([data-dirty=true]) {
+    grid-template-areas: "title title title" "search search filters" "export save save";
+  }
+  .page[data-progress-preview] .trackerTitle { grid-area: title; margin: 0; gap: var(--size-4); }
+  .page[data-progress-preview] .candidateSearch { grid-area: search; max-width: none; min-width: 0; }
+  .page[data-progress-preview] .content :global(.progress-action-bar > [data-filter-rail-toggle]) { grid-area: filters; }
+  .page[data-progress-preview] .content :global(.progress-export-actions) { grid-area: export; }
+  .page[data-progress-preview] .content :global(.progress-draft-actions) { grid-area: save; justify-self: end; }
   .page[data-progress-preview] .candidateSearch :global(.ui-input-wrap),
   .page[data-progress-preview] .content :global(.progress-draft-actions .ui-button),
   .page[data-progress-preview] .content :global(.progress-export-actions button) {
     min-height: var(--touch-target);
   }
-  .page[data-progress-preview] .content :global(.progress-export-actions button) {
-    min-width: var(--touch-target);
-  }
+  .page[data-progress-preview] .content :global(.progress-export-actions button) { min-width: var(--touch-target); }
   .page[data-progress-preview] .workspace :global(.progress-subject-section) { padding: var(--size-8); }
   .page[data-progress-preview] .workspace :global(.progress-syllabus-section > h3) { position: static; }
   .page[data-progress-preview] .workspace .parentRow,
   .page[data-progress-preview] .workspace .unitRow {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0,1fr);
+    gap: var(--size-6);
+    min-width: 0;
+  }
+  /* The child list owns the indentation. No connector crosses a child row
+     or its milestone controls; the border terminates with the list. */
+  .page[data-progress-preview] .unitList {
+    margin-inline-start: var(--size-12);
+    padding-inline-start: var(--size-8);
+    border-inline-start: var(--border-width-strong) solid var(--color-border-strong);
+  }
+  .page[data-progress-preview] .workspace .unitList > .unitRow {
+    padding: var(--size-8) var(--size-4);
+    background: var(--color-surface);
+    border-color: var(--color-border);
+  }
+  .page[data-progress-preview] .workspace .unitList > .unitRow::before,
+  .page[data-progress-preview] .workspace .unitList > .unitRow .rowHeading::before {
+    display: none;
+  }
+  .page[data-progress-preview] .workspace .unitList > .unitRow .rowHeading {
+    padding-inline-start: 0;
   }
   .page[data-progress-preview] .workspace .rowHeading h3,
   .page[data-progress-preview] .workspace .unitRow .rowHeading h3 {
     font-size: var(--font-size-label);
   }
+  .page[data-progress-preview] .workspace .unitRow .rowMeta,
+  .page[data-progress-preview] .workspace .parentRow .rowMeta { margin-inline-start: 0; }
   .page[data-progress-preview] .workspace .hubLink { min-height: var(--touch-target); align-items: center; }
-  .page[data-progress-preview] .filterBody {
-    display: grid;
-    grid-template-columns: minmax(0,1fr);
-    gap: 0;
-    align-content: start;
-  }
-  .page[data-progress-preview] .trackerTitle { flex: 1 1 100%; }
-  .page[data-progress-preview] .candidateSearch { flex: 1 1 var(--size-120); max-width: none; }
-  .page[data-progress-preview] .content,.page[data-progress-preview] .scrollBody { gap: var(--size-8); }
   .page[data-progress-preview] .workspace :global(.progress-stage-controls) {
-    grid-template-columns: repeat(5,minmax(0,1fr));
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,var(--touch-target)),1fr));
   }
   .page[data-progress-preview] .workspace :global(.progress-stage-controls button),
   .page[data-progress-preview] .workspace .unitRow :global(.progress-stage-controls button) {
@@ -954,6 +972,9 @@
     text-align: center;
   }
 }
+/* Filter fields now mount in the central overlay portal outside the page. */
+.filterBody .filterSection { border-color: var(--color-border); }
+.filterBody .clearFilters { width: 100%; }
 @media (pointer:coarse) {
   .page[data-progress-preview] .workspace {
     --progress-filter-control-height: var(--touch-target);

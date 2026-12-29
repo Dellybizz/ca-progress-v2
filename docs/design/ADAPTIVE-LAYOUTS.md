@@ -21,18 +21,28 @@ Common CardHeader wraps actions instead of clipping them, shared PageHeader, car
 ## Verification
 The Storybook Adaptive content story checks actual computed layout, width boundaries, no horizontal overflow in the fixture, reachable action and input state across repeated width changes. The existing design-system test page adds the same live controls. Tests verify that legacy grid tracks are no longer redefined and the native Tailwind compiler emits the new container variant. `npm run design:sync` and `npm run design:check` remain required. The release runs the full existing suite; browser stories exercise desktop, tablet, phone and boundary viewports. Real Safari/Firefox and every privileged route need further device-specific visual acceptance; no claim of exhaustive cross-device parity.
 
-## Academic collection phone rail
-Resources and Progress use the canonical FilterRailToggle and the shared
-mobileFilterWorkspace layout roles from collection-controls.module.css.
-Below the registered tablet threshold, both open and closed rails use a
-single full-width column; the phone filter button has a visible label and
-the expanded filter fields scroll within a bounded region. The results pane
-does not retain an unused desktop rail column. Desktop and tablet rail
-geometry and the mounted filter state are unchanged. Keep all card and list
-actions in view on phones, allow resource copy to wrap, and keep the five
-milestone controls available with the central touch target. The mobile document-scroll compatibility stylesheet must exclude bounded
-academic workspaces from its auto-height and block-display overrides; the
-application shell continues to own viewport height and safe-area gutters.
-Do not animate the entire phone workspace when toggling a filter. The browser stories
-check actual width, overflow and touch-target geometry.
+## Academic collection adaptive filter and hierarchy
+At the registered desktop threshold and above, Resources and Progress use
+the existing FilterRailToggle and animated adjacent rail. Below desktop
+width, use CollectionFilterSheet beside the search field. The central
+Radix-backed BottomSheet owns focus, Escape, backdrop dismissal, scroll
+containment and reduced-motion transitions; it never pushes the results
+viewport down or reserves a rail column. Filter values live in the page
+and apply immediately, retaining selections when reopened. Done closes the
+sheet, not the filter state. Use visible academic field headings and native
+Select pickers inside the compact sheet, with the same underlying filters
+and accessible radio labels. No competing UI library is introduced.
 
+On compact Progress layouts, the child list (not individual rows) owns a
+bounded, inset hierarchy border; every heading, hub link and milestone
+group is inside that inset. The connector must never cross a control or
+continue into the next chapter. All milestone actions remain direct,
+touch-sized and wrap when available width requires it. The desktop
+hierarchy and rail are unchanged. Mobile document-scroll compatibility
+must preserve bounded academic workspaces and the shell safe-area gutters.
+
+Verification: exercise the actual production workspace on phone, tablet,
+desktop and the registered boundaries. Open the modal, select filters,
+close by Done/Escape, check focus return, preserved selection and unchanged
+results geometry. Check child milestone bounds and connector separation.
+Physical-device testing remains an additional acceptance step.

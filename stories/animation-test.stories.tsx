@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { viewportAtLeast } from "../lib/design/responsive";
 import { motionMode } from "../lib/design/motion-policy.mjs";
 import { LayoutMotionGroup } from "../components/ui/layout-motion";
 import { AnimationTest, CardLayoutExample } from "../app/(student)/animation-test/animation-test";
@@ -11,11 +12,20 @@ export const MotionScenarios: Story = {
   play: async ({canvasElement}) => {
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
+    if(window.matchMedia(viewportAtLeast("desktop")).matches){
     const rail = within(canvas.getByRole("complementary", {name:"Demo filter rail"}));
     await userEvent.click(rail.getByRole("button", {name:"Hide filters"}));
     await expect(rail.getByRole("button", {name:"Show filters"})).toHaveAttribute("aria-expanded","false");
     await userEvent.click(rail.getByRole("button", {name:"Show filters"}));
     await waitFor(()=>expect(rail.getByRole("radiogroup",{name:"Group"})).toBeVisible());
+    }else{
+      const trigger=canvas.getByRole("button",{name:"Show filters"});
+      await userEvent.click(trigger);
+      const dialog=await body.findByRole("dialog",{name:"Demo filter rail"});
+      await expect(within(dialog).getByRole("radiogroup",{name:"Group"})).toBeVisible();
+      await userEvent.click(within(dialog).getByRole("button",{name:"Done"}));
+      await waitFor(()=>expect(dialog).not.toBeInTheDocument());
+    }
     for (const [trigger,title] of [["Open modal","Modal transition"],["Open side drawer","Side drawer transition"],["Open filter sheet","Filter sheet transition"]]) {
       const button = canvas.getByRole("button",{name:trigger});
       await userEvent.click(button);

@@ -25,6 +25,32 @@ type Story = StoryObj<typeof meta>;
 export const BrowseAndOrganise: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    if (!window.matchMedia(viewportAtLeast("desktop")).matches) {
+      const trigger = canvas.getByRole("button",{name:"Show filters"});
+      const results=canvas.getByRole("region",{name:"Resource results"});
+      const before=results.clientHeight;
+      await userEvent.click(trigger);
+      const dialog=await within(canvasElement.ownerDocument.body).findByRole("dialog",{name:"Resource filters"});
+      const filter=within(dialog);
+      await expect(filter.getByRole("radio",{name:"Intermediate"})).toBeChecked();
+      await expect(results.clientHeight).toBe(before);
+      await userEvent.selectOptions(filter.getByRole("combobox",{name:"Material type"}),"rtp");
+      await userEvent.click(filter.getByRole("button",{name:"Done"}));
+      await waitFor(()=>expect(dialog).not.toBeInTheDocument());
+      await expect(canvas.getByText("No matching resources")).toBeVisible();
+      await expect(trigger).toHaveFocus();
+      await userEvent.click(trigger);
+      const reopened=within(await within(canvasElement.ownerDocument.body).findByRole("dialog",{name:"Resource filters"}));
+      await expect(reopened.getByRole("combobox",{name:"Material type"})).toHaveValue("rtp");
+      await userEvent.selectOptions(reopened.getByRole("combobox",{name:"Material type"}),"");
+      await userEvent.click(reopened.getByRole("radio",{name:"Group 2"}).closest("label")!);
+      await userEvent.click(reopened.getByRole("radio",{name:"Audit"}).closest("label")!);
+      await userEvent.keyboard("{Escape}");
+      await waitFor(()=>expect(trigger).toHaveAttribute("aria-expanded","false"));
+      await expect(canvas.getByRole("link",{name:/^Questions —/})).toBeVisible();
+      await userEvent.click(canvas.getByRole("button",{name:"Reset filters"}));
+      return;
+    }
     const toggle = canvas.getByRole("button", { name: /^(Show|Hide) filters/ });
     await waitFor(() => expect(toggle).toHaveAttribute("aria-expanded", String(window.matchMedia(viewportAtLeast("desktop")).matches)));
     if (toggle.getAttribute("aria-expanded") === "false") await userEvent.click(toggle);
@@ -235,6 +261,7 @@ export const PersistScrollAtBoundary: Story = {
 
 /** Exercise the actual mobile shell compatibility cascade, not just a bare page. */
 export const MobileWorkspaceShell: Story = {
+  tags: ["responsive-boundary"],
   render: args => <div className="app-shell app-shell--r3 app-shell--floating">
     <div className="app-main">
       <header className="topbar">CA Progress</header>
@@ -242,18 +269,23 @@ export const MobileWorkspaceShell: Story = {
     </div>
   </div>,
   play: async ({canvasElement}) => {
-    if (window.matchMedia(viewportAtLeast("tablet")).matches) return;
-    const canvas = within(canvasElement);
-    const shell = canvasElement.querySelector<HTMLElement>(".app-main")!;
-    const pane = canvas.getByRole("region", {name:"Resource results"});
-    await waitFor(() => expect(getComputedStyle(shell).display).toBe("flex"));
+    if (window.matchMedia(viewportAtLeast("desktop")).matches) return;
+    const canvas=within(canvasElement);
+    const shell=canvasElement.querySelector<HTMLElement>(".app-main")!;
+    const pane=canvas.getByRole("region",{name:"Resource results"});
+    await waitFor(()=>expect(getComputedStyle(shell).display).toBe("flex"));
     await expect(pane.clientHeight).toBeGreaterThan(0);
-    await expect(pane.scrollWidth).toBeLessThanOrEqual(pane.clientWidth + 1);
-    const toggle = canvas.getByRole("button", {name:"Show filters"});
+    await expect(pane.scrollWidth).toBeLessThanOrEqual(pane.clientWidth+1);
+    const toggle=canvas.getByRole("button",{name:"Show filters"});
+    const search=canvas.getByRole("searchbox",{name:"Search resources"}).closest(".ui-input-wrap")!;
+    await expect(Math.abs(toggle.getBoundingClientRect().top-search.getBoundingClientRect().top)).toBeLessThanOrEqual(4);
+    const height=pane.clientHeight;
     await userEvent.click(toggle);
-    await expect(toggle).toHaveAttribute("aria-expanded","true");
-    await userEvent.click(toggle);
-    await expect(toggle).toHaveAttribute("aria-expanded","false");
-    await expect(pane.clientHeight).toBeGreaterThan(0);
+    const dialog=await within(canvasElement.ownerDocument.body).findByRole("dialog",{name:"Resource filters"});
+    await expect(dialog).toBeVisible();
+    await expect(pane.clientHeight).toBe(height);
+    await userEvent.click(within(dialog).getByRole("button",{name:"Done"}));
+    await waitFor(()=>expect(toggle).toHaveFocus());
+
   },
 };
