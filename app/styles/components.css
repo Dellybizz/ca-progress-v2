@@ -66,6 +66,7 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* Form controls */
+.ui-input, .ui-select, .ui-field__control { color: var(--color-text); }
 .ui-field { display: grid; min-width: 0; gap: 7px; }
 .ui-field__label { color: var(--color-text); font-size: var(--font-size-small); font-weight: var(--font-weight-semibold); }
 .ui-field__help { color: var(--color-text-faint); font-size: var(--font-size-caption); line-height: 1.45; }
