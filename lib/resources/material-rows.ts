@@ -3,6 +3,25 @@ export const intermediateSubjectLabels:Record<string,string>={'Advanced Accounti
  'Financial Management and Strategic Management':'FM & SM'};
 const intermediatePaperOrder = new Map(Object.keys(intermediateSubjectLabels).map((subject, index) => [subject, index]));
 
+/** Group choices belong to the academic structure, not the current inventory. */
+export function resourceGroups(level: string): string[] {
+ return level === 'intermediate' || level === 'final' ? ['Group 1','Group 2'] : [];
+}
+export function normalizeResourceGroup(group: string): string {
+ const normalized = group.trim().toLowerCase().replace(/^group\s*/,'');
+ if (normalized === '1' || normalized === 'i') return 'Group 1';
+ if (normalized === '2' || normalized === 'ii') return 'Group 2';
+ return group;
+}
+export function academicResourceGroup(material: Pick<Material,'level'|'subject'|'group'>): string {
+ if (material.level === 'foundation') return '';
+ if (material.level === 'intermediate') {
+  const index = intermediatePaperOrder.get(material.subject);
+  if (index !== undefined) return index < 3 ? 'Group 1' : 'Group 2';
+ }
+ return normalizeResourceGroup(material.group);
+}
+
 function paperOrder(material: Material) {
  return material.level === 'intermediate'
   ? intermediatePaperOrder.get(material.subject) ?? intermediatePaperOrder.size
@@ -60,3 +79,4 @@ export function preparedAnswerLinks(documents:RegisteredIdentity[]){
   return [{paper:paper.id,answer:answer.id}];
  });
 }
+
