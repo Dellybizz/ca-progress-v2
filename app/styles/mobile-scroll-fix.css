@@ -75,6 +75,13 @@
   }
 }
 
+/* The tablet navigation already reserves its rail via the main element's
+   inline margin. Auto width subtracts that margin instead of adding a full
+   viewport-wide main to the rail (which clipped the right edge). */
+/* cp-responsive: viewport:tablet, viewport:desktop */@media (720px <= width < 900px) {
+  .app-shell > .app-main { width: auto; }
+}
+
 /* The fixed navigation occupies the bottom edge on phones. Tablets use a side rail. */
 /* cp-responsive: viewport:tablet-prev */@media (max-width: 719px) {
   .content-wrap {

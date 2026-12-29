@@ -40,6 +40,33 @@ export const Preview: StoryObj<typeof meta> = {
     await expect(summary.getAllByRole("progressbar")).toHaveLength(5);
     await expect(tracker.getByRole("button",{name:/^Saved$/})).toHaveAttribute("aria-disabled","true");
     await expect(tracker.queryByRole("button",{name:"Discard"})).not.toBeInTheDocument();
+    if (!window.matchMedia(viewportAtLeast("desktop")).matches) {
+      const pane = canvas.getByRole("region",{name:"Chapter progress list"});
+      const trigger = canvas.getByRole("button",{name:"Show filters"});
+      const before = pane.getBoundingClientRect().height;
+      await userEvent.click(trigger);
+      const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog",{name:"Chapter filters"});
+      const filter = within(dialog);
+      await expect(trigger).toHaveAttribute("aria-expanded","true");
+      await expect(dialog).toHaveAttribute("aria-modal","true");
+      await expect(pane.getBoundingClientRect().height).toBeCloseTo(before,0);
+      await userEvent.click(filter.getByRole("radio",{name:"Completed"}).closest("label")!);
+      await expect(filter.getByRole("radio",{name:"Completed"})).toBeChecked();
+      await userEvent.click(filter.getByRole("button",{name:"Done"}));
+      await waitFor(()=>expect(dialog).not.toBeInTheDocument());
+      await expect(trigger).toHaveFocus();
+      await expect(canvas.queryByRole("group",{name:"Inventories stages"})).not.toBeInTheDocument();
+      await userEvent.click(trigger);
+      const reopened = within(await within(canvasElement.ownerDocument.body).findByRole("dialog",{name:"Chapter filters"}));
+      await expect(reopened.getByRole("radio",{name:"Completed"})).toBeChecked();
+      await userEvent.click(reopened.getByRole("radio",{name:"All chapters"}).closest("label")!);
+      await userEvent.click(reopened.getByRole("radio",{name:"Law"}).closest("label")!);
+      await userEvent.keyboard("{Escape}");
+      await waitFor(()=>expect(trigger).toHaveAttribute("aria-expanded","false"));
+      await expect(tracker.getByRole("group",{name:"Syllabus progress: Law"})).toBeVisible();
+      await expect(pane.scrollWidth).toBeLessThanOrEqual(pane.clientWidth+1);
+      return;
+    }
     const sidebarElement = canvas.getByRole("complementary",{name:"Chapter filters"});
     const sidebar = within(sidebarElement);
     const toggle = sidebar.getByRole("button",{name:/^(Expand|Collapse) filters$/});
@@ -181,7 +208,9 @@ export const DraftAndChapterDisclosure: StoryObj<typeof meta> = {
 export const SubjectFilterMotion: StoryObj<typeof meta> = {
   play: async ({canvasElement}) => {
     const canvas = within(canvasElement);
-    const sidebar = within(canvas.getByRole("complementary",{name:"Chapter filters"}));
+    const desktop=window.matchMedia(viewportAtLeast("desktop")).matches;
+    if(!desktop)await userEvent.click(canvas.getByRole("button",{name:"Show filters"}));
+    const sidebar = desktop?within(canvas.getByRole("complementary",{name:"Chapter filters"})):within(await within(canvasElement.ownerDocument.body).findByRole("dialog",{name:"Chapter filters"}));
     const show = sidebar.queryByRole("button",{name:"Expand filters"});
     if (show) await userEvent.click(show);
     const order = sidebar.getByRole("radiogroup",{name:"Accounts order"});
@@ -214,7 +243,7 @@ export const SubjectFilterMotion: StoryObj<typeof meta> = {
       await waitFor(()=>expect(reveal.getBoundingClientRect().height).toBeCloseTo(startHeight,0));
       await expect(sidebar.getByRole("radiogroup",{name:"Accounts order"})).toBe(order);
       await expect(all).toHaveFocus();
-    } finally { cancelAnimationFrame(frame); }
+    } finally { cancelAnimationFrame(frame); if(!desktop)await userEvent.click(sidebar.getByRole("button",{name:"Done"})); }
   },
 };
 
@@ -308,6 +337,7 @@ export const StickySubjectHeading: StoryObj<typeof meta> = {
 
 /** Verify that legacy mobile document rules do not collapse the real workspace. */
 export const MobileWorkspaceShell: StoryObj<typeof meta> = {
+  tags: ["responsive-boundary"],
   render: () => <div className="app-shell app-shell--r3 app-shell--floating">
     <div className="app-main">
       <header className="topbar">CA Progress</header>
@@ -317,18 +347,58 @@ export const MobileWorkspaceShell: StoryObj<typeof meta> = {
     </div>
   </div>,
   play: async ({canvasElement}) => {
-    if (window.matchMedia(viewportAtLeast("tablet")).matches) return;
+    if (window.matchMedia(viewportAtLeast("desktop")).matches) return;
     const canvas = within(canvasElement);
     const shell = canvasElement.querySelector<HTMLElement>(".app-main")!;
     const pane = canvas.getByRole("region", {name:"Chapter progress list"});
     await waitFor(() => expect(getComputedStyle(shell).display).toBe("flex"));
     await expect(pane.clientHeight).toBeGreaterThan(0);
     await expect(pane.scrollWidth).toBeLessThanOrEqual(pane.clientWidth + 1);
-    const toggle = canvas.getByRole("button", {name:"Expand filters"});
+    const toggle = canvas.getByRole("button", {name:"Show filters"});
+    const search = canvas.getByRole("textbox",{name:"Search chapters"}).closest(".ui-input-wrap")!;
+    await expect(Math.abs(toggle.getBoundingClientRect().top-search.getBoundingClientRect().top)).toBeLessThanOrEqual(4);
+    await expect(shell.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth+1);
+    await expect(pane.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth+1);
+    await expect(toggle.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth+1);
+    const height = pane.clientHeight;
     await userEvent.click(toggle);
-    await expect(toggle).toHaveAttribute("aria-expanded","true");
-    await userEvent.click(toggle);
-    await expect(toggle).toHaveAttribute("aria-expanded","false");
-    await expect(pane.clientHeight).toBeGreaterThan(0);
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog",{name:"Chapter filters"});
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight+1);
+    await expect(pane.clientHeight).toBe(height);
+    await userEvent.click(within(dialog).getByRole("button",{name:"Done"}));
+    await waitFor(()=>expect(toggle).toHaveFocus());
+    const nested=canvas.getByRole("group",{name:"Asset standards sub-units"});
+    const stages=within(nested).getByRole("group",{name:"Property and equipment stages"});
+    stages.scrollIntoView({block:"center"});
+    const row=stages.closest("article")!;
+    await expect(getComputedStyle(row,"::before").display).toBe("none");
+    await expect(stages.getBoundingClientRect().left).toBeGreaterThan(nested.getBoundingClientRect().left);
+    await expect(stages.scrollWidth).toBeLessThanOrEqual(stages.clientWidth+1);
+    for(const button of within(stages).getAllByRole("button")){
+      await expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+      await expect(button.getBoundingClientRect().width).toBeGreaterThanOrEqual(43);
+    }
+
+  },
+};
+
+/** Long-name fixture for visual acceptance, using the same production workspace and controls. */
+export const CompactVisualReview: StoryObj<typeof meta> = {
+  render: () => {
+    const parent=row("standards","Presentation & Disclosures Based Accounting Standards","4");
+    const chapters=[parent,row("next","Other Accounting Standards","5")];
+    const units=[
+      {...row("as1","Disclosure of Accounting Policies","AS 1"),parentChapterId:parent.id},
+      {...row("as3","Cash Flow Statements","AS 3"),parentChapterId:parent.id},
+      {...row("as18","Related Party Disclosures","AS 18"),parentChapterId:parent.id},
+    ];
+    return <div className="app-shell app-shell--r3 app-shell--floating">
+      <div className="app-main"><header className="topbar">CA Progress</header>
+        <main className="content-wrap"><div className={styles.page} data-progress-preview="true" data-progress-workspace="true">
+          <ProgressTracker model={{...model,chapters,units}} redesign preview/>
+        </div></main>
+      </div>
+    </div>;
   },
 };

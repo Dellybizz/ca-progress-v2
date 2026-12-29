@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { filterRailOpen, useFilterRailDesktop } from "@/lib/design/filter-rail-viewport";
 import { ResourceFilterRail } from "../resources-preview/resources-preview";
 import { Accordion, FilterSheet } from "@/components/ui/adaptive";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,10 @@ const sampleCards = ["Accounting", "Law", "Tax"];
 
 type Surface = "dialog" | "drawer" | "sheet";
 export function AnimationTest() {
-  const [open,setOpen] = useState(true);
+  const desktop = useFilterRailDesktop();
+  const [desktopOpen,setDesktopOpen] = useState<boolean>();
+  const [compactOpen,setCompactOpen] = useState<boolean>();
+  const open=filterRailOpen(desktop,desktopOpen,compactOpen);
   const [group,setGroup] = useState("both");
   const [subject,setSubject] = useState("all");
   const [layout,setLayout] = useState<"cards"|"list">("cards");
@@ -51,9 +55,9 @@ export function AnimationTest() {
       <p>Try the real shared interactions with sample data. Close and reopen quickly, use keyboard and touch, and compare standard, lightweight and reduced motion.</p>
     </header>
     <Card>
-      <CardHeader title="Filter rail and adjacent content" description="The actual Resources filter rail: collapse, reopen, select filters, and switch layouts."/>
+      <CardHeader title="Filter rail and adjacent content" description="The actual Resources filter: desktop rail or compact modal sheet."/>
       <CardBody>
-        <ResourceFilterRail open={open} onToggle={()=>setOpen(value=>!value)} fields={filters} label="Demo filter rail">
+        <ResourceFilterRail open={open} onToggle={()=>desktop?setDesktopOpen(!open):setCompactOpen(!open)} fields={filters} label="Demo filter rail">
           <Input aria-label="Sample resource search" placeholder="Search resources" leading={<Icon name="search" size="control"/>}/>
           <div className="ca:flex ca:flex-wrap ca:gap-2 ca:items-center">
             <CollectionViewSwitch layout={layout} onChange={setLayout}/>

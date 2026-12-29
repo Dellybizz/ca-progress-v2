@@ -1,13 +1,16 @@
 "use client";
 
-import { useId, type ReactNode, type Ref } from "react";
+import { createContext, useContext, useId, type ReactNode, type Ref } from "react";
 import { Button } from "./button";
 import { Icon } from "./icon";
 import { Tooltip } from "./tooltip";
 import { LayoutIndicator, LayoutMotionGroup } from "./layout-motion";
-import { MenuSelect } from "./select";
+import { MenuSelect, Select } from "./select";
+import { BottomSheet } from "./overlay";
 import { filterChoicePresentation, type FilterChoiceKind, type FilterChoiceOption } from "@/lib/design/filter-choice";
 import styles from "./collection-controls.module.css";
+
+const CompactFilterContext = createContext(false);
 
 function SelectionSegment({ active, className, children }: { active: boolean; className: string; children: ReactNode }) {
   return <span className={className} data-active={active}>
@@ -28,6 +31,27 @@ export function FilterRailToggle({ open, controls, onToggle, ref, label, mobileL
     <Icon name="sidebar" size="control"/>
     {mobileLabel && <span className={styles.mobileFilterLabel} aria-hidden="true">{open ? "Done" : "Filters"}</span>}
   </Button></Tooltip>;
+}
+
+/** Phone/tablet filter entry: use the central modal sheet, not an expanding desktop rail.
+ * The page owns selected values; closing the sheet never clears them. */
+export function CollectionFilterSheet({ open, onOpenChange, children, label = "Filters", active = false }: {
+  open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode; label?: string; active?: boolean;
+}) {
+  const id = useId();
+  return <>
+    <Button type="button" variant={active ? "primary" : "secondary"} size="sm" className={styles.mobileFilterTrigger}
+      data-filter-rail-toggle="" aria-label="Show filters" aria-haspopup="dialog" aria-expanded={open}
+      aria-controls={open ? id : undefined} onClick={() => onOpenChange(true)}>
+      <Icon name="filter" size="control"/>Filters
+    </Button>
+    <BottomSheet open={open} onClose={() => onOpenChange(false)} title={label}>
+      <div id={id} className={styles.mobileFilterFields}><CompactFilterContext.Provider value>{children}</CompactFilterContext.Provider></div>
+      <div className={styles.mobileFilterFooter}>
+        <Button type="button" onClick={() => onOpenChange(false)}>Done</Button>
+      </div>
+    </BottomSheet>
+  </>;
 }
 
 /** Animate dependent fields in normal flow; closed fields are immediately inert.
@@ -60,12 +84,15 @@ export function FilterChoice({ label, value, options, onChange, kind = "standard
   presentation?: "menu";
 }) {
   const id = useId();
+  const compact = useContext(CompactFilterContext);
   if (presentation === "menu" || filterChoicePresentation(options.length, kind) === "menu") {
+    if (compact) return <Select label={label} value={value} onChange={event=>onChange(event.target.value)}>{options.map(([key,text])=><option key={key} value={key}>{text}</option>)}</Select>;
     return <MenuSelect label={label} value={value} options={options.map(([key, text]) => [key, text] as const)} onChange={onChange} />;
   }
   if (kind === "academic") {
     const subject = label === "Subject";
     return <LayoutMotionGroup><div role="radiogroup" aria-label={label} data-slot="academic-filter" data-subject={subject || undefined} className={styles.academicGrid}>
+        {compact&&<span aria-hidden="true" className={styles.mobileFilterGroupLabel}>{label}</span>}
         {options.map(([key, text, short]) => <label key={key} className={styles.academicTile}>
           <input type="radio" name={id} value={key} checked={key === value} onChange={() => onChange(key)}
             aria-label={text} className="ca:sr-only"/>
