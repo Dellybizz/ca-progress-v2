@@ -25,6 +25,15 @@
   .app-main,
   .content-wrap {
     width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  /* Academic workspace pages own their inner scroll regions. Exclude their
+     shell from the legacy document-scroll override; ordinary pages keep it. */
+  .app-shell,
+  .app-main:where(:not(:has(> .content-wrap > :is([data-progress-workspace], [data-resource-preview-workspace])))),
+  .content-wrap {
     height: auto !important;
     min-height: 0 !important;
     max-height: none !important;
@@ -32,7 +41,7 @@
   }
 
   .app-shell,
-  .app-main {
+  .app-main:where(:not(:has(> .content-wrap > :is([data-progress-workspace], [data-resource-preview-workspace])))) {
     display: block !important;
     overflow: visible !important;
   }
@@ -72,3 +81,4 @@
     padding-bottom: calc(var(--bottom-nav-height) + var(--app-content-bottom, 8px) + env(safe-area-inset-bottom)) !important;
   }
 }
+

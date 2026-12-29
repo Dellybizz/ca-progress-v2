@@ -305,3 +305,30 @@ export const StickySubjectHeading: StoryObj<typeof meta> = {
   },
 };
 
+
+/** Verify that legacy mobile document rules do not collapse the real workspace. */
+export const MobileWorkspaceShell: StoryObj<typeof meta> = {
+  render: () => <div className="app-shell app-shell--r3 app-shell--floating">
+    <div className="app-main">
+      <header className="topbar">CA Progress</header>
+      <main className="content-wrap">
+        <div className={styles.page} data-progress-preview="true" data-progress-workspace="true"><ProgressTracker model={model} redesign preview/></div>
+      </main>
+    </div>
+  </div>,
+  play: async ({canvasElement}) => {
+    if (window.matchMedia(viewportAtLeast("tablet")).matches) return;
+    const canvas = within(canvasElement);
+    const shell = canvasElement.querySelector<HTMLElement>(".app-main")!;
+    const pane = canvas.getByRole("region", {name:"Chapter progress list"});
+    await waitFor(() => expect(getComputedStyle(shell).display).toBe("flex"));
+    await expect(pane.clientHeight).toBeGreaterThan(0);
+    await expect(pane.scrollWidth).toBeLessThanOrEqual(pane.clientWidth + 1);
+    const toggle = canvas.getByRole("button", {name:"Expand filters"});
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute("aria-expanded","true");
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute("aria-expanded","false");
+    await expect(pane.clientHeight).toBeGreaterThan(0);
+  },
+};

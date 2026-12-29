@@ -232,3 +232,28 @@ export const PersistScrollAtBoundary: Story = {
   },
 };
 
+
+/** Exercise the actual mobile shell compatibility cascade, not just a bare page. */
+export const MobileWorkspaceShell: Story = {
+  render: args => <div className="app-shell app-shell--r3 app-shell--floating">
+    <div className="app-main">
+      <header className="topbar">CA Progress</header>
+      <main className="content-wrap"><ResourcesPreview {...args}/></main>
+    </div>
+  </div>,
+  play: async ({canvasElement}) => {
+    if (window.matchMedia(viewportAtLeast("tablet")).matches) return;
+    const canvas = within(canvasElement);
+    const shell = canvasElement.querySelector<HTMLElement>(".app-main")!;
+    const pane = canvas.getByRole("region", {name:"Resource results"});
+    await waitFor(() => expect(getComputedStyle(shell).display).toBe("flex"));
+    await expect(pane.clientHeight).toBeGreaterThan(0);
+    await expect(pane.scrollWidth).toBeLessThanOrEqual(pane.clientWidth + 1);
+    const toggle = canvas.getByRole("button", {name:"Show filters"});
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute("aria-expanded","true");
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute("aria-expanded","false");
+    await expect(pane.clientHeight).toBeGreaterThan(0);
+  },
+};

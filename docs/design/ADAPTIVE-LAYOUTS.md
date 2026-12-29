@@ -30,7 +30,9 @@ the expanded filter fields scroll within a bounded region. The results pane
 does not retain an unused desktop rail column. Desktop and tablet rail
 geometry and the mounted filter state are unchanged. Keep all card and list
 actions in view on phones, allow resource copy to wrap, and keep the five
-milestone controls available with the central touch target. Do not animate
-the entire phone workspace when toggling a filter. The browser stories
+milestone controls available with the central touch target. The mobile document-scroll compatibility stylesheet must exclude bounded
+academic workspaces from its auto-height and block-display overrides; the
+application shell continues to own viewport height and safe-area gutters.
+Do not animate the entire phone workspace when toggling a filter. The browser stories
 check actual width, overflow and touch-target geometry.
 
