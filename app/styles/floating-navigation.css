@@ -107,8 +107,6 @@
   .floating-navigation .dock-panel-bridge > .ui-popover {
     position: relative;
     inset: auto;
-    transform-origin: top right;
-    animation: dock-panel-open var(--motion-base) var(--ease-emphasized) both;
   }
   .app-shell--floating .floating-academic-context {
     max-inline-size: 100%;
@@ -117,15 +115,6 @@
     white-space: nowrap;
   }
 }
-@keyframes dock-panel-open {
-  from { opacity: 0; transform: translateY(-6px) scale(.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .floating-navigation .dock-panel-bridge > .ui-popover { animation: none; }
-}
-
-
 /* Persistent student chrome — geometry never depends on the active page. */
 /* cp-responsive: viewport:desktop */@media (min-width:900px) {
   .app-shell--floating.app-shell--r3 .app-main > .topbar {

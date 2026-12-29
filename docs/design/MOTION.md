@@ -26,3 +26,13 @@ The shared stylesheet uses the central timing and easing for color, inset press 
 Both appearance and OS reduced-motion preferences keep state cues visible while making changes effectively instant. Do not add page-local Motion whileHover and whileTap effects. Exercise the shared component with keyboard, mouse, touch cancellation and reduced motion in Storybook.
 
 [Motion source and MIT licence](https://github.com/motiondivision/motion) · [Project licence copy](motion-LICENSE.txt)
+
+## Menu, modal and drawer transitions · 5.03
+
+Shared modal, side drawer and bottom sheet use distinct CSS entry and exit keyframes with Radix Presence. Backdrop and panel use the same exit duration, and Radix keeps focus and the scroll boundary until the visual layers leave. The drawer enters from its logical edge and the sheet enters from the bottom.
+
+Shared menus, the navigation dock and My Files context menus use Motion AnimatePresence with token-driven CSS transitions. Dismissal releases the Radix layer and interactive content immediately. Motion retains an inert presentation until its CSS exit settles, using the browser animation completion rather than a separate timer. Reopening reverses the transition. Floating UI supplies the computed side for directional motion. Resources and Progress pickers inherit the menu transition through their shared filter choice component. The Notes selection tools share the entrance and still dismiss immediately. Tooltip and specialist renderer lifecycles are independent.
+
+The 5.01 registry supplies duration and easing to both paths. Site and system reduced motion shorten transitions while preserving cleanup. Storybook exercises dismissal order, focus restoration, canceled exits, and reduced motion across the production controls.
+
+[Motion AnimatePresence documentation](https://motion.dev/docs/react-animate-presence)

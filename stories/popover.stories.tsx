@@ -33,3 +33,36 @@ export const DismissalAndFocus: Story = {
     await expect(outside).toHaveValue("Still focused");
   },
 };
+
+
+export const RapidReopen: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole("button", { name: "File actions" });
+    const root = canvasElement.ownerDocument.documentElement;
+    const reduced = root.dataset.reduceMotion === "true" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const micro = root.style.getPropertyValue("--motion-micro");
+    if (!reduced) root.style.setProperty("--motion-micro", "450ms");
+    try {
+      await userEvent.click(trigger);
+      const initial = canvas.getByRole("menu", { name: "File actions" });
+      await waitFor(() => expect(getComputedStyle(initial).opacity).toBe("1"));
+      await expect(getComputedStyle(initial).translate).toBe("none");
+      await userEvent.keyboard("{Escape}");
+      await expect(trigger).toHaveFocus();
+      await expect(canvas.queryByRole("menu")).not.toBeInTheDocument();
+      if (!reduced) {
+        await expect(initial).toHaveAttribute("inert");
+        await expect(initial).toHaveAttribute("data-state", "closed");
+      }
+      await userEvent.keyboard("{ArrowDown}");
+      await waitFor(() => expect(canvas.getByRole("menuitem", { name: "Open" })).toHaveFocus());
+      await expect(canvas.getAllByRole("menu")).toHaveLength(1);
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(canvas.queryByRole("menu")).not.toBeInTheDocument());
+    } finally {
+      if (micro) root.style.setProperty("--motion-micro", micro);
+      else root.style.removeProperty("--motion-micro");
+    }
+  },
+};

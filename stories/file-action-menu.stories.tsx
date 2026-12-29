@@ -1,3 +1,4 @@
+import { AnimatePresence } from "motion/react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { useState } from "react";
@@ -7,7 +8,7 @@ import { Button } from "../components/ui/button";
 function Example(){
  const [open,setOpen]=useState<{anchor:HTMLButtonElement;x:number;y:number}|null>(null);
  return <><input aria-label="Outside file menu"/><Button aria-controls={open?"sample-menu":undefined} aria-expanded={Boolean(open)} onClick={event=>{const anchor=event.currentTarget;const pos=anchor.getBoundingClientRect();setOpen(open?null:{anchor,x:pos.left,y:pos.top});}}> File actions</Button>
- {open?<FileActionMenu id="sample-menu" anchor={open.anchor} x={open.x} y={open.y} actions={[{id:"open",label:"Open",execute:()=>{}},{id:"copy",label:"Copy",execute:()=>{}},{id:"trash",label:"Trash",disabled:true,execute:()=>{}}]} onClose={restore=>{if(restore)open.anchor.focus();setOpen(null);}}/>:null}</>;
+ <AnimatePresence initial={false}>{open?<FileActionMenu key="file-actions" id="sample-menu" anchor={open.anchor} x={open.x} y={open.y} actions={[{id:"open",label:"Open",execute:()=>{}},{id:"copy",label:"Copy",execute:()=>{}},{id:"trash",label:"Trash",disabled:true,execute:()=>{}}]} onClose={restore=>{if(restore)open.anchor.focus();setOpen(null);}}/>:null}</AnimatePresence></>;
 }
 const meta={title:"Overlays/File action menu",component:Example} satisfies Meta<typeof Example>;
 export default meta;

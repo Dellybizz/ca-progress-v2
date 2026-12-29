@@ -1,8 +1,10 @@
 "use client";
 import Link from 'next/link';
+import {AnimatePresence} from 'motion/react';
+import {useFloatingMotion} from '@/lib/design/floating-motion';
 import {DismissableLayer} from '@radix-ui/react-dismissable-layer';
 import {usePathname} from 'next/navigation';
-import {useCallback,useEffect,useId,useRef,useState,type ReactNode,type CSSProperties,type MouseEvent} from 'react';
+import {useCallback,useEffect,useId,useRef,useState,type ReactNode,type CSSProperties,type MouseEvent,type ComponentProps} from 'react';
 import {Icon} from '@/components/ui/icon';
 import {isHoverPointer,usePointerInput} from '@/lib/design/pointer-input';
 import {nextDockIndicator,visualDockPath,isPlainDockClick,DOCK_INTENT_TIMEOUT,type DockIntent,type DockIndicator} from '@/lib/shell/dock-motion';
@@ -52,12 +54,22 @@ function DockDisclosure({open,pinned,label,active,icon,compact=false,onOpen,onTo
       onClick={()=>{cancel();onToggle();}}>
       <Icon name={icon} size={compact?21:19}/>{!compact&&<span>{label}</span>}
     </button></div>
-    {open&&<DismissableLayer asChild
-      onEscapeKeyDown={event=>{event.preventDefault();cancel();if(root.current?.contains(document.activeElement))trigger.current?.focus();onClose();}}
-      onInteractOutside={event=>{if(event.target instanceof Node&&root.current?.contains(event.target))event.preventDefault();}}
-      onDismiss={()=>{cancel();onClose();}}>
-      <div className="dock-panel-bridge"><section id={id} className="ui-popover" aria-label={label}>{children}</section></div>
-    </DismissableLayer>}
+    <AnimatePresence initial={false}>
+      {open && <DockPanel key={id} {...{id,label}}
+        onEscapeKeyDown={event=>{event.preventDefault();cancel();if(root.current?.contains(document.activeElement))trigger.current?.focus();onClose();}}
+        onInteractOutside={event=>{if(event.target instanceof Node&&root.current?.contains(event.target))event.preventDefault();}}
+        onDismiss={()=>{cancel();onClose();}}>{children}</DockPanel>}
+    </AnimatePresence>
+  </div>;
+}
+
+function DockPanel({id,label,children,...dismissal}: {id:string; label:string; children:ReactNode} &
+  Pick<ComponentProps<typeof DismissableLayer>, 'onEscapeKeyDown' | 'onInteractOutside' | 'onDismiss'>) {
+  const {surface,present,state}=useFloatingMotion<HTMLElement>();
+  return <div className="dock-panel-bridge" aria-hidden={!present || undefined} inert={!present}>
+    <section id={id} ref={surface} className="ui-popover ui-floating-motion" aria-label={label} data-floating-side="bottom" data-state={state}>
+      {present ? <DismissableLayer asChild {...dismissal}><div className="ca:contents">{children}</div></DismissableLayer> : children}
+    </section>
   </div>;
 }
 

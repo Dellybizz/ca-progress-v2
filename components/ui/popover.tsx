@@ -1,5 +1,7 @@
 "use client";
 import { createContext, useContext, useCallback, useEffect, useLayoutEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
+import { AnimatePresence } from "motion/react";
+import { useFloatingMotion } from "@/lib/design/floating-motion";
 import { DismissableLayer } from "@radix-ui/react-dismissable-layer";
 import { positionFloating } from "@/lib/design/floating";
 
@@ -17,26 +19,37 @@ type PopoverProps = {
 export function Popover({ open, onClose, label, trigger, children, role = "dialog", matchTriggerWidth = false }: PopoverProps) {
   const triggerRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
-  const panel = useRef<HTMLElement>(null);
-  const restoreFocus = () => triggerRef.current?.querySelector<HTMLElement>("button:not(:disabled),[href],[tabindex]:not([tabindex='-1'])")?.focus({ preventScroll: true });
-  const closeAndRestoreFocus = () => { restoreFocus(); onClose(); };
-  useLayoutEffect(() => {
-    if (open && triggerRef.current && panel.current) return positionFloating(triggerRef.current, panel.current, matchTriggerWidth ? "bottom-start" : "bottom-end", matchTriggerWidth);
-  }, [open, matchTriggerWidth]);
   return <div className="ui-popover-root">
     <div ref={triggerRef}>{trigger({ controlsId: panelId, expanded: open })}</div>
-    {open ? <DismissableLayer asChild
+    <AnimatePresence initial={false}>
+      {open && <PopoverPanel key={panelId} {...{ triggerRef, panelId, label, onClose, role, matchTriggerWidth }}>{children}</PopoverPanel>}
+    </AnimatePresence>
+  </div>;
+}
+
+function PopoverPanel({ triggerRef, panelId, label, onClose, role, matchTriggerWidth, children }:
+  Pick<PopoverProps, "label" | "onClose" | "children" | "role" | "matchTriggerWidth"> & {
+    triggerRef: RefObject<HTMLDivElement | null>; panelId: string;
+  }) {
+  const { surface, present, state } = useFloatingMotion<HTMLElement>();
+  const closeAndRestoreFocus = () => {
+    triggerRef.current?.querySelector<HTMLElement>("button:not(:disabled),[href],[tabindex]:not([tabindex='-1'])")?.focus({ preventScroll: true });
+    onClose();
+  };
+  useLayoutEffect(() => {
+    if (triggerRef.current && surface.current) return positionFloating(triggerRef.current, surface.current, matchTriggerWidth ? "bottom-start" : "bottom-end", matchTriggerWidth);
+  }, [triggerRef, surface, matchTriggerWidth]);
+
+  return <section ref={surface} id={panelId} className="ui-popover ui-floating-motion" data-state={state} data-trigger-width={matchTriggerWidth || undefined}
+    style={{ overflow: "auto" }} role={present ? role : undefined} aria-label={label} aria-hidden={!present || undefined} inert={!present}>
+    {present ? <DismissableLayer asChild
       onEscapeKeyDown={event => { event.preventDefault(); closeAndRestoreFocus(); }}
       onInteractOutside={event => {
-        // Let the opener toggle itself; outside pointerdown/focus must not steal the new target's focus.
-        if (event.target instanceof Node && triggerRef.current?.contains(event.target)) event.preventDefault();
-      }}
-      onDismiss={onClose}>
-      <section ref={panel} id={panelId} className="ui-popover" data-trigger-width={matchTriggerWidth || undefined} style={{ opacity: 0, overflow: "auto" }} role={role} aria-label={label}>
-        <PopoverCloseContext.Provider value={closeAndRestoreFocus}>{children}</PopoverCloseContext.Provider>
-      </section>
-    </DismissableLayer> : null}
-  </div>;
+        if (event.target instanceof Node && (triggerRef.current?.contains(event.target) || surface.current?.contains(event.target))) event.preventDefault();
+      }} onDismiss={onClose}>
+      <div className="ca:contents"><PopoverCloseContext.Provider value={closeAndRestoreFocus}>{children}</PopoverCloseContext.Provider></div>
+    </DismissableLayer> : children}
+  </section>;
 }
 
 export type MenuItem = { id: string; label: string; disabled?: boolean; checked?: boolean; onSelect: () => void };
