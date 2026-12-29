@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { AnimationTest } from "../app/(student)/animation-test/animation-test";
+import { LayoutMotionGroup } from "../components/ui/layout-motion";
+import { AnimationTest, CardLayoutExample } from "../app/(student)/animation-test/animation-test";
 
 const meta = { title: "Pages/Animation test", component: AnimationTest } satisfies Meta<typeof AnimationTest>;
 export default meta;
@@ -33,6 +34,7 @@ export const MotionScenarios: Story = {
 
 
 export const LayoutReflow: Story = {
+  render: () => <LayoutMotionGroup><CardLayoutExample/></LayoutMotionGroup>,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const list = within(canvas.getByRole("list", { name: "Reflow example cards" }));

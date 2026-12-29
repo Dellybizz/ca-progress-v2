@@ -28,7 +28,6 @@ export function AnimationTest() {
   const [open,setOpen] = useState(true);
   const [group,setGroup] = useState("both");
   const [subject,setSubject] = useState("all");
-  const [cardOrder, setCardOrder] = useState(sampleCards);
   const [layout,setLayout] = useState<"cards"|"list">("cards");
   const [surface,setSurface] = useState<Surface|null>(null);
   const [saved,setSaved] = useState(false);
@@ -104,19 +103,22 @@ export function AnimationTest() {
         {notifications.visible.map(item=><Toast key={item.id} title={item.title} description={item.description} tone={item.tone} onDismiss={()=>notifications.dismiss(item.id)}/>)}
       </CardBody>
     </Card>
-    <Card>
+    <LayoutMotionGroup><CardLayoutExample/></LayoutMotionGroup>
+    <SortableExample/><SwipeExample/>
+    <Card><CardHeader title="Appearance and reduced motion" description="These controls change your real browser preferences. Compare motion in the examples above."/><CardBody><AppearanceControls/></CardBody></Card>
+  </section>;
+}
+
+export function CardLayoutExample() {
+  const [cardOrder, setCardOrder] = useState(sampleCards);
+  return <Card>
       <CardHeader title="Card layout transitions" action={<Button variant="secondary" onClick={() => setCardOrder(order => [...order.slice(1), order[0]])}>Rotate cards</Button>}/>
       <CardBody>
-        <LayoutMotionGroup>
           <AdaptiveGrid role="list" aria-label="Reflow example cards" density="compact" equalRows>
             {cardOrder.map(subject => <LayoutItem key={subject} version={cardOrder.join(",")} role="listitem" className="ca:grid">
               <Card><CardHeader title={subject}/></Card>
             </LayoutItem>)}
           </AdaptiveGrid>
-        </LayoutMotionGroup>
       </CardBody>
-    </Card>
-    <SortableExample/><SwipeExample/>
-    <Card><CardHeader title="Appearance and reduced motion" description="These controls change your real browser preferences. Compare motion in the examples above."/><CardBody><AppearanceControls/></CardBody></Card>
-  </section>;
+    </Card>;
 }
