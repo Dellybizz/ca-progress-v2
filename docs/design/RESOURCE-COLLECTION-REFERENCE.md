@@ -7,3 +7,16 @@ The actual shared components CollectionViewSwitch and CollectionPagination retai
 The default /resources route renders this component while preserving existing My Files/community redirects, weightage and advanced query routes. More resources opens video, weightage and classic/advanced destinations. /resources-preview remains a compatible reference entry point. Existing PDF permission and catalogue APIs remain unchanged. No database migration.
 
 Acceptance: run collection-state tests, existing Resources and Storybook tests, normal release gates, then check the deployed default route, viewer-close state restoration, saved item ordering, touch/keyboard menus, mobile geometry and thumbnail rendering. The physical-device and performance checks are not established by source tests.
+
+
+
+## Shared filter-choice rule (approved for future filter cards)
+
+The Resources and Progress preview filter cards consume the same `FilterChoice` component in `components/ui/collection-controls.tsx`. It reuses the Cards/List segmented appearance and central colour, radius, sizing and motion tokens. Unlike a binary view switch, filter choices are native single-select radios with accessible names, checked state, arrow-key navigation and focus indication. Do not implement independent page-local filter buttons or change the actual filter values.
+
+- Standard filters with up to four choices (including the neutral option) use segments. Course, Level, Group and Subject use segments through eight choices; the shared layout wraps without truncating option labels.
+- Larger sets retain the existing `MenuSelect`, with its accessible menu and complete labels. The decision is centralized in `lib/design/filter-choice.ts`.
+- Compact visual labels are allowed, while full names remain accessible. Combined CA groups use “Both” for a genuine both-group scope.
+- Preserve dependency resets and session state, keep one mounted control tree at each width, allow the filter card body to scroll when options exceed its height, and respect 44px coarse-pointer targets.
+
+Adopt this rule when connecting each new page to the central bank; no automatic migration of unreviewed routes.
