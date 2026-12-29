@@ -17,20 +17,20 @@ export default meta;
 export const LargeCollection: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const list = canvas.getByRole("list", { name: "Resource versions", exact: true });
+    const list = canvas.getByRole("list", { name: "Resource versions" });
     const viewport = canvas.getByRole("region", { name: "Resource versions scroll area" });
     const visible = within(list);
-    const first = visible.getByRole("link", { name: "Resource version 1", exact: true });
+    const first = visible.getByRole("link", { name: "Resource version 1" });
     const row = first.closest("li");
     await expect(row).toHaveAttribute("aria-setsize", "500");
     await expect(row).toHaveAttribute("aria-posinset", "1");
     await expect(visible.getAllByRole("listitem").length).toBeLessThan(35);
     first.focus();
     viewport.scrollTop = viewport.scrollHeight;
-    await waitFor(() => expect(visible.getByRole("link", { name: "Resource version 500", exact: true })).toBeVisible());
+    await waitFor(() => expect(visible.getByRole("link", { name: "Resource version 500" })).toBeVisible());
     await expect(first).toHaveFocus();
     await userEvent.tab();
-    await expect(visible.getByRole("link", { name: "Resource version 2", exact: true })).toHaveFocus();
+    await expect(visible.getByRole("link", { name: "Resource version 2" })).toHaveFocus();
     await userEvent.click(canvas.getByRole("button", { name: "Show all items" }));
     await expect(visible.getAllByRole("listitem").length).toBe(500);
     await expect(canvas.getByRole("button", { name: "Return to windowed list" })).toHaveFocus();
