@@ -39,7 +39,7 @@ test("both preview URLs select the isolated design and the default stays on the 
   assert.match(tracker, /preview \? <Card className=\{styles.candidateTracker\}/);
   assert.match(tracker, /\{toolbar\}[\s\S]*styles\.candidateOverview[\s\S]*<\/Card> : toolbar\}/);
   assert.match(css, /\.filterSubjectGrid \{ grid-template-columns:repeat\(2,minmax\(0,1fr\)\); \}/);
-  assert.doesNotMatch(css, /\.page\[data-progress-preview\] \.workspace \{\s*grid-template-columns: var\(--size-240\)/);
+  assert.match(css, /\.page\[data-progress-preview\] \.workspace \{[^}]*grid-template-columns: var\(--size-240\)/);
   assert.match(css, /\.page\[data-progress-preview\][\s\S]*var\(--touch-target\)/);
 });
 
@@ -71,4 +71,18 @@ test("preview disclosure aligns with chapter numbers, terminates its rail, anima
   assert.match(css, /\.unitReveal \{[^}]*grid-template-rows: 0fr;[^}]*transition: grid-template-rows var\(--transition-base\)/);
   assert.match(css, /\.unitReveal\[data-open=true\] \{[^}]*grid-template-rows: 1fr/);
   assert.match(css, /\.unitRow:last-child::before \{[^}]*inset-block-end: auto;[^}]*height: calc\(var\(--size-8\) \+ var\(--size-14\)\)/);
+});
+
+
+test("preview filters use the approved resource rail, shared toggle and motion", () => {
+  const tracker = read("components/progress/progress-tracker.tsx");
+  const css = read("components/progress/progress-preview.module.css");
+  assert.match(css, /--progress-filter-control-height: var\(--size-36\)/);
+  assert.match(css, /grid-template-columns: var\(--progress-filter-control-height\) minmax\(0,1fr\)/);
+  assert.match(css, /transition: grid-template-columns var\(--transition-base\)/);
+  assert.match(css, /transition: grid-template-rows var\(--transition-base\), opacity var\(--transition-fast\)/);
+  assert.match(css, /--progress-filter-control-height: var\(--touch-target\)/);
+  assert.match(tracker, /<Tooltip label=\{filtersOpen\?"Hide filters":"Show filters"\}/);
+  assert.match(tracker, /<Icon name="sidebar" size="control"\/>/);
+  assert.match(tracker, /\{preview\?"Both":"Both groups"\}/);
 });
