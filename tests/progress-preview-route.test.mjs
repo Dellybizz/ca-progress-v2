@@ -84,5 +84,6 @@ test("preview filters use the approved resource rail, shared toggle and motion",
   assert.match(css, /--progress-filter-control-height: var\(--touch-target\)/);
   assert.match(tracker, /<Tooltip label=\{filtersOpen\?"Hide filters":"Show filters"\}/);
   assert.match(tracker, /<Icon name="sidebar" size="control"\/>/);
-  assert.match(tracker, /\{preview\?"Both":"Both groups"\}/);
+  assert.match(tracker, /options=\{\[\["all","Both"\]/);
 });
+
