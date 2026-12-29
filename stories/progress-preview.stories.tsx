@@ -42,16 +42,31 @@ export const Preview: StoryObj<typeof meta> = {
     const sidebar = within(canvas.getByRole("complementary",{name:"Chapter filters"}));
     const showFilters = sidebar.queryByRole("button",{name:"Expand filters"});
     if (showFilters) await userEvent.click(showFilters);
-    await expect(sidebar.getByRole("button",{name:/^Both$/})).toHaveAttribute("aria-pressed","true");
-    await expect(sidebar.queryByRole("button",{name:"Both groups"})).not.toBeInTheDocument();
-    await userEvent.click(await sidebar.findByRole("button",{name:/^Law$/}));
+    const group = within(sidebar.getByRole("radiogroup",{name:"Group"}));
+    await expect(group.getByRole("radio",{name:"Both"})).toBeChecked();
+    await expect(group.queryByRole("radio",{name:"Both groups"})).not.toBeInTheDocument();
+    const order = within(sidebar.getByRole("radiogroup",{name:"Accounts order"}));
+    const syllabus = order.getByRole("radio",{name:"Syllabus order"});
+    await expect(syllabus).toBeChecked();
+    syllabus.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(order.getByRole("radio",{name:"AS number"})).toBeChecked();
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect(syllabus).toBeChecked();
+    const completion = within(sidebar.getByRole("radiogroup",{name:"Completion"}));
+    await userEvent.click(completion.getByRole("radio",{name:"Completed"}).closest("label")!);
+    await expect(completion.getByRole("radio",{name:"Completed"})).toBeChecked();
+    await expect(canvas.queryByRole("group",{name:"Inventories stages"})).not.toBeInTheDocument();
+    await userEvent.click(completion.getByRole("radio",{name:"All chapters"}).closest("label")!);
+    const subject = within(sidebar.getByRole("radiogroup",{name:"Subject"}));
+    await userEvent.click(subject.getByRole("radio",{name:/^Law$/}).closest("label")!);
     await userEvent.click(sidebar.getByRole("button",{name:"Collapse filters"}));
     const collapsed = sidebar.getByRole("button",{name:"Expand filters"});
     await expect(collapsed).toHaveAttribute("data-slot","button");
     await waitFor(()=>expect(collapsed.getBoundingClientRect().width).toBe(window.matchMedia("(pointer:coarse)").matches?44:36));
     await expect(tracker.getByRole("group",{name:"Syllabus progress: Law"})).toBeVisible();
     await userEvent.click(sidebar.getByRole("button",{name:"Expand filters"}));
-    await userEvent.click(await sidebar.findByRole("button",{name:/^All subjects$/}));
+    await userEvent.click((await sidebar.findByRole("radio",{name:/^All subjects$/})).closest("label")!);
     await userEvent.click(sidebar.getByRole("button",{name:"Collapse filters"}));
     await expect(sidebar.getByRole("button",{name:"Expand filters"})).toHaveAttribute("aria-expanded","false");
     await userEvent.type(search, "inventories");
@@ -104,5 +119,6 @@ export const Preview: StoryObj<typeof meta> = {
     await expect(unit).toBeVisible();
   },
 };
+
 
 

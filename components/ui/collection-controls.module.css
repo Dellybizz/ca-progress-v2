@@ -6,14 +6,86 @@
   display: flex;
 }
 
-.viewSwitch [data-active] {
+.segment {
   padding: var(--size-4) var(--size-8);
   border-radius: var(--radius-sm);
+  transition: background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-.viewSwitch [data-active="true"] {
+.segment[data-active="true"] {
   color: var(--color-brand);
   background: var(--color-brand-soft);
+}
+
+.filterChoice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--size-4);
+  padding: var(--size-4);
+  min-width: 0;
+  border: var(--border-width-thin) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.filterOption {
+  position: relative;
+  display: flex;
+  flex: 1 1 var(--size-60);
+  min-width: 0;
+  cursor: pointer;
+}
+
+.filterChoice[data-multiline] .filterOption {
+  flex-basis: var(--size-80);
+}
+
+.filterOption .segment {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: var(--size-26);
+  padding: var(--size-4) var(--size-6);
+  color: var(--color-text);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-label);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.filterOption .segment[data-active="true"] {
+  color: var(--color-brand-strong);
+  background: var(--color-brand-soft);
+  font-weight: var(--font-weight-semibold);
+}
+
+.filterOption:active .segment {
+  box-shadow: var(--shadow-press);
+}
+
+.filterOption input:focus-visible + .segment {
+  outline: var(--border-width-strong) solid var(--color-focus);
+  outline-offset: calc(-1 * var(--border-width-strong));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .filterOption:hover .segment:not([data-active="true"]) {
+    background: var(--color-surface-muted);
+  }
+}
+
+@media (pointer: coarse) {
+  .filterOption .segment {
+    min-height: var(--touch-target);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segment { transition: none; }
 }
 
 .pagination {
@@ -32,3 +104,4 @@
     padding-inline: var(--size-8);
   }
 }
+
