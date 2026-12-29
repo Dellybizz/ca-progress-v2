@@ -180,9 +180,15 @@
 }
 .ui-tabs__list button[data-interaction-press]:not(:disabled) { box-shadow: var(--shadow-press); }
 .ui-tabs__list button[aria-selected="true"] { background: transparent; color: var(--color-text); font-weight: var(--font-weight-semibold); }
-.ui-tabs__list button::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: 0; height: calc(2 * var(--border-width-thin)); border-radius: var(--radius-xs) var(--radius-xs) 0 0; background: var(--color-brand); opacity: 0; pointer-events: none; transition: opacity var(--transition-fast); }
-.ui-tabs__list button[aria-selected="true"]::after { opacity: 1; }
+.ui-tabs__indicator { position: absolute; inset-inline: 0; inset-block-end: 0; height: calc(2 * var(--border-width-thin)); border-radius: var(--radius-xs) var(--radius-xs) 0 0; background: var(--color-brand); pointer-events: none; }
 .ui-tabs__panel { min-width: 0; }
+
+/* Stop any in-flight projection immediately when the motion preference changes. */
+:root[data-reduce-motion="true"] :is([data-layout-indicator], [data-layout-projected]) { transform: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  :is([data-layout-indicator], [data-layout-projected]) { transform: none !important; }
+}
+
 
 /* Overlay primitives */
 .ui-overlay { position: fixed; inset: 0; z-index: 100; display: flex; padding: var(--size-16); background: rgba(13, 16, 27, .38); }

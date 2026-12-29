@@ -30,3 +30,34 @@ export const MotionScenarios: Story = {
     await expect(canvas.getByRole("progressbar",{name:"Sample progress"})).toHaveAttribute("aria-valuenow","40");
   },
 };
+
+
+export const LayoutReflow: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const list = within(canvas.getByRole("list", { name: "Reflow example cards" }));
+    const card = list.getAllByRole("listitem")[0];
+    const trigger = canvas.getByRole("button", { name: "Rotate cards" });
+    const root = canvasElement.ownerDocument.documentElement;
+    const reduced = root.dataset.reduceMotion === "true" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const previous = root.style.getPropertyValue("--motion-move");
+    if (!reduced) root.style.setProperty("--motion-move", "750ms");
+    try {
+      await userEvent.click(trigger);
+      const reordered = list.getAllByRole("listitem");
+      await expect(reordered[2]).toBe(card);
+      await expect(reordered[0]).toHaveTextContent("Law");
+      await expect(trigger).toHaveFocus();
+      if (!reduced) {
+        await waitFor(() => expect(getComputedStyle(card).transform).not.toBe("none"));
+        const matrix = new DOMMatrixReadOnly(getComputedStyle(card).transform);
+        await expect(matrix.a).toBe(1);
+        await expect(matrix.d).toBe(1);
+      }
+      await waitFor(() => expect(getComputedStyle(card).transform).toBe("none"));
+    } finally {
+      if (previous) root.style.setProperty("--motion-move", previous);
+      else root.style.removeProperty("--motion-move");
+    }
+  },
+};
