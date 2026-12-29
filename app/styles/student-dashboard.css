@@ -127,7 +127,7 @@
   border: 1px solid rgba(255, 255, 255, .14);
   border-radius: 18px;
   background: rgba(255, 255, 255, .08);
-  backdrop-filter: blur(8px);
+  backdrop-filter: var(--ambient-backdrop-filter, blur(8px));
 }
 
 .smart-dashboard-hero__summary > div {

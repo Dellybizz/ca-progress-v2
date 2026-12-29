@@ -1,5 +1,6 @@
 "use client";
 
+import { motionScrollBehavior } from "../../lib/design/motion-policy.mjs";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -87,7 +88,7 @@ export function CalendarClient({ month, items }: { month: string; items: Calenda
     setStartsAt(toLocalInput(item.startsAt));
     setEndsAt(item.endsAt ? toLocalInput(item.endsAt) : "");
     setAllDay(item.allDay);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: motionScrollBehavior(document) });
   }
 
   const cells = Array.from({ length: firstDay + days }, (_, index) => index < firstDay ? null : index - firstDay + 1);

@@ -1,4 +1,5 @@
 'use client';
+import { motionMode } from "@/lib/design/motion-policy.mjs";
 import {motionDuration} from "@/lib/design/motion-duration.mjs";
 import {lockDocumentScroll} from "@/lib/design/scroll-lock";
 
@@ -25,7 +26,7 @@ export function PdfPreviewDialog({title,onClose,closeLabel="Close PDF preview",c
  function requestClose(){
   if(closingRef.current)return;
   closingRef.current=true;
-  if(document.fullscreenElement||window.matchMedia('(prefers-reduced-motion: reduce)').matches||dialog.current?.closest('[data-reduce-motion=true]')){onClose();return;}
+  if(document.fullscreenElement||motionMode(document)!=="full"){onClose();return;}
   setClosing(true);
   timer.current=window.setTimeout(onClose,motionDuration(dialog.current??document.documentElement,"feedback")+20);
  }

@@ -1,4 +1,5 @@
 "use client";
+import { motionScrollBehavior } from "../../lib/design/motion-policy.mjs";
 import { useOfflineModel } from "@/components/offline/use-offline-model";
 
 import { FormEvent, useMemo, useRef, useState } from "react";
@@ -140,7 +141,7 @@ export function PlannerClient({ model: serverModel, redesign = false, studyPlan 
     setEditingId(task.id); setTitle(task.title); setNotes(task.notes ?? ""); setKind(task.taskKind); setSubjectId(task.subjectId ?? ""); setChapterId(task.chapterId ?? "");
     setScheduleMode(task.scheduleMode); setScheduledDate(task.targetDate ?? scheduled.slice(0, 10)); setScheduledTime(scheduled.slice(11, 16)); setEstimated(task.estimatedMinutes); setError(null);
     if (redesign) { openEditor(); return; }
-    window.requestAnimationFrame(() => document.querySelector(".planner-add-card")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    window.requestAnimationFrame(() => document.querySelector(".planner-add-card")?.scrollIntoView({ behavior: motionScrollBehavior(document), block: "start" }));
   }
 
   async function saveTask(event: FormEvent) {

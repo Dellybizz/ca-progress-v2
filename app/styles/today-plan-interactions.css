@@ -161,7 +161,7 @@
   place-items: center;
   padding: var(--size-20);
   background: rgb(15 23 42 / 34%);
-  backdrop-filter: blur(4px);
+  backdrop-filter: var(--ambient-backdrop-filter, blur(4px));
 }
 
 .today-plan-confirm {

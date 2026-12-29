@@ -8,20 +8,38 @@ import { getLayoutMotionSettings, getServerLayoutMotionSettings, layoutMotionTra
 const ProjectionEnabled = createContext(false);
 const importFeatures = () => import("@/lib/design/layout-motion-features").then(module => module.default);
 let features: ReturnType<typeof importFeatures> | undefined;
-const loadFeatures = () => features ??= importFeatures();
+const loadFeatures = () => features ??= importFeatures().catch(error => {
+  features = undefined;
+  throw error;
+});
+
+// LazyMotion initializes its renderer asynchronously. Leave its feature
+// promise pending until the current document allows layout projection.
+function createProjectionGate() {
+  let resolve!: (bundle: Awaited<ReturnType<typeof loadFeatures>>) => void;
+  const bundle = new Promise<Awaited<ReturnType<typeof loadFeatures>>>(accept => { resolve = accept; });
+  return { resolve, features: () => bundle };
+}
 
 export function LayoutMotionGroup({ children }: { children: ReactNode }) {
   const id = useId();
   const settings = useSyncExternalStore(subscribeLayoutMotion, getLayoutMotionSettings, getServerLayoutMotionSettings);
   const transition = useMemo(() => layoutMotionTransition(settings), [settings]);
+  const [gate] = useState(createProjectionGate);
   const [ready, setReady] = useState(false);
+  const requestProjection = transition.duration > 0;
   useEffect(() => {
+    if (!requestProjection || ready) return;
     let mounted = true;
-    void loadFeatures().then(() => { if (mounted) setReady(true); });
+    void loadFeatures().then(bundle => {
+      if (!mounted) return;
+      gate.resolve(bundle);
+      void gate.features().then(() => { if (mounted) setReady(true); });
+    }, () => {});
     return () => { mounted = false; };
-  }, []);
-  const enabled = ready && transition.duration > 0;
-  return <LazyMotion features={loadFeatures} strict>
+  }, [requestProjection, ready, gate]);
+  const enabled = ready && requestProjection;
+  return <LazyMotion features={gate.features} strict>
     <MotionConfig transition={transition} reducedMotion="user">
       <LayoutGroup id={id}>
         <ProjectionEnabled.Provider value={enabled}>{children}</ProjectionEnabled.Provider>

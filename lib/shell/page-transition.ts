@@ -1,5 +1,7 @@
 import { parseMotionEase, parseMotionTime } from "../design/motion-duration.mjs";
 
+import { motionMode, observeMotionMode } from "../design/motion-policy.mjs";
+
 const workspace = "[data-page-transition-content]";
 const maxSnapshotWaitMs = 120;
 const rememberedPages = 24;
@@ -23,8 +25,7 @@ export function pageTransitionKey(pathname: string, search: Pick<URLSearchParams
 
 export function prefersImmediatePage(doc: Document, win: Window) {
   return doc.visibilityState !== "visible" || Boolean(doc.fullscreenElement)
-    || doc.documentElement.dataset.reduceMotion === "true"
-    || win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    || motionMode(doc, win) !== "full";
 }
 
 export function recordPageCommit(doc: Document, key: string) {
@@ -63,7 +64,6 @@ export function beginPageCapture(doc: Document, win: Window, target: string, nav
   let started = false;
   let release!: () => void;
   const committed = new Promise<void>(resolve => { release = resolve; });
-  const media = win.matchMedia("(prefers-reduced-motion: reduce)");
   const dispatch = () => {
     if (started) return;
     started = true;
@@ -77,7 +77,7 @@ export function beginPageCapture(doc: Document, win: Window, target: string, nav
   };
   const onBack = () => cancel(false);
   const onPreference = () => { if (prefersImmediatePage(doc, win)) cancel(true); };
-  const observer = typeof MutationObserver === "function" ? new MutationObserver(onPreference) : undefined;
+  const releaseMotion = observeMotionMode(doc, onPreference, win);
   const deadline = win.setTimeout(() => cancel(true), maxSnapshotWaitMs);
   const cleanup = () => {
     if (current.capture !== capture) return;
@@ -86,8 +86,7 @@ export function beginPageCapture(doc: Document, win: Window, target: string, nav
     win.clearTimeout(deadline);
     win.removeEventListener("popstate", onBack);
     doc.removeEventListener("visibilitychange", onPreference);
-    media.removeEventListener("change", onPreference);
-    observer?.disconnect();
+    releaseMotion();
     delete doc.documentElement.dataset.nativePageTransition;
   };
   const capture: Capture = {
@@ -107,8 +106,6 @@ export function beginPageCapture(doc: Document, win: Window, target: string, nav
   doc.documentElement.dataset.nativePageTransition = "";
   win.addEventListener("popstate", onBack);
   doc.addEventListener("visibilitychange", onPreference);
-  media.addEventListener("change", onPreference);
-  observer?.observe(doc.documentElement, { attributes: true, attributeFilter: ["data-reduce-motion"] });
 
   try {
     transition = doc.startViewTransition(() => {
@@ -149,8 +146,21 @@ export function playPageTransition(doc: Document, win: Window, content: HTMLElem
   let stopped = false;
   let layer: HTMLElement | undefined;
   let animation: { cancel: () => void } | undefined;
+  const cleanup = () => {
+    if (stopped) return;
+    stopped = true;
+    releaseMotion();
+    layer?.remove();
+  };
+  const cancel = () => {
+    animation?.cancel();
+    cleanup();
+  };
+  const releaseMotion = observeMotionMode(doc, () => {
+    if (prefersImmediatePage(doc, win)) cancel();
+  }, win);
   void load().then(({ animate }) => {
-    if (stopped || !content.isConnected || prefersImmediatePage(doc, win)) return;
+    if (stopped || !content.isConnected || prefersImmediatePage(doc, win)) return cleanup();
     layer = doc.createElement("div");
     layer.className = "app-page-transition";
     layer.setAttribute("aria-hidden", "true");
@@ -159,11 +169,7 @@ export function playPageTransition(doc: Document, win: Window, content: HTMLElem
     doc.body.append(layer);
     const fade = animate(layer, { opacity: [.32, 0] }, { duration, ease: parseMotionEase(style.getPropertyValue("--ease-enter")) });
     animation = fade;
-    return fade.then(() => layer?.remove());
-  }).catch(() => layer?.remove());
-  return () => {
-    stopped = true;
-    animation?.cancel();
-    layer?.remove();
-  };
+    return fade.then(cleanup);
+  }).catch(cleanup);
+  return cancel;
 }

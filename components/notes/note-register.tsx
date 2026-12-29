@@ -1,4 +1,5 @@
 'use client';
+import { motionMode } from "@/lib/design/motion-policy.mjs";
 import { motionDuration } from "@/lib/design/motion-duration.mjs";
 import {useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore,type CSSProperties,type MouseEvent,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
@@ -166,7 +167,7 @@ export function NoteRegister({editor,layout,title,children,onPageChange,pageRequ
   inkPointerPage.current=null;
   const pending=addedPage.current;
   const appended=pending?.page===start;
-  const animate=appended&&document.documentElement.dataset.reduceMotion!=='true'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const animate=appended&&motionMode(document)==="full";
   const behavior=animate?'smooth':'instant';
   const pageElements=el.querySelectorAll<HTMLElement>('.note-register-sheet');
   if(!appended&&previous.page===start&&previous.request===pageRequest)return;
