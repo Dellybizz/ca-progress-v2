@@ -145,3 +145,10 @@ Use the [loading motion contract](docs/design/MOTION.md#loading-and-progress-ani
 Use the shared loading aliases and progress primitives. Pass null for unknown completion and preserve
 the actual value when work is measurable. Keep loading cues visible with reduced motion. Preserve
 placement, accessible status and feature-specific loading and completion rules.
+
+## Permanent reduced motion and device adaptation - Design System 5.07
+
+Follow the [motion adaptation contract](docs/design/MOTION.md#reduced-motion-and-constrained-devices--507).
+Use the central effective mode for optional JS animations and scroll, and the existing CSS defaults
+for native styles. Preserve site and OS accessibility precedence, essential feedback, direct gestures,
+focus, accessibility semantics and file contents. Keep hardware hints local and test both limited modes.

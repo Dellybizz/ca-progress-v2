@@ -1,4 +1,5 @@
 'use client';
+import { motionMode } from "@/lib/design/motion-policy.mjs";
 import {motionDuration} from "@/lib/design/motion-duration.mjs";
 import {lockDocumentScroll} from "@/lib/design/scroll-lock";
 import {lazy,Suspense,useEffect,useRef,useState,type KeyboardEvent} from 'react';
@@ -35,7 +36,7 @@ export function PhotoFileDialog({file,files,onNavigate,onClose}:{file:ManagedFil
  function requestClose(){
   if(closingRef.current)return;
   closingRef.current=true;
-  if(expanded()||window.matchMedia('(prefers-reduced-motion: reduce)').matches||dialog.current?.closest('[data-reduce-motion=true]')){onClose();return;}
+  if(expanded()||motionMode(document)!=="full"){onClose();return;}
   setClosing(true);
   closeTimer.current=window.setTimeout(onClose,motionDuration(dialog.current??document.documentElement,"base")+40);
  }

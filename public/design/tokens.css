@@ -446,6 +446,7 @@
   --ease-balanced: var(--op-ease-in-out-2);
   --ease-emphasized: var(--op-ease-expo-out);
   --ease-linear: linear;
+  --motion-ambient-play-state: running;
   --loading-spin: none;
   --loading-blink: none;
   --loading-shimmer: none;
@@ -594,6 +595,20 @@
     --loading-progress: ca-loading-progress var(--motion-shimmer) var(--ease-balanced) infinite;
     --progress-fill-motion: width var(--motion-measure) var(--ease-standard);
   }
+}
+
+:root:is([data-motion-mode="lightweight"], [data-motion-preview="lightweight"]) {
+  scroll-behavior: auto;
+  --motion-move: var(--motion-micro);
+  --motion-surface: var(--motion-fast);
+  --motion-expand: var(--motion-fast);
+  --motion-measure: var(--motion-feedback);
+  --motion-ambient-play-state: paused;
+  --loading-blink: none;
+  --loading-shimmer: none;
+  --loading-background-sweep: none;
+  --loading-progress: none;
+  --ambient-backdrop-filter: none;
 }
 
 @keyframes ca-loading-spin {

@@ -1,5 +1,6 @@
 "use client";
 
+import { motionScrollBehavior } from "../../lib/design/motion-policy.mjs";
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -271,7 +272,7 @@ export function CommunityChat({ model, inWorkspace = false }: { model: ReadyMode
       <nav className="phase10-community-filters" aria-label="Community feed filters">{filters.map((filter) => <button key={filter.id} type="button" aria-pressed={activeFilter === filter.id} className={activeFilter === filter.id ? "is-active" : ""} disabled={Boolean(busy?.startsWith("filter:"))} onClick={() => void applyFilter(filter.id)}>{filter.label}</button>)}</nav>
       <p className="phase10-verification-note">Verification badges reflect reviewed evidence about a member’s result or achievement. They do not mean an individual answer is correct.</p>
 
-      {pinned ? <button className="phase10-pinned" type="button" onClick={() => document.getElementById(`message-${pinned.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}><Icon name="bell" size={16}/><span><strong>Pinned</strong>{shortBody(pinned.body)}</span></button> : null}
+      {pinned ? <button className="phase10-pinned" type="button" onClick={() => document.getElementById(`message-${pinned.id}`)?.scrollIntoView({ behavior: motionScrollBehavior(document), block: "center" })}><Icon name="bell" size={16}/><span><strong>Pinned</strong>{shortBody(pinned.body)}</span></button> : null}
       {model.activeBlock ? <div className="phase10-block-notice"><Icon name="lock" size={17}/><span><strong>Chat access temporarily limited</strong>{model.activeBlock.reason} · until {new Date(model.activeBlock.endsAt).toLocaleString()}</span></div> : null}
       {error ? <div className="phase10-error" role="alert">{error}</div> : null}
 
@@ -282,7 +283,7 @@ export function CommunityChat({ model, inWorkspace = false }: { model: ReadyMode
           <div className="phase10-message-body">
             <div className="phase10-message-meta"><strong>{message.authorLabel}</strong>{message.verificationBadges?.map((badge) => <span key={badge.id} className="phase10-verification-badge" title={`Evidence reviewed: ${badge.evidenceSource}. This badge does not certify this answer.`}>{badge.label}</span>)}<time>{timeLabel(message.createdAt)}</time>{message.isPinned ? <span>Pinned</span> : null}</div>
             {message.doubt ? <div className="phase10-doubt-context"><strong>Study session doubt</strong><span>{message.doubt.status}</span>{message.doubt.chapterId ? <Link href={`/chapters/${encodeURIComponent(message.doubt.chapterId)}`}>Open Chapter Hub</Link> : null}</div> : null}
-            {message.replyTo ? <button className="phase10-reply-preview" type="button" onClick={() => document.getElementById(`message-${message.replyTo!.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}><strong>{message.replyTo.authorLabel}</strong><span>{shortBody(message.replyTo.body)}</span></button> : null}
+            {message.replyTo ? <button className="phase10-reply-preview" type="button" onClick={() => document.getElementById(`message-${message.replyTo!.id}`)?.scrollIntoView({ behavior: motionScrollBehavior(document), block: "center" })}><strong>{message.replyTo.authorLabel}</strong><span>{shortBody(message.replyTo.body)}</span></button> : null}
             <p>{message.body}</p>
             {message.attachment ? <a className="phase10-attachment" href={`/resources/${message.attachment.id}`}><Icon name="book" size={16}/><span><strong>{message.attachment.title}</strong><small>{message.attachment.extension.toUpperCase()} · approved community resource</small></span></a> : null}
             {message.moderationStatus === "active" ? <div className="phase10-message-actions">

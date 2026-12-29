@@ -75,7 +75,7 @@ test('photo browsing stays inside the current filtered order and uses one animat
  assert.match(dialog,/onAnimationEnd=/);
  assert.match(dialog,/motionDuration\(dialog.current\?\?document.documentElement,"base"\)/);
  assert.match(dialog,/closingRef.current/);
- assert.match(dialog,/prefers-reduced-motion/);
+ assert.match(dialog,/motionMode\(document\)!=="full"/);
  assert.match(css,/ca-photo-dialog-in var\(--motion-surface\)/);
  assert.match(css,/ca-photo-dialog-out var\(--motion-base\)/);
  assert.match(css,/ca-photo-backdrop-out var\(--motion-base\)/);

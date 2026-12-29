@@ -75,3 +75,13 @@ Use Progress with its label and ProgressTrack when a feature supplies its own fr
 The CSS guard rejects direct use of spinner and shimmer duration tokens outside the registry. Storybook exercises an unknown operation, known zero, a measurable update, both motion preferences and a quiet loading fallback.
 
 [Pinned Open Props animations source](https://github.com/argyleink/open-props/blob/f39ab7c377a0e047f930982e3611bbc95254a260/src/props.animations.css) · [Project licence copy](OPEN-PROPS-LICENSE.txt)
+
+## Reduced motion and constrained devices — 5.07
+
+The appearance bootstrap resolves motion before website hydration. The bundled native shell starts the same controller before mounting. A site setting or OS reduced-motion preference takes priority. Lightweight mode applies when the browser reports Save-Data, 2 GiB or less of device memory, or two or fewer logical processors. Missing or unusable hints leave standard motion available. Hardware hints stay in memory on the device. The controller updates when supported preferences change and does not run a benchmark or poll the device.
+
+Both nonstandard modes avoid page snapshots, optional Motion projection and animated application scroll. Lightweight mode retains short control and overlay feedback, static skeletons and unknown-progress indicators, and small spinners. It pauses ambient loops and removes decorative backdrop blur. Reduced motion also stops spinner movement and shortens CSS exit durations enough to preserve completion events. Drawing, drag input, keyboard navigation, focus, and file contents retain their existing behavior. Independent renderers continue to own document, media and drawing behavior.
+
+Use the shared motion hook and scroll behavior helper for JS effects. Use the canonical CSS aliases for timings, motion and visual effects. The Animation Test page can preview lightweight mode for the current document, with accessibility preferences still taking priority.
+
+[MotionConfig reduced-motion policy](https://motion.dev/docs/react-motion-config) · [CSS reduced motion](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion)

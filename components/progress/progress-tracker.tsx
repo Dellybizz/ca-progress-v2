@@ -8,6 +8,7 @@ import { dependentStages, applyStageToggle } from "@/lib/progress/stage-toggle.m
 import { trackableRows, summarizeTrackedRows } from "@/lib/progress/tracked-rows.mjs";
 import { orderAccountingRows } from "@/lib/progress/accounting-order.mjs";
 import styles from "./progress-preview.module.css";
+import { motionMode, observeMotionMode } from "@/lib/design/motion-policy.mjs";
 import { subjectTitleMotion } from "@/lib/progress/subject-title-motion.mjs";
 import { Icon } from "@/components/ui/icon";
 import { ProgressTrack } from "@/components/ui/progress";
@@ -236,7 +237,6 @@ export function ProgressTracker({
     const sections=Array.from(pane.querySelectorAll<HTMLElement>("[data-progress-subject]"));
     const headings=sections.map(section=>section.querySelector<HTMLElement>("[data-progress-subject-heading]"));
     const labels=Array.from(track.querySelectorAll<HTMLElement>("[data-title-layer]"));
-    const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame=0;
     const paint=()=>{
       frame=0;
@@ -245,7 +245,7 @@ export function ProgressTracker({
         top:(headings[index]??section).getBoundingClientRect().top-edge,
         bottom:section.getBoundingClientRect().bottom-edge,
       }));
-      const values=subjectTitleMotion(geometry,28,motion.matches);
+      const values=subjectTitleMotion(geometry,28,motionMode(document)!=="full");
       labels.forEach((label,index)=>{
         const value=values[index]??{opacity:0,offset:0};
         label.style.opacity=String(value.opacity);
@@ -256,9 +256,9 @@ export function ProgressTracker({
     const resize=new ResizeObserver(schedule);
     resize.observe(pane);sections.forEach(section=>resize.observe(section));
     pane.addEventListener("scroll",schedule,{passive:true});
-    motion.addEventListener("change",schedule);
+    const releaseMotion=observeMotionMode(document,schedule);
     schedule();
-    return()=>{pane.removeEventListener("scroll",schedule);motion.removeEventListener("change",schedule);resize.disconnect();if(frame)window.cancelAnimationFrame(frame);};
+    return()=>{pane.removeEventListener("scroll",schedule);releaseMotion();resize.disconnect();if(frame)window.cancelAnimationFrame(frame);};
   },[redesign,subjectSignature]);
 
   function applyToggle(chapterId:string,stage:ProgressStage,enabled:boolean){

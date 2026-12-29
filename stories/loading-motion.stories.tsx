@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { motionMode } from "../lib/design/motion-policy.mjs";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../components/ui/button";
@@ -22,8 +23,8 @@ export default meta;
 export const ProgressUpdates: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const root = canvasElement.ownerDocument.documentElement;
-    const reduced = root.dataset.reduceMotion === "true" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const mode = motionMode(canvasElement.ownerDocument);
+    const reduced = mode === "reduced";
     const progress = canvas.getByRole("progressbar", { name: "File prepared" });
     const fill = progress.querySelector<HTMLElement>("[data-slot=progress-indicator]")!;
     const spinner = canvas.getByRole("button", { name: "Saving" }).querySelector(".ui-button__spinner")!;
@@ -32,8 +33,8 @@ export const ProgressUpdates: StoryObj<typeof meta> = {
     await expect(progress).not.toHaveAttribute("aria-valuenow");
     await expect(canvas.queryByText("0%")).not.toBeInTheDocument();
     await expect(getComputedStyle(spinner).animationName).toBe(reduced ? "none" : "ca-loading-spin");
-    await expect(getComputedStyle(skeleton, "::after").animationName).toBe(reduced ? "none" : "ca-loading-shimmer");
-    await expect(getComputedStyle(fill).animationName).toBe(reduced ? "none" : "ca-loading-progress");
+    await expect(getComputedStyle(skeleton, "::after").animationName).toBe(mode === "full" ? "ca-loading-shimmer" : "none");
+    await expect(getComputedStyle(fill).animationName).toBe(mode === "full" ? "ca-loading-progress" : "none");
     if (reduced) await expect(fill.getBoundingClientRect().width).toBeGreaterThan(0);
 
     const receive = canvas.getByRole("button", { name: "Receive progress" });

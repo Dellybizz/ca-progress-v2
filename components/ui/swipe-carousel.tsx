@@ -1,27 +1,18 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type ReactNode, type RefCallback } from "react";
+import { useEffect, useState, type ReactNode, type RefCallback } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { Button } from "./button";
 import { Icon } from "./icon";
 import styles from "./swipe-carousel.module.css";
-
-function subscribeToMotionPreference(listener: () => void) {
-  const observer = new MutationObserver(listener);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-reduce-motion"] });
-  return () => observer.disconnect();
-}
-
-const preferredMotion = () => document.documentElement.dataset.reduceMotion === "true";
-const serverMotionPreference = () => false;
+import { useMotionMode } from "../../lib/design/use-motion-mode";
 
 /** One horizontal snap per slide. Embla owns touch, mouse, pinch cancellation and snapping. */
 export function useSwipeCarousel() {
-  const reduceMotion = useSyncExternalStore(subscribeToMotionPreference, preferredMotion, serverMotionPreference);
+  const reduceMotion = useMotionMode() === "reduced";
   const [viewportRef, api] = useEmblaCarousel({
     watchFocus: false,
     ...(reduceMotion ? { duration: 0 } : {}),
-    breakpoints: { "(prefers-reduced-motion: reduce)": { duration: 0 } },
   });
   const [index, setIndex] = useState(0);
 

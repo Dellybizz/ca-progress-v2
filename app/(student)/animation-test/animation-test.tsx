@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ResourceFilterRail } from "../resources-preview/resources-preview";
 import { Accordion, FilterSheet } from "@/components/ui/adaptive";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { Tabs } from "@/components/ui/tabs";
 import { Toast, useNotifications } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
+import { useMotionMode } from "@/lib/design/use-motion-mode";
 import { AppearanceControls } from "@/components/preferences/appearance-controls";
 import { SortableExample } from "../design-system-test/sortable-example";
 import { SwipeExample } from "../design-system-test/swipe-example";
@@ -47,7 +48,7 @@ export function AnimationTest() {
   return <section aria-labelledby="animation-test-title" className="ca:grid ca:gap-4">
     <header>
       <h1 id="animation-test-title" className="text-heading">Animation test</h1>
-      <p>Try the real shared interactions with sample data. Close and reopen quickly, use keyboard and touch, and compare normal with reduced motion.</p>
+      <p>Try the real shared interactions with sample data. Close and reopen quickly, use keyboard and touch, and compare standard, lightweight and reduced motion.</p>
     </header>
     <Card>
       <CardHeader title="Filter rail and adjacent content" description="The actual Resources filter rail: collapse, reopen, select filters, and switch layouts."/>
@@ -105,7 +106,7 @@ export function AnimationTest() {
     </Card>
     <LayoutMotionGroup><CardLayoutExample/></LayoutMotionGroup>
     <SortableExample/><SwipeExample/>
-    <Card><CardHeader title="Appearance and reduced motion" description="These controls change your real browser preferences. Compare motion in the examples above."/><CardBody><AppearanceControls/></CardBody></Card>
+    <Card><CardHeader title="Appearance and reduced motion" description="Compare motion in the examples above."/><CardBody><MotionPreview/><AppearanceControls/></CardBody></Card>
   </section>;
 }
 
@@ -123,3 +124,19 @@ export function CardLayoutExample() {
     </Card>;
 }
 
+
+function MotionPreview() {
+  const [preview, setPreview] = useState(false);
+  const mode = useMotionMode();
+  useEffect(() => {
+    if (!preview) return;
+    const root = document.documentElement;
+    root.dataset.motionPreview = "lightweight";
+    return () => { delete root.dataset.motionPreview; };
+  }, [preview]);
+
+  return <div className="ca:flex ca:flex-wrap ca:items-center ca:gap-2">
+    <Button variant="secondary" aria-pressed={preview} onClick={() => setPreview(enabled => !enabled)}>Preview lightweight motion</Button>
+    <span role="status">Motion mode: {mode === "full" ? "Standard" : mode === "lightweight" ? "Lightweight" : "Reduced"}</span>
+  </div>;
+}

@@ -17,7 +17,7 @@ import { ConflictReview } from "./conflict-review";
 import { NativeAccount, NativeProfileEditor } from "./account-p6";
 import { NativeAccountSetup, type AccountSetupState } from "./account-setup";
 import { NativeSettingsDetail, type SettingsPage } from "./settings-p6";
-import { AppearanceRuntime } from "../../../components/preferences/appearance-runtime";
+import { browserAppearance } from "../../../lib/preferences/appearance";
 import { focusReflectionPromptEnabled } from "../../../components/preferences/focus-preferences";
 import {downloadResource,FileVault,openOfflineResource,removeOfflineResource,uploadResource} from "./files";
 import {createBoundedBackgroundRecovery,registerNativePush,revokeNativePush} from "./background";
@@ -350,4 +350,5 @@ function AppShell() {
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Mobile application root is missing.");
-createRoot(root).render(<React.StrictMode><AppearanceRuntime/><AppShell /></React.StrictMode>);
+browserAppearance();
+createRoot(root).render(<React.StrictMode><AppShell /></React.StrictMode>);

@@ -1,7 +1,8 @@
 import { parseMotionEase, parseMotionTime } from "./motion-duration.mjs";
+import { motionMode, observeMotionMode } from "./motion-policy.mjs";
 import type { Transition } from "motion/react";
 
-const idle = "0ms|linear|reduce";
+const idle = "0ms|linear|reduced";
 let snapshot = idle;
 const listeners = new Set<() => void>();
 let stop: (() => void) | undefined;
@@ -13,25 +14,23 @@ export function subscribeLayoutMotion(listener: () => void) {
   listeners.add(listener);
   if (!stop) {
     const root = document.documentElement;
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => {
       const style = getComputedStyle(root);
-      const reduced = media.matches || root.dataset.reduceMotion === "true";
       const next = [
         style.getPropertyValue("--motion-move"),
         style.getPropertyValue("--ease-standard"),
-        reduced ? "reduce" : "animate",
+        motionMode(document),
       ].join("|");
       if (snapshot === next) return;
       snapshot = next;
       listeners.forEach(notify => notify());
     };
     const observer = new MutationObserver(update);
-    observer.observe(root, { attributes: true, attributeFilter: ["data-reduce-motion", "data-theme", "style"] });
-    media.addEventListener("change", update);
+    observer.observe(root, { attributes: true, attributeFilter: ["data-theme", "style"] });
+    const releaseMotion = observeMotionMode(document, update);
     stop = () => {
       observer.disconnect();
-      media.removeEventListener("change", update);
+      releaseMotion();
       snapshot = idle;
       stop = undefined;
     };
@@ -45,6 +44,6 @@ export function subscribeLayoutMotion(listener: () => void) {
 
 export function layoutMotionTransition(settings: string) {
   const [time, curve, policy] = settings.split("|");
-  const duration = policy === "reduce" ? 0 : parseMotionTime(time) / 1000;
+  const duration = policy === "full" ? parseMotionTime(time) / 1000 : 0;
   return { type: "tween", duration, ease: parseMotionEase(curve) } satisfies Transition;
 }

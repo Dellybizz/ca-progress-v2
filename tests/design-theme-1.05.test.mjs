@@ -32,7 +32,7 @@ test('first-paint controller restores valid fields and resolves system mode imme
  runInNewContext(`window.caProgressAppearance??=(${appearanceControllerSource})(window,options);`,{window:fixture,options});
  assert.equal(fixture.caProgressAppearance.getSnapshot().theme,'system');
  assert.equal(fixture.themeColor.get('content'),browserThemeColors.dark);
- assert.deepEqual(fixture.document.documentElement.dataset,{theme:'dark',themePreference:'system',accent:'emerald',density:'compact',reduceMotion:'true'});
+ assert.deepEqual(fixture.document.documentElement.dataset,{theme:'dark',themePreference:'system',accent:'emerald',density:'compact',reduceMotion:'true',motionMode:'reduced'});
 });
 
 test('explicit modes override the OS, then switching to System restores live updates',()=>{
