@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { viewportAtLeast } from "../lib/design/responsive";
 import { ProgressTracker } from "../components/progress/progress-tracker";
 import styles from "../components/progress/progress-preview.module.css";
 import type { ProgressChapter, ProgressReadyModel, ProgressState } from "../lib/progress/types";
@@ -38,9 +39,14 @@ export const Preview: StoryObj<typeof meta> = {
     await expect(summary.getAllByRole("progressbar")).toHaveLength(5);
     await expect(tracker.getByRole("button",{name:/^Saved$/})).toHaveAttribute("aria-disabled","true");
     await expect(tracker.queryByRole("button",{name:"Discard"})).not.toBeInTheDocument();
-    const sidebar = within(canvas.getByRole("complementary",{name:"Chapter filters"}));
+    const sidebarElement = canvas.getByRole("complementary",{name:"Chapter filters"});
+    const sidebar = within(sidebarElement);
     const showFilters = sidebar.queryByRole("button",{name:"Expand filters"});
     if (showFilters) await userEvent.click(showFilters);
+    if (window.matchMedia(viewportAtLeast("tablet")).matches) {
+      await waitFor(() => expect(sidebarElement.parentElement!.getBoundingClientRect().bottom - sidebarElement.getBoundingClientRect().bottom).toBeCloseTo(4, 0));
+    }
+    await expect(sidebar.queryByRole("button",{name:"Group"})).not.toBeInTheDocument();
     const group = within(sidebar.getByRole("radiogroup",{name:"Group"}));
     await expect(group.getByRole("radio",{name:"Both"})).toBeChecked();
     await expect(group.queryByRole("radio",{name:"Both groups"})).not.toBeInTheDocument();
@@ -63,6 +69,11 @@ export const Preview: StoryObj<typeof meta> = {
     const collapsed = sidebar.getByRole("button",{name:"Expand filters"});
     await expect(collapsed).toHaveAttribute("data-slot","button");
     await waitFor(()=>expect(collapsed.getBoundingClientRect().width).toBe(window.matchMedia("(pointer:coarse)").matches?44:36));
+    if (window.matchMedia(viewportAtLeast("desktop")).matches) {
+      const searchFrame = tracker.getByRole("textbox", {name:"Search chapters"}).closest(".ui-input-wrap")!;
+      const centre = (element: Element) => { const box = element.getBoundingClientRect(); return box.top + box.height / 2; };
+      await waitFor(() => expect(Math.abs(centre(collapsed) - centre(searchFrame))).toBeLessThanOrEqual(2));
+    }
     await expect(tracker.getByRole("group",{name:"Syllabus progress: Law"})).toBeVisible();
     await userEvent.click(sidebar.getByRole("button",{name:"Expand filters"}));
     await userEvent.click((await sidebar.findByRole("radio",{name:/^All subjects$/})).closest("label")!);
@@ -132,6 +143,7 @@ export const DraftAndChapterDisclosure: StoryObj<typeof meta> = {
     await expect(unit).toBeVisible();
   },
 };
+
 
 
 
