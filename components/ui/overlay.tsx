@@ -57,11 +57,11 @@ function Overlay({ open, onClose, title, description, children, kind }: OverlayP
             }
           }}>
           <section data-slot="dialog-content" className={`ui-dialog ui-dialog--${kind}`}>
-            <header>
+            <header inert={!open}>
               <div><span className="ui-dialog__eyebrow">CA Progress</span><Dialog.Title asChild><h2>{title}</h2></Dialog.Title></div>
               <Dialog.Close asChild><button type="button" className="ui-icon-button" aria-label={`Close ${title}`}><Icon name="close" /></button></Dialog.Close>
             </header>
-            <div className="ui-dialog__body">{description && <Dialog.Description>{description}</Dialog.Description>}{children}</div>
+            <div className="ui-dialog__body" inert={!open}>{description && <Dialog.Description>{description}</Dialog.Description>}{children}</div>
           </section>
         </Dialog.Content>
       </Dialog.Overlay>

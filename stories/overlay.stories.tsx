@@ -39,6 +39,7 @@ const play: NonNullable<Story["play"]> = async ({ canvasElement }) => {
     await userEvent.keyboard("{Escape}");
     if (!reduced) {
       await expect(dialog).toHaveAttribute("data-state", "closed");
+      await expect(dialog.querySelector(".ui-dialog__body")).toHaveAttribute("inert");
       await expect(dialog).toHaveStyle({ animationName: "ui-dialog-exit" });
     }
     await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
