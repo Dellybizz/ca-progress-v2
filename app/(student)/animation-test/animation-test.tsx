@@ -50,7 +50,7 @@ export function AnimationTest() {
       <p>Try the real shared interactions with sample data. Close and reopen quickly, use keyboard and touch, and compare normal with reduced motion.</p>
     </header>
     <Card>
-      <CardHeader title="Filter rail and adjacent content" description="The actual Resources filter rail: collapse, reopen, expand headings, and switch layouts."/>
+      <CardHeader title="Filter rail and adjacent content" description="The actual Resources filter rail: collapse, reopen, select filters, and switch layouts."/>
       <CardBody>
         <ResourceFilterRail open={open} onToggle={()=>setOpen(value=>!value)} fields={filters} label="Demo filter rail">
           <Input aria-label="Sample resource search" placeholder="Search resources" leading={<Icon name="search" size="control"/>}/>
@@ -122,3 +122,4 @@ export function CardLayoutExample() {
       </CardBody>
     </Card>;
 }
+
