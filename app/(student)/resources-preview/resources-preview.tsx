@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { PdfCover } from "@/components/resources/pdf-cover";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -134,22 +134,25 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
   }, [storageKey, initial, explicitQuery]);
   const feedback = useNotifications();
   const all = useMemo(() => (materials ?? []).map(row => ({...row, group: academicResourceGroup(row)})), [materials]);
-  const levelRows = all.filter(row => !filters.level || row.level === filters.level);
-  const groupRows = levelRows.filter(row => !filters.group || row.group === filters.group);
-  const subjectOptions = unique([...groupRows.map(row => row.subject),
-    ...(filters.level === "intermediate" ? subjectOrder.filter(subject => !filters.group ||
-      academicResourceGroup({level: "intermediate", subject, group: ""}) === filters.group) : [])])
-    .sort((a, b) => filters.level === "intermediate" ? subjectRank(a) - subjectRank(b) : 0);
-  const subjectRows = groupRows.filter(row => !filters.subject || row.subject === filters.subject);
+  const { level, group, subject } = filters;
+  const { groupRows, subjectOptions } = useMemo(() => {
+    const groupRows = all.filter(row => (!level || row.level === level) && (!group || row.group === group));
+    const subjectOptions = unique([...groupRows.map(row => row.subject),
+      ...(level === "intermediate" ? subjectOrder.filter(name => !group ||
+        academicResourceGroup({level: "intermediate", subject: name, group: ""}) === group) : [])])
+      .sort((a, b) => level === "intermediate" ? subjectRank(a) - subjectRank(b) : 0);
+    return { groupRows, subjectOptions };
+  }, [all, level, group]);
+  const attempts = useMemo(() => unique(groupRows.filter(row => !subject || row.subject === subject).map(row => row.attempt)), [groupRows, subject]);
   const matches = useMemo(() => filterMaterials(all, { ...filters, q: query }), [all, filters, query]);
   const pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
   const currentPage = Math.min(page, pageCount);
-  const rows = matches.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const byId = new Map(all.map(row => [row.id, row]));
-  const shortlist = saved.flatMap(id => {
+  const rows = useMemo(() => matches.slice((currentPage - 1) * pageSize, currentPage * pageSize), [matches, currentPage]);
+  const byId = useMemo(() => new Map(all.map(row => [row.id, row])), [all]);
+  const shortlist = useMemo(() => saved.flatMap(id => {
     const row = byId.get(id);
     return row ? [row] : [];
-  });
+  }), [saved, byId]);
   function resetScroll() {
     scroll.current = 0;
     if (resultsScroll.current) resultsScroll.current.scrollTop = 0;
@@ -166,14 +169,26 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
       filters, query, layout, page: currentPage, sidebarDesktop, sidebarMobile, saved, tab, scroll: scroll.current,
     })); } catch { /* Browser storage is optional. */ }
   }, [ready, storageKey, filters, query, layout, currentPage, sidebarDesktop, sidebarMobile, saved, tab, materials]);
-  function rememberScroll() {
-    scroll.current = resultsScroll.current?.scrollTop ?? 0;
+  const persistScroll = useCallback(() => {
     if (!storageKey || !ready) return;
     try {
       const previous = sessionStorage.getItem(storageKey);
-      if (previous) sessionStorage.setItem(storageKey, JSON.stringify({ ...JSON.parse(previous), scroll: scroll.current }));
+      if (!previous) return;
+      const state = JSON.parse(previous);
+      if (state.scroll !== scroll.current) sessionStorage.setItem(storageKey, JSON.stringify({ ...state, scroll: scroll.current }));
     } catch { /* Browser storage is optional. */ }
-  }
+  }, [storageKey, ready]);
+  useEffect(() => {
+    if (!storageKey || !ready) return;
+    const flushWhenHidden = () => { if (document.visibilityState === "hidden") persistScroll(); };
+    window.addEventListener("pagehide", persistScroll);
+    document.addEventListener("visibilitychange", flushWhenHidden);
+    return () => {
+      persistScroll();
+      window.removeEventListener("pagehide", persistScroll);
+      document.removeEventListener("visibilitychange", flushWhenHidden);
+    };
+  }, [storageKey, ready, persistScroll]);
 
   function reset() {
     resetScroll();
@@ -274,7 +289,7 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
           {filterOption("subject", "Subject", subjectOptions, "All subjects", intermediateSubjectLabels)}
           <FilterChoice presentation="menu" label="Material type" value={filters.category} options={[[ "", "All types"], ...Object.entries(categories)]}
             onChange={value => applyFilter("category", value)} />
-          {filterOption("attempt", "Attempt", unique(subjectRows.map(row => row.attempt)), "All attempts")}
+          {filterOption("attempt", "Attempt", attempts, "All attempts")}
       </>}>
           <Input className={styles.search} aria-label="Search resources" leading={<Icon name="search" size="control" />}
             type="search" value={query} maxLength={160} placeholder="Title, subject or attempt"
@@ -293,7 +308,7 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
           <CollectionViewSwitch layout={layout} onChange={setLayout}  />
         </div>
       </div>
-      <LayoutMotionGroup><LayoutScrollRegion ref={resultsScroll} onScroll={rememberScroll} className={styles.resultsScroll} role="region" aria-label="Resource results" tabIndex={0}>
+      <LayoutMotionGroup><LayoutScrollRegion ref={resultsScroll} onScroll={event => { scroll.current = event.currentTarget.scrollTop; }} className={styles.resultsScroll} role="region" aria-label="Resource results" tabIndex={0}>
       {rows.length === 0 ? <EmptyState title={all.length ? "No matching resources" : "No resources available"} description={all.length ? "Try another search or clear your filters." : "Published academic materials will appear here."}
         action={<Button type="button" variant="secondary" onClick={reset}>Clear filters</Button>} /> : layout === "cards" ?
         <AdaptiveGrid flow="fill" density="compact" equalRows className={styles.grid}>

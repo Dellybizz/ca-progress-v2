@@ -152,3 +152,10 @@ Follow the [motion adaptation contract](docs/design/MOTION.md#reduced-motion-and
 Use the central effective mode for optional JS animations and scroll, and the existing CSS defaults
 for native styles. Preserve site and OS accessibility precedence, essential feedback, direct gestures,
 focus, accessibility semantics and file contents. Keep hardware hints local and test both limited modes.
+
+## Permanent rendering and component optimisation - Design System 6.01
+
+Follow the [rendering contract](docs/design/RENDERING.md). Preserve server/client and account
+boundaries. Use framework-native profiling, stable records and scoped memoization on measured
+paths. Keep synchronous browser storage and redundant DOM writes outside scroll and resize loops.
+Verify actual updates and restored state in a browser.

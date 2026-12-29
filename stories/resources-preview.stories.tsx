@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { resourceSessionKey } from "../lib/resources/collection-state";
 import { viewportAtLeast } from "../lib/design/responsive";
 import { ResourcesPreview } from "../app/(student)/resources-preview/resources-preview";
 
@@ -183,3 +184,36 @@ export const ReorderAndMultipleAnswers: Story = {
 
 
 
+
+const scrollScope = "storybook-rendering-scroll";
+
+export const PersistScrollAtBoundary: Story = {
+  args: {
+    sessionScope: scrollScope,
+    materials: Array.from({length:18}, (_, index) => ({...meta.args.materials[0], id:`scroll-${index}`, title:`Audit question paper ${index + 1}`, paper:null, answers:[]})),
+  },
+  beforeEach: () => {
+    const key = resourceSessionKey(scrollScope);
+    sessionStorage.removeItem(key);
+    return () => sessionStorage.removeItem(key);
+  },
+  render: args => <div style={{height:"400px"}}><ResourcesPreview {...args}/></div>,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const results = canvas.getByRole("region", {name:"Resource results"});
+    const key = resourceSessionKey(scrollScope);
+    await waitFor(() => expect(sessionStorage.getItem(key)).not.toBeNull());
+    await userEvent.click(canvas.getByRole("switch", {name:"List view"}));
+    await waitFor(() => expect(results.scrollHeight).toBeGreaterThan(results.clientHeight));
+    await waitFor(() => expect(JSON.parse(sessionStorage.getItem(key) ?? "{}").layout).toBe("list"));
+    const before = sessionStorage.getItem(key);
+    results.scrollTop = 80;
+    results.dispatchEvent(new Event("scroll"));
+    await expect(results.scrollTop).toBeGreaterThan(0);
+    await expect(sessionStorage.getItem(key)).toBe(before);
+    window.dispatchEvent(new Event("pagehide"));
+    const persisted = JSON.parse(sessionStorage.getItem(key) ?? "{}");
+    await expect(persisted.scroll).toBe(results.scrollTop);
+    await expect(persisted.layout).toBe("list");
+  },
+};
