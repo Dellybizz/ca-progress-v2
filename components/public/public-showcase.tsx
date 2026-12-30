@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Button } from "@/components/ui/button";
@@ -109,8 +109,7 @@ function ResourceDemo({ resources }: { resources: ShowcaseResource[] }) {
 }
 
 /** Each scene enters once. Scrolling never changes the active user's account or traps the page. */
-function useTourReveal(enabled: boolean, onEnter?: () => void) {
-  const ref = useRef<HTMLDivElement>(null);
+function useTourReveal(ref: RefObject<HTMLDivElement | null>, enabled: boolean, onEnter?: () => void) {
   const [seen, setSeen] = useState(false);
   const interacted = useRef(false);
   useEffect(() => {
@@ -124,16 +123,17 @@ function useTourReveal(enabled: boolean, onEnter?: () => void) {
     }, { rootMargin: "0px 0px -18% 0px", threshold: 0.12 });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [enabled, seen, onEnter]);
-  return { ref, seen, touch: () => { interacted.current = true; } };
+  }, [ref, enabled, seen, onEnter]);
+  return { seen, touch: () => { interacted.current = true; } };
 }
 
 function TourScene({ id, title, description, children, enabled, onEnter, hint }: {
   id: string; title: string; description: string; children: ReactNode; enabled: boolean; onEnter?: () => void; hint?: string;
 }) {
-  const reveal = useTourReveal(enabled, onEnter);
+  const revealRef = useRef<HTMLDivElement>(null);
+  const { seen, touch } = useTourReveal(revealRef, enabled, onEnter);
   return <section id={id} className={styles.tourSection} aria-labelledby={id + "-title"}>
-    <div ref={reveal.ref} className={styles.scene} data-revealed={reveal.seen || undefined} onPointerDownCapture={reveal.touch} onKeyDownCapture={reveal.touch}>
+    <div ref={revealRef} className={styles.scene} data-revealed={seen || undefined} onPointerDownCapture={touch} onKeyDownCapture={touch}>
       <div className={styles.sceneHeader}><div className={styles.sectionHeading}><h2 id={id + "-title"}>{title}</h2><p>{description}</p></div>{hint && <span className={styles.sceneHint}><Icon name="sparkles" size="control" />{hint}</span>}</div>
       <div className={styles.productWindow}><div className={styles.windowBar}><span className={styles.windowBrand}><BrandLogo decorative placement="publicNavigation" /> CA Progress</span><span className={styles.demoTag}>Interactive demo</span></div>{children}</div>
     </div>
@@ -165,7 +165,7 @@ function NotesDemo({ auto }: { auto: boolean }) {
 function WorkspaceDemo({ catalogs, state, active, setActive, enabled, onEnter }: { catalogs: ShowcaseCatalog[]; state: DemoState; active: string; setActive: (value: string) => void; enabled: boolean; onEnter: () => void }) {
   const reveal = useTourReveal(enabled, onEnter);
   const chosen = tools.find(t => t.id === active) ?? tools[1];
-  return <section className={styles.workspace} id="demo" aria-labelledby="demo-heading"><div ref={reveal.ref} className={styles.workspaceInner} data-revealed={reveal.seen || undefined} onPointerDownCapture={reveal.touch} onKeyDownCapture={reveal.touch}><h2 className={styles.srOnly} id="demo-heading">Try the interactive workspace</h2>
+  return <section className={styles.workspace} id="demo" aria-labelledby="demo-heading"><div ref={revealRef} className={styles.workspaceInner} data-revealed={seen || undefined} onPointerDownCapture={touch} onKeyDownCapture={touch}><h2 className={styles.srOnly} id="demo-heading">Try the interactive workspace</h2>
     <div className={styles.windowBar}><span className={styles.windowBrand}><BrandLogo decorative placement="publicNavigation" /> CA Progress</span><span className={styles.demoTag}>Interactive demo</span></div>
     <Tabs ariaLabel="Explore CA Progress features" value={active} onValueChange={setActive} items={tools.slice(0,4).map(t => ({ value: t.id, label: t.label, content: <div className={styles.demoPanel} role="region" aria-label={t.label + " demo content"} tabIndex={0}>{t.id === "progress" ? <ProgressDemo catalogs={catalogs} state={state} /> : t.id === "planner" ? <PlannerDemo /> : t.id === "practice" ? <PracticeDemo /> : <TestDemo />}</div> }))} />
     <div className={styles.workspaceFooter}><span><Icon name={chosen.icon} /> {chosen.text}</span><Button asChild variant="ghost"><Link href={chosen.link}>Open workspace <Icon name="arrow" /></Link></Button></div>
