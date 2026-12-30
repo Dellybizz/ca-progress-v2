@@ -36,3 +36,8 @@ The production Next.js webpack build reproduced the CSS minifier failure on the 
 Each feature opens its own workspace. Section shells render immediately and load their interactive content near the viewport. The public Resources response contains published metadata and opaque demo identifiers, with document actions requiring confirmation. Progress and Analytics render simplified running examples. Save progress uses the existing sign-in flow to open the student's own progress page. Practice and Tests reuse the original tour's illustrative questions.
 
 The Notes scene opens a dedicated tour surface using the production Notes document, format, canvas and ink engine. The short sample is transient. Pen, eraser and undo are available after choosing to write. Six seconds of inactivity restores the sample working and restarts the loop. The viewer does not consume page scrolling while idle, and forwards wheel movement to the parent while active. The account editor and data remain isolated.
+
+
+### Browser interaction recovery
+
+Use framework-independent React lazy imports inside each near-viewport Scene and a local Suspense boundary, retaining split chunks while allowing Storybook to exercise exactly the same client UI. The resource interaction waits for the actual loaded control, and the modal exit checks wait for the shared Radix exit/focus lifecycle to complete before checking restored accessibility. The build and Storybook gates remain mandatory; no unrelated release gate is relaxed.

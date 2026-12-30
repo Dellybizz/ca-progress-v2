@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import dynamic from "next/dynamic";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Button } from "@/components/ui/button";
@@ -20,10 +19,10 @@ import styles from "./public-showcase.module.css";
 export type ShowcaseCatalog = { level: string; name: string; groups: { id: string; name: string; code?:string }[]; subjects: { id: string; title: string; groupId: string; slug?:string; chapters: { id: string; number: string; title: string; sectionKey?:string|null; units: { id: string; number: string; title: string }[] }[] }[] };
 export type ShowcaseResource = Material;
 
-const PlannerClient = dynamic(() => import("@/components/planner/planner-client").then(module => module.PlannerClient), { ssr: false, loading: SectionPlaceholder });
-const FileManager = dynamic(() => import("@/components/resources/file-manager").then(module => module.FileManager), { ssr: false, loading: SectionPlaceholder });
-const StudyTimer = dynamic(() => import("@/components/study/study-timer").then(module => module.StudyTimer), { ssr: false, loading: SectionPlaceholder });
-const TourResources = dynamic(() => import("./tour-resources").then(module => module.TourResources), { ssr: false, loading: SectionPlaceholder });
+const PlannerClient = lazy(() => import("@/components/planner/planner-client").then(module => ({ default: module.PlannerClient })));
+const FileManager = lazy(() => import("@/components/resources/file-manager").then(module => ({ default: module.FileManager })));
+const StudyTimer = lazy(() => import("@/components/study/study-timer").then(module => ({ default: module.StudyTimer })));
+const TourResources = lazy(() => import("./tour-resources").then(module => ({ default: module.TourResources })));
 
 const sampleCatalog: ShowcaseCatalog = {
   level: "intermediate",
@@ -91,7 +90,7 @@ function Scene({ stage, children }: { stage: typeof stages[number]; children: ()
       <p>{stage.description}</p>
       <div className={styles.controls}><Button asChild variant="secondary"><Link href={stage.href} prefetch={false}>Open {stage.label}</Link></Button></div>
     </div>
-    <div className={styles.productWindow}>{ready ? children() : <SectionPlaceholder />}</div>
+    <div className={styles.productWindow}><Suspense fallback={<SectionPlaceholder />}>{ready ? children() : <SectionPlaceholder />}</Suspense></div>
   </section>;
 }
 

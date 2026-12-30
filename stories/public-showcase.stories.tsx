@@ -38,7 +38,7 @@ export const ProgressSignIn: StoryObj<typeof meta> = {
     const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog", { name: "Sign in to save your progress" });
     await expect(within(dialog).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login?next=%2Fprogress");
     await userEvent.click(within(dialog).getByRole("button", { name: "Keep exploring" }));
-    await expect(progress.getByRole("checkbox", { name: "Presentation standards" })).toBeChecked();
+    await waitFor(() => expect(progress.getByRole("checkbox", { name: "Presentation standards" })).toBeChecked(), { timeout: 5000 });
   },
 };
 
@@ -46,13 +46,14 @@ export const ResourceConfirmation: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
     const section = canvasElement.querySelector("#resources") as HTMLElement;
     section.scrollIntoView({ block: "center" });
-    const button = await within(section).findByRole("button", { name: "Open Accounting revision paper" });
+    const button = await within(section).findByRole("button", { name: "Open Accounting revision paper" }, { timeout: 10000 });
     await userEvent.click(button);
     const body = within(canvasElement.ownerDocument.body);
     const dialog = await body.findByRole("dialog", { name: "Open Resources?" });
     await expect(within(dialog).getByRole("link", { name: "Yes" })).toHaveAttribute("href", "/resources");
     await userEvent.click(within(dialog).getByRole("button", { name: "No" }));
-    await waitFor(() => expect(body.queryByRole("dialog", { name: "Open Resources?" })).not.toBeInTheDocument());
+    await waitFor(() => expect(body.queryByRole("dialog", { name: "Open Resources?" })).not.toBeInTheDocument(), { timeout: 5000 });
+    await expect(await within(section).findByRole("button", { name: "Open Accounting revision paper" })).toBeVisible();
   },
 };
 
