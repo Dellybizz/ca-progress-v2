@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { webSessionCookie } from "@/lib/auth/cloudflare";
 import { assertSameOriginMutation } from "@/lib/auth/csrf";
 import { nativeCorsHeaders, nativeOptions } from "@/lib/auth/native-cors";
 import { PasswordAuthError, PasswordInfrastructureError, passwordAccount } from "@/lib/auth/password";
@@ -20,7 +21,11 @@ export async function POST(request: NextRequest) {
   if (!input || input.action !== "login" || typeof input.username !== "string" || typeof input.password !== "string") return json(request, { error: { code: "INVALID_INPUT", message: "Sign in with a username and password, or continue with Google or LinkedIn to create an account." } }, 400);
   try {
     const result = await passwordAccount(request, { username: input.username, password: input.password, native, remember: native || input.remember !== false });
-    return json(request, result);
+    const { applicationUserId, session } = result;
+    if (native) return json(request, { authenticated: true, applicationUserId, accessToken: session.rawToken, expiresAt: session.expiresAt });
+    const response = json(request, { authenticated: true, applicationUserId });
+    response.cookies.set(webSessionCookie(session));
+    return response;
   } catch (error) {
     if (error instanceof PasswordAuthError) return json(request, { error: { code: error.code, message: error.message } }, error.code === "RATE_LIMITED" ? 429 : error.code === "INVALID_INPUT" ? 400 : 401);
     if (error instanceof PasswordInfrastructureError) return json(request, { error: { code: error.code, message: "Sign-in is temporarily unavailable." } }, 503);
