@@ -59,10 +59,11 @@ export const ProgressSignIn: StoryObj<typeof meta> = {
 
 export const ThreeQuestionTest: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
-    const section = canvasElement.querySelector("#demo") as HTMLElement;
-    await openTourSection(canvasElement, "Study workspace", section);
-    await userEvent.click(await within(section).findByRole("tab", { name: "Tests" }, { timeout: 10000 }));
-    const test = within(within(section).getByRole("region", { name: "Tests demo content" }));
+    const section = canvasElement.querySelector("#tests") as HTMLElement;
+    await openTourSection(canvasElement, "Tests", section);
+    const test = within(await within(section).findByRole("region", { name: "Tests demo content" }, { timeout: 10000 }));
+    await userEvent.click(test.getByRole("button", { name: "Start sample test" }));
+    await expect(test.getByRole("timer", { name: "Time remaining" })).toHaveTextContent(/^[23]:\d{2}$/);
     await userEvent.click(test.getByRole("radio", { name: "₹20,000" }));
     await userEvent.click(test.getByRole("button", { name: "Next question" }));
     await userEvent.click(test.getByRole("radio", { name: "₹8,500" }));
