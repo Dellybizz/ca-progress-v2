@@ -16,12 +16,12 @@ export const Interactive: StoryObj<typeof meta> = {
     await userEvent.click(canvas.getByRole("button", { name: "Show answer" }));
     await expect(canvas.getByText("Correct!", { exact: true })).toBeVisible();
     await userEvent.click(canvas.getByRole("tab", { name: "Resources" }));
-    await userEvent.click(canvas.getByRole("button", { name: "RTP", exact: true }));
+    await userEvent.click(canvas.getByRole("button", { name: /^RTP$/ }));
     await expect(canvas.getByRole("button", { name: /Revision test paper/ })).toBeVisible();
     await expect(canvas.queryByRole("button", { name: /Mock test paper/ })).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Progress" }));
     await expect(canvas.getByRole("checkbox", { name: /Cash Flow Statements/ })).toBeChecked();
-    await userEvent.click(canvas.getByRole("button", { name: "Foundation", exact: true }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Foundation$/ }));
     await expect(canvas.getByRole("heading", { name: "CA Foundation" })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Grid view" }));
     await expect(canvas.getByRole("button", { name: "Grid view" })).toHaveAttribute("aria-pressed", "true");
