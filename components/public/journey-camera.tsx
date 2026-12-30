@@ -18,11 +18,12 @@ function subscribeDesktop(notify: () => void) {
 }
 
 export function useJourneyCamera(root: RefObject<HTMLDivElement | null>, enabled: boolean) {
-  const { scrollY, scrollYLength } = useScroll();
+  const { scrollY } = useScroll();
   const position = useMotionValue(0);
   const total = useMotionValue(1);
   const progress = useTransform(() => position.get() / Math.max(1, total.get()));
   const stops = useRef<Stop[]>([]);
+  const scrollLimit = useRef(0);
   const [chapter, setChapter] = useState("hero");
   const preferences = useSyncExternalStore(subscribeLayoutMotion, getLayoutMotionSettings, getServerLayoutMotionSettings);
   const desktop = useSyncExternalStore(subscribeDesktop, desktopReady, () => false);
@@ -40,9 +41,9 @@ export function useJourneyCamera(root: RefObject<HTMLDivElement | null>, enabled
     const current = timeline[index];
     const end = timeline[index + 1]?.top ?? current.bottom;
     const fraction = Math.max(0, Math.min(1, (line - current.top) / Math.max(1, end - current.top)));
-    position.set(index === timeline.length - 1 && y >= scrollYLength.get() - 2 ? timeline.length : index + fraction);
+    position.set(index === timeline.length - 1 && y >= scrollLimit.current - 2 ? timeline.length : index + fraction);
     setChapter(previous => previous === current.id ? previous : current.id);
-  }, [enabled, position, scrollYLength]);
+  }, [enabled, position]);
 
   useMotionValueEvent(scrollY, "change", follow);
 
@@ -52,6 +53,8 @@ export function useJourneyCamera(root: RefObject<HTMLDivElement | null>, enabled
     const sections = [...container.querySelectorAll<HTMLElement>("[data-tour-stage]")];
     const measure = () => {
       const y = window.scrollY;
+      const scrollingElement = document.scrollingElement ?? document.documentElement;
+      scrollLimit.current = Math.max(0, scrollingElement.scrollHeight - scrollingElement.clientHeight);
       stops.current = sections.map(section => {
         const bounds = section.getBoundingClientRect();
         return { id: section.id, top: bounds.top + y, bottom: bounds.bottom + y };
