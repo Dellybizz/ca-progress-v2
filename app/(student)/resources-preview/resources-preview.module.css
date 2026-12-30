@@ -608,3 +608,5 @@
 @media (prefers-reduced-motion: no-preference) {
   :global(:root:not([data-reduce-motion="true"]) [data-revealed]) .page[data-resource-demo] .search { animation: resourceDemoSearch var(--motion-emphasis) var(--ease-enter) both; }
 }
+
+.demoDocument .thumbnailLabel { background: var(--color-surface-inverse); color: var(--color-surface); }
