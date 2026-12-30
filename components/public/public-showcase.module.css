@@ -37,15 +37,9 @@
 .footer { border-block-start:var(--border-width-thin) solid var(--color-border); color:var(--color-text-soft); padding-block:var(--size-24); }
 .footer>span { flex:1; }
 .site :where(a,button,input,textarea,select):focus-visible { outline:var(--border-width-strong) solid var(--color-focus); outline-offset:var(--size-4); }
+.scene[data-current="true"] .productWindow { border-color:var(--color-brand); }
 @media (prefers-reduced-motion:no-preference) {
-  :global(:root:not([data-reduce-motion="true"])) .sceneHeading { transform:translateY(calc((1 - var(--tour-enter,1)) * var(--size-48))); opacity:calc(.5 + .5 * var(--tour-enter,1)); }
-  :global(:root:not([data-reduce-motion="true"])) .scene:not([data-current="true"]) .productWindow:not(:focus-within):not(:hover) { transform:translateY(calc((1 - var(--tour-enter,1)) * var(--size-32))); opacity:calc(.7 + .3 * var(--tour-enter,1)); }
-  :global(:root:not([data-reduce-motion="true"])) .scene[data-current="true"] .productWindow { box-shadow:var(--shadow-lg),0 0 0 var(--size-4) var(--color-brand-soft); }
-  /* Native scroll timelines for the section narrative where supported; the
-     measured scroll fallback above works on the remaining browsers. */
-  @supports (animation-timeline:view()) {
-    :global(:root:not([data-reduce-motion="true"])) .sceneHeading { animation:sectionArrival auto var(--ease-linear) both; animation-timeline:view(); animation-range:entry 0% entry 100%; }
-  }
+  .sceneHeading { transform:translateY(calc((1 - var(--tour-enter, 1)) * var(--size-56))); opacity:calc(.45 + .55 * var(--tour-enter, 1)); }
+  .productWindow:not(:focus-within):not(:hover) { transform:translateY(calc((1 - var(--tour-enter, 1)) * var(--size-40))); opacity:calc(.65 + .35 * var(--tour-enter, 1)); }
 }
-@keyframes sectionArrival { from { opacity:.5; transform:translateY(var(--size-48)); } to { opacity:1; transform:none; } }
 @media (prefers-reduced-motion:reduce) { .scene::before { opacity:1; } }
