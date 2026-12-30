@@ -5,7 +5,13 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/overlay";
-import { Progress } from "@/components/ui/progress";
+import { Icon } from "@/components/ui/icon";
+import { Tabs } from "@/components/ui/tabs";
+import type { ProgressChapter, ProgressReadyModel, ProgressState } from "@/lib/progress/types";
+import { buildAnalytics } from "@/lib/progress/analytics-model";
+import { trackableRows } from "@/lib/progress/tracked-rows.mjs";
+import tracker from "@/components/progress/progress-preview.module.css";
+const ProgressTracker = lazy(() => import("@/components/progress/progress-tracker").then(module => ({ default: module.ProgressTracker })));
 import { StudentContextProvider } from "@/components/academic/student-context-provider";
 import type { StudentContextContract } from "@/lib/academic/student-context";
 import type { PlannerReadyModel, PlannerTask } from "@/lib/planner/types";
@@ -34,11 +40,14 @@ const sampleCatalog: ShowcaseCatalog = {
     { id: "tax", groupId: "group-1", title: "Taxation", chapters: [{ id: "income", title: "Income Tax", number: "3", units: [] }] },
   ],
 };
+const tabs = [
+  { id: "planner", label: "Planner", href: "/planner" },
+  { id: "progress", label: "Progress", href: "/progress" },
+  { id: "practice", label: "Practice", href: "/practice" },
+  { id: "tests", label: "Tests", href: "/practice/tests" },
+] as const;
 const stages = [
-  { id: "planner", label: "Planner", href: "/planner", title: "Give every chapter a place in your day.", description: "Try moving through an example revision plan." },
-  { id: "progress", label: "Progress", href: "/progress", title: "See what is ready for revision.", description: "Mark a sample chapter complete to see your progress change." },
-  { id: "practice", label: "Practice", href: "/practice", title: "Solve a question and check your work.", description: "Choose an answer to see the working, then try the next question." },
-  { id: "tests", label: "Tests", href: "/practice/tests", title: "Try a question in test mode.", description: "Submit your response before seeing the solution." },
+  { id: "demo", label: "Study workspace", href: "/progress", title: "From planning to exam day.", description: "Explore your syllabus, planner, practice and tests in one workspace." },
   { id: "resources", label: "Resources", href: "/resources", title: "Find the paper you need.", description: "Filter published exam material and open the full resource library." },
   { id: "notes", label: "Notes", href: "/notes", title: "Work through the numbers by hand.", description: "Watch a short example in the Notes editor, then try the pen yourself." },
   { id: "files", label: "My Files", href: "/my-study-files", title: "Keep study files together.", description: "Explore example subject folders in the file manager." },
@@ -46,6 +55,21 @@ const stages = [
   { id: "analytics", label: "Analytics", href: "/analytics", title: "See what your study adds up to.", description: "This summary follows the chapters, practice questions and focus sessions you complete in this tour." },
 ] as const;
 
+const emptyState:ProgressState={completed_at:null,revision_1_at:null,revision_2_at:null,test_1_at:null,test_2_at:null};
+const sampleDate="2026-01-01T00:00:00.000Z";
+function makeProgress(catalog:ShowcaseCatalog|undefined, states:Record<string,ProgressState>):ProgressReadyModel {
+  const chapters:ProgressChapter[]=[],units:ProgressChapter[]=[];
+  for(const subject of catalog?.subjects??[]){
+    const group=catalog?.groups.find(g=>g.id===subject.groupId);
+    for(const c of subject.chapters){
+      const row:ProgressChapter={id:c.id,number:c.number,title:c.title,subjectId:subject.id,subjectTitle:subject.title,subjectSlug:subject.slug??subject.id,groupCode:group?.code??group?.id??"all",groupName:group?.name??"All papers",sectionKey:c.sectionKey??null,state:states[c.id]??emptyState,updatedAt:null};
+      chapters.push(row);
+      for(const u of c.units)units.push({...row,id:u.id,parentChapterId:c.id,number:u.number,title:u.title,state:states[u.id]??emptyState});
+    }
+  }
+  const tracked=trackableRows(chapters,units);
+  return {mode:"ready",viewerName:"Demo student",levelName:catalog?.name??"CA Intermediate",attemptKey:"demo",groupLabel:"All groups",chapters,units,analytics:buildAnalytics(tracked,[]),history:[]};
+}
 function makeSubjects(catalog:ShowcaseCatalog){
   return (catalog?.subjects??[]).map(s=>({id:s.id,slug:s.slug??s.id,title:s.title,chapters:s.chapters.map(c=>({id:c.id,number:c.number,title:c.title,topics:c.units.map(u=>({id:u.id,title:u.title,kind:"unit",unitNumber:u.number}))}))}));
 }
@@ -67,7 +91,10 @@ function SectionPlaceholder() {
   return <div className={styles.placeholder} aria-hidden="true" />;
 }
 
-function Scene({ stage, children, requested }: { stage: typeof stages[number]; children: () => ReactNode; requested: boolean }) {
+function WindowBar({ href, label }: { href: string; label: string }) {
+  return <div className={styles.windowBar}><span className={styles.brand}><BrandLogo decorative placement="publicNavigation" />CA Progress</span><Button asChild variant="secondary"><Link href={href} prefetch={false}>Open {label} <Icon name="arrow" /></Link></Button></div>;
+}
+function Scene({ stage, children, requested, windowPage = stage }: { stage: typeof stages[number]; children: () => ReactNode; requested: boolean; windowPage?: { href: string; label: string } }) {
   const section = useRef<HTMLElement>(null);
   const [nearViewport, setReady] = useState(false);
   const ready = nearViewport || requested;
@@ -98,9 +125,8 @@ function Scene({ stage, children, requested }: { stage: typeof stages[number]; c
       <span className={styles.sectionLabel}>{stage.label}</span>
       <h2 id={stage.id + "-title"}>{stage.title}</h2>
       <p>{stage.description}</p>
-      <div className={styles.controls}><Button asChild variant="secondary"><Link href={stage.href} prefetch={false}>Open {stage.label}</Link></Button></div>
     </div>
-    <div className={styles.productWindow}><Suspense fallback={<SectionPlaceholder />}>{ready ? children() : <SectionPlaceholder />}</Suspense></div>
+    <div className={styles.productWindow}><WindowBar {...windowPage} /><Suspense fallback={<SectionPlaceholder />}>{ready ? children() : <SectionPlaceholder />}</Suspense></div>
   </section>;
 }
 
@@ -116,24 +142,6 @@ function FilesSurface({ catalog }: { catalog: ShowcaseCatalog }) {
   }));
   return <FileManager preview files={files} title="My Files" initialLayout="grid" subjects={subjects}
     academicContext={context} onContextChange={setContext} />;
-}
-
-function ProgressSample({ catalog, completed, toggle, onSave }: {
-  catalog: ShowcaseCatalog; completed: string[]; toggle: (id: string) => void; onSave: () => void;
-}) {
-  const chapters = catalog.subjects.flatMap(subject => subject.chapters.slice(0, 1));
-  return <div className={styles.sample}>
-    <Progress label={completed.length + " of " + chapters.length + " sample chapters complete"} value={completed.length} max={chapters.length} />
-    <ul className={styles.chapterList}>
-      {chapters.map(chapter => <li key={chapter.id}>
-        <label className={styles.option}>
-          <input type="checkbox" checked={completed.includes(chapter.id)} onChange={() => toggle(chapter.id)} />
-          {chapter.title}
-        </label>
-      </li>)}
-    </ul>
-    <div className={styles.controls}><Button onClick={onSave}>Save progress</Button></div>
-  </div>;
 }
 
 function useScrollStory(root: RefObject<HTMLDivElement | null>, enabled: boolean) {
@@ -207,8 +215,16 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
   catalogs?: ShowcaseCatalog[]; resources?: ShowcaseResource[]; autoTour?: boolean; date?: string;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const catalog = catalogs?.[0] ?? sampleCatalog;
-  const [completed, setCompleted] = useState<string[]>([]);
+  const available = catalogs?.length ? catalogs : [sampleCatalog];
+  const [level, setLevel] = useState(available.find(c => c.level === "intermediate")?.level ?? available[0].level);
+  const catalog = available.find(c => c.level === level) ?? available[0];
+  const [active, setActive] = useState<string>("progress");
+  const [states, setStates] = useState<Record<string, ProgressState>>(() => {
+    const model = makeProgress(catalog, {});
+    return Object.fromEntries(trackableRows(model.chapters, model.units ?? []).slice(0, 2).map(row => [row.id, { ...emptyState, completed_at: sampleDate }]));
+  });
+  const progress = useMemo(() => makeProgress(catalog, states), [catalog, states]);
+  const chosen = tabs.find(tab => tab.id === active) ?? tabs[1];
   const [results, setResults] = useState<Record<number, boolean>>({});
   const [sessions, setSessions] = useState<StudySessionItem[]>([]);
   const [signIn, setSignIn] = useState(false);
@@ -234,18 +250,27 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
     }, ...previous]);
   }, []);
 
+  const onSave = useCallback((rows: ProgressChapter[]) => {
+    setStates(previous => ({ ...previous, ...Object.fromEntries(rows.map(row => [row.id, row.state])) }));
+    setSignIn(true);
+  }, []);
+
   const features: Record<typeof stages[number]["id"], () => ReactNode> = {
-    planner: () => <PlannerClient model={planner} redesign demo />,
-    progress: () => <ProgressSample catalog={catalog} completed={completed} onSave={() => setSignIn(true)}
-      toggle={id => setCompleted(previous => previous.includes(id) ? previous.filter(item => item !== id) : [...previous, id])} />,
-    practice: () => <TourQuestions onAnswer={recordPractice} />,
-    tests: () => <TourQuestions test />,
+    demo: () => <Tabs ariaLabel="Explore CA Progress features" value={active} onValueChange={setActive} items={tabs.map(tab => ({
+      value: tab.id, label: tab.label, content: <div className={styles.demoPanel} role="region" aria-label={tab.label + " demo content"} tabIndex={0}>
+        {tab.id === "progress" ? <div className={styles.trackerDemo}>
+          <label className={styles.levelControl}>Level <select value={level} onChange={event => setLevel(event.target.value)}>{available.map(c => <option key={c.level} value={c.level}>{c.level === "intermediate" ? "Intermediate" : c.level === "foundation" ? "Foundation" : "Final"}</option>)}</select></label>
+          {!catalogs?.length && <p role="status">Showing an example syllabus while the published catalogue is unavailable.</p>}
+          <div className={tracker.page} data-progress-preview><ProgressTracker key={level} model={progress} redesign preview demo={{ onSave }} /></div>
+        </div> : tab.id === "planner" ? <PlannerClient model={planner} redesign demo /> : tab.id === "practice" ? <TourQuestions onAnswer={recordPractice} /> : <TourQuestions test />}
+      </div>
+    }))} />,
     resources: () => <TourResources initial={resources} />,
     notes: () => <TourNotes />,
     files: () => <FilesSurface catalog={catalog} />,
     focus: () => <StudyTimer model={study} demo={{ auto: false, onComplete: completeFocus }} />,
     analytics: () => <dl className={styles.metrics}>
-      <div><dt>Chapters completed</dt><dd>{completed.length}</dd></div>
+      <div><dt>Chapters completed</dt><dd>{Object.values(states).filter(state => state.completed_at).length}</dd></div>
       <div><dt>Practice answers correct</dt><dd>{Object.values(results).filter(Boolean).length} / {Object.keys(results).length}</dd></div>
       <div><dt>Focus time</dt><dd>{sessions.reduce((total, session) => total + session.durationSeconds, 0)}s</dd></div>
     </dl>,
@@ -266,17 +291,17 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
         </nav>
       </header>
       <main className={styles.main}>
-        <section id="demo" className={styles.hero} aria-labelledby="hero-title">
+        <section id="hero" className={styles.hero} aria-labelledby="hero-title">
           <div className={styles.heroCopy}>
             <h1 id="hero-title">Your entire CA journey.<br /><span>One connected workspace.</span></h1>
             <p>Plan your studies, practise questions and see how your revision is coming along.</p>
             <div className={styles.controls}>
-              <Button asChild><a href="#practice" onClick={() => requestStage("practice")}>Try a question</a></Button>
+              <Button asChild><a href="#demo" onClick={() => { setActive("practice"); requestStage("demo"); }}>Try a question</a></Button>
               <Button asChild variant="secondary"><Link href="/dashboard" prefetch={false}>Open workspace</Link></Button>
             </div>
           </div>
         </section>
-        {stages.map(stage => <Scene key={stage.id} stage={stage} requested={requestedStages.has(stage.id)}>{features[stage.id]}</Scene>)}
+        {stages.map(stage => <Scene key={stage.id} stage={stage} requested={requestedStages.has(stage.id)} windowPage={stage.id === "demo" ? chosen : stage}>{features[stage.id]}</Scene>)}
         <section className={styles.finalSection}>
           <h2>Ready to build your study routine?</h2>
           <Button asChild><Link href="/dashboard" prefetch={false}>Open workspace</Link></Button>
