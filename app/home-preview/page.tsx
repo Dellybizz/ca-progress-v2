@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PublicShowcase, type ShowcaseCatalog, type ShowcaseResource } from "@/components/public/public-showcase";
 import { getAcademicCatalog } from "@/lib/academic/query";
-import { getIcaiPublicCatalog } from "@/lib/icai/query";
+import { academicCatalogue } from "@/lib/resources/academic-catalogue";
 
 export const metadata: Metadata = {
   title: "Homepage V2 preview | CA Progress",
@@ -9,8 +9,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 export const dynamic = "force-dynamic";
-
-const materialKinds: Record<string, string> = { question_paper: "PYQ", suggested_answer: "Suggested answers", rtp: "RTP", mtp: "MTP", study_material: "Study material" };
 
 export default async function HomePreviewPage() {
   const catalogs: ShowcaseCatalog[] = [];
@@ -33,10 +31,15 @@ export default async function HomePreviewPage() {
   }
   let resources: ShowcaseResource[] = [];
   try {
-    const catalog = await getIcaiPublicCatalog();
-    resources = catalog.resources.filter(r => materialKinds[r.type] && r.officialUrl.startsWith("https://")).map(r => ({
-      id: r.id, kind: materialKinds[r.type], title: r.title, levels: r.levelCodes, subjects: r.subjects.map(s => s.title), attempts: r.attemptKeys, url: r.officialUrl,
+    const materials = await academicCatalogue();
+    // Do not serialize viewer, cover, download or source URLs to the public demo.
+    resources = materials.map((m, i) => ({
+      id: "demo-material-" + i, title: m.title, subject: m.subject, group: m.group, level: m.level,
+      category: m.category, attempt: m.attempt, month: m.month, series: m.series, seriesLabel: m.seriesLabel,
+      chapters: [], topics: [],
+      paper: m.paper ? { view: "demo-paper-" + i, download: null, original: null } : null,
+      answers: m.answers.map((a, n) => ({ view: "demo-answer-" + i + "-" + n, download: null, original: null, label: a.label })),
     }));
-  } catch { /* The full library remains accessible when the public catalogue is unavailable. */ }
+  } catch { /* Preview remains usable without an available published catalogue. */ }
   return <PublicShowcase catalogs={catalogs} resources={resources} />;
 }
