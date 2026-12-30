@@ -67,21 +67,31 @@ function SectionPlaceholder() {
   return <div className={styles.placeholder} aria-hidden="true" />;
 }
 
-function Scene({ stage, children }: { stage: typeof stages[number]; children: () => ReactNode }) {
+function Scene({ stage, children, requested }: { stage: typeof stages[number]; children: () => ReactNode; requested: boolean }) {
   const section = useRef<HTMLElement>(null);
-  const [ready, setReady] = useState(false);
+  const [nearViewport, setReady] = useState(false);
+  const ready = nearViewport || requested;
 
   useEffect(() => {
     const element = section.current;
     if (!element) return;
+    const activate = () => setReady(true);
     const near = new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting) return;
-      setReady(true);
+      activate();
       near.disconnect();
     }, { rootMargin: "10% 0px" });
+    const onHashChange = () => {
+      if (window.location.hash === "#" + stage.id) activate();
+    };
     near.observe(element);
-    return () => near.disconnect();
-  }, []);
+    window.addEventListener("hashchange", onHashChange);
+    onHashChange();
+    return () => {
+      near.disconnect();
+      window.removeEventListener("hashchange", onHashChange);
+    };
+  }, [stage.id]);
 
   return <section ref={section} id={stage.id} data-tour-stage data-tour-ready={ready} className={styles.scene} aria-labelledby={stage.id + "-title"}>
     <div className={styles.sceneHeading}>
@@ -202,6 +212,8 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
   const [results, setResults] = useState<Record<number, boolean>>({});
   const [sessions, setSessions] = useState<StudySessionItem[]>([]);
   const [signIn, setSignIn] = useState(false);
+  const [requestedStages, setRequestedStages] = useState<Set<typeof stages[number]["id"]>>(() => new Set());
+  const requestStage = (id: typeof stages[number]["id"]) => setRequestedStages(previous => previous.has(id) ? previous : new Set([...previous, id]));
   const student = useMemo(() => makeContext(catalog), [catalog]);
   const planner = useMemo(() => makePlanner(catalog, date), [catalog, date]);
   const study = useMemo(() => makeStudy(catalog, sessions), [catalog, sessions]);
@@ -250,7 +262,7 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
           </nav>
         </div>
         <nav aria-label="Explore features" className={styles.tourRail}>
-          {stages.map(stage => <a key={stage.id} href={"#" + stage.id} data-tour-link={stage.id}>{stage.label}</a>)}
+          {stages.map(stage => <a key={stage.id} href={"#" + stage.id} data-tour-link={stage.id} onClick={() => requestStage(stage.id)}>{stage.label}</a>)}
         </nav>
       </header>
       <main className={styles.main}>
@@ -259,12 +271,12 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
             <h1 id="hero-title">Your entire CA journey.<br /><span>One connected workspace.</span></h1>
             <p>Plan your studies, practise questions and see how your revision is coming along.</p>
             <div className={styles.controls}>
-              <Button asChild><a href="#practice">Try a question</a></Button>
+              <Button asChild><a href="#practice" onClick={() => requestStage("practice")}>Try a question</a></Button>
               <Button asChild variant="secondary"><Link href="/dashboard" prefetch={false}>Open workspace</Link></Button>
             </div>
           </div>
         </section>
-        {stages.map(stage => <Scene key={stage.id} stage={stage}>{features[stage.id]}</Scene>)}
+        {stages.map(stage => <Scene key={stage.id} stage={stage} requested={requestedStages.has(stage.id)}>{features[stage.id]}</Scene>)}
         <section className={styles.finalSection}>
           <h2>Ready to build your study routine?</h2>
           <Button asChild><Link href="/dashboard" prefetch={false}>Open workspace</Link></Button>

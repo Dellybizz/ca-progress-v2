@@ -45,7 +45,7 @@ export const ProgressSignIn: StoryObj<typeof meta> = {
 export const ResourceConfirmation: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
     const section = canvasElement.querySelector("#resources") as HTMLElement;
-    section.scrollIntoView({ block: "center" });
+    await userEvent.click(within(canvasElement).getByRole("link", { name: "Resources", exact: true }));
     const button = await within(section).findByRole("button", { name: "Open Accounting revision paper" }, { timeout: 10000 });
     await userEvent.click(button);
     const body = within(canvasElement.ownerDocument.body);
@@ -62,9 +62,10 @@ export const DeferredSections: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
     const notes = canvasElement.querySelector("#notes") as HTMLElement;
     await expect(notes.querySelector("iframe")).toBeNull();
-    notes.scrollIntoView({ block: "center" });
-    await waitFor(() => expect(notes.querySelector("iframe")).toHaveAttribute("src", "/notes-2/app/tour/?publicDemo=1"));
     const navigation = within(canvasElement).getByRole("navigation", { name: "Explore features" });
-    await waitFor(() => expect(within(navigation).getByRole("link", { name: "Notes" })).toHaveAttribute("aria-current", "location"));
+    await userEvent.click(within(navigation).getByRole("link", { name: "Notes" }));
+    await waitFor(() => expect(notes.querySelector("iframe")).toHaveAttribute("src", "/notes-2/app/tour/?publicDemo=1"), { timeout: 10000 });
+    notes.scrollIntoView({ block: "center", behavior: "instant" });
+    await waitFor(() => expect(within(navigation).getByRole("link", { name: "Notes" })).toHaveAttribute("aria-current", "location"), { timeout: 5000 });
   },
 };

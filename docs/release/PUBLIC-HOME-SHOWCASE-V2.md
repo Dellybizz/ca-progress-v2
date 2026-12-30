@@ -41,3 +41,5 @@ The Notes scene opens a dedicated tour surface using the production Notes docume
 ### Browser interaction recovery
 
 Use framework-independent React lazy imports inside each near-viewport Scene and a local Suspense boundary, retaining split chunks while allowing Storybook to exercise exactly the same client UI. The resource interaction waits for the actual loaded control, and the modal exit checks wait for the shared Radix exit/focus lifecycle to complete before checking restored accessibility. The build and Storybook gates remain mandatory; no unrelated release gate is relaxed.
+
+The first browser rerun passed the tour on desktop and tablet, while mobile exposed delayed section activation during anchor jumps. Explicit feature links now activate their destination immediately in addition to the intersection observer; direct URL fragments activate the same destination. This preserves lazy mounting for sections the visitor has not visited, without depending on the observer timing when navigation is explicit.
