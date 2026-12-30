@@ -3,11 +3,11 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { PUBLIC_SITE_ORIGIN } from "@/config/public-site";
+import { PUBLIC_RESOURCES_PATH, PUBLIC_SITE_ORIGIN } from "@/config/public-site";
 import styles from "./public-home.module.css";
 
-const title = "CA Progress — CA exam study planner, practice and resources";
-const description = "Plan your CA studies, track syllabus completion and revisions, practise questions, take tests and explore CA study resources in one focused workspace.";
+const title = "CA Exam Study Planner, Practice & Resources | CA Progress";
+const description = "Plan your CA studies, track syllabus progress, and browse CA Intermediate previous year papers and available answers by subject and attempt.";
 export const metadata: Metadata = {
   title: { absolute: title },
   description,
@@ -28,11 +28,11 @@ export default function HomePage() {
     </header>
     <main className={styles.main}>
       <section className={styles.hero}>
-        <h1>Prepare for your CA exams with clarity.</h1>
-        <p>Plan your studies, track syllabus progress, practise questions and review your test performance — in one focused workspace for CA students.</p>
+        <h1>Plan, practise and revise for CA exams</h1>
+        <p>Plan your studies, track chapter progress, practise questions and browse CA Intermediate past papers and available answers.</p>
         <div className={styles.actions}>
           <Button asChild><Link href="/dashboard">Open workspace</Link></Button>
-          <Button asChild variant="secondary"><Link href="/resources">Explore resources</Link></Button>
+          <Button asChild variant="secondary"><Link href={PUBLIC_RESOURCES_PATH}>Browse CA Inter papers</Link></Button>
         </div>
       </section>
       <section aria-labelledby="study-tools">
@@ -41,7 +41,7 @@ export default function HomePage() {
           <Card><CardHeader title="Syllabus tracker"/><CardBody><p>Track chapters, revisions and test milestones.</p><Link href="/progress">View progress</Link></CardBody></Card>
           <Card><CardHeader title="Practice questions"/><CardBody><p>Work through chapter-wise and subject-level questions.</p><Link href="/practice">Open Practice</Link></CardBody></Card>
           <Card><CardHeader title="Tests"/><CardBody><p>Use timed tests and review your attempts.</p><Link href="/tests">Open Tests</Link></CardBody></Card>
-          <Card><CardHeader title="Study resources"/><CardBody><p>Browse available exam papers, answers and study material.</p><Link href="/resources">Browse Resources</Link></CardBody></Card>
+          <Card><CardHeader title="CA Inter exam resources"/><CardBody><p>Find CA Inter past papers and available answers by subject and attempt.</p><Link href={PUBLIC_RESOURCES_PATH}>Browse CA Inter past papers</Link></CardBody></Card>
         </div>
       </section>
     </main>
