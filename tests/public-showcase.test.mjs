@@ -54,9 +54,11 @@ test("Notes restores the actual editor with an isolated editable notebook", () =
   assert.match(build, /publicNotebookDemo\(\)/);
   assert.match(build, /ca-public-demo-v2-/);
   assert.match(build, /await store\(notebook, sample.items\)/);
-  const sample = read("scripts/notes/public-notebook-demo.ts");
+  const sample = read("scripts/notes/public-notebook-demo.ts.template");
   assert.match(sample, /newNotebook\('paper'/);
   assert.match(sample, /type: 'stroke'/);
+  assert.match(sample, /doc.addItems\(pageId/);
+  assert.match(sample, /prefers-reduced-motion/);
   assert.match(sample, /spacing: 21/);
   assert.match(sample, /Annual depreciation/);
   assert.doesNotMatch(sample, /localStorage|indexedDB|fetch\(/);

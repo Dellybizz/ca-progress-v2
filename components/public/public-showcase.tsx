@@ -262,7 +262,7 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
           <label className={styles.levelControl}>Level <select value={level} onChange={event => setLevel(event.target.value)}>{available.map(c => <option key={c.level} value={c.level}>{c.level === "intermediate" ? "Intermediate" : c.level === "foundation" ? "Foundation" : "Final"}</option>)}</select></label>
           {!catalogs?.length && <p role="status">Showing an example syllabus while the published catalogue is unavailable.</p>}
           <div className={tracker.page} data-progress-preview><ProgressTracker key={level} model={progress} redesign preview demo={{ onSave }} /></div>
-        </div> : tab.id === "planner" ? <PlannerClient model={planner} redesign demo /> : tab.id === "practice" ? <TourQuestions onAnswer={recordPractice} /> : <TourQuestions test />}
+        </div> : tab.id === "planner" ? <PlannerClient model={planner} redesign demo onDemoSave={() => setAction({ kind: "account", href: "/planner", label: "Save your study plan" })} /> : tab.id === "practice" ? <TourQuestions onAnswer={recordPractice} /> : <TourQuestions test />}
       </div>
     }))} />,
     resources: () => <TourResources initial={resources} onAction={setAction} />,
@@ -290,7 +290,7 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
   }
 
   return <StudentContextProvider value={student} demo>
-    <div ref={root} className={styles.site} onClickCapture={confirmNavigation}>
+    <div ref={root} className={styles.site} onClickCapture={confirmNavigation} onAuxClickCapture={confirmNavigation}>
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <Link href="/home-preview" className={styles.brand}><BrandLogo decorative placement="publicNavigation" />CA Progress</Link>

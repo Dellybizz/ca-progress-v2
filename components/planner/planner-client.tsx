@@ -37,10 +37,11 @@ function shiftDate(key: string, offset: number) {
   return date.toISOString().slice(0, 10);
 }
 
-export function PlannerClient({ model: serverModel, redesign = false, studyPlan, demo = false }: {
+export function PlannerClient({ model: serverModel, redesign = false, studyPlan, demo = false, onDemoSave }: {
   model: PlannerReadyModel;
   redesign?: boolean;
   demo?: boolean;
+  onDemoSave?: () => void;
   studyPlan?: { date: string; items: TodayPlanItem[] } | null;
 }) {
   const offlineModel = useOfflineModel("planner", serverModel);
@@ -131,7 +132,9 @@ export function PlannerClient({ model: serverModel, redesign = false, studyPlan,
         const subject=model.subjects.find(s=>s.id===body.subjectId);const chapter=subject?.chapters.find(c=>c.id===body.chapterId);
         const task:PlannerTask={id:String(body.id??crypto.randomUUID()),title:String(body.title),notes:String(body.notes??"")||null,taskKind:body.taskKind as TaskKind,subjectId:subject?.id??null,chapterId:chapter?.id??null,subjectTitle:subject?.title??null,chapterTitle:chapter?.title??null,dueAt:String(body.dueAt),scheduleMode:body.scheduleMode as TaskScheduleMode,targetDate:typeof body.targetDate==="string"?body.targetDate:null,estimatedMinutes:Number(body.estimatedMinutes),status:"todo",completedAt:null};
         return body.action==="update"?old.map(t=>t.id===body.id?{...task,status:t.status,completedAt:t.completedAt}:t):[...old,task];
-      });return true;
+      });
+      if (body.action !== "toggle") onDemoSave?.();
+      return true;
     }
     setBusy(true); setError(null);
     try {
