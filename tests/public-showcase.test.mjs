@@ -8,7 +8,7 @@ test("each tour section mounts near its viewport and opens its production route"
   const show = read("components/public/public-showcase.tsx");
   const route = read("app/home-preview/page.tsx");
   assert.match(route, /robots: \{ index: false, follow: false \}/);
-  assert.match(read("config/public-site.ts"), /PUBLIC_INDEXABLE_PATHS = \["\/"\]/);
+  assert.doesNotMatch(read("config/public-site.ts"), /"\/home-preview"/);
   assert.match(show, /new IntersectionObserver/);
   assert.match(show, /ready \? children\(\) : <SectionPlaceholder/);
   assert.match(show, /requestAnimationFrame/);

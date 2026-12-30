@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { PUBLIC_SITE_HOST, PUBLIC_SITE_ORIGIN, isPublicIndexablePath } from "@/config/public-site";
+import { PUBLIC_RESOURCES_PATH, PUBLIC_SITE_HOST, PUBLIC_SITE_ORIGIN, isPublicIndexablePath, isPublicResourcesQuery } from "@/config/public-site";
 import { updateAuthSession } from "@/lib/auth/proxy";
 
 export async function proxy(request: NextRequest) {
@@ -21,7 +21,9 @@ export async function proxy(request: NextRequest) {
   }
   const response = await updateAuthSession(request);
   const metadataFile = request.nextUrl.pathname === "/robots.txt" || request.nextUrl.pathname === "/sitemap.xml";
-  if (host !== PUBLIC_SITE_HOST || (!metadataFile && !isPublicIndexablePath(request.nextUrl.pathname))) {
+  const privateResourcesView = request.nextUrl.pathname === PUBLIC_RESOURCES_PATH
+    && (request.cookies.has("ca_session") || !isPublicResourcesQuery(request.nextUrl.searchParams.keys()));
+  if (host !== PUBLIC_SITE_HOST || privateResourcesView || (!metadataFile && !isPublicIndexablePath(request.nextUrl.pathname))) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
   }
   return response;
