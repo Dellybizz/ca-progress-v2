@@ -123,11 +123,11 @@ const demos = { planner: PlannerDemo, progress: ProgressDemo, practice: Practice
 function WorkspaceDemo() {
   const [active, setActive] = useState<string>("progress");
   const chosen = tools.find(t => t.id === active) ?? tools[1];
-  return <div className={styles.workspace} id="demo">
+  return <section className={styles.workspace} id="demo" aria-labelledby="demo-heading"><h2 className={styles.srOnly} id="demo-heading">Try the interactive workspace</h2>
     <div className={styles.windowBar}><span className={styles.windowBrand}><BrandLogo decorative placement="publicNavigation" /> CA Progress</span><span className={styles.demoTag}>Sample workspace</span></div>
     <Tabs ariaLabel="Explore CA Progress features" value={active} onValueChange={setActive} items={tools.map(t => { const Demo = demos[t.id]; return { value: t.id, label: t.label, content: <div className={styles.demoPanel}><Demo /></div> }; })} />
     <div className={styles.workspaceFooter}><span><Icon name={chosen.icon} /> {chosen.text}</span><Button asChild variant="ghost"><Link href={chosen.link}>Open workspace <Icon name="arrow" /></Link></Button></div>
-  </div>;
+  </section>;
 }
 function Ecosystem() {
   const [selected, setSelected] = useState<(typeof tools)[number]>(tools[0]);
