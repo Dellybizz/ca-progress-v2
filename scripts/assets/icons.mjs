@@ -10,6 +10,7 @@ const exceptions={
  "components/brand/brand-logo.tsx":1, // approved vector brand artwork
  "components/notes/ca-format-picker.tsx":1, // actual template previews, not an action icon
  "components/study/study-timer.tsx":1, // progress visualisation
+ "components/public/public-showcase.tsx":1, // isolated tour timer: live elapsed-time progress visualisation, not an action glyph
  "components/tests/exam-history.tsx":1, // plotted data
 };
 const standalone=["public/viewers/spreadsheet/index.html"];
