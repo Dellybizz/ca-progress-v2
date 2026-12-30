@@ -39,6 +39,24 @@ try {
  run('git',['apply',resolve('scripts/notes/brainotes-jspreadsheet.patch')]);
  run('git',['apply',resolve('scripts/notes/brainotes-native-diagram.patch')]);
  installNotesComponentFoundation(source);
+ // The homepage embeds the exact same built editor with an isolated demo namespace.
+ // Never open the student's notebook database or cloud backup API in that mode.
+ const demoMode = "(typeof window !== 'undefined' && (window.name === 'ca-public-notes-demo' || new URLSearchParams(window.location.search).get('publicDemo') === '1'))";
+ for (const [file, key] of [
+  ['src/lib/storage/db.ts','brainotes'],
+  ['src/lib/editor/library.ts','brainotes-last'],
+  ['src/lib/stores/preferences.ts','brainotes-preferences'],
+  ['src/lib/stores/app.ts','brainotes-layout'],
+  ['src/lib/storage/rescue.ts','brainotes-rescue-'],
+  ['src/lib/editor/format-library.ts','ca-progress-accounting-formats-v1'],
+  ['src/lib/ui/dialogs/FormatStudio.svelte','ca-progress-format-studio-v1'],
+ ]) edit(file, "'" + key + "'", demoMode + " ? 'ca-public-demo-" + key + "' : '" + key + "'");
+ edit('src/lib/editor/library.ts', "void navigator.storage?.persist?.().catch(() => {});", "if (!" + demoMode + ") void navigator.storage?.persist?.().catch(() => {});");
+ edit('src/lib/ui/TopBar.svelte', "{ label: 'Cloud backups', action: () => dialog.set({ kind: 'cloud-backups' }) },", "...(" + demoMode + " ? [] : [{ label: 'Cloud backups', action: () => dialog.set({ kind: 'cloud-backups' }) }]),");
+ edit('src/lib/ui/dialogs/CloudBackups.svelte', "if (busy) return;", "if (busy || " + demoMode + ") return;");
+ edit('src/routes/+page.svelte', 'const removeBridge = installBridge();', 'const removeBridge = ' + demoMode + ' ? () => {} : installBridge();');
+ edit('src/routes/+layout.svelte', "if (!browser || dev || !('serviceWorker' in navigator)) return;", "if (!browser || dev || " + demoMode + " || !('serviceWorker' in navigator)) return;");
+
  const canvasView = join(source,'src/lib/engine/view.ts');
  writeFileSync(canvasView,patchNotesPointerView(patchNotesCanvas(readFileSync(canvasView,'utf8'))));
  const canvasInput = join(source,'src/lib/engine/input.ts');

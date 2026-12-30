@@ -37,12 +37,15 @@ function shiftDate(key: string, offset: number) {
   return date.toISOString().slice(0, 10);
 }
 
-export function PlannerClient({ model: serverModel, redesign = false, studyPlan }: {
+export function PlannerClient({ model: serverModel, redesign = false, studyPlan, demo = false }: {
   model: PlannerReadyModel;
   redesign?: boolean;
+  demo?: boolean;
   studyPlan?: { date: string; items: TodayPlanItem[] } | null;
 }) {
-  const model = useOfflineModel("planner", serverModel);
+  const offlineModel = useOfflineModel("planner", serverModel);
+  const [demoTasks,setDemoTasks] = useState(serverModel.tasks);
+  const model = demo ? {...serverModel,tasks:demoTasks} : offlineModel;
   const router = useRouter();
   const context = useStudentContext();
   const defaultWhen = useMemo(() => localInput(), []);
@@ -121,6 +124,15 @@ export function PlannerClient({ model: serverModel, redesign = false, studyPlan 
   }
 
   async function request(body: Record<string, unknown>) {
+    if(demo){
+      setDemoTasks(old=>{
+        if(body.action==="delete")return old.filter(t=>t.id!==body.id);
+        if(body.action==="toggle")return old.map(t=>t.id===body.id?{...t,status:body.done?"done":"todo",completedAt:body.done?new Date().toISOString():null}:t);
+        const subject=model.subjects.find(s=>s.id===body.subjectId);const chapter=subject?.chapters.find(c=>c.id===body.chapterId);
+        const task:PlannerTask={id:String(body.id??crypto.randomUUID()),title:String(body.title),notes:String(body.notes??"")||null,taskKind:body.taskKind as TaskKind,subjectId:subject?.id??null,chapterId:chapter?.id??null,subjectTitle:subject?.title??null,chapterTitle:chapter?.title??null,dueAt:String(body.dueAt),scheduleMode:body.scheduleMode as TaskScheduleMode,targetDate:typeof body.targetDate==="string"?body.targetDate:null,estimatedMinutes:Number(body.estimatedMinutes),status:"todo",completedAt:null};
+        return body.action==="update"?old.map(t=>t.id===body.id?{...task,status:t.status,completedAt:t.completedAt}:t):[...old,task];
+      });return true;
+    }
     setBusy(true); setError(null);
     try {
       const {response,queued} = await offlineMutationFetch(context.userId!, "/api/v1/planner/tasks", body);
@@ -283,7 +295,7 @@ export function PlannerClient({ model: serverModel, redesign = false, studyPlan 
               )) : <p>No active goals</p>}
               <Link href="/goals" className="ui-text-link">View goals</Link>
             </section>
-            <details className={styles.panel}><summary>Notifications</summary><NotificationCenter notifications={model.notifications} preferences={model.notificationPreferences} /></details>
+            {!demo&&<details className={styles.panel}><summary>Notifications</summary><NotificationCenter notifications={model.notifications} preferences={model.notificationPreferences} /></details>}
           </aside>
         </div>
       </>
@@ -303,7 +315,7 @@ export function PlannerClient({ model: serverModel, redesign = false, studyPlan 
       </CardBody></Card>
 
       <Card><CardHeader title="Goal progress" description="The same recorded goal progress is used by Today and Analytics."/><CardBody>{activeGoals.length ? <div className="phase6-goal-list">{activeGoals.map((goal) => <article className="phase6-goal" key={goal.id}><div><strong>{goal.title}</strong><p>{goal.currentValue}/{goal.targetValue} {goal.targetUnit} · {goal.progressPercent}%</p></div></article>)}</div> : <p>No active goals yet.</p>}</CardBody></Card>
-      <NotificationCenter notifications={model.notifications} preferences={model.notificationPreferences}/>
+      {!demo&&<NotificationCenter notifications={model.notifications} preferences={model.notificationPreferences}/>}
 
       <nav className="planner-mobile-links" aria-label="Planner pages"><Link href="/planner/today"><Icon name="sparkles" size={18}/><span><strong>Today Plan</strong><small>See today’s study plan</small></span><Icon name="chevron" size={16}/></Link><Link href="/calendar"><Icon name="calendar" size={18}/><span><strong>Calendar</strong><small>See tasks by date</small></span><Icon name="chevron" size={16}/></Link></nav>
     </div>

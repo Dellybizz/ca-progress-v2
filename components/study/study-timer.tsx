@@ -1,14 +1,14 @@
 "use client";
 import { useOfflineModel } from "@/components/offline/use-offline-model";
 
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { useStudentContext } from "@/components/academic/student-context-provider";
 import { offlineMutationFetch } from "@/lib/offline/mutation";
 import styles from "./study-preview.module.css";
-import type { StudyPendingReflection, StudyReadyModel, StudyTimerMutationResult } from "@/lib/study/types";
+import type { StudyPendingReflection, StudyReadyModel, StudyTimerMutationResult, StudyTimerSnapshot } from "@/lib/study/types";
 
 function duration(seconds: number) {
   const safe = Math.max(0, Math.floor(seconds));
@@ -42,15 +42,17 @@ function StudySideRail({ model }: { model: StudyReadyModel }) {
   );
 }
 
-export function StudyTimer({ model: serverModel, initialSubjectId, initialChapterId, initialTaskId, onReviewChange, redesign = false }: { model: StudyReadyModel; initialSubjectId?: string; initialChapterId?: string; initialTaskId?: string; redesign?: boolean; onReviewChange?: (review: { session: StudyPendingReflection; ready: boolean } | null) => void }) {
+export function StudyTimer({ model: serverModel, initialSubjectId, initialChapterId, initialTaskId, onReviewChange, redesign = false, demo }: { model: StudyReadyModel; initialSubjectId?: string; initialChapterId?: string; initialTaskId?: string; redesign?: boolean; demo?: { auto: boolean; onComplete: (seconds:number)=>void }; onReviewChange?: (review: { session: StudyPendingReflection; ready: boolean } | null) => void }) {
   const model = useOfflineModel("study", serverModel);
   const context = useStudentContext();
   const router = useRouter();
   const [optimisticStartedAt, setOptimisticStartedAt] = useState<number | null>(null);
   const [optimisticEnded, setOptimisticEnded] = useState(false);
   const [optimisticStatus, setOptimisticStatus] = useState<"running" | "paused" | null>(null);
-  const timer = optimisticEnded ? null : model.timer;
-  const timerStatus = optimisticStatus ?? timer?.status ?? (optimisticStartedAt !== null ? "running" : null);
+  const [demoTimer,setDemoTimer] = useState<StudyTimerSnapshot|null>(null);
+  const demoStarted = useRef(false);
+  const timer = demo ? demoTimer : optimisticEnded ? null : model.timer;
+  const timerStatus = (demo ? timer?.status : optimisticStatus) ?? timer?.status ?? (optimisticStartedAt !== null ? "running" : null);
   const safeInitialTask = !timer && initialTaskId ? model.tasks.find((task) => task.id === initialTaskId) ?? null : null;
   const requestedSubjectId = safeInitialTask?.subjectId ?? initialSubjectId ?? null;
   const initialSubject = !timer && requestedSubjectId ? model.subjects.find((subject) => subject.id === requestedSubjectId) ?? null : null;
@@ -82,12 +84,12 @@ export function StudyTimer({ model: serverModel, initialSubjectId, initialChapte
   }, [optimisticStartedAt, timer, timerStatus]);
 
   useEffect(() => {
-    if (!timer || timer.status !== "running" || timer.abandoned) return;
+    if (demo || !timer || timer.status !== "running" || timer.abandoned) return;
     const id = window.setInterval(() => {
       if (navigator.onLine) void fetch("/api/v1/study/timer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "touch" }), keepalive: true }).catch(() => undefined);
     }, 5 * 60 * 1000);
     return () => window.clearInterval(id);
-  }, [timer]);
+  }, [timer,demo]);
 
   const remaining = timer?.mode === "pomodoro" && timer.focusTargetSeconds ? Math.max(0, timer.focusTargetSeconds - elapsed) : null;
   const isOptimisticallyStarting = !timer && optimisticStartedAt !== null;
@@ -102,6 +104,12 @@ export function StudyTimer({ model: serverModel, initialSubjectId, initialChapte
     : isOptimisticallyStarting && activeMode === "pomodoro" ? Math.min(100, (elapsed / (focusMinutes * 60)) * 100) : 0;
   const focusLabel = timer?.intendedTaskTitle ?? timer?.chapterTitle ?? timer?.subjectTitle ?? (redesign ? taskOptions.find((task) => task.id === taskId)?.title : null) ?? selectedSubject?.chapters.find((chapter) => chapter.id === chapterId)?.title ?? selectedSubject?.title ?? "General focus";
   const activeStartedAt = timer?.startedAt ?? (optimisticStartedAt !== null ? new Date(optimisticStartedAt).toISOString() : null);
+
+  const localTimer=useCallback((seconds:number):StudyTimerSnapshot=>{
+    const now=new Date().toISOString();return {status:"running",mode,subjectId:subjectId||null,chapterId:chapterId||null,subjectTitle:selectedSubject?.title??null,chapterTitle:selectedSubject?.chapters.find(c=>c.id===chapterId)?.title??null,taskId:taskId||null,planItemId:null,intendedTaskTitle:null,pauseCount:0,pausedSeconds:0,focusTargetSeconds:mode==="pomodoro"?seconds:null,breakTargetSeconds:mode==="pomodoro"?breakMinutes*60:null,startedAt:now,runningSince:now,elapsedSeconds:0,storedElapsedSeconds:0,pausedAt:null,timezone:"Asia/Kolkata",lastInteractionAt:now,abandoned:false};
+  },[mode,subjectId,chapterId,selectedSubject,taskId,breakMinutes]);
+  useEffect(()=>{if(!demo?.auto||demoStarted.current)return;demoStarted.current=true;setElapsed(0);setDemoTimer({...localTimer(10),mode:"pomodoro",focusTargetSeconds:10});},[demo?.auto,localTimer]); // local demo starts once, not a student session
+  useEffect(()=>{if(!demo||!demoTimer||demoTimer.focusTargetSeconds!==10||elapsed<10)return;const finish=window.setTimeout(()=>{setDemoTimer(null);setElapsed(0);demo.onComplete(10);},0);return()=>window.clearTimeout(finish);},[demo,demoTimer,elapsed]);
 
   async function mutate(body: Record<string, unknown>) {
     setBusy(true);
@@ -122,6 +130,7 @@ export function StudyTimer({ model: serverModel, initialSubjectId, initialChapte
 
   async function start(event: FormEvent) {
     event.preventDefault();
+    if(demo){demoStarted.current=true;setElapsed(0);setDemoTimer(localTimer(focusMinutes*60));return;}
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
     setElapsed(0);
     setOptimisticEnded(false);
@@ -131,6 +140,7 @@ export function StudyTimer({ model: serverModel, initialSubjectId, initialChapte
   }
 
   async function end(action: "finish" | "discard") {
+    if(demo){setDemoTimer(null);setElapsed(0);if(action==="finish")demo.onComplete(Math.max(1,Math.floor(elapsed)));return;}
     const clientId = crypto.randomUUID();
     const endedAt = new Date().toISOString();
     const provisional: StudyPendingReflection = {
@@ -157,6 +167,7 @@ export function StudyTimer({ model: serverModel, initialSubjectId, initialChapte
   }
 
   async function changeStatus(action: "pause" | "resume", next: "paused" | "running") {
+    if(demo){setDemoTimer(old=>old?{...old,status:next,storedElapsedSeconds:elapsed,elapsedSeconds:elapsed,runningSince:next==="running"?new Date().toISOString():null,pausedAt:next==="paused"?new Date().toISOString():null,pauseCount:old.pauseCount+Number(next==="paused")}:null);return;}
     const previous = timerStatus;
     setOptimisticStatus(next);
     const result = await mutate({ action });
@@ -173,7 +184,7 @@ export function StudyTimer({ model: serverModel, initialSubjectId, initialChapte
     <Card className={redesign ? styles.setup : "phase6-focus-card phase6-focus-card--setup study-builder-card study-control-panel"}>
         <CardHeader title={isActive ? "Session details" : "Start a focus session"}/>
         <CardBody>{isActive ? <div className="phase6-detail-list study-live-details">
-          <div><span>Focus</span><strong>{focusLabel}</strong></div><div><span>Started</span><strong>{activeStartedAt ? new Date(activeStartedAt).toLocaleString() : "Now"}</strong></div><div><span>Mode</span><strong>{activeMode === "pomodoro" ? `Pomodoro · ${Math.round((timer?.focusTargetSeconds ?? focusMinutes * 60) / 60)}/${Math.round((timer?.breakTargetSeconds ?? breakMinutes * 60) / 60)}` : "Stopwatch"}</strong></div><div><span>Pauses</span><strong>{timer?.pauseCount ?? 0}</strong></div>
+          <div><span>Focus</span><strong>{focusLabel}</strong></div><div><span>Started</span><strong>{activeStartedAt ? new Date(activeStartedAt).toLocaleString() : "Now"}</strong></div><div><span>Mode</span><strong>{activeMode === "pomodoro" ? timer?.focusTargetSeconds===10?"Pomodoro · 10-second demo":`Pomodoro · ${Math.round((timer?.focusTargetSeconds ?? focusMinutes * 60) / 60)}/${Math.round((timer?.breakTargetSeconds ?? breakMinutes * 60) / 60)}` : "Stopwatch"}</strong></div><div><span>Pauses</span><strong>{timer?.pauseCount ?? 0}</strong></div>
           {timer?.abandoned ? <div className="phase6-warning"><Icon name="clock"/><div><strong>This timer needs review.</strong><p>Discard it and start fresh so inactive time is not saved.</p></div></div> : null}
           {error ? <div className="phase6-inline-error" role="alert">{error}</div> : null}
         </div> : <form className="phase6-form study-builder" onSubmit={start}>
