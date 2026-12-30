@@ -475,6 +475,18 @@ export async function revokeCurrentNativeSession() {
   await writeOptionalSessionEvent(db.prepare("INSERT INTO auth_session_events(id,session_id,application_user_id,event_type,detail_json) VALUES(?1,?2,?3,'revoked','{\"clientKind\":\"mobile\"}')").bind(crypto.randomUUID(), row.session_id, row.application_user_id));
 }
 
+export function webSessionCookie(session: {rawToken: string; expiresAt: string}) {
+  return {
+    name: SESSION_COOKIE,
+    value: session.rawToken,
+    httpOnly: true,
+    secure: secureCookie(),
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge: Math.max(1, Math.floor((Date.parse(session.expiresAt) - Date.now()) / 1000)),
+  };
+}
+
 export async function issueSession(input: {
   applicationUserId: string;
   identityId: string | null;
@@ -515,13 +527,7 @@ export async function issueSession(input: {
   }
   if (input.setCookie !== false) {
     const cookieStore = await cookies();
-    cookieStore.set(SESSION_COOKIE, rawToken, {
-      httpOnly: true,
-      secure: secureCookie(),
-      sameSite: "lax",
-      path: "/",
-      maxAge: Math.max(1, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000)),
-    });
+    cookieStore.set(webSessionCookie({ rawToken, expiresAt }));
   }
   return { sessionId, rawToken, expiresAt, absoluteExpiresAt };
 }

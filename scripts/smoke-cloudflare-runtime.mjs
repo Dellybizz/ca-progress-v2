@@ -3,6 +3,8 @@ import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {d1TransportSql} from "./payments/d1-sql-transport.mjs";
 import { spawn, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import {prepareTestAccount} from "./auth/create-test-account.mjs";
 
 const host = "127.0.0.1";
 const port = 8787;
@@ -45,6 +47,11 @@ async function loadSample() {
   console.log(`[cloudflare-smoke] load sample PASS: ${sorted.length} requests, p95=${p95}ms`);
 }
 
+const fixturePassword = isExternal ? "" : randomBytes(24).toString("hex");
+const passwordFixture = isExternal ? null : prepareTestAccount({
+  username: `cookie_${randomBytes(6).toString("hex")}`,
+  password: fixturePassword,
+});
 let child = null;
 let output = "";
 if (!isExternal) {
@@ -58,6 +65,12 @@ if (!isExternal) {
   for(const file of readdirSync('d1/migrations').filter(f=>f.endsWith('.sql')))writeFileSync(join(migrationDir,file),d1TransportSql(readFileSync('d1/migrations/'+file,'utf8')));
   writeFileSync(migrationConfig,JSON.stringify(configuration));
   let migrate;try{migrate = spawnSync(wrangler, ["wrangler", "d1", "migrations", "apply", "ca-progress-v2-smoke-local", "--local", "--config", migrationConfig], { env: { ...process.env, NO_COLOR: "1", CI: "1", NO_D1_WARNING: "true" }, stdio: "inherit" });
+    if (migrate.status === 0 && passwordFixture) {
+      const sqlFile = join(migrationDir, "password-fixture.sql");
+      writeFileSync(sqlFile, passwordFixture.sql, { mode: 0o600 });
+      const seed = spawnSync(wrangler, ["wrangler", "d1", "execute", "ca-progress-v2-smoke-local", "--local", "--config", migrationConfig, `--file=${sqlFile}`], { stdio: "pipe" });
+      if (seed.status !== 0) throw new Error("Password smoke fixture could not be created.");
+    }
   }finally{rmSync(migrationDir,{recursive:true,force:true});rmSync(migrationConfig,{force:true});}
   if (migrate.status !== 0) throw new Error(`Cloudflare smoke D1 bootstrap failed with exit code ${migrate.status ?? "unknown"}.`);
   child = spawn(wrangler, ["wrangler", "dev", "--local", "--config", "wrangler.smoke.jsonc", "--ip", host, "--port", String(port)], { env: { ...process.env, NO_COLOR: "1" }, stdio: ["ignore", "pipe", "pipe"] });
@@ -87,6 +100,30 @@ async function waitForWorker() {
 try {
   await waitForWorker();
   await request("/api/health", "desktop", true);
+  if (passwordFixture) {
+    const post = await fetch(`${base}/auth/password`, {
+      method: "POST",
+      redirect: "manual",
+      signal: AbortSignal.timeout(10_000),
+      body: new URLSearchParams({ username: passwordFixture.username, password: fixturePassword, remember: "on", next: "/planner/today" }),
+    });
+    const check = new URL(post.headers.get("location") || "/", base);
+    const cookie = post.headers.getSetCookie().find(line => line.startsWith("ca_session="));
+    if (post.status !== 303 || check.pathname !== "/auth/password" || !cookie || !/;\s*HttpOnly/i.test(cookie)) {
+      throw new Error(`Browser password login did not issue the private cookie and confirmation redirect (HTTP ${post.status}).`);
+    }
+    const challenge = base + check.pathname + check.search;
+    const missing = await fetch(challenge, { redirect: "manual", signal: AbortSignal.timeout(10_000) });
+    const failure = new URL(missing.headers.get("location") || "/", base);
+    if (missing.status !== 303 || failure.pathname !== "/login" || failure.searchParams.get("error") !== "password_session") {
+      throw new Error("Browser password confirmation accepted a request without its session cookie.");
+    }
+    const verified = await fetch(challenge, { redirect: "manual", headers: { Cookie: cookie.split(";")[0] }, signal: AbortSignal.timeout(10_000) });
+    if (verified.status !== 303 || new URL(verified.headers.get("location") || "/", base).pathname !== "/planner/today") {
+      throw new Error("Browser password confirmation could not read the newly issued session.");
+    }
+    console.log("[cloudflare-smoke] Browser password form, secure cookie handoff and confirmation passed.");
+  }
   for (const route of routes) {
     await request(route, "desktop", true);
     await request(route, "mobile");
