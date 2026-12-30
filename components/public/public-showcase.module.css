@@ -56,3 +56,19 @@
 .notesDemo p { margin:0; color:var(--color-text-soft); }
 .notesDemo iframe { display:block; inline-size:100%; max-inline-size:var(--size-768); margin-inline:auto; block-size:clamp(var(--size-320),58dvh,var(--size-480)); background:var(--color-surface-muted); border:0; border-radius:var(--radius-lg); pointer-events:none; }
 .notesDemo[data-writing="true"] iframe { pointer-events:auto; }
+
+.windowBar { padding:var(--size-4) var(--size-4) var(--size-12); border-block-end:var(--border-width-thin) solid var(--color-border); }
+.demoPanel { block-size:clamp(var(--size-320),55dvh,var(--size-480)); overflow:auto; scrollbar-width:thin; overscroll-behavior:auto; min-inline-size:0; background:var(--color-surface); }
+.trackerDemo { block-size:100%; min-block-size:0; min-inline-size:0; display:grid; grid-template-rows:auto minmax(0,1fr); gap:var(--size-8); }
+.levelControl { display:flex; align-items:center; gap:var(--size-8); min-inline-size:0; color:var(--color-text-soft); font-size:var(--font-size-label); }
+.levelControl select { min-block-size:var(--touch-target); max-inline-size:100%; min-inline-size:0; border:var(--border-width-thin) solid var(--color-border); border-radius:var(--radius-md); background:var(--color-surface); color:var(--color-text); padding-inline:var(--size-8); font:inherit; }
+.notesWindow { block-size:clamp(var(--size-320),70dvh,var(--size-768)); min-inline-size:0; }
+.notesWindow :global(.notes-v2-workspace),.notesWindow iframe { inline-size:100%; block-size:100%; min-block-size:0; border:0; }
+.windowBar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--size-12); }
+
+.actionDialog { display:grid; gap:var(--size-16); }
+.actionSummary { display:flex; gap:var(--size-12); align-items:center; padding:var(--size-12); background:var(--color-brand-softer); border-radius:var(--radius-lg); }
+.actionIcon { display:grid; place-items:center; flex:none; inline-size:var(--size-40); block-size:var(--size-40); border-radius:var(--radius-md); background:var(--color-surface); color:var(--color-brand-strong); }
+.actionSummary p,.actionHint { margin:0; color:var(--color-text-soft); font-size:var(--font-size-control); overflow-wrap:anywhere; }
+.actionChoices { display:grid; gap:var(--size-8); }
+.actionHint { text-align:center; }

@@ -50,12 +50,19 @@ try {
   ['src/lib/storage/rescue.ts','brainotes-rescue-'],
   ['src/lib/editor/format-library.ts','ca-progress-accounting-formats-v1'],
   ['src/lib/ui/dialogs/FormatStudio.svelte','ca-progress-format-studio-v1'],
- ]) edit(file, "'" + key + "'", demoMode + " ? 'ca-public-demo-" + key + "' : '" + key + "'");
+ ]) edit(file, "'" + key + "'", demoMode + " ? 'ca-public-demo-v2-" + key + "' : '" + key + "'");
  edit('src/lib/editor/library.ts', "void navigator.storage?.persist?.().catch(() => {});", "if (!" + demoMode + ") void navigator.storage?.persist?.().catch(() => {});");
  edit('src/lib/ui/TopBar.svelte', "{ label: 'Cloud backups', action: () => dialog.set({ kind: 'cloud-backups' }) },", "...(" + demoMode + " ? [] : [{ label: 'Cloud backups', action: () => dialog.set({ kind: 'cloud-backups' }) }]),");
  edit('src/lib/ui/dialogs/CloudBackups.svelte', "if (busy) return;", "if (busy || " + demoMode + ") return;");
  edit('src/routes/+page.svelte', 'const removeBridge = installBridge();', 'const removeBridge = ' + demoMode + ' ? () => {} : installBridge();');
  edit('src/routes/+layout.svelte', "if (!browser || dev || !('serviceWorker' in navigator)) return;", "if (!browser || dev || " + demoMode + " || !('serviceWorker' in navigator)) return;");
+
+ // Seed one normal, editable notebook in the isolated demo library on first launch.
+ cpSync(resolve('scripts/notes/public-notebook-demo.ts.template'), join(source, 'src/lib/editor/public-notebook-demo.ts'));
+ edit('src/lib/editor/library.ts', "import { preferences } from '$lib/stores/preferences';", "import { preferences } from '$lib/stores/preferences';\nimport { publicNotebookDemo, playPublicNotebookDemo } from './public-notebook-demo';");
+ edit('src/lib/editor/library.ts', "const notebook = await create('paper', 'My notes');", "const sample = " + demoMode + " ? publicNotebookDemo() : null;\n        const notebook = sample ? sample.notebook : await create('paper', 'My notes');\n        if (sample) { await store(notebook, sample.items); library.update(list => [summary(notebook), ...list]); }");
+ edit('src/lib/editor/library.ts', "remember(notebook.id);\n}", "remember(notebook.id);\n  return doc;\n}");
+ edit('src/lib/editor/library.ts', "start(notebook, true);\n        activeTool.set('pen');", "const opened = start(notebook, true);\n        if (sample) playPublicNotebookDemo(opened, sample.items[notebook.pages[0].id], () => session?.doc === opened);\n        activeTool.set('pen');");
 
  const tourRoute = join(source, 'src/routes/tour');
  mkdirSync(tourRoute);

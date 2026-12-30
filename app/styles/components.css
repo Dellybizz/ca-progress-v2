@@ -196,7 +196,7 @@
 
 /* Overlay primitives */
 .ui-overlay { position: fixed; inset: 0; z-index: 100; display: flex; padding: var(--size-16); background: rgba(13, 16, 27, .38); }
-.ui-dialog { width: 100%; max-height: min(760px, calc(100dvh - 32px)); overflow: auto; border: var(--border-width-thin) solid var(--color-border); background: var(--color-surface); box-shadow: var(--shadow-lg); }
+.ui-dialog { width: 100%; max-height: min(760px, calc(100dvh - 32px)); overflow: auto; border: var(--border-width-thin) solid var(--color-border); background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-lg); }
 .ui-dialog > header { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: var(--size-16); padding: var(--size-12) var(--size-16); border-bottom: var(--border-width-thin) solid var(--color-border); }
 .ui-dialog > header h2 { margin: 2px 0 0; font-size: var(--text-md); font-weight: var(--font-weight-heading); letter-spacing: -.02em; }
 .ui-dialog__eyebrow { color: var(--color-text-faint); font-size: var(--font-size-micro); font-weight: var(--font-weight-label); letter-spacing: 0; text-transform: none; }

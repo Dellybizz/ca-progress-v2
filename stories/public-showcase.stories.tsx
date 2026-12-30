@@ -27,9 +27,10 @@ async function openTourSection(canvasElement: HTMLElement, name: string, section
 
 export const PracticeFlow: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
-    const section = canvasElement.querySelector("#practice") as HTMLElement;
-    section.scrollIntoView({ block: "center" });
-    const practice = within(section);
+    const section = canvasElement.querySelector("#demo") as HTMLElement;
+    await openTourSection(canvasElement, "Study workspace", section);
+    await userEvent.click(await within(section).findByRole("tab", { name: "Practice" }, { timeout: 10000 }));
+    const practice = within(within(section).getByRole("region", { name: "Practice demo content" }));
     await userEvent.click(await practice.findByRole("radio", { name: "₹20,000" }));
     await userEvent.click(practice.getByRole("button", { name: "Check answer" }));
     await expect(practice.getByRole("status")).toHaveTextContent("₹1,00,000 ÷ 5 = ₹20,000 per year.");
@@ -40,15 +41,38 @@ export const PracticeFlow: StoryObj<typeof meta> = {
 
 export const ProgressSignIn: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
-    const section = canvasElement.querySelector("#progress") as HTMLElement;
-    section.scrollIntoView({ block: "center" });
-    const progress = within(section);
-    await userEvent.click(await progress.findByRole("checkbox", { name: "Presentation standards" }));
-    await userEvent.click(progress.getByRole("button", { name: "Save progress" }));
-    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog", { name: "Sign in to save your progress" });
+    const section = canvasElement.querySelector("#demo") as HTMLElement;
+    await openTourSection(canvasElement, "Study workspace", section);
+    const progress = within(await within(section).findByRole("region", { name: "Progress demo content" }, { timeout: 10000 }));
+    const unit = within(await progress.findByRole("group", { name: "Cash Flow Statements stages" }));
+    await userEvent.click(unit.getByRole("button", { name: "First Completion, completed" }));
+    await userEvent.click(progress.getByRole("button", { name: "Save changes" }));
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog", { name: "Save your progress" });
     await expect(within(dialog).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login?next=%2Fprogress");
+    await expect(within(dialog).getByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/welcome?next=%2Fprogress");
     await userEvent.click(within(dialog).getByRole("button", { name: "Keep exploring" }));
-    await waitFor(() => expect(progress.getByRole("checkbox", { name: "Presentation standards" })).toBeChecked(), { timeout: 5000 });
+    await waitFor(() => expect(unit.getByRole("button", { name: "First Completion" })).toHaveAttribute("aria-pressed", "false"));
+    await userEvent.click(within(section).getByRole("tab", { name: "Planner" }));
+    await expect(within(section).getByRole("link", { name: "Open Planner" })).toHaveAttribute("href", "/planner");
+    await userEvent.click(within(section).getByRole("tab", { name: "Progress" }));
+    await expect(unit.getByRole("button", { name: "First Completion" })).toHaveAttribute("aria-pressed", "false");
+  },
+};
+
+export const ThreeQuestionTest: StoryObj<typeof meta> = {
+  play: async ({ canvasElement }) => {
+    const section = canvasElement.querySelector("#demo") as HTMLElement;
+    await openTourSection(canvasElement, "Study workspace", section);
+    await userEvent.click(await within(section).findByRole("tab", { name: "Tests" }, { timeout: 10000 }));
+    const test = within(within(section).getByRole("region", { name: "Tests demo content" }));
+    await userEvent.click(test.getByRole("radio", { name: "₹20,000" }));
+    await userEvent.click(test.getByRole("button", { name: "Next question" }));
+    await userEvent.click(test.getByRole("radio", { name: "₹8,500" }));
+    await userEvent.click(test.getByRole("button", { name: "Next question" }));
+    await userEvent.click(test.getByRole("radio", { name: "3:1" }));
+    await expect(test.queryByRole("status")).not.toBeInTheDocument();
+    await userEvent.click(test.getByRole("button", { name: "Submit attempt" }));
+    await expect(test.getByRole("status")).toHaveTextContent("Score: 3 / 3");
   },
 };
 
@@ -59,11 +83,17 @@ export const ResourceConfirmation: StoryObj<typeof meta> = {
     const button = await within(section).findByRole("button", { name: "Open Accounting revision paper" }, { timeout: 10000 });
     await userEvent.click(button);
     const body = within(canvasElement.ownerDocument.body);
-    const dialog = await body.findByRole("dialog", { name: "Open Resources?" });
-    await expect(within(dialog).getByRole("link", { name: "Yes" })).toHaveAttribute("href", "/resources");
-    await userEvent.click(within(dialog).getByRole("button", { name: "No" }));
-    await waitFor(() => expect(body.queryByRole("dialog", { name: "Open Resources?" })).not.toBeInTheDocument(), { timeout: 5000 });
+    const dialog = await body.findByRole("dialog", { name: "Continue in CA Progress" });
+    await expect(within(dialog).getByRole("link", { name: "Continue to site" })).toHaveAttribute("href", "/resources");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Keep exploring" }));
+    await waitFor(() => expect(body.queryByRole("dialog", { name: "Continue in CA Progress" })).not.toBeInTheDocument(), { timeout: 5000 });
     await expect(await within(section).findByRole("button", { name: "Open Accounting revision paper" })).toBeVisible();
+    const bookmark = within(section).getByRole("button", { name: /Study list for Advanced Accounting/ });
+    await userEvent.click(bookmark);
+    const account = await body.findByRole("dialog", { name: "Save to your study list" });
+    await expect(within(account).getByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/welcome?next=%2Fresources");
+    await userEvent.click(within(account).getByRole("button", { name: "Keep exploring" }));
+    await expect(bookmark).toHaveAttribute("aria-pressed", "false");
   },
 };
 
@@ -74,7 +104,7 @@ export const DeferredSections: StoryObj<typeof meta> = {
     await expect(notes.querySelector("iframe")).toBeNull();
     const navigation = within(canvasElement).getByRole("navigation", { name: "Explore features" });
     await openTourSection(canvasElement, "Notes", notes);
-    await waitFor(() => expect(notes.querySelector("iframe")).toHaveAttribute("src", "/notes-2/app/tour/?publicDemo=1"), { timeout: 10000 });
+    await waitFor(() => expect(notes.querySelector("iframe")).toHaveAttribute("src", "/notes-2/app/?publicDemo=1"), { timeout: 10000 });
     notes.scrollIntoView({ block: "center", behavior: "instant" });
     await waitFor(() => expect(within(navigation).getByRole("link", { name: "Notes" })).toHaveAttribute("aria-current", "location"), { timeout: 5000 });
   },
