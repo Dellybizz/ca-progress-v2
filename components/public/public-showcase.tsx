@@ -18,7 +18,7 @@ import type { PlannerReadyModel, PlannerTask } from "@/lib/planner/types";
 import type { StudyReadyModel, StudySessionItem } from "@/lib/study/types";
 import type { ManagedFile } from "@/lib/resources/file-manager";
 import type { Material } from "@/lib/resources/material-rows";
-import { TourNotes } from "./tour-notes";
+import { NotesV2Workspace } from "@/components/notes/notes-v2-workspace";
 import { TourQuestions } from "./tour-questions";
 import styles from "./public-showcase.module.css";
 
@@ -49,7 +49,7 @@ const tabs = [
 const stages = [
   { id: "demo", label: "Study workspace", href: "/progress", title: "From planning to exam day.", description: "Explore your syllabus, planner, practice and tests in one workspace." },
   { id: "resources", label: "Resources", href: "/resources", title: "Find the paper you need.", description: "Filter published exam material and open the full resource library." },
-  { id: "notes", label: "Notes", href: "/notes", title: "Work through the numbers by hand.", description: "Watch a short example in the Notes editor, then try the pen yourself." },
+  { id: "notes", label: "Notes", href: "/notes", title: "Work through the numbers by hand.", description: "Explore an example notebook in the real Notes editor, then try the pen yourself." },
   { id: "files", label: "My Files", href: "/my-study-files", title: "Keep study files together.", description: "Explore example subject folders in the file manager." },
   { id: "focus", label: "Pomodoro", href: "/study", title: "Make time for focused study.", description: "Start, pause and finish a sample focus session." },
   { id: "analytics", label: "Analytics", href: "/analytics", title: "See what your study adds up to.", description: "This summary follows the chapters, practice questions and focus sessions you complete in this tour." },
@@ -266,7 +266,7 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
       </div>
     }))} />,
     resources: () => <TourResources initial={resources} />,
-    notes: () => <TourNotes />,
+    notes: () => <div className={styles.notesWindow}><NotesV2Workspace source="/notes-2/app/?publicDemo=1" demo /></div>,
     files: () => <FilesSurface catalog={catalog} />,
     focus: () => <StudyTimer model={study} demo={{ auto: false, onComplete: completeFocus }} />,
     analytics: () => <dl className={styles.metrics}>
