@@ -221,7 +221,8 @@ export function ProgressTracker({
     return !saved || STAGES.some(stage=>stageEnabled(saved.state,stage.key)!==stageEnabled(chapter.state,stage.key));
   }), [chapters,savedById]);
   useLayoutEffect(()=>{
-    if(!dirty||demo)return;
+    if(demo)return;
+    if(!dirty)return;
     const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="Unsaved progress changes";};
     window.addEventListener("beforeunload",warn);
     return()=>window.removeEventListener("beforeunload",warn);

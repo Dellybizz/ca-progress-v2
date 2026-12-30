@@ -144,7 +144,8 @@ test("full retention loop has concrete implemented surfaces for the beta gate", 
   for (const [label, path] of surfaces) assert.ok(fs.existsSync(path), `${label}: ${path}`);
   assert.match(read("app/(student)/study/page.tsx"), /reflect/);
   assert.match(read("app/api/gamification/route.ts"), /XP and achievements/);
-  assert.match(read("app/(student)/analytics/page.tsx"), /Actionable analytics/);
+  assert.match(read("app/(student)/analytics/page.tsx"), /AnalyticsWorkspace/);
+  assert.match(read("components/analytics/analytics-workspace.tsx"), /Actionable analytics/);
 });
 
 test("downgrade remains non-destructive and only future paid writes are locked", () => {
