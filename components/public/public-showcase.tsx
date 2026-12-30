@@ -163,7 +163,8 @@ function NotesDemo({ auto }: { auto: boolean }) {
   </div>;
 }
 function WorkspaceDemo({ catalogs, state, active, setActive, enabled, onEnter }: { catalogs: ShowcaseCatalog[]; state: DemoState; active: string; setActive: (value: string) => void; enabled: boolean; onEnter: () => void }) {
-  const reveal = useTourReveal(enabled, onEnter);
+  const revealRef = useRef<HTMLDivElement>(null);
+  const { seen, touch } = useTourReveal(revealRef, enabled, onEnter);
   const chosen = tools.find(t => t.id === active) ?? tools[1];
   return <section className={styles.workspace} id="demo" aria-labelledby="demo-heading"><div ref={revealRef} className={styles.workspaceInner} data-revealed={seen || undefined} onPointerDownCapture={touch} onKeyDownCapture={touch}><h2 className={styles.srOnly} id="demo-heading">Try the interactive workspace</h2>
     <div className={styles.windowBar}><span className={styles.windowBrand}><BrandLogo decorative placement="publicNavigation" /> CA Progress</span><span className={styles.demoTag}>Interactive demo</span></div>
