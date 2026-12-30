@@ -5,9 +5,10 @@ import Link from "next/link";
 import { ResourcesPreview } from "@/app/(student)/resources-preview/resources-preview";
 import { Button } from "@/components/ui/button";
 import type { Material } from "@/lib/resources/material-rows";
+import type { TourAction } from "./tour-action-dialog";
 import styles from "./public-showcase.module.css";
 
-export function TourResources({ initial }: { initial?: Material[] }) {
+export function TourResources({ initial, onAction }: { initial?: Material[]; onAction: (action: TourAction) => void }) {
   const [materials, setMaterials] = useState<Material[] | null | undefined>(initial);
   useEffect(() => {
     if (initial) return;
@@ -25,6 +26,6 @@ export function TourResources({ initial }: { initial?: Material[] }) {
     <Button asChild><Link href="/resources" prefetch={false}>Go to Resources</Link></Button>
   </div>;
   return <div className={styles.resourceWindow}>
-    <ResourcesPreview materials={materials} initialLevel="intermediate" initialParams={{ category: "pyq" }} demo />
+    <ResourcesPreview materials={materials} initialLevel="intermediate" initialParams={{ category: "pyq" }} demo onDemoAction={(kind, detail) => onAction({ kind, href: "/resources", label: kind === "account" ? "Save to your study list" : "Open Resources", detail })} />
   </div>;
 }

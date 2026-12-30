@@ -65,3 +65,10 @@
 .notesWindow { block-size:clamp(var(--size-320),70dvh,var(--size-768)); min-inline-size:0; }
 .notesWindow :global(.notes-v2-workspace),.notesWindow iframe { inline-size:100%; block-size:100%; min-block-size:0; border:0; }
 .windowBar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--size-12); }
+
+.actionDialog { display:grid; gap:var(--size-16); }
+.actionSummary { display:flex; gap:var(--size-12); align-items:center; padding:var(--size-12); background:var(--color-brand-softer); border-radius:var(--radius-lg); }
+.actionIcon { display:grid; place-items:center; flex:none; inline-size:var(--size-40); block-size:var(--size-40); border-radius:var(--radius-md); background:var(--color-surface); color:var(--color-brand-strong); }
+.actionSummary p,.actionHint { margin:0; color:var(--color-text-soft); font-size:var(--font-size-control); overflow-wrap:anywhere; }
+.actionChoices { display:grid; gap:var(--size-8); }
+.actionHint { text-align:center; }

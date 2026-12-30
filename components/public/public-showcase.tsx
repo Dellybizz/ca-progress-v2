@@ -1,17 +1,16 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject, type MouseEvent } from "react";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Button } from "@/components/ui/button";
-import { Modal } from "@/components/ui/overlay";
+import { TourActionDialog, type TourAction } from "./tour-action-dialog";
 import { Icon } from "@/components/ui/icon";
 import { Tabs } from "@/components/ui/tabs";
 import type { ProgressChapter, ProgressReadyModel, ProgressState } from "@/lib/progress/types";
 import { buildAnalytics } from "@/lib/progress/analytics-model";
 import { trackableRows } from "@/lib/progress/tracked-rows.mjs";
 import tracker from "@/components/progress/progress-preview.module.css";
-const ProgressTracker = lazy(() => import("@/components/progress/progress-tracker").then(module => ({ default: module.ProgressTracker })));
 import { StudentContextProvider } from "@/components/academic/student-context-provider";
 import type { StudentContextContract } from "@/lib/academic/student-context";
 import type { PlannerReadyModel, PlannerTask } from "@/lib/planner/types";
@@ -25,6 +24,7 @@ import styles from "./public-showcase.module.css";
 export type ShowcaseCatalog = { level: string; name: string; groups: { id: string; name: string; code?:string }[]; subjects: { id: string; title: string; groupId: string; slug?:string; chapters: { id: string; number: string; title: string; sectionKey?:string|null; units: { id: string; number: string; title: string }[] }[] }[] };
 export type ShowcaseResource = Material;
 
+const ProgressTracker = lazy(() => import("@/components/progress/progress-tracker").then(module => ({ default: module.ProgressTracker })));
 const PlannerClient = lazy(() => import("@/components/planner/planner-client").then(module => ({ default: module.PlannerClient })));
 const FileManager = lazy(() => import("@/components/resources/file-manager").then(module => ({ default: module.FileManager })));
 const StudyTimer = lazy(() => import("@/components/study/study-timer").then(module => ({ default: module.StudyTimer })));
@@ -130,7 +130,7 @@ function Scene({ stage, children, requested, windowPage = stage }: { stage: type
   </section>;
 }
 
-function FilesSurface({ catalog }: { catalog: ShowcaseCatalog }) {
+function FilesSurface({ catalog, onAction }: { catalog: ShowcaseCatalog; onAction: (action: TourAction) => void }) {
   const subjects = useMemo(() => makeSubjects(catalog), [catalog]);
   const [context, setContext] = useState({ subjectId: "", chapterId: "" });
   const files: ManagedFile[] = subjects.map((subject, index) => ({
@@ -141,7 +141,7 @@ function FilesSurface({ catalog }: { catalog: ShowcaseCatalog }) {
     owner: "Demo student", status: "Sample", important: false, href: "/my-study-files", canManage: false,
   }));
   return <FileManager preview files={files} title="My Files" initialLayout="grid" subjects={subjects}
-    academicContext={context} onContextChange={setContext} />;
+    academicContext={context} onContextChange={setContext} onDemoOpen={file => onAction({ kind: "account", href: "/my-study-files", label: "Open your files", detail: file.name })} />;
 }
 
 function useScrollStory(root: RefObject<HTMLDivElement | null>, enabled: boolean) {
@@ -227,7 +227,7 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
   const chosen = tabs.find(tab => tab.id === active) ?? tabs[1];
   const [results, setResults] = useState<Record<number, boolean>>({});
   const [sessions, setSessions] = useState<StudySessionItem[]>([]);
-  const [signIn, setSignIn] = useState(false);
+  const [action, setAction] = useState<TourAction | null>(null);
   const [requestedStages, setRequestedStages] = useState<Set<typeof stages[number]["id"]>>(() => new Set());
   const requestStage = (id: typeof stages[number]["id"]) => setRequestedStages(previous => previous.has(id) ? previous : new Set([...previous, id]));
   const student = useMemo(() => makeContext(catalog), [catalog]);
@@ -252,7 +252,7 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
 
   const onSave = useCallback((rows: ProgressChapter[]) => {
     setStates(previous => ({ ...previous, ...Object.fromEntries(rows.map(row => [row.id, row.state])) }));
-    setSignIn(true);
+    setAction({ kind: "account", href: "/progress", label: "Save your progress" });
   }, []);
 
   const features: Record<typeof stages[number]["id"], () => ReactNode> = {
@@ -265,9 +265,9 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
         </div> : tab.id === "planner" ? <PlannerClient model={planner} redesign demo /> : tab.id === "practice" ? <TourQuestions onAnswer={recordPractice} /> : <TourQuestions test />}
       </div>
     }))} />,
-    resources: () => <TourResources initial={resources} />,
+    resources: () => <TourResources initial={resources} onAction={setAction} />,
     notes: () => <div className={styles.notesWindow}><NotesV2Workspace source="/notes-2/app/?publicDemo=1" demo /></div>,
-    files: () => <FilesSurface catalog={catalog} />,
+    files: () => <FilesSurface catalog={catalog} onAction={setAction} />,
     focus: () => <StudyTimer model={study} demo={{ auto: false, onComplete: completeFocus }} />,
     analytics: () => <dl className={styles.metrics}>
       <div><dt>Chapters completed</dt><dd>{Object.values(states).filter(state => state.completed_at).length}</dd></div>
@@ -276,8 +276,21 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
     </dl>,
   };
 
+  function confirmNavigation(event: MouseEvent<HTMLDivElement>) {
+    const link = (event.target instanceof Element ? event.target.closest("a[href]") : null) as HTMLAnchorElement | null;
+    if (!link || event.defaultPrevented || link.hasAttribute("download")) return;
+    const raw = link.getAttribute("href") ?? "";
+    if (!raw || raw.startsWith("#")) return;
+    const destination = new URL(link.href, window.location.href);
+    if (destination.origin !== window.location.origin || ["/home-preview", "/login", "/welcome"].includes(destination.pathname)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const label = (link.getAttribute("aria-label") ?? link.textContent ?? "Continue to CA Progress").trim();
+    setAction({ kind: "open", href: destination.pathname + destination.search + destination.hash, label });
+  }
+
   return <StudentContextProvider value={student} demo>
-    <div ref={root} className={styles.site}>
+    <div ref={root} className={styles.site} onClickCapture={confirmNavigation}>
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <Link href="/home-preview" className={styles.brand}><BrandLogo decorative placement="publicNavigation" />CA Progress</Link>
@@ -308,13 +321,7 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
         </section>
       </main>
       <footer className={styles.footer}><span>CA Progress</span><Link href="/" prefetch={false}>Home</Link><Link href="/pricing" prefetch={false}>Pricing</Link></footer>
-      <Modal open={signIn} onClose={() => setSignIn(false)} title="Sign in to save your progress"
-        description="Track your own chapters in Progress after signing in. Changes in this tour are temporary.">
-        <div className={styles.controls}>
-          <Button variant="secondary" onClick={() => setSignIn(false)}>Keep exploring</Button>
-          <Button asChild><Link href="/login?next=%2Fprogress" prefetch={false}>Sign in</Link></Button>
-        </div>
-      </Modal>
     </div>
+    <TourActionDialog action={action} onClose={() => setAction(null)} />
   </StudentContextProvider>;
 }

@@ -95,8 +95,8 @@ export function ResourceFilterRail({open,onToggle,fields,children,search,active=
   </div>;
 }
 
-export function ResourcesPreview({ materials, initialLevel, initialParams = {}, sessionScope, route = "/resources-preview", demo = false }: {
-  materials: Material[] | null; initialLevel: string; initialParams?: ResourceParams; sessionScope?: string; route?: string; demo?: boolean;
+export function ResourcesPreview({ materials, initialLevel, initialParams = {}, sessionScope, route = "/resources-preview", demo = false, onDemoAction }: {
+  materials: Material[] | null; initialLevel: string; initialParams?: ResourceParams; sessionScope?: string; route?: string; demo?: boolean; onDemoAction?: (kind: "open" | "account", label: string) => void;
 }) {
   const router = useRouter();
   const [initial] = useState(() => resourceBrowseDefaults(initialLevel, initialParams));
@@ -133,7 +133,11 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
     return () => { cancelled = true; };
   }, [storageKey, initial, explicitQuery]);
   const feedback = useNotifications();
-  const [previewDocumentLabel, previewDocument] = useState<string | null>(null);
+  const [previewDocumentLabel, setPreviewDocument] = useState<string | null>(null);
+  function previewDocument(label: string | null) {
+    if (label !== null && demo && onDemoAction) { onDemoAction("open", label); return; }
+    setPreviewDocument(label);
+  }
   const all = useMemo(() => (materials ?? []).map(row => ({...row, group: academicResourceGroup(row)})), [materials]);
   const { level, group, subject } = filters;
   const { groupRows, subjectOptions } = useMemo(() => {
@@ -199,6 +203,7 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
   }
 
   function toggleSaved(material: Material) {
+    if (demo && onDemoAction) { onDemoAction("account", material.title); return; }
     const remove = saved.includes(material.id);
     setSaved(current => remove ? current.filter(id => id !== material.id) : [...current, material.id]);
     feedback.show({ id: "study-list", title: remove ? "Removed from study list" : "Added to study list", tone: "success" });
@@ -363,7 +368,7 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
           </div>
         </div> : <EmptyState title="Your study list is empty" description="Add resources from Browse to build a temporary study list." /> },
     ]} />
-    {demo && <Modal open={previewDocumentLabel !== null} onClose={() => previewDocument(null)} title="Open Resources?"
+    {demo && !onDemoAction && <Modal open={previewDocumentLabel !== null} onClose={() => previewDocument(null)} title="Open Resources?"
       description="Continue to the Resources page to open this document.">
       <div className="ca:flex ca:flex-wrap ca:gap-3">
         <Button variant="secondary" onClick={() => previewDocument(null)}>No</Button>
