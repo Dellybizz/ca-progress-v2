@@ -12,7 +12,7 @@ test("the public journey uses one reversible Motion camera and keeps all real de
   assert.match(route, /robots: \{ index: false, follow: false \}/);
   assert.doesNotMatch(read("config/public-site.ts"), /"\/home-preview"/);
   assert.match(show, /new IntersectionObserver/);
-  assert.match(show, /ready \? children\(\) : <SectionPlaceholder/);
+  assert.match(show, /ready \? children : <SectionPlaceholder/);
   assert.doesNotMatch(show, /GuestWorkspace|Study workspace shortcuts/);
   assert.match(show, /<FittedPreview frame=\{stage.frame\}/);
   assert.match(show, /target.clientWidth \/ surface.offsetWidth/);

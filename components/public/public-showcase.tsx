@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type MouseEvent } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type MouseEvent } from "react";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Button } from "@/components/ui/button";
@@ -41,6 +41,7 @@ const sampleCatalog: ShowcaseCatalog = {
     { id: "tax", groupId: "group-1", title: "Taxation", chapters: [{ id: "income", title: "Income Tax", number: "3", units: [] }] },
   ],
 };
+const fallbackCatalogs = [sampleCatalog];
 const JourneyDocument = lazy(() => import("./journey-document").then(module => ({ default: module.JourneyDocument })));
 
 const stages = [
@@ -128,8 +129,8 @@ function FittedPreview({ frame, children }: { frame: Stage["frame"]; children: R
   </div>;
 }
 
-function Scene({ stage, children, current, requested }: {
-  stage: Stage; children: () => ReactNode; current: boolean; requested: boolean;
+const Scene = memo(function Scene({ stage, children, current, requested }: {
+  stage: Stage; children: ReactNode; current: boolean; requested: boolean;
 }) {
   const section = useRef<HTMLElement>(null);
   const [nearViewport, setNearViewport] = useState(false);
@@ -162,12 +163,12 @@ function Scene({ stage, children, current, requested }: {
       <div className={styles.productWindow}>
         <WindowBar href={stage.href} label={stage.id === "document" ? "Resources" : stage.label} />
         <FittedPreview frame={stage.frame}>
-          <Suspense fallback={<SectionPlaceholder />}>{ready ? children() : <SectionPlaceholder />}</Suspense>
+          <Suspense fallback={<SectionPlaceholder />}>{ready ? children : <SectionPlaceholder />}</Suspense>
         </FittedPreview>
       </div>
     </div>
   </section>;
-}
+});
 
 function JourneyNotes() {
   const [writing, setWriting] = useState(false);
@@ -201,7 +202,7 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
   catalogs?: ShowcaseCatalog[]; resources?: ShowcaseResource[]; autoTour?: boolean; date?: string;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const available = catalogs?.length ? catalogs : [sampleCatalog];
+  const available = catalogs?.length ? catalogs : fallbackCatalogs;
   const [level, setLevel] = useState(available.find(c => c.level === "intermediate")?.level ?? available[0].level);
   const catalog = available.find(c => c.level === level) ?? available[0];
   const [states, setStates] = useState<Record<string, ProgressState>>(() => {
@@ -238,29 +239,29 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
     setAction({ kind: "account", href: "/progress", label: "Save your progress" });
   }, []);
 
-  const features: Record<Stage["id"], () => ReactNode> = {
-    demo: () => <div className={styles.trackerDemo} role="region" aria-label="Progress demo content">
+  const features = useMemo<Record<Stage["id"], ReactNode>>(() => ({
+    demo: <div className={styles.trackerDemo} role="region" aria-label="Progress demo content">
       <label className={styles.levelControl}>Level <select value={level} onChange={event => setLevel(event.target.value)}>{available.map(c => <option key={c.level} value={c.level}>{c.name}</option>)}</select></label>
       {!catalogs?.length && <p role="status">Showing an example syllabus while the published catalogue is unavailable.</p>}
       <div className={tracker.page} data-progress-preview data-tour-fitted-progress><ProgressTracker key={level} model={progress} redesign preview demo={{ onSave, fitted: true }} /></div>
     </div>,
-    planner: () => <PlannerClient model={planner} redesign demo onDemoSave={() => setAction({ kind: "account", href: "/planner", label: "Save your study plan" })} />,
-    practice: () => <div role="region" aria-label="Practice demo content"><TourQuestions onAnswer={recordPractice} /></div>,
-    tests: () => <div role="region" aria-label="Tests demo content"><TourQuestions test /></div>,
-    resources: () => <div className={styles.resourceStep}>
+    planner: <PlannerClient model={planner} redesign demo onDemoSave={() => setAction({ kind: "account", href: "/planner", label: "Save your study plan" })} />,
+    practice: <div role="region" aria-label="Practice demo content"><TourQuestions onAnswer={recordPractice} /></div>,
+    tests: <div role="region" aria-label="Tests demo content"><TourQuestions test /></div>,
+    resources: <div className={styles.resourceStep}>
       <TourResources initial={resources} onAction={setAction} />
       <div className={styles.controls}><Button asChild variant="secondary"><a href="#document" onClick={() => requestStage("document")}>Open the sample PDF</a></Button></div>
     </div>,
-    document: () => <JourneyDocument position={camera.position} index={stages.findIndex(stage => stage.id === "document") + 1} animate={camera.animate} />,
-    notes: () => <JourneyNotes />,
-    files: () => <FilesSurface catalog={catalog} onAction={setAction} />,
-    focus: () => <StudyTimer model={study} demo={{ auto: false, onComplete: completeFocus }} />,
-    analytics: () => <dl className={styles.metrics}>
+    document: <JourneyDocument position={camera.position} index={stages.findIndex(stage => stage.id === "document") + 1} animate={camera.animate} />,
+    notes: <JourneyNotes />,
+    files: <FilesSurface catalog={catalog} onAction={setAction} />,
+    focus: <StudyTimer model={study} demo={{ auto: false, onComplete: completeFocus }} />,
+    analytics: <dl className={styles.metrics}>
       <div><dt>Chapters completed</dt><dd>{Object.values(states).filter(state => state.completed_at).length}</dd></div>
       <div><dt>Practice answers correct</dt><dd>{Object.values(results).filter(Boolean).length} / {Object.keys(results).length}</dd></div>
       <div><dt>Focus time</dt><dd>{sessions.reduce((sum, session) => sum + session.durationSeconds, 0)}s</dd></div>
     </dl>,
-  };
+  }), [available, camera.animate, camera.position, catalog, catalogs?.length, completeFocus, level, onSave, planner, progress, recordPractice, resources, results, sessions, states, study]);
 
   function confirmNavigation(event: MouseEvent<HTMLDivElement>) {
     const link = (event.target instanceof Element ? event.target.closest("a[href]") : null) as HTMLAnchorElement | null;
