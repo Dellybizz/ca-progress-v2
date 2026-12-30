@@ -55,7 +55,7 @@ export default async function ResourcesPage({searchParams}:{searchParams:Promise
   {publicLanding&&<PageHeader eyebrow="CA Progress Resources" title="ICAI CA exam papers and suggested answers"
    description={description} actions={<SharePublicLibrary/>}/>}
   <ResourcesPreview key={context.contextKey+JSON.stringify(params)} materials={materials} initialLevel={context.selection?.level??'intermediate'}
-   initialParams={params} sessionScope={context.userId?context.contextKey:undefined} route={PUBLIC_RESOURCES_PATH}/>
+   initialParams={params} sessionScope={context.userId?context.contextKey:undefined} route="/resources"/>
  </>;
 }
 
