@@ -48,15 +48,17 @@ const materialDetail = (material: Material) => {
 };
 const documentName = (material: Material, label: string) => label + " — " + material.subject + ", " + material.title;
 
-function DocumentThumbnail({ document, label, accessibleName, fullCardName, route }: {
+function DocumentThumbnail({ document, label, accessibleName, fullCardName, route, onPreview }: {
   document: PdfLink | null;
   label: string;
   fullCardName?: string;
   accessibleName: string;
   route: string;
+  onPreview?: (label: string) => void;
 }) {
   if (!document) return <span className={styles.emptyCover} data-slot="resource-cover-placeholder" aria-hidden="true" />;
 
+  if (onPreview) return <Tooltip label={label}><button type="button" className={styles.thumbnail + " " + styles.demoDocument} aria-label={fullCardName ?? accessibleName} onClick={() => onPreview(accessibleName)}><span className={styles.thumbnailMedia}><span className={styles.demoCover}><Icon name="file-pdf" size="large" /><small>CA Progress</small></span><span className={styles.thumbnailLabel}>{label}</span></span></button></Tooltip>;
   return <Tooltip label={label}>
     <Link className={fullCardName ? styles.thumbnail + " " + styles.cardLink : styles.thumbnail}
       prefetch={false} aria-label={fullCardName ?? accessibleName}
@@ -92,8 +94,8 @@ export function ResourceFilterRail({open,onToggle,fields,children,search,active=
   </div>;
 }
 
-export function ResourcesPreview({ materials, initialLevel, initialParams = {}, sessionScope, route = "/resources-preview" }: {
-  materials: Material[] | null; initialLevel: string; initialParams?: ResourceParams; sessionScope?: string; route?: string;
+export function ResourcesPreview({ materials, initialLevel, initialParams = {}, sessionScope, route = "/resources-preview", demo = false }: {
+  materials: Material[] | null; initialLevel: string; initialParams?: ResourceParams; sessionScope?: string; route?: string; demo?: boolean;
 }) {
   const router = useRouter();
   const [initial] = useState(() => resourceBrowseDefaults(initialLevel, initialParams));
@@ -111,7 +113,7 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
   const [tab, setTab] = useState<"browse" | "study">("browse");
   const [ready, setReady] = useState(!sessionScope);
   const scroll = useRef(0), restoreScroll = useRef(false);
-  const storageKey = sessionScope ? resourceSessionKey(sessionScope) : undefined;
+  const storageKey = !demo && sessionScope ? resourceSessionKey(sessionScope) : undefined;
   useEffect(() => {
     if (!storageKey) return;
     let cancelled = false;
@@ -130,6 +132,7 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
     return () => { cancelled = true; };
   }, [storageKey, initial, explicitQuery]);
   const feedback = useNotifications();
+  const previewDocument = (label: string) => feedback.show({ id: "document-demo", title: label, description: "Document opening is disabled in this public demo.", tone: "neutral" });
   const all = useMemo(() => (materials ?? []).map(row => ({...row, group: academicResourceGroup(row)})), [materials]);
   const { level, group, subject } = filters;
   const { groupRows, subjectOptions } = useMemo(() => {
@@ -227,14 +230,14 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
           <CardDescription title={materialDetail(material)}>{materialDetail(material)}</CardDescription>
         </div>
         <div className={styles.thumbnails}>
-          <DocumentThumbnail route={route} document={material.paper} accessibleName={documentName(material, material.answers.length || material.category === "pyq" ? "Questions" : "PDF")} label={material.answers.length || material.category === "pyq" ? "Questions" : "PDF"}
+          <DocumentThumbnail route={route} onPreview={demo ? previewDocument : undefined} document={material.paper} accessibleName={documentName(material, material.answers.length || material.category === "pyq" ? "Questions" : "PDF")} label={material.answers.length || material.category === "pyq" ? "Questions" : "PDF"}
             fullCardName={fullCardName} />
           <div className={styles.answerSlot}>
-            <DocumentThumbnail route={route} document={answer ?? null} label="Answers" accessibleName={documentName(material, "Answers")} fullCardName={fullCardName} />
+            <DocumentThumbnail route={route} onPreview={demo ? previewDocument : undefined} document={answer ?? null} label="Answers" accessibleName={documentName(material, "Answers")} fullCardName={fullCardName} />
             {additionalAnswers.length > 0 && <div className={styles.additionalAnswers}>
               <Menu label={documentName(material, "Additional answers")} items={additionalAnswers.map((extra, index) => ({
                 id: extra.view, label: extra.label ?? "Answers " + (index + 2),
-                onSelect: () => router.push(viewerHref(extra.view, route, route === "/resources" ? "Resources" : "Resources preview")),
+                onSelect: () => demo ? previewDocument(extra.label ?? "Additional answer") : router.push(viewerHref(extra.view, route, route === "/resources" ? "Resources" : "Resources preview")),
               }))} trigger={({ open, toggle, controlsId, onKeyDown }) =>
                 <Button size="sm" variant="secondary" aria-label={documentName(material, "Additional answers")} aria-haspopup="menu"
                   aria-expanded={open} aria-controls={controlsId} onClick={toggle} onKeyDown={onKeyDown}>+{additionalAnswers.length}</Button>} />
@@ -277,7 +280,7 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
   const layoutVersion = rows.map(row => row.id).join(",");
   const browse = materials === null
     ? <StatusState state="error" title="Resources are temporarily unavailable" description="Try loading the catalogue again."
-      action={<Button type="button" onClick={() => router.refresh()}>Retry</Button>} />
+      action={demo ? undefined : <Button type="button" onClick={() => router.refresh()}>Retry</Button>} />
     : <ResourceFilterRail open={filterOpen} onToggle={() => desktop ? setSidebarDesktop(!filterOpen) : setSidebarMobile(!filterOpen)}
       fields={<>
           <FilterChoice kind="academic" label="Level" value={filters.level} options={Object.entries(courses).map(([value, label]) => [value, label, value === "foundation" ? "Fnd" : value === "intermediate" ? "Inter" : label] as const)}
@@ -296,7 +299,7 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
         {Object.entries(filters).some(([key, value]) => key === "level" ? value !== initialLevel : Boolean(value)) &&
           <Button type="button" variant="ghost" size="sm" onClick={reset}>Reset filters</Button>}
         <div className={styles.viewControls}>
-          {route === "/resources" && <Menu label="More resources" items={[
+          {!demo && route === "/resources" && <Menu label="More resources" items={[
             { id: "videos", label: "Videos", onSelect: () => router.push("/resources/videos") },
             { id: "weightage", label: "Academic weightage", onSelect: () => router.push("/resources?view=weightage") },
             { id: "classic", label: "Advanced catalogue", onSelect: () => router.push("/resources?view=classic") },
@@ -322,14 +325,14 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
             </DataListContent>
             <DataListActions>
               <div className={styles.listDocumentSlot}>
-              {row.paper && <Button asChild size="sm" variant="secondary">
+              {row.paper && (demo ? <Button size="sm" variant="secondary" aria-label={documentName(row, row.answers.length || row.category === "pyq" ? "Questions" : "PDF")} onClick={() => previewDocument(documentName(row, "Questions"))}>{row.answers.length || row.category === "pyq" ? "Questions" : "PDF"}</Button> : <Button asChild size="sm" variant="secondary">
                 <Link prefetch={false} aria-label={documentName(row, row.answers.length || row.category === "pyq" ? "Questions" : "PDF")} href={viewerHref(row.paper.view, route, route === "/resources" ? "Resources" : "Resources preview")}>
                   {row.answers.length || row.category === "pyq" ? "Questions" : "PDF"}
                 </Link>
-              </Button>}
+              </Button>)}
               </div>
               <div className={styles.listDocumentSlot}>
-              {row.answers.map((answer, index) => <Button asChild size="sm" variant="secondary" key={answer.view}>
+              {row.answers.map((answer, index) => demo ? <Button size="sm" variant="secondary" key={answer.view} aria-label={documentName(row, row.answers.length > 1 ? "Answers " + (index + 1) : "Answers")} onClick={() => previewDocument(documentName(row, "Answers"))}>{row.answers.length > 1 ? "Answers " + (index + 1) : "Answers"}</Button> : <Button asChild size="sm" variant="secondary" key={answer.view}>
                 <Link prefetch={false} aria-label={documentName(row, row.answers.length > 1 ? "Answers " + (index + 1) : "Answers")} href={viewerHref(answer.view, route, route === "/resources" ? "Resources" : "Resources preview")}>
                   {row.answers.length > 1 ? "Answers " + (index + 1) : "Answers"}
                 </Link>
@@ -344,13 +347,13 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
       </LayoutScrollRegion></LayoutMotionGroup>
     </ResourceFilterRail>;
 
-  return <div className={styles.page} data-resource-preview-workspace>
-    <h1 className="ca:sr-only">Resources</h1>
+  return <div className={styles.page} data-resource-preview-workspace={!demo || undefined} data-resource-demo={demo || undefined}>
+    {demo ? <h3 className="ca:sr-only">Resource library demo</h3> : <h1 className="ca:sr-only">Resources</h1>}
     <Tabs ariaLabel="Resources sections" value={tab} onValueChange={value => setTab(value === "study" ? "study" : "browse")} items={[
       { value: "browse", label: "Browse", content: browse },
       { value: "study", label: `Study list (${shortlist.length})`, content:
         shortlist.length ? <div className={styles.studyLayout}>
-          <p>Drag to reorder, or use Space and the arrow keys on a reorder handle. This list is saved for this browser session.</p>
+          <p>Drag to reorder, or use Space and the arrow keys on a reorder handle. {demo ? "This list is temporary." : "This list is saved for this browser session."}</p>
           <div className={styles.resultsScroll} role="region" aria-label="Saved resources" tabIndex={0}>
           <SortableGroup ids={shortlist.map(row => row.id)} onMove={move}>
             <AdaptiveGrid flow="fill" density="compact" className={styles.grid}>{shortlist.map((row, position) => <SortableRow key={row.id} id={row.id}
