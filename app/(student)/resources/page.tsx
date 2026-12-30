@@ -13,8 +13,8 @@ import {AcademicWeightage} from '@/components/resources/academic-weightage';
 
 export const dynamic = 'force-dynamic';
 type Params=Record<string,string|string[]|undefined>;
-const title = "CA Exam Papers, Suggested Answers, RTPs & MTPs";
-const description = "Browse ICAI past exam papers, available suggested answers, revision test papers and mock test papers for CA Foundation, Intermediate and Final. Filter by subject and attempt.";
+const title = "CA Inter Previous Year Question Papers & Answers";
+const description = "Browse ICAI CA Intermediate previous year question papers and available answers. Filter by group, subject and exam attempt.";
 
 export async function generateMetadata({searchParams}:{searchParams:Promise<Params>}):Promise<Metadata>{
  const [params,sessionCookies]=await Promise.all([searchParams,cookies()]);
@@ -52,7 +52,7 @@ export default async function ResourcesPage({searchParams}:{searchParams:Promise
  }
  const publicLanding=!context.userId&&isPublicResourcesQuery(Object.keys(params));
  return <>
-  {publicLanding&&<PageHeader eyebrow="CA Progress Resources" title="ICAI CA exam papers and suggested answers"
+  {publicLanding&&<PageHeader eyebrow="CA Progress Resources" title="CA Inter previous year question papers and answers"
    description={description} actions={<SharePublicLibrary/>}/>}
   <ResourcesPreview key={context.contextKey+JSON.stringify(params)} materials={materials} initialLevel={context.selection?.level??'intermediate'}
    initialParams={params} sessionScope={context.userId?context.contextKey:undefined} route="/resources"/>
