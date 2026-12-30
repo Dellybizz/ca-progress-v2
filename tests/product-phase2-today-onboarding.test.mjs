@@ -27,13 +27,17 @@ test("Product Phase 2 keeps onboarding short and stores preparation state withou
   assert.match(migration, /CREATE TABLE IF NOT EXISTS onboarding_experience/);
 });
 
-test("Home is the landing page; login and academic setup retain their existing destinations", () => {
+test("Public Home links to the workspace; signed-in routing, login and academic setup retain their existing destinations", () => {
   const home = read("app/page.tsx");
   const navigation = read("lib/auth/navigation.ts");
   const login = read("app/login/page.tsx");
   const onboarding = read("app/onboarding/page.tsx");
 
-  assert.match(home, /redirect\("\/dashboard"\)/);
+  assert.match(home, /href="\/dashboard"/);
+  assert.match(home, /href="\/login\?next=%2Fdashboard"/);
+  const proxy = read("proxy.ts");
+  assert.match(proxy, /request\.nextUrl\.pathname === "\/"[^\n]*request\.cookies\.has\("ca_session"\)/);
+  assert.match(proxy, /NextResponse\.redirect\(new URL\("\/dashboard", request\.nextUrl\.origin\)\)/);
   assert.match(navigation, /fallback = "\/planner\/today"/);
   assert.match(login, /"\/planner\/today"/);
   assert.match(onboarding, /setupWorkspaceDestination/);

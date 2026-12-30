@@ -1,3 +1,4 @@
+import { PUBLIC_SITE_ORIGIN } from "@/config/public-site";
 import { assetUrl } from "@/lib/assets/catalog";
 import type { Metadata, Viewport } from "next";
 import {Suspense} from "react";
@@ -15,6 +16,7 @@ import {SetupSyncRuntime} from '@/components/auth/onboarding/setup-sync-runtime'
 
 
 export const metadata: Metadata = {
+  metadataBase: new URL(PUBLIC_SITE_ORIGIN),
   title: { default: "CA Progress", template: "%s · CA Progress" },
   description: "Plan, study and track your CA journey in one focused workspace.",
   applicationName: "CA Progress",
