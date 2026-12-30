@@ -107,7 +107,6 @@
 .site[data-journey-cinematic="true"] .scene:not(:focus-within) :global(.planner-task:nth-child(-n+3)),
 .site[data-journey-cinematic="true"] .resourceStep:not(:focus-within) :global(.ui-card:nth-child(-n+6)),
 .site[data-journey-cinematic="true"] .scene:not(:focus-within) :global([data-file-key]:nth-child(-n+6)) {
-  opacity:calc(.7 + .3 * var(--journey-detail,1));
   translate:0 calc((1 - var(--journey-detail,1)) * var(--size-12));
 }
 .site[data-journey-cinematic="true"] .scene:not(:focus-within) :global([data-progress-subject]:nth-child(even)),

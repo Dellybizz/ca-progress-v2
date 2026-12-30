@@ -36,7 +36,7 @@ function dashboardGreeting(value: string) {
   return "Good evening";
 }
 
-export function GuestDashboard({ embedded = false }: { embedded?: boolean }) {
+export function GuestDashboard({ embedded = false, overviewLabel = "Study overview" }: { embedded?: boolean; overviewLabel?: string }) {
   return (
     <div className="student-dashboard student-dashboard--home">
       {!embedded && <PageHeader
@@ -46,7 +46,7 @@ export function GuestDashboard({ embedded = false }: { embedded?: boolean }) {
         description="Browse the study tools now. Sign in to personalize your dashboard and save your own course, plan and progress."
       />}
 
-      <section className="dashboard-overview-grid" aria-label="Study overview">
+      <section className="dashboard-overview-grid" aria-label={overviewLabel}>
         <Link prefetch={embedded ? false : undefined} href="/syllabus" className="dashboard-overview-card" aria-label="Browse subjects">
           <header className="dashboard-overview-card__header">
             <span className="dashboard-overview-card__icon"><Icon name="book" size={17}/></span>

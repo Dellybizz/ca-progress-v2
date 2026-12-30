@@ -297,7 +297,7 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
         <section id="finish" data-tour-stage className={styles.finalSection} aria-labelledby="finish-title">
           <motion.div className={styles.finalWorkspace + " " + styles.productWindow} style={finish.style}>
             <WindowBar href="/dashboard" label="workspace" />
-            <Suspense fallback={<SectionPlaceholder />}><GuestWorkspace embedded /></Suspense>
+            <Suspense fallback={<SectionPlaceholder />}><GuestWorkspace embedded overviewLabel="Study workspace recap" /></Suspense>
           </motion.div>
           <h2 id="finish-title">Your next step starts here.</h2>
           <Button asChild><Link href="/dashboard" prefetch={false} data-tour-direct>Open CA Progress <Icon name="arrow" /></Link></Button>

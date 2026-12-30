@@ -62,14 +62,20 @@ export function useJourneyCamera(root: RefObject<HTMLDivElement | null>, enabled
       total.set(Math.max(1, sections.length));
       follow(y);
     };
-    const observer = new ResizeObserver(measure);
+    let frame = 0;
+    const scheduleMeasurement = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    };
+    const observer = new ResizeObserver(scheduleMeasurement);
     observer.observe(container);
     sections.forEach(section => observer.observe(section));
-    window.addEventListener("resize", measure);
+    window.addEventListener("resize", scheduleMeasurement);
     measure();
     return () => {
       observer.disconnect();
-      window.removeEventListener("resize", measure);
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", scheduleMeasurement);
     };
   }, [enabled, follow, root, total]);
 
@@ -91,8 +97,7 @@ export type JourneyCamera = ReturnType<typeof useJourneyCamera>;
 export function useJourneyMovement(position: MotionValue<number>, index: number, animate: boolean, cinematic: boolean) {
   const local = useTransform(position, value => value - index);
   const y = useTransform(local, [-0.36, 0.25, 0.74, 1.12], cinematic ? [34, 0, 0, -22] : [12, 0, 0, 0]);
-  const opacity = useTransform(local, [-0.36, 0.21, 0.77, 1.1], cinematic ? [0.73, 1, 1, 0.86] : [0.92, 1, 1, 1]);
   const scale = useTransform(local, index === 0 ? [0.36, 0.85, 1.0, 1.15] : [-0.38, 0.3, 0.75, 1.12], index === 0 ? [0.89, 1, 1, 0.97] : [0.95, 1, 1, 0.97]);
   const detail = useTransform(local, [0.06, 0.52], [0, 1]);
-  return { detail, style: animate ? { y, opacity, ...(cinematic ? { scale } : {}) } : undefined };
+  return { detail, style: animate ? { y, ...(cinematic ? { scale } : {}) } : undefined };
 }
