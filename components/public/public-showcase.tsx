@@ -219,6 +219,11 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
   const [level, setLevel] = useState(available.find(c => c.level === "intermediate")?.level ?? available[0].level);
   const catalog = available.find(c => c.level === level) ?? available[0];
   const [active, setActive] = useState<string>("progress");
+  const [visitedTabs, setVisitedTabs] = useState<Set<string>>(() => new Set(["progress"]));
+  const selectTab = useCallback((next: string) => {
+    setActive(next);
+    setVisitedTabs(previous => previous.has(next) ? previous : new Set([...previous, next]));
+  }, []);
   const [states, setStates] = useState<Record<string, ProgressState>>(() => {
     const model = makeProgress(catalog, {});
     return Object.fromEntries(trackableRows(model.chapters, model.units ?? []).slice(0, 2).map(row => [row.id, { ...emptyState, completed_at: sampleDate }]));
@@ -256,13 +261,15 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
   }, []);
 
   const features: Record<typeof stages[number]["id"], () => ReactNode> = {
-    demo: () => <Tabs ariaLabel="Explore CA Progress features" value={active} onValueChange={setActive} items={tabs.map(tab => ({
+    demo: () => <Tabs ariaLabel="Explore CA Progress features" value={active} onValueChange={selectTab} items={tabs.map(tab => ({
       value: tab.id, label: tab.label, content: <div className={styles.demoPanel} role="region" aria-label={tab.label + " demo content"} tabIndex={0}>
+        {visitedTabs.has(tab.id) && <Suspense fallback={<SectionPlaceholder />}>
         {tab.id === "progress" ? <div className={styles.trackerDemo}>
           <label className={styles.levelControl}>Level <select value={level} onChange={event => setLevel(event.target.value)}>{available.map(c => <option key={c.level} value={c.level}>{c.level === "intermediate" ? "Intermediate" : c.level === "foundation" ? "Foundation" : "Final"}</option>)}</select></label>
           {!catalogs?.length && <p role="status">Showing an example syllabus while the published catalogue is unavailable.</p>}
           <div className={tracker.page} data-progress-preview><ProgressTracker key={level} model={progress} redesign preview demo={{ onSave }} /></div>
         </div> : tab.id === "planner" ? <PlannerClient model={planner} redesign demo onDemoSave={() => setAction({ kind: "account", href: "/planner", label: "Save your study plan" })} /> : tab.id === "practice" ? <TourQuestions onAnswer={recordPractice} /> : <TourQuestions test />}
+        </Suspense>}
       </div>
     }))} />,
     resources: () => <TourResources initial={resources} onAction={setAction} />,
@@ -309,7 +316,7 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
             <h1 id="hero-title">Your entire CA journey.<br /><span>One connected workspace.</span></h1>
             <p>Plan your studies, practise questions and see how your revision is coming along.</p>
             <div className={styles.controls}>
-              <Button asChild><a href="#demo" onClick={() => { setActive("practice"); requestStage("demo"); }}>Try a question</a></Button>
+              <Button asChild><a href="#demo" onClick={() => { selectTab("practice"); requestStage("demo"); }}>Try a question</a></Button>
               <Button asChild variant="secondary"><Link href="/dashboard" prefetch={false}>Open workspace</Link></Button>
             </div>
           </div>

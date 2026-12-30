@@ -16,6 +16,8 @@ test("the public tour restores one shared study window without changing the prod
   assert.match(show, /<WindowBar/);
   assert.match(show, /<ProgressTracker/);
   assert.match(show, /<Tabs ariaLabel="Explore CA Progress features"/);
+  assert.match(show, /visitedTabs.has\(tab.id\) && <Suspense/);
+  assert.match(show, /new Set\(\["progress"\]\)/);
   assert.match(show, /<PlannerClient model=\{planner\}/);
   assert.match(show, /<TourQuestions test/);
   assert.match(route, /getAcademicCatalog/);
