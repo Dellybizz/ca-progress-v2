@@ -1,35 +1,47 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { GET as samplePdf } from "../app/home-preview/sample-document/route.ts";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
-test("the public tour restores one shared study window without changing the production homepage", () => {
+test("the public journey uses one reversible Motion camera and keeps all real destinations", () => {
   const show = read("components/public/public-showcase.tsx");
+  const driver = read("components/public/journey-camera.tsx");
   const route = read("app/home-preview/page.tsx");
   assert.match(route, /robots: \{ index: false, follow: false \}/);
   assert.doesNotMatch(read("config/public-site.ts"), /"\/home-preview"/);
   assert.match(show, /new IntersectionObserver/);
   assert.match(show, /ready \? children\(\) : <SectionPlaceholder/);
-  assert.match(show, /requestAnimationFrame/);
-  assert.match(show, /prefers-reduced-motion/);
-  assert.match(show, /<WindowBar/);
+  assert.match(show, /<GuestWorkspace embedded/);
   assert.match(show, /<ProgressTracker/);
-  assert.match(show, /<Tabs ariaLabel="Explore CA Progress features"/);
-  assert.match(show, /visitedTabs.has\(tab.id\) && <Suspense/);
-  assert.match(show, /new Set\(\["progress"\]\)/);
   assert.match(show, /<PlannerClient model=\{planner\}/);
   assert.match(show, /<TourQuestions test/);
+  assert.match(driver, /useMotionValueEvent\(scrollY, "change", follow\)/);
+  assert.match(driver, /getLayoutMotionSettings/);
+  assert.doesNotMatch(show + driver, /window\.addEventListener\("scroll"|scrollTo\(/);
   assert.match(route, /getAcademicCatalog/);
   assert.match(route, /s.version.status === "published"/);
   assert.doesNotMatch(route, /academicCatalogue/);
-  for (const [id, href] of [["planner", "/planner"], ["progress", "/progress"], ["practice", "/practice"], ["tests", "/practice/tests"], ["resources", "/resources"], ["notes", "/notes"], ["files", "/my-study-files"], ["focus", "/study"], ["analytics", "/analytics"]]) {
+  for (const [id, href] of [["planner", "/planner"], ["demo", "/progress"], ["practice", "/practice"], ["tests", "/practice/tests"], ["resources", "/resources"], ["notes", "/notes"], ["files", "/my-study-files"], ["focus", "/study"], ["analytics", "/analytics"]]) {
     assert.ok(show.split("\n").some(line => line.includes('id: "' + id + '"') && line.includes('href: "' + href + '"')), id);
   }
   assert.match(show, /userId:null/);
   const css = read("components/public/public-showcase.module.css");
   const tokens = read("app/styles/tokens.css");
-  for (const [, token] of css.matchAll(/var\((--[\w-]+)/g)) if (token !== "--tour-enter") assert.ok(tokens.includes(token + ":"), token);
+  for (const [, token] of css.matchAll(/var\((--[\w-]+)/g)) if (token !== "--journey-detail") assert.ok(tokens.includes(token + ":"), token);
+});
+
+test("the tour PDF uses a three-page self-contained public fixture", async () => {
+  const response = samplePdf();
+  const source = await response.text();
+  assert.equal(response.headers.get("Content-Type"), "application/pdf");
+  assert.equal(response.headers.get("X-Robots-Tag"), "noindex, nofollow");
+  assert.match(source, /\/Count 3/);
+  const [, xref] = source.match(/startxref\n(\d+)/) ?? [];
+  assert.equal(source.slice(Number(xref), Number(xref) + 4), "xref");
+  assert.match(read("components/public/journey-document.tsx"), /<UniversalPdfViewer/);
+  assert.match(read("components/public/journey-document.tsx"), /presentationPage=/);
 });
 
 test("guest actions share the account/navigation confirmation without leaking file URLs", () => {

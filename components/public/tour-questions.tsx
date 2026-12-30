@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import styles from "./public-showcase.module.css";
 
@@ -16,11 +16,28 @@ export function TourQuestions({ test = false, onAnswer }: { test?: boolean; onAn
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [checked, setChecked] = useState(false);
+  const [deadline, setDeadline] = useState<number | null>(null);
+  const [remaining, setRemaining] = useState(180);
+  useEffect(() => {
+    if (!deadline || checked) return;
+    const tick = () => {
+      const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setRemaining(seconds);
+      if (seconds === 0) setChecked(true);
+    };
+    const timer = window.setInterval(tick, 250);
+    return () => window.clearInterval(timer);
+  }, [checked, deadline]);
   const question = sampleQuestions[index];
   const answer = answers[index];
   const total = sampleQuestions.length;
   const score = sampleQuestions.filter((item, i) => answers[i] === item.correct).length;
-  const restart = () => { setIndex(0); setAnswers({}); setChecked(false); };
+  const restart = () => { setIndex(0); setAnswers({}); setChecked(false); setDeadline(null); setRemaining(180); };
+  if (test && deadline === null) return <div className={styles.sample}>
+    <h3>Sample examination</h3>
+    <p>Three questions. Three minutes. See your solutions when the test ends.</p>
+    <div className={styles.controls}><Button onClick={() => setDeadline(Date.now() + 180_000)}>Start sample test</Button></div>
+  </div>;
   return <form className={styles.sample} onSubmit={event => {
     event.preventDefault();
     if (checked || answer === undefined) return;
@@ -28,7 +45,10 @@ export function TourQuestions({ test = false, onAnswer }: { test?: boolean; onAn
     setChecked(true);
     if (!test) onAnswer?.(index, answer === question.correct);
   }}>
-    <p className={styles.sectionLabel}>{test ? "Sample test · " : ""}Question {index + 1} of {total}</p>
+    <div className={styles.controls}>
+      <p className={styles.sectionLabel}>{test ? "Sample test · " : ""}Question {index + 1} of {total}</p>
+      {test && !checked && <span role="timer" aria-label="Time remaining">{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, "0")}</span>}
+    </div>
     {test && checked ? <div className={styles.feedback} role="status"><strong>Score: {score} / {total}</strong>{sampleQuestions.map((item, i) => <p key={item.prompt}>{i + 1}. {answers[i] === item.correct ? "Correct" : "Correct answer: " + item.options[item.correct]} — {item.explanation}</p>)}</div> : <>
       <fieldset className={styles.options} disabled={checked}>
         <legend>{question.prompt}</legend>

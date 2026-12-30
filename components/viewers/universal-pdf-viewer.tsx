@@ -14,7 +14,7 @@ import {loadPdfViewer,warmPdfRuntime} from '@/lib/resources/pdf-viewer-loader';
 export type UniversalPdfProps={
  source:string;title:string;canManage?:boolean;filename?:string;close?:ReactNode;actions?:ReactNode;ownerActions?:ReactNode;searchKey?:string;
  sourceError?:string;onSourceRetry?:()=>void;sourceRecovery?:ReactNode;
- initialPage?:number;onReadingPage?:(page:number)=>void;resourceAi?:{id:string;kind:'paper'|'answer'};
+ initialPage?:number;presentationPage?:number;onReadingPage?:(page:number)=>void;resourceAi?:{id:string;kind:'paper'|'answer'};
 };
 type Stage={getZoomLevel():number;zoomTo(options:{level:number}):void;getCurrentPageIndex():number;getPageCount():number;goToPage(index:number):void};
 type ViewerCommand='document:download'|'document:print'|'view:fullscreen'|'panel:search';
@@ -48,7 +48,7 @@ function brandTheme():Theme{
 
 // One PDF chrome and command layout on every route. The surrounding app
 // supplies the protected URL, optional close/navigation and academic actions.
-export function UniversalPdfViewer({source,title,filename,close,actions,ownerActions,initialPage=1,onReadingPage,resourceAi,canManage=false,sourceError,onSourceRetry,sourceRecovery}:UniversalPdfProps){
+export function UniversalPdfViewer({source,title,filename,close,actions,ownerActions,initialPage=1,presentationPage,onReadingPage,resourceAi,canManage=false,sourceError,onSourceRetry,sourceRecovery}:UniversalPdfProps){
  const host=useRef<HTMLDivElement>(null);
  const presentation=useRef<HTMLElement>(null);
  const {fullscreen,expanded,toggleFullscreen}=useViewerFullscreen(presentation);
@@ -183,6 +183,11 @@ export function UniversalPdfViewer({source,title,filename,close,actions,ownerAct
    element?.remove();
   };
  },[source,filename,title,startingPage,canManage,retry]);
+ const syncPresentationPage=useEffectEvent((next:number)=>jump(next));
+ useEffect(()=>{
+  if(presentationPage===undefined||!ready||!originalActive||openedSource!==source)return;
+  syncPresentationPage(presentationPage);
+ },[presentationPage,ready,originalActive,openedSource,source]);
  function jump(next:number){
   const viewer=currentViewer.current;
   if(!viewer)return;

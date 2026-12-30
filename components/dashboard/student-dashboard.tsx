@@ -36,18 +36,18 @@ function dashboardGreeting(value: string) {
   return "Good evening";
 }
 
-function GuestDashboard() {
+export function GuestDashboard({ embedded = false }: { embedded?: boolean }) {
   return (
     <div className="student-dashboard student-dashboard--home">
-      <PageHeader
+      {!embedded && <PageHeader
         preview={false}
         eyebrow="Home"
         title="Explore your CA study workspace."
         description="Browse the study tools now. Sign in to personalize your dashboard and save your own course, plan and progress."
-      />
+      />}
 
       <section className="dashboard-overview-grid" aria-label="Study overview">
-        <Link href="/syllabus" className="dashboard-overview-card" aria-label="Browse subjects">
+        <Link prefetch={embedded ? false : undefined} href="/syllabus" className="dashboard-overview-card" aria-label="Browse subjects">
           <header className="dashboard-overview-card__header">
             <span className="dashboard-overview-card__icon"><Icon name="book" size={17}/></span>
             <div><strong>Subjects</strong><small>Explore the syllabus</small></div>
@@ -62,7 +62,7 @@ function GuestDashboard() {
           </div>
         </Link>
 
-        <Link href="/study" className="dashboard-overview-card" aria-label="Open Focus">
+        <Link prefetch={embedded ? false : undefined} href="/study" className="dashboard-overview-card" aria-label="Open Focus">
           <header className="dashboard-overview-card__header">
             <span className="dashboard-overview-card__icon"><Icon name="timer" size={17}/></span>
             <div><strong>Focus</strong><small>Start a timed session</small></div>
@@ -77,7 +77,7 @@ function GuestDashboard() {
           </div>
         </Link>
 
-        <Link href="/progress" className="dashboard-overview-card dashboard-overview-card--progress" aria-label="Explore progress tracking">
+        <Link prefetch={embedded ? false : undefined} href="/progress" className="dashboard-overview-card dashboard-overview-card--progress" aria-label="Explore progress tracking">
           <header className="dashboard-overview-card__header">
             <span className="dashboard-overview-card__icon"><Icon name="chart" size={17}/></span>
             <div><strong>Progress</strong><small>See how tracking works</small></div>
@@ -92,6 +92,7 @@ function GuestDashboard() {
         </Link>
       </section>
 
+      {!embedded && <>
       <section className="dashboard-home-grid">
         <Card className="dashboard-next-card">
           <CardHeader title="Get started" />
@@ -107,9 +108,9 @@ function GuestDashboard() {
           <CardHeader title="Quick actions"/>
           <CardBody>
             <div className="dashboard-quick-actions">
-              <Link href="/syllabus" className="dashboard-quick-action"><span><Icon name="subject" size={16}/></span><strong>Browse Subjects</strong><small>Explore the syllabus</small></Link>
-              <Link href="/updates" className="dashboard-quick-action"><span><Icon name="bell" size={16}/></span><strong>ICAI Updates</strong><small>View official updates</small></Link>
-              <Link href="/login?next=%2Fdashboard" className="dashboard-quick-action"><span><Icon name="arrow" size={16}/></span><strong>Sign In</strong><small>Save your workspace</small></Link>
+              <Link prefetch={embedded ? false : undefined} href="/syllabus" className="dashboard-quick-action"><span><Icon name="subject" size={16}/></span><strong>Browse Subjects</strong><small>Explore the syllabus</small></Link>
+              <Link prefetch={embedded ? false : undefined} href="/updates" className="dashboard-quick-action"><span><Icon name="bell" size={16}/></span><strong>ICAI Updates</strong><small>View official updates</small></Link>
+              <Link prefetch={embedded ? false : undefined} href="/login?next=%2Fdashboard" className="dashboard-quick-action"><span><Icon name="arrow" size={16}/></span><strong>Sign In</strong><small>Save your workspace</small></Link>
             </div>
           </CardBody>
         </Card>
@@ -124,6 +125,7 @@ function GuestDashboard() {
           </div>
         </CardBody>
       </Card>
+      </>}
     </div>
   );
 }
