@@ -178,7 +178,7 @@ export function ProgressTracker({
   initialChapterId?: string;
   redesign?: boolean;
   preview?: boolean;
-  demo?: { onSave: (rows: ProgressChapter[]) => void };
+  demo?: { onSave: (rows: ProgressChapter[]) => void; fitted?: boolean };
 }) {
   const initialChapter = initialChapterId ? model.chapters.find((chapter) => chapter.id === initialChapterId) ?? model.units?.find(unit=>unit.id===initialChapterId) ?? null : null;
   const [chapters, setChapters] = useState(()=>[...model.chapters,...(model.units??[])]);
@@ -196,7 +196,8 @@ export function ProgressTracker({
   const [group, setGroup] = useState("all");
   const [completion, setCompletion] = useState("all");
   const legacyMobileFilters=useSyncExternalStore(subscribeFilterViewport,filterViewportIsMobile,filterViewportServerSnapshot);
-  const previewDesktop=useFilterRailDesktop();
+  const filterRailDesktop=useFilterRailDesktop();
+  const previewDesktop=demo?.fitted || filterRailDesktop;
   const [previewDesktopVisibility,setPreviewDesktopVisibility]=useState<boolean>();
   const [previewMobileVisibility,setPreviewMobileVisibility]=useState<boolean>();
   const [filterVisibility,setLegacyFiltersOpen]=useState<boolean|null>(null);

@@ -62,7 +62,8 @@ test("Responsive filter visibility shares the resource rail viewport contract wi
  const resources=read("app/(student)/resources-preview/resources-preview.tsx");
  const shared=read("lib/design/filter-rail-viewport.ts");
  assert.match(tracker,/useSyncExternalStore\(subscribeFilterViewport,filterViewportIsMobile,filterViewportServerSnapshot\)/);
- assert.match(tracker,/const previewDesktop=useFilterRailDesktop\(\)/);
+ assert.match(tracker,/const filterRailDesktop=useFilterRailDesktop\(\)/);
+ assert.match(tracker,/const previewDesktop=demo\?\.fitted \|\| filterRailDesktop/);
  assert.match(tracker,/const filtersOpen=preview\?filterRailOpen\(previewDesktop,previewDesktopVisibility,previewMobileVisibility\):filterVisibility\?\?!legacyMobileFilters/);
  assert.match(resources,/const desktop = useFilterRailDesktop\(\)/);
  assert.match(resources,/filterRailOpen\(desktop, sidebarDesktop, sidebarMobile\)/);

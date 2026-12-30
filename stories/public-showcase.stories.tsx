@@ -43,6 +43,17 @@ export const ProgressSignIn: StoryObj<typeof meta> = {
     const section = canvasElement.querySelector("#demo") as HTMLElement;
     await openTourSection(canvasElement, "Progress", section);
     const progress = within(await within(section).findByRole("region", { name: "Progress demo content" }, { timeout: 10000 }));
+    const frame = section.querySelector<HTMLElement>("[data-tour-frame]");
+    const workspace = section.querySelector<HTMLElement>("[data-tour-surface]");
+    await waitFor(() => {
+      if (!frame || !workspace) throw new Error("Progress preview frame is missing");
+      const fitted = workspace.getBoundingClientRect();
+      const bounds = frame.getBoundingClientRect();
+      expect(workspace.offsetWidth).toBe(1280);
+      expect(Math.abs(fitted.width - bounds.width)).toBeLessThan(2);
+      expect(Math.abs(fitted.height - bounds.height)).toBeLessThan(2);
+    });
+    await expect(progress.getByRole("complementary", { name: "Chapter filters" })).toBeVisible();
     const unit = within(await progress.findByRole("group", { name: "Cash Flow Statements stages" }));
     await userEvent.click(unit.getByRole("button", { name: "First Completion, completed" }));
     await userEvent.click(progress.getByRole("button", { name: "Save changes" }));

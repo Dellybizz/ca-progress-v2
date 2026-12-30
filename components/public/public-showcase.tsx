@@ -1,13 +1,13 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type MouseEvent } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type MouseEvent } from "react";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Button } from "@/components/ui/button";
 import { TourActionDialog, type TourAction } from "./tour-action-dialog";
 import { Icon } from "@/components/ui/icon";
-import { motion, type MotionStyle } from "motion/react";
-import { useJourneyCamera, useJourneyMovement, type JourneyCamera } from "./journey-camera";
+import { motion } from "motion/react";
+import { useJourneyCamera } from "./journey-camera";
 import type { ProgressChapter, ProgressReadyModel, ProgressState } from "@/lib/progress/types";
 import { buildAnalytics } from "@/lib/progress/analytics-model";
 import { trackableRows } from "@/lib/progress/tracked-rows.mjs";
@@ -41,20 +41,20 @@ const sampleCatalog: ShowcaseCatalog = {
     { id: "tax", groupId: "group-1", title: "Taxation", chapters: [{ id: "income", title: "Income Tax", number: "3", units: [] }] },
   ],
 };
-const GuestWorkspace = lazy(() => import("@/components/dashboard/student-dashboard").then(module => ({ default: module.GuestDashboard })));
+const fallbackCatalogs = [sampleCatalog];
 const JourneyDocument = lazy(() => import("./journey-document").then(module => ({ default: module.JourneyDocument })));
 
 const stages = [
-  { id: "demo", label: "Progress", href: "/progress", title: "Know where you stand.", description: "Open a subject, unfold its chapters and mark a sample milestone." },
-  { id: "planner", label: "Planner", href: "/planner", title: "Turn your syllabus into a plan.", description: "See how study, revision and practice fit into your week." },
-  { id: "resources", label: "Resources", href: "/resources", title: "Find what you need to study.", description: "Browse past papers by course, subject and attempt." },
-  { id: "document", label: "PDF viewer", href: "/resources", title: "Explore your study material.", description: "Open an example paper and turn through it in the same PDF viewer." },
-  { id: "notes", label: "Notes", href: "/notes", title: "Make knowledge your own.", description: "Watch the working take shape in Notes 2.0, then try the pen." },
-  { id: "practice", label: "Practice", href: "/practice", title: "Practise with purpose.", description: "Answer a question, review the working and try the next one." },
-  { id: "tests", label: "Tests", href: "/practice/tests", title: "Prepare for exam day.", description: "Make your way through a timed sample and review your score." },
-  { id: "files", label: "My Files", href: "/my-study-files", title: "Everything in its place.", description: "Keep your worksheets, papers and revision notes together." },
-  { id: "focus", label: "Pomodoro", href: "/study", title: "Make time for focused study.", description: "Start, pause and finish a sample focus session." },
-  { id: "analytics", label: "Analytics", href: "/analytics", title: "See how far you’ve come.", description: "Follow the progress, practice and focus time from this tour." },
+  { id: "demo", frame: "workspace", label: "Progress", href: "/progress", title: "Know where you stand.", description: "Open a subject, unfold its chapters and mark a sample milestone." },
+  { id: "planner", frame: "workspace", label: "Planner", href: "/planner", title: "Turn your syllabus into a plan.", description: "See how study, revision and practice fit into your week." },
+  { id: "resources", frame: "workspace", label: "Resources", href: "/resources", title: "Find what you need to study.", description: "Browse past papers by course, subject and attempt." },
+  { id: "document", frame: "editor", label: "PDF viewer", href: "/resources", title: "Explore your study material.", description: "Open an example paper and turn through it in the same PDF viewer." },
+  { id: "notes", frame: "editor", label: "Notes", href: "/notes", title: "Make knowledge your own.", description: "Watch the working take shape in Notes 2.0, then try the pen." },
+  { id: "practice", frame: "compact", label: "Practice", href: "/practice", title: "Practise with purpose.", description: "Answer a question, review the working and try the next one." },
+  { id: "tests", frame: "compact", label: "Tests", href: "/practice/tests", title: "Prepare for exam day.", description: "Make your way through a timed sample and review your score." },
+  { id: "files", frame: "workspace", label: "My Files", href: "/my-study-files", title: "Everything in its place.", description: "Keep your worksheets, papers and revision notes together." },
+  { id: "focus", frame: "compact", label: "Pomodoro", href: "/study", title: "Make time for focused study.", description: "Start, pause and finish a sample focus session." },
+  { id: "analytics", frame: "compact", label: "Analytics", href: "/analytics", title: "See how far you’ve come.", description: "Follow the progress, practice and focus time from this tour." },
 ] as const;
 
 type Stage = typeof stages[number];
@@ -106,15 +106,37 @@ function WindowBar({ href, label }: { href: string; label: string }) {
   </div>;
 }
 
-function Scene({ stage, index, children, camera, requested }: {
-  stage: Stage; index: number; children: () => ReactNode; camera: JourneyCamera; requested: boolean;
+function FittedPreview({ frame, children }: { frame: Stage["frame"]; children: ReactNode }) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const workspace = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const target = viewport.current;
+    const surface = workspace.current;
+    if (!target || !surface) return;
+    const fit = () => {
+      const scale = Math.min(target.clientWidth / surface.offsetWidth, target.clientHeight / surface.offsetHeight, 1);
+      if (scale > 0) surface.style.setProperty("--tour-fit-scale", String(scale));
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(target);
+    fit();
+    return () => observer.disconnect();
+  }, []);
+
+  return <div ref={viewport} className={styles.fitFrame} data-tour-frame={frame}>
+    <div ref={workspace} className={styles.fitWorkspace} data-tour-surface>{children}</div>
+  </div>;
+}
+
+const Scene = memo(function Scene({ stage, children, current, requested }: {
+  stage: Stage; children: ReactNode; current: boolean; requested: boolean;
 }) {
   const section = useRef<HTMLElement>(null);
   const [nearViewport, setNearViewport] = useState(false);
   const [seen, setSeen] = useState(false);
   const temporary = stage.id === "document" || stage.id === "notes";
   const ready = nearViewport || (seen ? !temporary : requested);
-  const movement = useJourneyMovement(camera.position, index, camera.animate, camera.cinematic);
 
   useEffect(() => {
     const element = section.current;
@@ -132,19 +154,21 @@ function Scene({ stage, index, children, camera, requested }: {
   }, [temporary]);
 
   return <section ref={section} id={stage.id} data-tour-stage data-tour-ready={ready}
-    data-current={camera.chapter === stage.id} data-journey-step={stage.id} className={styles.scene} aria-labelledby={stage.id + "-title"}>
+    data-current={current} className={styles.scene} aria-labelledby={stage.id + "-title"}>
     <div className={styles.sceneHeading}>
       <h2 id={stage.id + "-title"}>{stage.title}</h2>
       <p>{stage.description}</p>
     </div>
     <div className={styles.scenePin}>
-      <motion.div className={styles.productWindow} style={{ ...movement.style, ...(camera.cinematic ? { "--journey-detail": movement.detail } : {}) } as MotionStyle}>
+      <div className={styles.productWindow}>
         <WindowBar href={stage.href} label={stage.id === "document" ? "Resources" : stage.label} />
-        <Suspense fallback={<SectionPlaceholder />}>{ready ? children() : <SectionPlaceholder />}</Suspense>
-      </motion.div>
+        <FittedPreview frame={stage.frame}>
+          <Suspense fallback={<SectionPlaceholder />}>{ready ? children : <SectionPlaceholder />}</Suspense>
+        </FittedPreview>
+      </div>
     </div>
   </section>;
-}
+});
 
 function JourneyNotes() {
   const [writing, setWriting] = useState(false);
@@ -178,7 +202,7 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
   catalogs?: ShowcaseCatalog[]; resources?: ShowcaseResource[]; autoTour?: boolean; date?: string;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const available = catalogs?.length ? catalogs : [sampleCatalog];
+  const available = catalogs?.length ? catalogs : fallbackCatalogs;
   const [level, setLevel] = useState(available.find(c => c.level === "intermediate")?.level ?? available[0].level);
   const catalog = available.find(c => c.level === level) ?? available[0];
   const [states, setStates] = useState<Record<string, ProgressState>>(() => {
@@ -194,8 +218,6 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
   const planner = useMemo(() => makePlanner(catalog, date), [catalog, date]);
   const study = useMemo(() => makeStudy(catalog, sessions), [catalog, sessions]);
   const camera = useJourneyCamera(root, autoTour);
-  const hero = useJourneyMovement(camera.position, 0, camera.animate, camera.cinematic);
-  const finish = useJourneyMovement(camera.position, stages.length + 1, camera.animate, camera.cinematic);
 
   const recordPractice = useCallback((question: number, correct: boolean) => {
     setResults(previous => ({ ...previous, [question]: correct }));
@@ -217,29 +239,29 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
     setAction({ kind: "account", href: "/progress", label: "Save your progress" });
   }, []);
 
-  const features: Record<Stage["id"], () => ReactNode> = {
-    demo: () => <div className={styles.trackerDemo} role="region" aria-label="Progress demo content">
+  const features = useMemo<Record<Stage["id"], ReactNode>>(() => ({
+    demo: <div className={styles.trackerDemo} role="region" aria-label="Progress demo content">
       <label className={styles.levelControl}>Level <select value={level} onChange={event => setLevel(event.target.value)}>{available.map(c => <option key={c.level} value={c.level}>{c.name}</option>)}</select></label>
       {!catalogs?.length && <p role="status">Showing an example syllabus while the published catalogue is unavailable.</p>}
-      <div className={tracker.page} data-progress-preview><ProgressTracker key={level} model={progress} redesign preview demo={{ onSave }} /></div>
+      <div className={tracker.page} data-progress-preview data-tour-fitted-progress><ProgressTracker key={level} model={progress} redesign preview demo={{ onSave, fitted: true }} /></div>
     </div>,
-    planner: () => <PlannerClient model={planner} redesign demo onDemoSave={() => setAction({ kind: "account", href: "/planner", label: "Save your study plan" })} />,
-    practice: () => <div role="region" aria-label="Practice demo content"><TourQuestions onAnswer={recordPractice} /></div>,
-    tests: () => <div role="region" aria-label="Tests demo content"><TourQuestions test /></div>,
-    resources: () => <div className={styles.resourceStep}>
+    planner: <PlannerClient model={planner} redesign demo onDemoSave={() => setAction({ kind: "account", href: "/planner", label: "Save your study plan" })} />,
+    practice: <div role="region" aria-label="Practice demo content"><TourQuestions onAnswer={recordPractice} /></div>,
+    tests: <div role="region" aria-label="Tests demo content"><TourQuestions test /></div>,
+    resources: <div className={styles.resourceStep}>
       <TourResources initial={resources} onAction={setAction} />
       <div className={styles.controls}><Button asChild variant="secondary"><a href="#document" onClick={() => requestStage("document")}>Open the sample PDF</a></Button></div>
     </div>,
-    document: () => <JourneyDocument position={camera.position} index={stages.findIndex(stage => stage.id === "document") + 1} animate={camera.animate} />,
-    notes: () => <JourneyNotes />,
-    files: () => <FilesSurface catalog={catalog} onAction={setAction} />,
-    focus: () => <StudyTimer model={study} demo={{ auto: false, onComplete: completeFocus }} />,
-    analytics: () => <dl className={styles.metrics}>
+    document: <JourneyDocument position={camera.position} index={stages.findIndex(stage => stage.id === "document") + 1} animate={camera.animate} />,
+    notes: <JourneyNotes />,
+    files: <FilesSurface catalog={catalog} onAction={setAction} />,
+    focus: <StudyTimer model={study} demo={{ auto: false, onComplete: completeFocus }} />,
+    analytics: <dl className={styles.metrics}>
       <div><dt>Chapters completed</dt><dd>{Object.values(states).filter(state => state.completed_at).length}</dd></div>
       <div><dt>Practice answers correct</dt><dd>{Object.values(results).filter(Boolean).length} / {Object.keys(results).length}</dd></div>
       <div><dt>Focus time</dt><dd>{sessions.reduce((sum, session) => sum + session.durationSeconds, 0)}s</dd></div>
     </dl>,
-  };
+  }), [available, camera.animate, camera.position, catalog, catalogs?.length, completeFocus, level, onSave, planner, progress, recordPractice, resources, results, sessions, states, study]);
 
   function confirmNavigation(event: MouseEvent<HTMLDivElement>) {
     const link = (event.target instanceof Element ? event.target.closest("a[href]") : null) as HTMLAnchorElement | null;
@@ -281,24 +303,12 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
               <Button asChild variant="secondary"><a href="#demo" onClick={() => requestStage("demo")}>Scroll to explore</a></Button>
             </div>
           </div>
-          <motion.div className={styles.heroWorkspace + " " + styles.productWindow} style={hero.style}>
-            <WindowBar href="/dashboard" label="workspace" />
-            <nav className={styles.workspaceLinks} aria-label="Study workspace shortcuts">
-              {stages.filter(stage => ["demo", "planner", "resources", "notes", "practice", "files"].includes(stage.id)).map(stage =>
-                <a key={stage.id} href={"#" + stage.id} onClick={() => requestStage(stage.id)}>{stage.label}</a>)}
-            </nav>
-            <Suspense fallback={<SectionPlaceholder />}><GuestWorkspace embedded /></Suspense>
-          </motion.div>
         </section>
         <div className={styles.story}>
-          {stages.map((stage, index) => <Scene key={stage.id} stage={stage} index={index + 1}
-            requested={requestedStage === stage.id} camera={camera}>{features[stage.id]}</Scene>)}
+          {stages.map(stage => <Scene key={stage.id} stage={stage} current={camera.chapter === stage.id}
+            requested={requestedStage === stage.id}>{features[stage.id]}</Scene>)}
         </div>
         <section id="finish" data-tour-stage className={styles.finalSection} aria-labelledby="finish-title">
-          <motion.div className={styles.finalWorkspace + " " + styles.productWindow} style={finish.style}>
-            <WindowBar href="/dashboard" label="workspace" />
-            <Suspense fallback={<SectionPlaceholder />}><GuestWorkspace embedded overviewLabel="Study workspace recap" /></Suspense>
-          </motion.div>
           <h2 id="finish-title">Your next step starts here.</h2>
           <Button asChild><Link href="/dashboard" prefetch={false} data-tour-direct>Open CA Progress <Icon name="arrow" /></Link></Button>
         </section>
