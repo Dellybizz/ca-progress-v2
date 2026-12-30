@@ -80,7 +80,10 @@ test("Progress preserves marks and safe recovery when manual milestones are clea
 
 test("Product Phase 4 keeps milestone dates in state while the compact tracker stays XP-independent", () => {
   const tracker = read("components/progress/progress-tracker.tsx");
-  const progress = read("lib/progress/service.ts");
+  const progressService = read("lib/progress/service.ts");
+  const progress = read("lib/progress/analytics-model.ts");
+  assert.match(progressService, /buildAnalytics/);
+  assert.doesNotMatch(progressService, /\bxp\b|experience_points|xp_total/i);
   assert.match(tracker, /completed_at/);
   assert.match(tracker, /revision_1_at/);
   assert.doesNotMatch(tracker, /First completion:/);
@@ -92,10 +95,12 @@ test("Product Phase 4 keeps milestone dates in state while the compact tracker s
 
 test("Product Phase 4 exposes the same progress truth to Today, Analytics and Chapter Hub", () => {
   const service = read("lib/tests/phase4.ts");
-  const analytics = read("app/(student)/analytics/page.tsx");
+  const analyticsRoute = read("app/(student)/analytics/page.tsx");
+  const analytics = read("components/analytics/analytics-workspace.tsx");
+  assert.match(analyticsRoute, /AnalyticsWorkspace/);
   const hub = read("lib/chapter-hub/service.ts");
   assert.match(service, /'progress_changed','chapter_progress'/);
-  assert.match(analytics, /getProgressPageModel\(\)/);
+  assert.match(analyticsRoute, /getProgressPageModel\(\)/);
   assert.match(analytics, /analytics\.testPercent/);
   assert.match(analytics, /analytics\.revisionPercent/);
   assert.match(hub, /FROM chapter_progress WHERE user_id=\?1 AND chapter_id=\?2/);

@@ -52,7 +52,7 @@ export function StudyTimer({ model: serverModel, initialSubjectId, initialChapte
   const [demoTimer,setDemoTimer] = useState<StudyTimerSnapshot|null>(null);
   const demoStarted = useRef(false);
   const timer = demo ? demoTimer : optimisticEnded ? null : model.timer;
-  const timerStatus = (demo ? timer?.status : optimisticStatus) ?? timer?.status ?? (optimisticStartedAt !== null ? "running" : null);
+  const timerStatus = optimisticStatus ?? timer?.status ?? (optimisticStartedAt !== null ? "running" : null);
   const safeInitialTask = !timer && initialTaskId ? model.tasks.find((task) => task.id === initialTaskId) ?? null : null;
   const requestedSubjectId = safeInitialTask?.subjectId ?? initialSubjectId ?? null;
   const initialSubject = !timer && requestedSubjectId ? model.subjects.find((subject) => subject.id === requestedSubjectId) ?? null : null;
