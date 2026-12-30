@@ -30,3 +30,9 @@ The scroll timeline follows MDN CSS view progress timelines (https://developer.m
 ## Production build recovery
 
 The production Next.js webpack build reproduced the CSS minifier failure on the preview stylesheet. The tour uses a single animation-frame scroll observer to update section position, with token-based CSS transforms and complementary active-section highlighting. Native scrolling and both motion preferences are supported. The public Resources tour links directly to the real library from document cards. Destination coverage includes all nine workspace links.
+
+## Progressive visitor tour
+
+Each feature opens its own workspace. Section shells render immediately and load their interactive content near the viewport. The public Resources response contains published metadata and opaque demo identifiers, with document actions requiring confirmation. Progress and Analytics render simplified running examples. Save progress uses the existing sign-in flow to open the student's own progress page. Practice and Tests reuse the original tour's illustrative questions.
+
+The Notes scene opens a dedicated tour surface using the production Notes document, format, canvas and ink engine. The short sample is transient. Pen, eraser and undo are available after choosing to write. Six seconds of inactivity restores the sample working and restarts the loop. The viewer does not consume page scrolling while idle, and forwards wheel movement to the parent while active. The account editor and data remain isolated.
