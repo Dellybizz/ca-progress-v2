@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
-import { useMotionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "motion/react";
+import { useMotionValue, useMotionValueEvent, useScroll, useTransform } from "motion/react";
 import { getLayoutMotionSettings, getServerLayoutMotionSettings, subscribeLayoutMotion } from "@/lib/design/layout-motion-settings";
 import { viewportAtLeast } from "@/lib/design/responsive";
 
@@ -24,6 +24,7 @@ export function useJourneyCamera(root: RefObject<HTMLDivElement | null>, enabled
   const progress = useTransform(() => position.get() / Math.max(1, total.get()));
   const stops = useRef<Stop[]>([]);
   const scrollLimit = useRef(0);
+  const activeChapter = useRef("hero");
   const [chapter, setChapter] = useState("hero");
   const preferences = useSyncExternalStore(subscribeLayoutMotion, getLayoutMotionSettings, getServerLayoutMotionSettings);
   const desktop = useSyncExternalStore(subscribeDesktop, desktopReady, () => false);
@@ -42,7 +43,10 @@ export function useJourneyCamera(root: RefObject<HTMLDivElement | null>, enabled
     const end = timeline[index + 1]?.top ?? current.bottom;
     const fraction = Math.max(0, Math.min(1, (line - current.top) / Math.max(1, end - current.top)));
     position.set(index === timeline.length - 1 && y >= scrollLimit.current - 2 ? timeline.length : index + fraction);
-    setChapter(previous => previous === current.id ? previous : current.id);
+    if (activeChapter.current !== current.id) {
+      activeChapter.current = current.id;
+      setChapter(current.id);
+    }
   }, [enabled, position]);
 
   useMotionValueEvent(scrollY, "change", follow);
@@ -69,7 +73,6 @@ export function useJourneyCamera(root: RefObject<HTMLDivElement | null>, enabled
     };
     const observer = new ResizeObserver(scheduleMeasurement);
     observer.observe(container);
-    sections.forEach(section => observer.observe(section));
     window.addEventListener("resize", scheduleMeasurement);
     measure();
     return () => {
@@ -92,12 +95,3 @@ export function useJourneyCamera(root: RefObject<HTMLDivElement | null>, enabled
   return { chapter, position, progress, animate, cinematic };
 }
 
-export type JourneyCamera = ReturnType<typeof useJourneyCamera>;
-
-export function useJourneyMovement(position: MotionValue<number>, index: number, animate: boolean, cinematic: boolean) {
-  const local = useTransform(position, value => value - index);
-  const y = useTransform(local, [-0.36, 0.25, 0.74, 1.12], cinematic ? [34, 0, 0, -22] : [12, 0, 0, 0]);
-  const scale = useTransform(local, index === 0 ? [0.36, 0.85, 1.0, 1.15] : [-0.38, 0.3, 0.75, 1.12], index === 0 ? [0.89, 1, 1, 0.97] : [0.95, 1, 1, 0.97]);
-  const detail = useTransform(local, [0.06, 0.52], [0, 1]);
-  return { detail, style: animate ? { y, ...(cinematic ? { scale } : {}) } : undefined };
-}

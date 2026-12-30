@@ -13,7 +13,11 @@ test("the public journey uses one reversible Motion camera and keeps all real de
   assert.doesNotMatch(read("config/public-site.ts"), /"\/home-preview"/);
   assert.match(show, /new IntersectionObserver/);
   assert.match(show, /ready \? children\(\) : <SectionPlaceholder/);
-  assert.match(show, /<GuestWorkspace embedded/);
+  assert.doesNotMatch(show, /GuestWorkspace|Study workspace shortcuts/);
+  assert.match(show, /<FittedPreview frame=\{stage.frame\}/);
+  assert.match(show, /target.clientWidth \/ surface.offsetWidth/);
+  assert.match(show, /data-tour-fitted-progress/);
+  assert.doesNotMatch(show + driver, /useJourneyMovement|--journey-detail/);
   assert.match(show, /<ProgressTracker/);
   assert.match(show, /<PlannerClient model=\{planner\}/);
   assert.match(show, /<TourQuestions test/);
@@ -29,7 +33,7 @@ test("the public journey uses one reversible Motion camera and keeps all real de
   assert.match(show, /userId:null/);
   const css = read("components/public/public-showcase.module.css");
   const tokens = read("app/styles/tokens.css");
-  for (const [, token] of css.matchAll(/var\((--[\w-]+)/g)) if (token !== "--journey-detail") assert.ok(tokens.includes(token + ":"), token);
+  for (const [, token] of css.matchAll(/var\((--[\w-]+)/g)) if (!token.startsWith("--tour-fit-")) assert.ok(tokens.includes(token + ":"), token);
 });
 
 test("the tour PDF uses a three-page self-contained public fixture", async () => {
