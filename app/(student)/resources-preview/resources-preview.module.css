@@ -595,3 +595,16 @@
 
 
 
+
+/* Public tour mounts the same workspace inside a bounded card, never the full-page scroll lock. */
+.page[data-resource-demo] { height: 100%; min-height: 0; grid-template-rows: minmax(0,1fr); }
+.page[data-resource-demo] .resultsScroll { scrollbar-width: thin; overscroll-behavior: auto; }
+.page[data-resource-demo] .resultsScroll::-webkit-scrollbar { display: revert; }
+.demoDocument { padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.demoCover { display: grid; align-content: center; justify-items: center; gap: var(--size-4); height: 100%; border: var(--border-width-thin) solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-brand-strong); }
+.demoCover small { font-size: var(--font-size-micro); }
+
+@keyframes resourceDemoSearch { from { outline: var(--size-4) solid var(--color-brand-soft); } to { outline: var(--size-4) solid transparent; } }
+@media (prefers-reduced-motion: no-preference) {
+  :global(:root:not([data-reduce-motion="true"]) [data-revealed]) .page[data-resource-demo] .search { animation: resourceDemoSearch var(--motion-emphasis) var(--ease-enter) both; }
+}
