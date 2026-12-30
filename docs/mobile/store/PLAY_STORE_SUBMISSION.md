@@ -4,8 +4,8 @@
 - Application ID: `in.zanisheluxe.caprogress`
 - Category: Education
 - Version name/code: `1.0.0` / `1`
-- Privacy policy: `https://caprogress.zanisheluxe.in/privacy`
-- Account deletion: `https://caprogress.zanisheluxe.in/account-deletion`
+- Privacy policy: `https://caprogress.in/privacy`
+- Account deletion: `https://caprogress.in/account-deletion`
 - Purchases: disabled in build 1. Google Play Billing products, acknowledgement, restore/query purchases and server purchase-token verification are release blockers for enabling paid plans.
 - Permissions: Internet only. No camera, microphone, contacts, location or broad storage permission.
 - App Links: requires the Play App Signing SHA-256 fingerprint in `ANDROID_SHA256_CERT_FINGERPRINT`.
