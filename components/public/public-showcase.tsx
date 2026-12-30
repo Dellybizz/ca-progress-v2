@@ -191,12 +191,38 @@ function FilesDemo({ auto }: { auto: boolean }) {
     <div className={styles.fileToolbar}><Input aria-label="Search demo files" placeholder="Search files" leading={<Icon name="search" />} value={query} onChange={e => setQuery(e.target.value)} /><div className={styles.controls}>{folder !== "My Files" && <Button variant="ghost" onClick={() => { setFolder("My Files"); setFile(null); }}><Icon name="chevronLeft" /> My Files</Button>}<strong>{folder}</strong></div></div><div className={styles.fileBody}><aside className={styles.fileRail}><Button variant="ghost" onClick={() => { setFolder("My Files"); setFile(null); setQuery(""); }}><Icon name="folder" /> My Files</Button><Button variant="ghost" aria-label="Open Accounting from sidebar" onClick={() => { setFolder("Accounting"); setFile(null); setQuery(""); }}><Icon name="folder" /> Accounting</Button><Button variant="ghost" aria-label="Open Law from sidebar" onClick={() => { setFolder("Law"); setFile(null); setQuery(""); }}><Icon name="folder" /> Law</Button></aside><div className={grid ? styles.fileGrid : styles.demoStack}>{files.filter(f => f.name.toLowerCase().includes(query.toLowerCase())).map(f => <Button key={f.name} aria-label={f.name} variant="secondary" aria-expanded={f.icon === "folder" ? undefined : file === f.name} className={styles.fileButton} onClick={() => { if (f.icon === "folder") { setFolder(f.name); setFile(null); } else setFile(v => v === f.name ? null : f.name); }}><Icon name={f.icon} size="large" /><span>{f.name}<small>{f.icon === "folder" ? "Folder" : "Sample document"}</small></span></Button>)}</div>
     {file && <div className={styles.paper} role="status"><small>Preview · sample data</small><h3>{file}</h3><p>{file === "Practice worksheet" ? "Account | Debit | Credit" : "A demonstration of the file preview experience."}</p><Button variant="ghost" onClick={() => setFile(null)}>Close preview</Button></div>}</div><small>Example files only. No private files or PDFs open.</small></div>;
 }
-function AnalyticsDemo({ catalogs, done, sessions, focusSeconds }: { catalogs: ShowcaseCatalog[]; done: string[]; sessions: number; focusSeconds: number }) {
+/** Numeric animation uses the same duration as the central emphasis transition. */
+function useTourCounter(value: number, animate: boolean) {
+  const [display, setDisplay] = useState(0);
+  const previous = useRef(0);
+  useEffect(() => {
+    if (!animate) return;
+    const raw = getComputedStyle(document.documentElement).getPropertyValue("--motion-emphasis").trim();
+    const duration = Math.max(1, parseFloat(raw) * (raw.endsWith("ms") ? 1 : 1000) || 1);
+    const from = previous.current;
+    const start = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      const fraction = Math.min(1, (now - start) / duration);
+      const next = Math.round(from + (value - from) * fraction);
+      previous.current = next;
+      setDisplay(next);
+      if (fraction < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value, animate]);
+  return animate ? display : value;
+}
+function AnalyticsDemo({ catalogs, done, sessions, focusSeconds, animate }: { catalogs: ShowcaseCatalog[]; done: string[]; sessions: number; focusSeconds: number; animate: boolean }) {
   const rows = catalogs.flatMap(c => c.subjects.flatMap(s => s.chapters.flatMap(ch => ch.units.length ? ch.units : [ch])));
   const completed = rows.filter(r => done.includes(r.id)).length;
+  const animatedCompleted = useTourCounter(completed, animate);
+  const animatedSessions = useTourCounter(sessions, animate);
+  const animatedSeconds = useTourCounter(focusSeconds, animate);
   const touched = catalogs.flatMap(c => c.subjects).filter(s => s.chapters.some(ch => (ch.units.length ? ch.units : [ch]).some(r => done.includes(r.id))));
   return <div className={styles.featureDemo}><div className={styles.demoHeading}><div><small>Live activity from this preview</small><h3>Study analytics</h3></div><Icon name="chart" size="hero" /></div>
-    <AdaptiveGrid layout="metrics" className={styles.metricGrid}><Card><CardHeader title="Units completed"/><CardBody><strong key={completed} className={styles.metricValue}>{completed}</strong></CardBody></Card><Card><CardHeader title="Focus sessions"/><CardBody><strong key={sessions} className={styles.metricValue}>{sessions}</strong></CardBody></Card><Card><CardHeader title="Focus time"/><CardBody><strong key={focusSeconds} className={styles.metricValue}>{Math.floor(focusSeconds / 60)}m {focusSeconds % 60}s</strong></CardBody></Card></AdaptiveGrid>
+    <AdaptiveGrid layout="metrics" className={styles.metricGrid}><Card><CardHeader title="Units completed"/><CardBody><strong className={styles.metricValue}>{animatedCompleted}</strong></CardBody></Card><Card><CardHeader title="Focus sessions"/><CardBody><strong className={styles.metricValue}>{animatedSessions}</strong></CardBody></Card><Card><CardHeader title="Focus time"/><CardBody><strong className={styles.metricValue}>{Math.floor(animatedSeconds / 60)}m {animatedSeconds % 60}s</strong></CardBody></Card></AdaptiveGrid>
     {touched.map(s => { const units = s.chapters.flatMap(ch => ch.units.length ? ch.units : [ch]); return <Progress key={s.id} label={s.title} value={units.filter(r => done.includes(r.id)).length} max={Math.max(units.length, 1)} showValue />; })}
     {!touched.length && <p>Mark a unit complete in the syllabus tracker to see subject progress here.</p>}<small>Only activity in this demo is reflected. No personal analytics are loaded.</small>
   </div>;
@@ -224,6 +250,7 @@ export function PublicShowcase({ catalogs, resources, autoTour = true }: { catal
   const [notesAuto, setNotesAuto] = useState(false);
   const [filesAuto, setFilesAuto] = useState(false);
   const [focusAuto, setFocusAuto] = useState(false);
+  const [analyticsAuto, setAnalyticsAuto] = useState(false);
   const markDemo = useCallback(() => { const subject = (catalogs.find(c => c.level === "intermediate") ?? catalogs[0])?.subjects[0]; const ids = subject?.chapters.flatMap(c => c.units.length ? c.units : [c]).slice(0,2).map(c => c.id) ?? []; setDone(old => old.length ? old : ids); }, [catalogs]);
   const state: DemoState = { done, toggle: id => setDone(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]), reset: () => setDone([]) };
   const complete = useCallback((seconds: number) => { setSessions(n => n + 1); setFocusSeconds(n => n + seconds); }, []);
@@ -236,7 +263,7 @@ export function PublicShowcase({ catalogs, resources, autoTour = true }: { catal
       <TourScene id="notes" title="Build notes as you study." description="A notebook-style canvas: write, draw, erase and insert an editable accounting format." hint="Insert a ledger format" enabled={autoTour} onEnter={() => setNotesAuto(true)}><NotesDemo auto={notesAuto} /></TourScene>
       <TourScene id="files" title="Keep your study files together." description="Explore folders, search files, switch views and preview sample file details." hint="Open a subject folder" enabled={autoTour} onEnter={() => setFilesAuto(true)}><FilesDemo auto={filesAuto} /></TourScene>
       <TourScene id="focus" title="Make time for focused study." description="The timer starts a short demonstration when this section comes into view. Pause, reset or choose a full study session." hint="Watch a focus session begin" enabled={autoTour} onEnter={() => setFocusAuto(true)}><FocusDemo onComplete={complete} auto={focusAuto} /></TourScene>
-      <TourScene id="analytics" title="See your study effort add up." description="The completed progress units and focus sessions from this tour appear in your demo analytics." hint="Live demo activity" enabled={autoTour}><AnalyticsDemo catalogs={catalogs} done={done} sessions={sessions} focusSeconds={focusSeconds} /></TourScene>
+      <TourScene id="analytics" title="See your study effort add up." description="The completed progress units and focus sessions from this tour appear in your demo analytics." hint="Live demo activity" enabled={autoTour} onEnter={() => setAnalyticsAuto(true)}><AnalyticsDemo catalogs={catalogs} done={done} sessions={sessions} focusSeconds={focusSeconds} animate={analyticsAuto} /></TourScene>
       <section className={styles.finalSection}><h2>Ready to build your study routine?</h2><p>Open CA Progress or explore subscription options.</p><div className={styles.controls}><Button asChild><Link href="/dashboard">Open workspace</Link></Button><Button asChild variant="secondary"><Link href="/pricing">View plans and pricing</Link></Button></div></section>
     </main>
     <footer className={styles.footer}><span>CA Progress · Homepage V2 preview</span><Link href="/">Current homepage</Link><Link href="/pricing">Pricing</Link><Link href="/login">Sign in</Link></footer>
