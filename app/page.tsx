@@ -1,8 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import { optionalUser } from "@/lib/auth/server";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -20,10 +17,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary", title, description },
 };
 
-export default async function HomePage() {
-  // Preserve the familiar home destination for signed-in students. The public
-  // entry contains no account data and does not load an authenticated workspace.
-  if ((await cookies()).has("ca_session") && await optionalUser()) redirect("/dashboard");
+export default function HomePage() {
   return <div className={styles.site}>
     <header className={styles.header}>
       <Link href="/" className={styles.brand}><BrandLogo placement="publicNavigation" decorative/><span>CA Progress</span></Link>

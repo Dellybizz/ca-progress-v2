@@ -9,7 +9,9 @@ test("only the public landing opts into indexing; the shared app layout remains 
   assert.match(read("app/layout.tsx"), /robots: \{ index: false, follow: false \}/);
   assert.match(read("app/page.tsx"), /robots: \{ index: true, follow: true \}/);
   assert.match(read("app/page.tsx"), /canonical: PUBLIC_SITE_ORIGIN/);
-  assert.match(read("app/page.tsx"), /await optionalUser\(\)\) redirect\("\/dashboard"\)/);
+  assert.doesNotMatch(read("app/page.tsx"), /optionalUser|getRequestAuthContext|cookies\(/);
+  assert.match(read("proxy.ts"), /request\.cookies\.has\("ca_session"\)/);
+  assert.match(read("proxy.ts"), /new URL\("\/dashboard", request\.nextUrl\.origin\)/);
 });
 test("sitemap contains canonical public paths and alternate hosts remain excluded", () => {
   assert.match(read("app/sitemap.ts"), /PUBLIC_INDEXABLE_PATHS\.map/);
