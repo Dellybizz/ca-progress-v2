@@ -109,3 +109,57 @@
 .timerFace { inline-size: min(100%,var(--size-240)); aspect-ratio: 1; border-radius: var(--radius-full); border: var(--size-8) solid var(--color-brand-soft); background: var(--color-surface); display: grid; align-content: center; justify-items: center; margin-inline: auto; }
 .timerFace strong { font-size: var(--font-size-display); font-variant-numeric: tabular-nums; }
 .site :where(select,summary):focus-visible { outline: var(--border-width-strong) solid var(--color-focus); outline-offset: var(--size-4); }
+
+/* The tour uses a bounded workspace; scroll stays native outside each demo. */
+.workspaceInner { min-inline-size: 0; }
+.demoPanel { block-size: clamp(var(--size-320), 55dvh, var(--size-480)); overflow: auto; scrollbar-width: thin; overscroll-behavior: auto; }
+.progressStack { display: grid; grid-template-rows: auto auto auto minmax(0,1fr) auto auto; gap: var(--size-12); min-inline-size: 0; min-block-size: 100%; }
+.progressRows { display: grid; gap: var(--size-8); align-content: start; min-inline-size: 0; }
+.chapter:has(input:checked) > svg { color: var(--color-success); animation: tourTick var(--motion-enter) var(--ease-enter) both; }
+.tourSection { scroll-margin-block-start: var(--size-160); min-inline-size: 0; }
+.scene { display: grid; gap: var(--size-24); min-inline-size: 0; }
+.sceneHeader { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--size-12); }
+.sceneHeader h2 { font-size: var(--font-size-heading); margin: 0; }
+.sceneHint { display: inline-flex; align-items: center; gap: var(--size-8); color: var(--color-brand-strong); font-size: var(--font-size-small); font-weight: var(--font-weight-semibold); }
+.productWindow { border: var(--border-width-thin) solid var(--color-border-strong); border-radius: var(--radius-2xl); background: var(--color-surface); box-shadow: var(--shadow-lg); padding: var(--size-16); min-inline-size: 0; display: grid; gap: var(--size-12); }
+.resourceWindow { block-size: clamp(var(--size-320), 65dvh, var(--size-560)); min-inline-size: 0; }
+.editorWindow, .fileWorkspace, .focusWorkspace { display: grid; gap: var(--size-12); min-inline-size: 0; }
+.editorTop { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-8); }
+.editorTop small { color: var(--color-text-soft); margin-inline-start: auto; }
+.editorToolbar { display: flex; flex-wrap: wrap; gap: var(--size-8); border-block: var(--border-width-thin) solid var(--color-border); padding-block: var(--size-8); }
+.notebookWorkspace { display: flex; align-items: start; gap: var(--size-12); padding: var(--size-12); background: var(--color-surface-muted); max-block-size: var(--size-480); overflow: auto; border-radius: var(--radius-lg); }
+.pageRail { flex: 0 0 var(--size-48); display: grid; gap: var(--size-8); }
+.pageThumb { border: var(--border-width-thin) solid var(--color-brand); border-radius: var(--radius-md); background: var(--color-surface); padding: var(--size-8) var(--size-4); display: grid; justify-items: center; gap: var(--size-4); color: var(--color-brand-strong); }
+.notebookPaper { flex: 1; min-inline-size: 0; max-inline-size: var(--size-768); padding: var(--size-20); margin-inline: auto; background: var(--color-surface); box-shadow: var(--shadow-sm); border: var(--border-width-thin) solid var(--color-border); display: grid; gap: var(--size-12); }
+.notebookPaper textarea { border: 0; border-radius: 0; min-block-size: var(--size-96); resize: vertical; padding: 0; line-height: var(--size-28); background: repeating-linear-gradient(transparent 0, transparent calc(var(--size-28) - var(--border-width-thin)), var(--color-border) calc(var(--size-28) - var(--border-width-thin)), var(--color-border) var(--size-28)); }
+.notebookPaper .ink { border: 0; border-radius: 0; background: repeating-linear-gradient(transparent 0, transparent calc(var(--size-28) - var(--border-width-thin)), var(--color-border) calc(var(--size-28) - var(--border-width-thin)), var(--color-border) var(--size-28)); }
+.notebookFoot { display: flex; align-items: center; gap: var(--size-4); justify-content: flex-end; color: var(--color-text-soft); }
+.notebookFoot :global(.ca-brand-logo) { inline-size: var(--size-24); block-size: auto; }
+.editorStatus { color: var(--color-text-soft); }
+.fileToolbar { display: flex; flex-wrap: wrap; gap: var(--size-8); align-items: center; }
+.fileToolbar > :first-child { flex: 1 1 var(--size-160); }
+.fileBody { display: flex; flex-wrap: wrap; align-items: start; gap: var(--size-16); min-block-size: var(--size-240); max-block-size: var(--size-480); overflow: auto; }
+.fileRail { display: grid; gap: var(--size-4); flex: 0 1 var(--size-160); min-inline-size: min(100%, var(--size-120)); }
+.fileBody > :not(.fileRail) { flex: 1 1 var(--size-320); min-inline-size: 0; }
+.fileGrid .fileButton { min-block-size: var(--size-120); display: grid; justify-items: center; text-align: center; }
+.fileButton small { color: var(--color-text-soft); display: block; }
+.focusWorkspace { background: var(--color-surface-muted); border-radius: var(--radius-xl); padding: var(--size-20); }
+.timerFace[data-running] { border-color: var(--color-brand); transition: border-color var(--motion-enter) var(--ease-enter); }
+.metricValue { display: block; color: var(--color-brand-strong); font-size: var(--font-size-display); font-variant-numeric: tabular-nums; animation: tourTick var(--motion-emphasis) var(--ease-enter) both; }
+@keyframes tourTick { from { opacity: .65; transform: translateY(var(--size-4)); } to { opacity: 1; transform: none; } }
+@keyframes tourReveal { from { opacity: .65; transform: translateY(var(--size-16)); } to { opacity: 1; transform: none; } }
+@keyframes tourHighlight { from { box-shadow: 0 0 0 var(--size-4) var(--color-brand-soft); } to { box-shadow: var(--shadow-lg); } }
+@media (prefers-reduced-motion: no-preference) {
+  :global(:root:not([data-reduce-motion="true"])) .scene[data-revealed] .productWindow { animation: tourReveal var(--motion-emphasis) var(--ease-enter) both, tourHighlight var(--motion-emphasis) var(--ease-enter) both; }
+  :global(:root:not([data-reduce-motion="true"])) .scene[data-revealed] .sceneHint { animation: tourTick var(--motion-emphasis) var(--ease-enter) both; }
+  :global(:root:not([data-reduce-motion="true"])) .workspaceInner[data-revealed] .demoPanel { animation: tourReveal var(--motion-enter) var(--ease-enter) both; }
+}
+:global(:root[data-reduce-motion="true"]) .metricValue, :global(:root[data-reduce-motion="true"]) .chapter:has(input:checked) > svg { animation: none; }
+@media (prefers-reduced-motion: reduce) { .metricValue, .chapter:has(input:checked) > svg { animation: none; } }
+
+.focusDial { display: grid; justify-items: center; }
+.focusConfig { display: grid; gap: var(--size-8); }
+.timerFace { position: relative; isolation: isolate; gap: var(--size-8); border: 0; }
+.timerRing { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; z-index: -1; transform: rotate(-90deg); fill: none; stroke-width: 4; }
+.ringTrack { stroke: var(--color-brand-soft); }
+.ringFill { stroke: var(--color-brand); stroke-linecap: round; transition: stroke-dashoffset var(--motion-measure) var(--ease-standard); }
