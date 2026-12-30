@@ -4,7 +4,8 @@ import type { getPracticeOverview } from "@/lib/academic/practice-overview";
 import { practiceDestinations, practiceHref, questionHref } from "./destinations";
 import styles from "./practice.module.css";
 
-export function PracticeOverview({ model }: { model: Awaited<ReturnType<typeof getPracticeOverview>> }) {
+type OverviewModel = Awaited<ReturnType<typeof getPracticeOverview>>;
+export function PracticeOverview({ model }: { model: Omit<OverviewModel,"subjects"> & { subjects: Pick<OverviewModel["subjects"][number],"id"|"title">[] } }) {
   const { context, data, subjects, attemptLabel, progress } = model;
   const accuracy = data?.accuracy == null ? "—" : `${Math.round(data.accuracy * 100)}%`;
   const metrics = [

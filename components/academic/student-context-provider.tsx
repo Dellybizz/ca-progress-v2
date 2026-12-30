@@ -7,16 +7,17 @@ import { selectWordPreviewAccount } from "@/lib/resources/word-preview-cache";
 
 const StudentContext = createContext<StudentContextContract | null>(null);
 
-export function StudentContextProvider({ value, children }: { value: StudentContextContract; children: React.ReactNode }) {
+export function StudentContextProvider({ value, children, demo = false }: { value: StudentContextContract; children: React.ReactNode; demo?: boolean }) {
   const owner = value.mode === "guest" ? "" : value.userId || "";
   useEffect(() => {
+    if (demo) return;
     photoPreviewCache.selectAccount(owner);
     selectWordPreviewAccount(owner);
     return () => {
       photoPreviewCache.selectAccount("");
       selectWordPreviewAccount("");
     };
-  }, [owner]);
+  }, [owner, demo]);
   return <StudentContext.Provider value={value}>{children}</StudentContext.Provider>;
 }
 

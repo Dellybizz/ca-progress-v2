@@ -171,12 +171,14 @@ export function ProgressTracker({
   initialChapterId,
   redesign = false,
   preview = false,
+  demo,
 }: {
   model: ProgressReadyModel;
   subjectLocked?: boolean;
   initialChapterId?: string;
   redesign?: boolean;
   preview?: boolean;
+  demo?: { onSave: (rows: ProgressChapter[]) => void };
 }) {
   const initialChapter = initialChapterId ? model.chapters.find((chapter) => chapter.id === initialChapterId) ?? model.units?.find(unit=>unit.id===initialChapterId) ?? null : null;
   const [chapters, setChapters] = useState(()=>[...model.chapters,...(model.units??[])]);
@@ -208,10 +210,10 @@ export function ProgressTracker({
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(()=>{
-    if (redesign) return;
+    if (redesign || demo) return;
     const apply=()=>{setChapters((items)=>items.map((item)=>{const state=readSyncedProgress(item.id);return state?{...item,state}:item;}));setSavedChapters((items)=>items.map((item)=>{const state=readSyncedProgress(item.id);return state?{...item,state}:item;}));};
     apply();window.addEventListener(PROGRESS_SYNC_EVENT,apply);return()=>window.removeEventListener(PROGRESS_SYNC_EVENT,apply);
-  },[redesign]);
+  },[redesign,demo]);
 
   const savedById = useMemo(()=>new Map(savedChapters.map(chapter=>[chapter.id,chapter])),[savedChapters]);
   const dirty = useMemo(() => chapters.some((chapter) => {
@@ -219,11 +221,11 @@ export function ProgressTracker({
     return !saved || STAGES.some(stage=>stageEnabled(saved.state,stage.key)!==stageEnabled(chapter.state,stage.key));
   }), [chapters,savedById]);
   useLayoutEffect(()=>{
-    if(!dirty)return;
+    if(!dirty||demo)return;
     const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="Unsaved progress changes";};
     window.addEventListener("beforeunload",warn);
     return()=>window.removeEventListener("beforeunload",warn);
-  },[dirty]);
+  },[dirty,demo]);
 
   const subjects = useMemo(() => {
     const map = new Map<string, { id: string; title: string }>();
@@ -316,6 +318,7 @@ export function ProgressTracker({
       }
     }
     if(!changes.length)return;
+    if(demo){setSavedChapters(chapters);setSaveState("saved");demo.onSave(chapters);return;}
     setSaveState("saving");setMessage(null);
     try{
       const response=await fetch("/api/v1/progress",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"set_stages",changes})});
@@ -407,11 +410,11 @@ export function ProgressTracker({
         </div> : searchFilter}
         {redesign&&(preview?<Input className={styles.candidateSearch} leading={<Icon name="search" size="small"/>} value={query} onChange={event=>applyFilters({query:event.target.value})} placeholder="Search chapters…" aria-label="Search chapters"/>:<label className={styles.toolbarSearch}><Icon name="search" size={18}/><input value={query} onChange={event=>applyFilters({query:event.target.value})} placeholder="Search chapters…" aria-label="Search chapters"/></label>)}
         {preview&&!previewDesktop&&<CollectionFilterSheet open={filtersOpen} onOpenChange={setFiltersOpen} label="Chapter filters" active={hasFilters}>{filterFields}</CollectionFilterSheet>}
-        <div className="progress-export-actions">
+        {!demo&&<div className="progress-export-actions">
           <button type="button" onClick={downloadExcel} aria-label="Download Excel" title={redesign ? "Download Excel" : undefined}>
             {redesign ? <Icon name="download" size={18} /> : "Download Excel"}
           </button>
-        </div>
+        </div>}
         <div className="progress-draft-actions">
           {preview?<div className={styles.commitActions} data-dirty={dirty}>
             <span role="status" className="ca:sr-only">{saveState==="saving"?"Saving changes":dirty?"Unsaved changes":"All changes saved"}</span>

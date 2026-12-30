@@ -11,7 +11,7 @@ const kindLabel: Record<string,string> = {chapter:"Chapter test",subject:"Subjec
 const percent = (value: number | null | undefined) => value == null ? "—" : `${Math.round(value)}%`;
 const attempt = (id: string) => `/tests/centre?attempt=${encodeURIComponent(id)}`;
 
-export function TestCentre({data,view,level,timezone}: {data:CentreData;view:string;level:string;timezone:string}) {
+export function TestCentre({data,view,level,timezone,demoNavigate}: {data:CentreData;view:string;level:string;timezone:string;demoNavigate?:(view:string,level:string)=>void}) {
   const type = testTypes.find(item => item.id === view);
   const title = type?.label ?? testNavigation.find(([id]) => id === view && id)?.[1] ?? "Tests & Mocks";
   const date = new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:timezone});
@@ -27,11 +27,11 @@ export function TestCentre({data,view,level,timezone}: {data:CentreData;view:str
   };
   const recent = view === "" || view === "results";
   return <section className={styles.page}>
-    <header className={styles.header}><div>{view&&<Link href={testCentreHref()}>Tests & Mocks</Link>}<h1>{title}</h1>
+    <header className={styles.header}><div>{view&&<Link href={testCentreHref()} onClick={demoNavigate?e=>{e.preventDefault();demoNavigate("",level);}:undefined}>Tests & Mocks</Link>}<h1>{title}</h1>
       <p>{type?.detail ?? (view==="results"?"Review submitted examinations and released objective scores.":view==="history"?"Reopen your recorded attempts and test files.":"Prepare under real examination conditions.")}</p></div><Icon name="calendar" size={23}/></header>
     {(view===""||view==="live"||Object.hasOwn(catalogueKinds,view))&&<nav aria-label="Examination level" className={styles.levels}>
       {resourceLevels.map(value => <Link key={value} aria-current={level===value?"page":undefined}
-        href={`/practice/tests?${new URLSearchParams({...view&&{view},level:value})}`}>{value}</Link>)}
+        href={`/practice/tests?${new URLSearchParams({...view&&{view},level:value})}`} onClick={demoNavigate?e=>{e.preventDefault();demoNavigate(view,value);}:undefined}>{value}</Link>)}
     </nav>}
     {view===""&&<>
       <div className={styles.metrics}>{metrics.map(([label,icon],index)=><div key={label}><Icon name={icon} size={17}/><strong>{values[index]}</strong><small>{label}</small></div>)}</div>
@@ -47,7 +47,7 @@ export function TestCentre({data,view,level,timezone}: {data:CentreData;view:str
       <Link href={`${oldCentre}&mode=live&event=${encodeURIComponent(data.upcoming.id)}`}>View examination details</Link>
     </article>:<p className={styles.empty}>{data.stats?"No upcoming examinations are scheduled for this level.":"Sign in to see scheduled examinations."}</p>)}
     {view===""&&<section aria-labelledby="test-types"><h2 id="test-types">Choose your test</h2>
-      <div className={styles.tiles}>{testTypes.map(item=><Link key={item.id} href={`${testCentreHref(item.id)}&level=${level}`}>
+      <div className={styles.tiles}>{testTypes.map(item=><Link key={item.id} href={`${testCentreHref(item.id)}&level=${level}`} onClick={demoNavigate?e=>{e.preventDefault();demoNavigate(item.id,level);}:undefined}>
         <Icon name={item.icon} size={21}/><strong>{item.label}</strong><small>{item.detail}</small>
       </Link>)}</div></section>}
     {Object.hasOwn(catalogueKinds,view)&&<section className={styles.list} aria-label="Published examinations">

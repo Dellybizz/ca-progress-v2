@@ -58,7 +58,7 @@ function DocumentThumbnail({ document, label, accessibleName, fullCardName, rout
 }) {
   if (!document) return <span className={styles.emptyCover} data-slot="resource-cover-placeholder" aria-hidden="true" />;
 
-  if (onPreview) return <Tooltip label={label}><button type="button" className={styles.thumbnail + " " + styles.demoDocument} aria-label={fullCardName ?? accessibleName} onClick={() => onPreview(accessibleName)}><span className={styles.thumbnailMedia}><span className={styles.demoCover}><Icon name="file-pdf" size="large" /><small>CA Progress</small></span><span className={styles.thumbnailLabel}>{label}</span></span></button></Tooltip>;
+  if (onPreview) return <Tooltip label={label}><Link href="/resources" className={styles.thumbnail + " " + styles.demoDocument} aria-label={fullCardName ?? accessibleName}><span className={styles.thumbnailMedia}><span className={styles.demoCover}><Icon name="file-pdf" size="large" /><small>CA Progress</small></span><span className={styles.thumbnailLabel}>{label}</span></span></Link></Tooltip>;
   return <Tooltip label={label}>
     <Link className={fullCardName ? styles.thumbnail + " " + styles.cardLink : styles.thumbnail}
       prefetch={false} aria-label={fullCardName ?? accessibleName}
@@ -132,7 +132,7 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
     return () => { cancelled = true; };
   }, [storageKey, initial, explicitQuery]);
   const feedback = useNotifications();
-  const previewDocument = (label: string) => feedback.show({ id: "document-demo", title: label, description: "Document opening is disabled in this public demo.", tone: "neutral" });
+  const previewDocument = (_label: string) => router.push("/resources");
   const all = useMemo(() => (materials ?? []).map(row => ({...row, group: academicResourceGroup(row)})), [materials]);
   const { level, group, subject } = filters;
   const { groupRows, subjectOptions } = useMemo(() => {
