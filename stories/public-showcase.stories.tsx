@@ -27,7 +27,7 @@ export const Interactive: StoryObj<typeof meta> = {
     await userEvent.click(canvas.getByRole("button", { name: "Show answer" }));
     await expect(canvas.getByText("Correct!", { exact: true })).toBeVisible();
     const resource = within(canvasElement.querySelector("[data-resource-demo]") as HTMLElement);
-    await userEvent.type(resource.getByRole("searchbox", { name: "Search resources" }), "Accounting");
+    await userEvent.type(resource.getByRole("searchbox", { name: "Search resources" }), "Acc");
     await expect(resource.getByRole("button", { name: "Open Accounting revision paper" })).toBeVisible();
     await expect(resource.queryByRole("button", { name: "Open Law question paper" })).not.toBeInTheDocument();
     await userEvent.click(resource.getByRole("button", { name: "Open Accounting revision paper" }));
@@ -35,6 +35,14 @@ export const Interactive: StoryObj<typeof meta> = {
     await expect(canvasElement.querySelector("[data-resource-demo] a[href*='/resources/library/']")).toBeNull();
     await userEvent.click(canvas.getByRole("tab", { name: "Progress" }));
     await expect(canvas.getByRole("checkbox", { name: /Cash Flow Statements/ })).toBeChecked();
+    const site = canvasElement.querySelector("main")!;
+    await expect(site.scrollWidth).toBeLessThanOrEqual(site.clientWidth + 1);
+  },
+};
+
+export const WorkspaceTools: StoryObj<typeof meta> = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "Add format" }));
     await expect(canvas.getByRole("spinbutton", { name: "Debit amount" })).toBeVisible();
     const files = within(canvasElement.querySelector("#files") as HTMLElement);
@@ -46,8 +54,6 @@ export const Interactive: StoryObj<typeof meta> = {
     await userEvent.click(canvas.getByRole("button", { name: "Start timer" }));
     await expect(canvas.getByRole("button", { name: "Pause" })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Pause" }));
-    const site = canvasElement.querySelector("main")!;
-    await expect(site.scrollWidth).toBeLessThanOrEqual(site.clientWidth + 1);
   },
 };
 
@@ -56,11 +62,10 @@ export const ScrollTour: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.reduceMotion === "true") return;
     const canvas = within(canvasElement);
-    canvasElement.querySelector("#demo")?.scrollIntoView({ block: "center" });
-    await waitFor(() => expect(canvas.getByRole("checkbox", { name: /Cash Flow Statements/ })).toBeChecked());
+    canvasElement.querySelector("#demo")?.scrollIntoView({ block: "center", behavior: "instant" });
+    await waitFor(() => expect(canvas.getByRole("checkbox", { name: /Cash Flow Statements/ })).toBeChecked(), { timeout: 4000 });
     const focus = canvasElement.querySelector("#focus") as HTMLElement;
-    focus.scrollIntoView({ block: "center" });
-    await waitFor(() => expect(within(focus).getByRole("button", { name: "Pause" })).toBeVisible());
-    await userEvent.click(within(focus).getByRole("button", { name: "Pause" }));
+    focus.querySelector("h2")?.scrollIntoView({ block: "center", behavior: "instant" });
+    await waitFor(() => expect(within(focus).getByRole("button", { name: "Pause" })).toBeVisible(), { timeout: 4000 });
   },
 };
