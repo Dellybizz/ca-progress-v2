@@ -58,7 +58,7 @@ function DocumentThumbnail({ document, label, accessibleName, fullCardName, rout
 }) {
   if (!document) return <span className={styles.emptyCover} data-slot="resource-cover-placeholder" aria-hidden="true" />;
 
-  if (onPreview) return <Tooltip label={label}><Link href="/resources" className={styles.thumbnail + " " + styles.demoDocument} aria-label={fullCardName ?? accessibleName}><span className={styles.thumbnailMedia}><span className={styles.demoCover}><Icon name="file-pdf" size="large" /><small>CA Progress</small></span><span className={styles.thumbnailLabel}>{label}</span></span></Link></Tooltip>;
+  if (onPreview) return <Link href="/resources" className={styles.thumbnail + " " + styles.demoDocument} aria-label={fullCardName ?? accessibleName}><span className={styles.thumbnailMedia}><span className={styles.demoCover}><Icon name="file-pdf" size="large" /><small>CA Progress</small></span><span className={styles.thumbnailLabel}>{label}</span></span></Link>;
   return <Tooltip label={label}>
     <Link className={fullCardName ? styles.thumbnail + " " + styles.cardLink : styles.thumbnail}
       prefetch={false} aria-label={fullCardName ?? accessibleName}

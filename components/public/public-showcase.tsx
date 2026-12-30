@@ -98,36 +98,71 @@ function FilesSurface({catalog,auto}:{catalog:ShowcaseCatalog|undefined;auto:boo
   ].map((f,j)=>({...f,key:"demo-file-"+i+"-"+j,id:"demo-file-"+i+"-"+j,filename:f.name,modified:sampleDate,subjectIds:[subject.id],subject:subject.title,chapterId:null,chapter:null,owner:"Demo student",status:"Sample",important:j===0,href:"/my-study-files",canManage:false})));
   return <div onPointerDownCapture={()=>{touched.current=true;}} onKeyDownCapture={()=>{touched.current=true;}}><FileManager preview files={files} title="My Files" initialLayout="grid" subjects={subjects} academicContext={context} onContextChange={setContext}/></div>;
 }
-/** One passive scroll timeline: layout is read first, then only measured CSS geometry is written.
- * No scroll hijacking, no independent animation library, no account mutations. */
-function useScrollStory(root:RefObject<HTMLDivElement|null>,enabled:boolean,onStage:(id:string)=>void){
-  const callback=useRef(onStage);
-  useEffect(()=>{callback.current=onStage;},[onStage]);
-  useEffect(()=>{
-    const node=root.current;if(!node||!enabled)return;
-    const sections=Array.from(node.querySelectorAll<HTMLElement>("[data-tour-stage]"));
-    const visited=new Set<string>();let frame=0;let current="";
-    const paint=()=>{
-      frame=0;
-      const vh=window.innerHeight;
-      const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches||document.documentElement.dataset.reduceMotion==="true";
-      const bounds=sections.map(section=>({section,rect:section.getBoundingClientRect()}));
-      const active=bounds.filter(({rect})=>rect.top<vh*.65&&rect.bottom>vh*.28).sort((a,b)=>Math.abs(a.rect.top-vh*.25)-Math.abs(b.rect.top-vh*.25))[0]?.section.id??(bounds[0]?.section.id??"");
-      bounds.forEach(({section,rect})=>{
-        const progress=Math.max(0,Math.min(1,(vh*.94-rect.top)/(vh*.54)));
-        section.style.setProperty("--tour-enter",String(reduced?1:progress));
-        section.dataset.current=String(section.id===active);
-        if(!reduced&&rect.top<vh*.66&&rect.bottom>vh*.2&&!visited.has(section.id)){visited.add(section.id);callback.current(section.id);}
-      });
-      if(current!==active){current=active;for(const link of node.querySelectorAll<HTMLAnchorElement>("[data-tour-link]")){if(link.dataset.tourLink===active)link.setAttribute("aria-current","location");else link.removeAttribute("aria-current");}}
+function useScrollStory(root: RefObject<HTMLDivElement | null>, enabled: boolean, onStage: (id: string) => void) {
+  const callback = useRef(onStage);
+  useEffect(() => { callback.current = onStage; }, [onStage]);
+
+  useEffect(() => {
+    const node = root.current;
+    if (!node || !enabled) return;
+
+    const sections = [...node.querySelectorAll<HTMLElement>("[data-tour-stage]")];
+    const links = [...node.querySelectorAll<HTMLAnchorElement>("[data-tour-link]")];
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const visited = new Set<string>();
+    let frame = 0;
+    let current = "";
+
+    const paint = () => {
+      frame = 0;
+      const height = window.innerHeight;
+      const reduced = motion.matches || document.documentElement.dataset.reduceMotion === "true";
+      const bounds = sections.map(section => ({ section, rect: section.getBoundingClientRect() }));
+      const readingLine = height * 0.55;
+      const active = bounds.find(({ rect }) => rect.top <= readingLine && rect.bottom > readingLine)?.section.id ?? "";
+
+      for (const { section, rect } of bounds) {
+        const arrival = Math.max(0, Math.min(1, (height * 0.96 - rect.top) / (height * 0.52)));
+        section.style.setProperty("--tour-enter", String(reduced ? 1 : arrival));
+        section.dataset.current = String(section.id === active);
+      }
+
+      if (current !== active) {
+        current = active;
+        for (const link of links) {
+          if (link.dataset.tourLink === active) link.setAttribute("aria-current", "location");
+          else link.removeAttribute("aria-current");
+        }
+      }
+
+      if (!reduced && active && !visited.has(active)) {
+        visited.add(active);
+        callback.current(active);
+      }
     };
-    const schedule=()=>{if(!frame)frame=requestAnimationFrame(paint);};
-    const resize=new ResizeObserver(schedule);sections.forEach(s=>resize.observe(s));
-    const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
-    const preferences=new MutationObserver(schedule);preferences.observe(document.documentElement,{attributes:true,attributeFilter:["data-reduce-motion"]});
-    window.addEventListener("scroll",schedule,{passive:true});window.addEventListener("resize",schedule,{passive:true});motion.addEventListener("change",schedule);
-    schedule();return()=>{if(frame)cancelAnimationFrame(frame);resize.disconnect();preferences.disconnect();window.removeEventListener("scroll",schedule);window.removeEventListener("resize",schedule);motion.removeEventListener("change",schedule);};
-  },[root,enabled]);
+
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(paint);
+    };
+
+    const resize = new ResizeObserver(schedule);
+    sections.forEach(section => resize.observe(section));
+    const preferences = new MutationObserver(schedule);
+    preferences.observe(document.documentElement, { attributes: true, attributeFilter: ["data-reduce-motion"] });
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    motion.addEventListener("change", schedule);
+    schedule();
+
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      resize.disconnect();
+      preferences.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      motion.removeEventListener("change", schedule);
+    };
+  }, [root, enabled]);
 }
 export function PublicShowcase({catalogs,resources,autoTour=true,date=new Date().toISOString().slice(0,10)}:{catalogs:ShowcaseCatalog[];resources:ShowcaseResource[];autoTour?:boolean;date?:string}){
   const root=useRef<HTMLDivElement>(null);
@@ -166,7 +201,7 @@ export function PublicShowcase({catalogs,resources,autoTour=true,date=new Date()
     <main className={styles.main}>
       <section className={styles.hero} aria-labelledby="hero-title"><div className={styles.heroCopy}><h1 id="hero-title">Your entire CA journey.<br/><span>One connected workspace.</span></h1><p>Plan your studies, track your syllabus, practise, make notes and prepare for exams — all in one place.</p><div className={styles.controls}><Button asChild><Link href="/dashboard">Open workspace <Icon name="arrow"/></Link></Button><Button asChild variant="secondary"><a href="#demo">Explore the workspace</a></Button></div></div></section>
       <section id="demo" data-tour-stage className={styles.scene} aria-labelledby="demo-title"><div className={styles.sceneHeading}><span className={styles.sectionLabel}>Study workspace</span><h2 id="demo-title">From planning to exam day.</h2><p>Explore your syllabus and study plan with the same controls you use after signing in.</p></div><div className={styles.productWindow}><WindowBar href={chosen.href} label={chosen.label}/><Tabs ariaLabel="Explore CA Progress features" value={active} onValueChange={setActive} items={tabs.map(t=>({value:t.id,label:t.label,content:<div className={styles.demoPanel} role="region" aria-label={t.label+" demo content"} tabIndex={0}>{t.id==="progress"?<div className={styles.trackerDemo}><label className={styles.levelControl}>Level <select value={level} onChange={e=>setLevel(e.target.value)}>{catalogs.map(c=><option key={c.level} value={c.level}>{c.name}</option>)}</select></label><div className={tracker.page} data-progress-preview><ProgressTracker key={level+"-"+autoRevision} model={progress} redesign preview demo={{onSave}}/></div></div>:t.id==="planner"?<PlannerClient model={planner} redesign demo/>:t.id==="practice"?<PracticeOverview model={{context:student,subjects:makeSubjects(catalog),attemptLabel:null,data:null,progress:null}}/>:<TestCentre data={{stats:{taken:0,average:null,best:null},recent:[],resume:null,upcoming:null,catalogue:[]}} view={testView} level={testLevel} timezone="Asia/Kolkata" demoNavigate={(view,nextLevel)=>{setTestView(view);setTestLevel(nextLevel);}}/>}</div>}))}/></div></section>
-      <Scene id="resources" label="Resources" href="/resources" title="Find the right study material." description="Use the real resource filters, switch views and build a temporary study list. A document takes you to the resource library."><div className={styles.resourceWindow}><ResourcesPreview materials={resources} initialLevel="intermediate" initialParams={{category:"pyq"}} demo/></div></Scene>
+      <Scene id="resources" label="Resources" href="/resources" title="Find the right study material." description="Filter exam papers and answers by course, subject and attempt. Select a paper or answer to open Resources."><div className={styles.resourceWindow}><ResourcesPreview materials={resources} initialLevel="intermediate" initialParams={{category:"pyq"}} demo/></div></Scene>
       <Scene id="notes" label="Notes" href="/notes" title="Make your revision your own." description="Try the actual Notes editor, create a notebook and use its handwriting and accounting-format tools. Demo notebooks are separate from your own."><div className={styles.notesWindow}><NotesV2Workspace source="/notes-2/app/?publicDemo=1" demo/></div></Scene>
       <Scene id="files" label="My Files" href="/my-study-files" title="Everything in its place." description="Browse example subject folders using the production file manager. Filter, select, inspect and switch file layouts."><FilesSurface catalog={catalog} auto={fileAuto}/></Scene>
       <Scene id="focus" label="Pomodoro" href="/study" title="Make time for focused study." description="The real focus timer starts a short sample session as you arrive. Pause, resume or run your own session."><StudyTimer model={study} demo={{auto:focusAuto,onComplete:complete}}/></Scene>

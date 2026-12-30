@@ -24,8 +24,13 @@ export const Interactive: StoryObj<typeof meta> = {
     await expect(unit.getByRole("button", { name:"First Completion, completed" })).toHaveAttribute("aria-pressed","true");
     await userEvent.click(tracker.getByRole("button",{name:"Save changes"}));
     await expect(tracker.getByRole("button",{name:"Saved"})).toBeVisible();
-    await userEvent.click(canvas.getByRole("tab",{name:"Practice"}));
-    await expect(canvas.getByRole("heading",{name:"Practice"})).toBeVisible();
+    for (const [name, href] of [["Planner","/planner"],["Practice","/practice"],["Tests","/practice/tests"],["Progress","/progress"]]) {
+      await userEvent.click(canvas.getByRole("tab",{name}));
+      await expect(canvas.getByRole("link",{name:"Open "+name, exact:true})).toHaveAttribute("href",href);
+    }
+    for (const [name, href] of [["Resources","/resources"],["Notes","/notes"],["My Files","/my-study-files"],["Pomodoro","/study"],["Analytics","/analytics"]]) {
+      await expect(canvas.getByRole("link",{name:"Open "+name, exact:true})).toHaveAttribute("href",href);
+    }
     const resource=within(canvasElement.querySelector("[data-resource-demo]") as HTMLElement);
     await userEvent.type(resource.getByRole("searchbox",{name:"Search resources"}),"Acc");
     await expect(resource.getByRole("link",{name:"Open Accounting revision paper"})).toHaveAttribute("href","/resources");
