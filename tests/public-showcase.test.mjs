@@ -33,3 +33,15 @@ test("demo documents go to the Resources page, never to a document viewer",()=>{
   assert.match(resource,/!demo && sessionScope/);
   assert.doesNotMatch(resource,/Document opening is disabled in this public demo/);
 });
+
+test("each tour workspace opens its production route",()=>{
+  const show=read("components/public/public-showcase.tsx");
+  for(const [id, href] of [["planner","/planner"],["progress","/progress"],["practice","/practice"],["tests","/practice/tests"]]){
+    assert.ok(show.split("\n").some(line=>line.includes('id:"'+id+'"')&&line.includes('href:"'+href+'"')),id);
+  }
+  for(const [id, href] of [["resources","/resources"],["notes","/notes"],["files","/my-study-files"],["focus","/study"],["analytics","/analytics"]]){
+    assert.ok(show.split("\n").some(line=>line.includes('<Scene id="'+id+'"')&&line.includes('href="'+href+'"')),id);
+  }
+  assert.match(show,/<WindowBar href=\{chosen.href\} label=\{chosen.label\}/);
+  assert.match(show,/<WindowBar href=\{href\} label=\{label\}/);
+});
