@@ -1,3 +1,5 @@
+import type { CALevel } from "@/lib/profile/validation";
+
 export const PROGRESS_STAGES = ["completed", "revision_1", "revision_2", "test_1", "test_2"] as const;
 export type ProgressStage = (typeof PROGRESS_STAGES)[number];
 
@@ -75,6 +77,7 @@ export type ProgressHistoryItem = {
 
 export type ProgressReadyModel = {
   mode: "ready";
+  levelBrowser?: { level: CALevel; profileLevel: CALevel; readOnly: boolean };
   viewerName: string;
   levelName: string;
   attemptKey: string;

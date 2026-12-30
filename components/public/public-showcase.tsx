@@ -51,10 +51,9 @@ const stages = [
   { id: "document", frame: "editor", label: "PDF viewer", href: "/resources", title: "Explore your study material.", description: "Open an example paper and turn through it in the same PDF viewer." },
   { id: "notes", frame: "editor", label: "Notes", href: "/notes", title: "Make knowledge your own.", description: "Watch the working take shape in Notes 2.0, then try the pen." },
   { id: "practice", frame: "compact", label: "Practice", href: "/practice", title: "Practise with purpose.", description: "Answer a question, review the working and try the next one." },
-  { id: "tests", frame: "compact", label: "Tests", href: "/practice/tests", title: "Prepare for exam day.", description: "Make your way through a timed sample and review your score." },
   { id: "files", frame: "workspace", label: "My Files", href: "/my-study-files", title: "Everything in its place.", description: "Keep your worksheets, papers and revision notes together." },
-  { id: "focus", frame: "compact", label: "Pomodoro", href: "/study", title: "Make time for focused study.", description: "Start, pause and finish a sample focus session." },
-  { id: "analytics", frame: "compact", label: "Analytics", href: "/analytics", title: "See how far you’ve come.", description: "Follow the progress, practice and focus time from this tour." },
+  { id: "focus", frame: "full", label: "Pomodoro", href: "/study", title: "Make time for focused study.", description: "Start, pause and finish a sample focus session." },
+  { id: "analytics", frame: "full", label: "Analytics", href: "/analytics", title: "See how far you’ve come.", description: "Follow the progress, practice and focus time from this tour." },
 ] as const;
 
 type Stage = typeof stages[number];
@@ -162,9 +161,15 @@ const Scene = memo(function Scene({ stage, children, current, requested }: {
     <div className={styles.scenePin}>
       <div className={styles.productWindow}>
         <WindowBar href={stage.href} label={stage.id === "document" ? "Resources" : stage.label} />
-        <FittedPreview frame={stage.frame}>
-          <Suspense fallback={<SectionPlaceholder />}>{ready ? children : <SectionPlaceholder />}</Suspense>
-        </FittedPreview>
+        {stage.frame === "full" ? (
+          <div className={styles.fullPreview} data-preview-kind={stage.id}>
+            <Suspense fallback={<SectionPlaceholder />}>{ready ? children : <SectionPlaceholder />}</Suspense>
+          </div>
+        ) : (
+          <FittedPreview frame={stage.frame}>
+            <Suspense fallback={<SectionPlaceholder />}>{ready ? children : <SectionPlaceholder />}</Suspense>
+          </FittedPreview>
+        )}
       </div>
     </div>
   </section>;
@@ -203,8 +208,7 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
 }) {
   const root = useRef<HTMLDivElement>(null);
   const available = catalogs?.length ? catalogs : fallbackCatalogs;
-  const [level, setLevel] = useState(available.find(c => c.level === "intermediate")?.level ?? available[0].level);
-  const catalog = available.find(c => c.level === level) ?? available[0];
+  const catalog = available.find(c => c.level === "intermediate") ?? available[0];
   const [states, setStates] = useState<Record<string, ProgressState>>(() => {
     const model = makeProgress(catalog, {});
     return Object.fromEntries(trackableRows(model.chapters, model.units ?? []).slice(0, 2).map(row => [row.id, { ...emptyState, completed_at: sampleDate }]));
@@ -241,13 +245,12 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
 
   const features = useMemo<Record<Stage["id"], ReactNode>>(() => ({
     demo: <div className={styles.trackerDemo} role="region" aria-label="Progress demo content">
-      <label className={styles.levelControl}>Level <select value={level} onChange={event => setLevel(event.target.value)}>{available.map(c => <option key={c.level} value={c.level}>{c.name}</option>)}</select></label>
+
       {!catalogs?.length && <p role="status">Showing an example syllabus while the published catalogue is unavailable.</p>}
-      <div className={tracker.page} data-progress-preview data-tour-fitted-progress><ProgressTracker key={level} model={progress} redesign preview demo={{ onSave, fitted: true }} /></div>
+      <div className={tracker.page} data-progress-preview data-tour-fitted-progress><ProgressTracker key={catalog.level} model={progress} redesign preview demo={{ onSave, fitted: true }} /></div>
     </div>,
     planner: <PlannerClient model={planner} redesign demo onDemoSave={() => setAction({ kind: "account", href: "/planner", label: "Save your study plan" })} />,
     practice: <div role="region" aria-label="Practice demo content"><TourQuestions onAnswer={recordPractice} /></div>,
-    tests: <div role="region" aria-label="Tests demo content"><TourQuestions test /></div>,
     resources: <div className={styles.resourceStep}>
       <TourResources initial={resources} onAction={setAction} />
       <div className={styles.controls}><Button asChild variant="secondary"><a href="#document" onClick={() => requestStage("document")}>Open the sample PDF</a></Button></div>
@@ -261,7 +264,7 @@ export function PublicShowcase({ catalogs, resources, autoTour = true, date = "2
       <div><dt>Practice answers correct</dt><dd>{Object.values(results).filter(Boolean).length} / {Object.keys(results).length}</dd></div>
       <div><dt>Focus time</dt><dd>{sessions.reduce((sum, session) => sum + session.durationSeconds, 0)}s</dd></div>
     </dl>,
-  }), [available, camera.animate, camera.position, catalog, catalogs?.length, completeFocus, level, onSave, planner, progress, recordPractice, resources, results, sessions, states, study]);
+  }), [camera.animate, camera.position, catalog, catalogs?.length, completeFocus, onSave, planner, progress, recordPractice, resources, results, sessions, states, study]);
 
   function confirmNavigation(event: MouseEvent<HTMLDivElement>) {
     const link = (event.target instanceof Element ? event.target.closest("a[href]") : null) as HTMLAnchorElement | null;

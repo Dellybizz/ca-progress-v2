@@ -62,14 +62,34 @@ function optimisticState(state: ProgressState, stage: ProgressStage, enabled: bo
   return applyStageToggle(state,stage,enabled,new Date().toISOString());
 }
 
+const SUBJECT_SHORT_NAMES: Record<string, string> = {
+  accounting: "Accounts",
+  "advanced accounting": "Accounts",
+  "business laws": "Law",
+  "corporate and other laws": "Law",
+  "quantitative aptitude": "QA",
+  "business economics": "Eco",
+  taxation: "Tax",
+  "cost and management accounting": "Cost",
+  "auditing and ethics": "Audit",
+  "financial management and strategic management": "FM & SM",
+  "financial reporting": "FR",
+  "advanced financial management": "AFM",
+  "advanced auditing assurance and professional ethics": "Audit",
+  "direct tax laws and international taxation": "DT",
+  "indirect tax laws": "IDT",
+  "integrated business solutions": "IBS",
+};
+
+const PROGRESS_LEVELS = [
+  ["foundation", "Foundation"],
+  ["intermediate", "Inter"],
+  ["final", "Final"],
+] as const;
+
 function shortSubjectTitle(title: string) {
-  const labels: Record<string, string> = {
-    "Financial Management and Strategic Management": "FM SM",
-    "Cost and Management Accounting": "Costing",
-    "Auditing and Ethics": "Audit",
-    "Corporate and Other Laws": "Law",
-  };
-  return labels[title] ?? title;
+  const key = title.toLowerCase().replace(/[,:]/g, "").replace(/&/g, "and").replace(/\s+/g, " ").trim();
+  return SUBJECT_SHORT_NAMES[key] ?? title;
 }
 
 function sectionTitle(subjectTitle: string, sectionKey: string | null) {
@@ -298,18 +318,21 @@ export function ProgressTracker({
     setChapters(items=>items.map(item=>item.id===chapterId?{...item,state:optimisticState(item.state,stage,enabled)}:item));
   },[]);
   const saving=saveState==="saving";
+  const levelBrowser = model.levelBrowser;
+  const readOnly = Boolean(levelBrowser?.readOnly);
   const mutate=useCallback((chapter: ProgressChapter, stage: ProgressStage) => {
-    if(saving)return;
+    if(saving || readOnly)return;
     const enabled = !stageEnabled(chapter.state, stage);
     if(enabled&&stageLocked(chapter.state,stage))return;
     if(!enabled&&dependentStages(chapter.state,stage).length){setReset({chapterId:chapter.id,stage});return;}
     applyToggle(chapter.id,stage,enabled);
-  },[applyToggle,saving]);
+  },[applyToggle,saving,readOnly]);
   const resetRow=reset?chapters.find(chapter=>chapter.id===reset.chapterId):null;
   const resetStages=reset&&resetRow?dependentStages(resetRow.state,reset.stage):[];
   function toggleExpanded(id:string){setExpanded(current=>{const next=new Set(current);if(next.has(id))next.delete(id);else next.add(id);return next;});}
 
   async function saveChanges(){
+    if (readOnly) return;
     const changes:{chapterId:string;stage:ProgressStage;enabled:boolean}[]=[];
     for(const chapter of chapters){
       const saved=savedById.get(chapter.id);
@@ -361,7 +384,6 @@ export function ProgressTracker({
   const subjectFilter = !subjectLocked ? <nav className="progress-subject-tabs" aria-label="Subject"><span>Subjects</span><button type="button" aria-pressed={subject === "all"} className={subject === "all" ? "is-active" : ""} onClick={() => setSubject("all")}>All subjects</button>{subjects.filter((item) => group === "all" || chapters.some((chapter) => chapter.subjectId === item.id && chapter.groupCode === group)).map((item) => <button type="button" key={item.id} aria-pressed={subject === item.id} className={subject === item.id ? "is-active" : ""} onClick={() => setSubject(item.id)}>{shortSubjectTitle(item.title)}</button>)}</nav> : null;
   const searchFilter = <label className="progress-search progress-search--standalone"><Icon name="search" size={17}/><input value={query} onChange={(event) => {const value=event.target.value;setQuery(value);const term=value.trim().toLocaleLowerCase();if(term)setExpanded(current=>new Set([...current,...chapters.filter(chapter=>chapter.parentChapterId&&searchableTitle(chapter).includes(term)).map(chapter=>chapter.parentChapterId!)]));}} placeholder="Search chapters" aria-label="Search chapters" /></label>;
 
-  const filterSubjectLabel=(title:string)=>(({"Advanced Accounting":"Accounts","Taxation":"Tax","Cost and Management Accounting":"Cost","Financial Management and Strategic Management":"FM & SM"} as Record<string,string>)[title]??shortSubjectTitle(title));
   function applyFilters(next:Partial<{query:string;subject:string;group:string;completion:string;accountingOrder:"syllabus"|"as-number"}>){
     if(next.query!==undefined){
       setQuery(next.query);
@@ -393,12 +415,21 @@ export function ProgressTracker({
         </button>
       </div>;
     }
-    return <ProgressLeaf key={chapter.id} chapter={chapter} isUnit={isUnit} saving={saving} onToggle={mutate}/>;
+    return <ProgressLeaf key={chapter.id} chapter={chapter} isUnit={isUnit} saving={saving || readOnly} onToggle={mutate}/>;
   }
   const filterFields = (
     <div className={styles.filterBody}>
+      {levelBrowser && <div className={styles.filterSection}>
+        <span>CA level</span>
+        <nav className={styles.levelChoices} aria-label="CA level">
+          {PROGRESS_LEVELS.map(([level, label]) => level === levelBrowser.level || dirty || saving
+            ? <span key={level} aria-current={level === levelBrowser.level ? "page" : undefined}>{label}</span>
+            : <Link key={level} prefetch={false} href={level === levelBrowser.profileLevel ? "/progress" : "/progress?level=" + level}>{label}</Link>)}
+        </nav>
+        {dirty && <small>Save or discard your changes before switching levels.</small>}
+      </div>}
             {!subjectLocked&&groups.length>1&&(preview?<div className={styles.filterSection}><FilterChoice kind="academic" label="Group" value={group} options={[["all","Both"],...groups.map(item=>[item.code,item.name] as const)]} onChange={value=>applyFilters({group:value,subject:"all"})}/></div>:<details className={styles.filterSection} open><summary><Icon name="layers" size={18}/><strong>Group</strong><Icon name="chevron" size={15}/></summary><div className={styles.filterGroupGrid} role="group" aria-label="Group"><button type="button" aria-pressed={group==="all"} onClick={()=>applyFilters({group:"all",subject:"all"})}>Both groups</button>{groups.map(item=><button key={item.code} type="button" aria-pressed={group===item.code} onClick={()=>applyFilters({group:item.code,subject:"all"})}>{item.name}</button>)}</div></details>)}
-            {!subjectLocked&&(preview?<div className={styles.filterSection}><FilterChoice kind="academic" label="Subject" value={subject} options={[["all","All subjects"],...subjects.filter(item=>group==="all"||chapters.some(chapter=>chapter.subjectId===item.id&&chapter.groupCode===group)).map(item=>[item.id,filterSubjectLabel(item.title)] as const)]} onChange={value=>applyFilters({subject:value})}/></div>:<details className={styles.filterSection} open><summary><Icon name="book" size={18}/><strong>Subject</strong><Icon name="chevron" size={15}/></summary><div className={styles.filterSubjectGrid} role="group" aria-label="Subject"><button type="button" aria-pressed={subject==="all"} onClick={()=>applyFilters({subject:"all"})}>All subjects</button>{subjects.filter(item=>group==="all"||chapters.some(chapter=>chapter.subjectId===item.id&&chapter.groupCode===group)).map(item=><button key={item.id} type="button" aria-pressed={subject===item.id} onClick={()=>applyFilters({subject:item.id})} title={item.title}>{filterSubjectLabel(item.title)}</button>)}</div></details>)}
+            {!subjectLocked&&(preview?<div className={styles.filterSection}><FilterChoice kind="academic" label="Subject" value={subject} options={[["all","All subjects"],...subjects.filter(item=>group==="all"||chapters.some(chapter=>chapter.subjectId===item.id&&chapter.groupCode===group)).map(item=>[item.id,shortSubjectTitle(item.title)] as const)]} onChange={value=>applyFilters({subject:value})}/></div>:<details className={styles.filterSection} open><summary><Icon name="book" size={18}/><strong>Subject</strong><Icon name="chevron" size={15}/></summary><div className={styles.filterSubjectGrid} role="group" aria-label="Subject"><button type="button" aria-pressed={subject==="all"} onClick={()=>applyFilters({subject:"all"})}>All subjects</button>{subjects.filter(item=>group==="all"||chapters.some(chapter=>chapter.subjectId===item.id&&chapter.groupCode===group)).map(item=><button key={item.id} type="button" aria-pressed={subject===item.id} onClick={()=>applyFilters({subject:item.id})} title={item.title}>{shortSubjectTitle(item.title)}</button>)}</div></details>)}
             {preview?<FilterReveal open={accountingAvailable}><div className={styles.filterSection}><FilterChoice label="Accounts order" value={accountingOrder} options={[["syllabus","Syllabus order","Syllabus"],["as-number","AS number"]]} onChange={value=>applyFilters({accountingOrder:value==="as-number"?"as-number":"syllabus"})}/></div></FilterReveal>:accountingAvailable&&<details className={styles.filterSection} open><summary><Icon name="sort" size={18}/><strong>Order</strong><Icon name="chevron" size={15}/></summary><FilterDropdown<"syllabus"|"as-number"> label="Accounts order" value={accountingOrder} options={[{value:"syllabus",label:"Syllabus order"},{value:"as-number",label:"AS number"}]} onChange={value=>applyFilters({accountingOrder:value})}/></details>}
             {preview?<div className={styles.filterSection}><FilterChoice label="Completion" value={completion} options={[["all","All chapters","All"],["pending","Still to complete","Pending"],["done","Completed","Done"]]} onChange={value=>applyFilters({completion:value})}/></div>:<details className={styles.filterSection} open><summary><Icon name="checklist" size={18}/><strong>Completion</strong><Icon name="chevron" size={15}/></summary><FilterDropdown label="Completion" value={completion} options={[{value:"all",label:"All chapters"},{value:"pending",label:"Still to complete"},{value:"done",label:"Completed"}]} onChange={value=>applyFilters({completion:value})}/></details>}
             {preview&&<FilterReveal open={hasFilters}><Button type="button" variant="secondary" size="sm" className={styles.clearFilters} onClick={clearFilters}>Clear filters</Button></FilterReveal>}
@@ -418,7 +449,7 @@ export function ProgressTracker({
           </button>
         </div>}
         <div className="progress-draft-actions">
-          {preview?<div className={styles.commitActions} data-dirty={dirty}>
+          {readOnly ? <span className={styles.levelMode}>Read-only syllabus</span> : preview?<div className={styles.commitActions} data-dirty={dirty}>
             <span role="status" className="ca:sr-only">{saveState==="saving"?"Saving changes":dirty?"Unsaved changes":"All changes saved"}</span>
             {dirty&&<Button type="button" variant="secondary" size="sm" disabled={saveState==="saving"} onClick={discardChanges}>Discard</Button>}
             <Button type="button" className={styles.commitButton} variant={dirty?"primary":"secondary"} size="sm" aria-disabled={!dirty||undefined} title={dirty?"Unsaved changes. Summary reflects saved progress.":"All changes saved."} isLoading={saveState==="saving"} loadingLabel="Saving…" onClick={()=>{if(dirty&&saveState!=="saving")void saveChanges();}}>
@@ -473,7 +504,7 @@ export function ProgressTracker({
       </section>}
       {message ? preview ? (saveState==="error"?<StatusState state="error" title="Progress not saved" description={message} action={<Button type="button" variant="secondary" size="sm" onClick={()=>void saveChanges()}>Retry</Button>}/>:null) : <div className={`progress-save-error${saveState==="saved"?" progress-save-state--saved":""}`} role="status"><span><Icon name="bell" size={15}/>{message}</span></div> : null}
 
-      {hasResults ? <div className="progress-subject-sections">{grouped.map((subjectSection) => <section className="progress-subject-section" key={subjectSection.title} data-progress-subject><h2 data-progress-subject-heading>{shortSubjectTitle(subjectSection.title)}</h2>{subjectSection.sections.map((section) => <div className="progress-syllabus-section" key={section.title ?? "chapters"}>{section.title ? <h3>{section.title}</h3> : null}<div className="progress-chapter-list">{visibleRows(section.chapters,visibleUnitsByParent).map(chapter=>{const children=visibleUnitsByParent.get(chapter.id)??[];const open=expanded.has(chapter.id);return <div key={chapter.id} className={styles.chapterGroup} style={{"--progress-expanded-units":open?children.length:0} as CSSProperties} data-expandable={children.length>0} data-expanded={children.length>0&&open}>{renderRow(chapter,Boolean(chapter.parentChapterId),children)}{children.length>0&&(preview?<div className={styles.unitReveal} data-open={open} inert={!open} aria-hidden={!open}><div className={styles.unitList} id={`units-${chapter.id}`} role="group" aria-label={`${chapter.title} sub-units`}>{children.map(unit=>renderRow(unit,true))}</div></div>:<div className={styles.unitList} id={`units-${chapter.id}`} hidden={!open}>{children.map(unit=>renderRow(unit,true))}</div>)}</div>;})}</div></div>)}</section>)}</div> : preview ? <EmptyState icon="search" title="No matching chapters" description="Try a different search or clear the filters." announce action={<Button type="button" variant="secondary" size="sm" onClick={clearFilters}>Clear filters</Button>}/> : <div className="progress-empty"><Icon name="search"/><h3>No chapters match these filters</h3><p>{redesign ? "Try a different search or filter." : "Clear the search or broaden the subject/group selection."}</p></div>}
+      {hasResults ? <div className="progress-subject-sections">{grouped.map((subjectSection) => <section className="progress-subject-section" key={subjectSection.title} data-progress-subject><h2 data-progress-subject-heading title={subjectSection.title}>{shortSubjectTitle(subjectSection.title)}</h2>{subjectSection.sections.map((section) => <div className="progress-syllabus-section" key={section.title ?? "chapters"}>{section.title ? <h3>{section.title}</h3> : null}<div className="progress-chapter-list">{visibleRows(section.chapters,visibleUnitsByParent).map(chapter=>{const children=visibleUnitsByParent.get(chapter.id)??[];const open=expanded.has(chapter.id);return <div key={chapter.id} className={styles.chapterGroup} style={{"--progress-expanded-units":open?children.length:0} as CSSProperties} data-expandable={children.length>0} data-expanded={children.length>0&&open}>{renderRow(chapter,Boolean(chapter.parentChapterId),children)}{children.length>0&&(preview?<div className={styles.unitReveal} data-open={open} inert={!open} aria-hidden={!open}><div className={styles.unitList} id={`units-${chapter.id}`} role="group" aria-label={`${chapter.title} sub-units`}>{children.map(unit=>renderRow(unit,true))}</div></div>:<div className={styles.unitList} id={`units-${chapter.id}`} hidden={!open}>{children.map(unit=>renderRow(unit,true))}</div>)}</div>;})}</div></div>)}</section>)}</div> : preview ? <EmptyState icon="search" title="No matching chapters" description="Try a different search or clear the filters." announce action={<Button type="button" variant="secondary" size="sm" onClick={clearFilters}>Clear filters</Button>}/> : <div className="progress-empty"><Icon name="search"/><h3>No chapters match these filters</h3><p>{redesign ? "Try a different search or filter." : "Clear the search or broaden the subject/group selection."}</p></div>}
 
       {redesign&&!subjectLocked&&<Link className={styles.performanceLink} href="/practice/performance">View Practice Performance <Icon name="arrow" size={12}/></Link>}
       </div>

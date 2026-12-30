@@ -86,3 +86,18 @@ test("Completion overview follows green reference without changing counts",()=>{
 test("Filter labels use concise AS number and Completion terminology",()=>{const tracker=read("components/progress/progress-tracker.tsx");assert.match(tracker,/value:"as-number",label:"AS number"/);assert.match(tracker,/label="Completion"/);assert.doesNotMatch(tracker,/AS number first|First completion/);});
 
 test("Progress filters use custom keyboard accessible listboxes with an internal focus ring",()=>{const tracker=read("components/progress/progress-tracker.tsx");assert.match(tracker,/role="combobox"/);assert.match(tracker,/role="listbox"/);assert.match(tracker,/role="option"/);assert.match(tracker,/aria-activedescendant/);assert.match(tracker,/case "Escape"/);assert.match(tracker,/case "ArrowDown"/);assert.match(tracker,/name="check"/);assert.match(tracker,/onChange=\{value=>applyFilters\(\{accountingOrder:value\}\)\}/);assert.match(tracker,/onChange=\{value=>applyFilters\(\{completion:value\}\)\}/);assert.doesNotMatch(tracker,/<select value=\{accountingOrder\}/);const css=read("components/progress/progress-preview.module.css");assert.match(css,/\.filterSelectTrigger:focus-visible \{[^}]*box-shadow:inset 0 0 0 1px/);assert.match(css,/\.filterSelectMenu\[hidden\] \{ display:none/);assert.match(css,/\.filterSelectMenu li\[aria-selected=true\]/);});
+
+test("Native Progress switches academic levels while protecting profile-scoped edits", () => {
+  const page = read("app/(student)/progress/page.tsx");
+  const service = read("lib/progress/service.ts");
+  const tracker = read("components/progress/progress-tracker.tsx");
+  assert.match(page, /getProgressPageModel\(null, isCALevel\(level\) \? level : null\)/);
+  assert.match(page, /!browsing && <OfflineSnapshot/);
+  assert.match(service, /readOnly = level !== context.selection.level/);
+  assert.match(service, /\? \{ level, group: "all" \}/);
+  assert.match(tracker, /if \(readOnly\) return;/);
+  assert.match(tracker, /aria-label="CA level"/);
+  assert.match(tracker, /"quantitative aptitude": "QA"/);
+  assert.match(tracker, /"advanced financial management": "AFM"/);
+  assert.match(tracker, /"business economics": "Eco"/);
+});

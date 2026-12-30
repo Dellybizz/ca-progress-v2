@@ -20,14 +20,16 @@ test("the public journey uses one reversible Motion camera and keeps all real de
   assert.doesNotMatch(show + driver, /useJourneyMovement|--journey-detail/);
   assert.match(show, /<ProgressTracker/);
   assert.match(show, /<PlannerClient model=\{planner\}/);
-  assert.match(show, /<TourQuestions test/);
+  assert.doesNotMatch(show, /<TourQuestions test|id: "tests"|className=\{styles.levelControl\}/);
+  assert.match(show, /id: "focus", frame: "full"/);
+  assert.match(show, /id: "analytics", frame: "full"/);
   assert.match(driver, /useMotionValueEvent\(scrollY, "change", follow\)/);
   assert.match(driver, /getLayoutMotionSettings/);
   assert.doesNotMatch(show + driver, /window\.addEventListener\("scroll"|scrollTo\(/);
   assert.match(route, /getAcademicCatalog/);
   assert.match(route, /s.version.status === "published"/);
   assert.doesNotMatch(route, /academicCatalogue/);
-  for (const [id, href] of [["planner", "/planner"], ["demo", "/progress"], ["practice", "/practice"], ["tests", "/practice/tests"], ["resources", "/resources"], ["notes", "/notes"], ["files", "/my-study-files"], ["focus", "/study"], ["analytics", "/analytics"]]) {
+  for (const [id, href] of [["planner", "/planner"], ["demo", "/progress"], ["practice", "/practice"], ["resources", "/resources"], ["notes", "/notes"], ["files", "/my-study-files"], ["focus", "/study"], ["analytics", "/analytics"]]) {
     assert.ok(show.split("\n").some(line => line.includes('id: "' + id + '"') && line.includes('href: "' + href + '"')), id);
   }
   assert.match(show, /userId:null/);

@@ -68,24 +68,6 @@ export const ProgressSignIn: StoryObj<typeof meta> = {
   },
 };
 
-export const ThreeQuestionTest: StoryObj<typeof meta> = {
-  play: async ({ canvasElement }) => {
-    const section = canvasElement.querySelector("#tests") as HTMLElement;
-    await openTourSection(canvasElement, "Tests", section);
-    const test = within(await within(section).findByRole("region", { name: "Tests demo content" }, { timeout: 10000 }));
-    await userEvent.click(test.getByRole("button", { name: "Start sample test" }));
-    await expect(test.getByRole("timer", { name: "Time remaining" })).toHaveTextContent(/^[23]:\d{2}$/);
-    await userEvent.click(test.getByRole("radio", { name: "₹20,000" }));
-    await userEvent.click(test.getByRole("button", { name: "Next question" }));
-    await userEvent.click(test.getByRole("radio", { name: "₹8,500" }));
-    await userEvent.click(test.getByRole("button", { name: "Next question" }));
-    await userEvent.click(test.getByRole("radio", { name: "3:1" }));
-    await expect(test.queryByRole("status")).not.toBeInTheDocument();
-    await userEvent.click(test.getByRole("button", { name: "Submit attempt" }));
-    await expect(test.getByRole("status")).toHaveTextContent("Score: 3 / 3");
-  },
-};
-
 export const ResourceConfirmation: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
     const section = canvasElement.querySelector("#resources") as HTMLElement;
