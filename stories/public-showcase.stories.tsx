@@ -15,6 +15,16 @@ const meta = {
 } satisfies Meta<typeof PublicShowcase>;
 export default meta;
 
+// Preserve Storybook’s runner URL while exercising the production click handler.
+async function openTourSection(canvasElement: HTMLElement, name: string, section: HTMLElement) {
+  const navigation = within(canvasElement).getByRole("navigation", { name: "Explore features" });
+  const link = within(navigation).getByRole("link", { name });
+  await expect(link).toHaveAttribute("href", "#" + section.id);
+  link.addEventListener("click", event => event.preventDefault(), { once: true });
+  await userEvent.click(link);
+  section.scrollIntoView({ block: "center", behavior: "instant" });
+}
+
 export const PracticeFlow: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
     const section = canvasElement.querySelector("#practice") as HTMLElement;
@@ -45,7 +55,7 @@ export const ProgressSignIn: StoryObj<typeof meta> = {
 export const ResourceConfirmation: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
     const section = canvasElement.querySelector("#resources") as HTMLElement;
-    await userEvent.click(within(canvasElement).getByRole("link", { name: "Resources", exact: true }));
+    await openTourSection(canvasElement, "Resources", section);
     const button = await within(section).findByRole("button", { name: "Open Accounting revision paper" }, { timeout: 10000 });
     await userEvent.click(button);
     const body = within(canvasElement.ownerDocument.body);
@@ -63,7 +73,7 @@ export const DeferredSections: StoryObj<typeof meta> = {
     const notes = canvasElement.querySelector("#notes") as HTMLElement;
     await expect(notes.querySelector("iframe")).toBeNull();
     const navigation = within(canvasElement).getByRole("navigation", { name: "Explore features" });
-    await userEvent.click(within(navigation).getByRole("link", { name: "Notes" }));
+    await openTourSection(canvasElement, "Notes", notes);
     await waitFor(() => expect(notes.querySelector("iframe")).toHaveAttribute("src", "/notes-2/app/tour/?publicDemo=1"), { timeout: 10000 });
     notes.scrollIntoView({ block: "center", behavior: "instant" });
     await waitFor(() => expect(within(navigation).getByRole("link", { name: "Notes" })).toHaveAttribute("aria-current", "location"), { timeout: 5000 });
