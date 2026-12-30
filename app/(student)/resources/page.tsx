@@ -16,9 +16,12 @@ type Params=Record<string,string|string[]|undefined>;
 const title = "CA Inter Previous Year Question Papers & Answers";
 const description = "Browse ICAI CA Intermediate previous year question papers and available answers. Filter by group, subject and exam attempt.";
 
+async function isPublicResourceLanding(params: Params) {
+ return isPublicResourcesQuery(Object.keys(params)) && !(await cookies()).has("ca_session");
+}
+
 export async function generateMetadata({searchParams}:{searchParams:Promise<Params>}):Promise<Metadata>{
- const [params,sessionCookies]=await Promise.all([searchParams,cookies()]);
- if(sessionCookies.has("ca_session")||!isPublicResourcesQuery(Object.keys(params))){
+ if(!(await isPublicResourceLanding(await searchParams))){
   return {title:"Resources",robots:{index:false,follow:false}};
  }
  const url=PUBLIC_SITE_ORIGIN+PUBLIC_RESOURCES_PATH;
@@ -50,7 +53,7 @@ export default async function ResourcesPage({searchParams}:{searchParams:Promise
  if(params.view==='classic'||params.series!==undefined||params.chapter!==undefined||params.topic!==undefined||params.sort!==undefined){
   return <AcademicCatalogue materials={materials??[]} params={params} defaultLevel={level} unavailable={!materials}/>;
  }
- const publicLanding=!context.userId&&isPublicResourcesQuery(Object.keys(params));
+ const publicLanding=await isPublicResourceLanding(params);
  return <>
   {publicLanding&&<PageHeader eyebrow="CA Progress Resources" title="CA Inter previous year question papers and answers"
    description={description} actions={<SharePublicLibrary/>}/>}
