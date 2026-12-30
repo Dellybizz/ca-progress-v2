@@ -8,8 +8,11 @@ test("public showcase stays isolated from canonical landing and data APIs", () =
   const showcase = read("components/public/public-showcase.tsx");
   assert.match(route, /robots: \{ index: false, follow: false \}/);
   assert.match(read("config/public-site.ts"), /PUBLIC_INDEXABLE_PATHS = \["\/"\]/);
+  assert.match(route, /getAcademicCatalog/);
+  assert.match(route, /getIcaiPublicCatalog/);
+  assert.doesNotMatch(showcase, /CourseExplorer|sampleResources/);
   assert.doesNotMatch(showcase, /fetch\(|localStorage|sessionStorage|\/api\/|useServerAction/);
-  for (const label of ["PlannerDemo", "ProgressDemo", "PracticeDemo", "TestDemo", "ResourceDemo", "NotesDemo", "FilesDemo", "CourseExplorer", "Ecosystem"]) assert.ok(showcase.includes(label), label);
+  for (const label of ["PlannerDemo", "ProgressDemo", "PracticeDemo", "TestDemo", "ResourceDemo", "NotesDemo", "FilesDemo", "AnalyticsDemo", "FocusDemo", "Ecosystem"]) assert.ok(showcase.includes(label), label);
   for (const shared of ["BrandLogo", "Button", "Icon", "Input", "Tabs", "Progress"]) assert.match(showcase, new RegExp("import .*" + shared));
 });
 test("showcase follows the central token registry", () => {

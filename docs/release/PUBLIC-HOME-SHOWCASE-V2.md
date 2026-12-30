@@ -9,3 +9,7 @@ Route: /home-preview. The canonical /, authenticated dashboard routing, billing,
 - Sample academic prompts are original and clearly marked; no official material or live analytics claims. Test timer is a presentation-only timer, not a server-authoritative examination. Notes use a text area, not the full canvas renderer. Files preview synthetic text rather than accessing student files.
 - Unfinished future concepts: live universal viewer, lecture/video demo, device-specific mockup and appearance control integration. No claim these are implemented; only advertise verified real features before canonical replacement.
 - Production acceptance: full website suite, Storybook responsive gates, keyboard and phone/tablet fit; final owner review of preview prior to replacing canonical root.
+
+## Student-tools revision
+
+The preview removes the course-sales explorer. The public route reads only the published academic catalogue and verified official resource metadata, using existing server services and a narrow DTO. The tracker uses the same parent/child counting rule as production progress. All completions, handwritten notes, sample files and Pomodoro activity stay in client memory, and analytics reflect those demo actions. No account data is read or changed. The production root remains unchanged and the preview remains noindex. The interactive Storybook story uses explicitly isolated test fixtures.
