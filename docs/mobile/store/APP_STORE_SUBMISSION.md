@@ -4,9 +4,9 @@
 - Bundle ID: `in.zanisheluxe.caprogress`
 - Category: Education
 - Version/build: `1.0.0` / `1`
-- Support URL: `https://caprogress.zanisheluxe.in/privacy`
-- Privacy policy: `https://caprogress.zanisheluxe.in/privacy`
-- Account deletion: `https://caprogress.zanisheluxe.in/account-deletion`
+- Support URL: `https://caprogress.in/privacy`
+- Privacy policy: `https://caprogress.in/privacy`
+- Account deletion: `https://caprogress.in/account-deletion`
 - Sign-in: Google, LinkedIn and guest mode; review credentials must be supplied privately in App Store Connect if external identity providers cannot be used by review.
 - Purchases: disabled in build 1. StoreKit product IDs, restore purchases and server transaction verification are release blockers for enabling paid-plan purchase buttons.
 - Permissions: no camera, microphone, contacts, location, tracking or broad photo/storage permission is requested.
