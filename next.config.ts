@@ -28,7 +28,7 @@ const nextConfig: NextConfig = {
       afterFiles: [
         { source: "/notes-2", destination: "/notes-2/index.html" },
         { source: "/notes-2/app", destination: "/notes-2/app/index.html" },
-        ...["privacy", "terms", "imprint"].map(page => ({
+        ...["privacy", "terms", "imprint", "tour"].map(page => ({
           source: `/notes-2/app/${page}`,
           destination: `/notes-2/app/${page}/index.html`,
         })),

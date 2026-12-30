@@ -15,57 +15,67 @@ const meta = {
 } satisfies Meta<typeof PublicShowcase>;
 export default meta;
 
-export const Interactive: StoryObj<typeof meta> = {
+// Preserve Storybook’s runner URL while exercising the production click handler.
+async function openTourSection(canvasElement: HTMLElement, name: string, section: HTMLElement) {
+  const navigation = within(canvasElement).getByRole("navigation", { name: "Explore features" });
+  const link = within(navigation).getByRole("link", { name });
+  await expect(link).toHaveAttribute("href", "#" + section.id);
+  link.addEventListener("click", event => event.preventDefault(), { once: true });
+  await userEvent.click(link);
+  section.scrollIntoView({ block: "center", behavior: "instant" });
+}
+
+export const PracticeFlow: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const tracker = within(canvas.getByRole("region", { name: "Progress demo content" }));
-    const unit = within(tracker.getByRole("group", {name:"Cash Flow Statements stages"}));
-    await userEvent.click(unit.getByRole("button", { name:"First Completion" }));
-    await expect(unit.getByRole("button", { name:"First Completion, completed" })).toHaveAttribute("aria-pressed","true");
-    await userEvent.click(tracker.getByRole("button",{name:"Save changes"}));
-    await expect(tracker.getByRole("button",{name:"Saved"})).toBeVisible();
-    await userEvent.click(canvas.getByRole("tab",{name:"Practice"}));
-    await expect(canvas.getByRole("heading",{name:"Practice"})).toBeVisible();
-    const resource=within(canvasElement.querySelector("[data-resource-demo]") as HTMLElement);
-    await userEvent.type(resource.getByRole("searchbox",{name:"Search resources"}),"Acc");
-    await expect(resource.getByRole("link",{name:"Open Accounting revision paper"})).toHaveAttribute("href","/resources");
-    await expect(resource.queryByRole("link",{name:"Open Law question paper"})).not.toBeInTheDocument();
-    await expect(canvasElement.querySelector("[data-resource-demo] a[href*='/resources/library/']")).toBeNull();
-    await userEvent.click(canvas.getByRole("tab",{name:"Progress"}));
-    await expect(within(canvas.getByRole("group",{name:"Cash Flow Statements stages"})).getByRole("button",{name:"First Completion, completed"})).toHaveAttribute("aria-pressed","true");
-    const site=canvasElement.querySelector("main")!;
-    await expect(site.scrollWidth).toBeLessThanOrEqual(site.clientWidth+1);
+    const section = canvasElement.querySelector("#practice") as HTMLElement;
+    section.scrollIntoView({ block: "center" });
+    const practice = within(section);
+    await userEvent.click(await practice.findByRole("radio", { name: "₹20,000" }));
+    await userEvent.click(practice.getByRole("button", { name: "Check answer" }));
+    await expect(practice.getByRole("status")).toHaveTextContent("₹1,00,000 ÷ 5 = ₹20,000 per year.");
+    await userEvent.click(practice.getByRole("button", { name: "Next question" }));
+    await expect(practice.getByRole("radio", { name: "₹8,500" })).toBeVisible();
   },
 };
 
-export const WorkspaceTools: StoryObj<typeof meta> = {
-  play: async ({canvasElement})=>{
-    const canvas=within(canvasElement);
-    const notes=canvasElement.querySelector("#notes iframe");
-    await expect(notes).toHaveAttribute("src","/notes-2/app/?publicDemo=1");
-    await expect(canvas.getByRole("link",{name:"Open Notes"})).toHaveAttribute("href","/notes");
-    const files=within(canvasElement.querySelector("#files") as HTMLElement);
-    await userEvent.click(files.getByRole("button",{name:"List view"}));
-    await expect(files.getByRole("button",{name:"List view"})).toHaveAttribute("aria-pressed","true");
-    await userEvent.click(files.getByRole("button",{name:/Advanced Accounting.*items/}));
-    await expect(files.getByRole("button",{name:"Select Practice worksheet"})).toBeVisible();
-    const focus=within(canvasElement.querySelector("#focus") as HTMLElement);
-    await userEvent.click(focus.getByRole("button",{name:"Start general focus"}));
-    await expect(focus.getByRole("button",{name:"Pause"})).toBeVisible();
-    await userEvent.click(focus.getByRole("button",{name:"Pause"}));
-    await expect(focus.getByRole("button",{name:"Resume"})).toBeVisible();
+export const ProgressSignIn: StoryObj<typeof meta> = {
+  play: async ({ canvasElement }) => {
+    const section = canvasElement.querySelector("#progress") as HTMLElement;
+    section.scrollIntoView({ block: "center" });
+    const progress = within(section);
+    await userEvent.click(await progress.findByRole("checkbox", { name: "Presentation standards" }));
+    await userEvent.click(progress.getByRole("button", { name: "Save progress" }));
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog", { name: "Sign in to save your progress" });
+    await expect(within(dialog).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login?next=%2Fprogress");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Keep exploring" }));
+    await waitFor(() => expect(progress.getByRole("checkbox", { name: "Presentation standards" })).toBeChecked(), { timeout: 5000 });
   },
 };
-export const ScrollTour: StoryObj<typeof meta> = {
-  args:{autoTour:true},
-  play:async ({canvasElement})=>{
-    if(window.matchMedia("(prefers-reduced-motion: reduce)").matches||document.documentElement.dataset.reduceMotion==="true")return;
-    const canvas=within(canvasElement);
-    canvasElement.querySelector("#demo")?.scrollIntoView({block:"center",behavior:"instant"});
-    await waitFor(()=>expect(within(canvas.getByRole("group",{name:"Cash Flow Statements stages"})).getByRole("button",{name:"First Completion, completed"})).toHaveAttribute("aria-pressed","true"),{timeout:4000});
-    const focus=canvasElement.querySelector("#focus") as HTMLElement;
-    focus.querySelector("h2")?.scrollIntoView({block:"center",behavior:"instant"});
-    await waitFor(()=>expect(within(focus).getByRole("button",{name:"Pause"})).toBeVisible(),{timeout:4000});
-    await expect(canvas.getByRole("link",{name:"Pomodoro"})).toHaveAttribute("aria-current","location");
+
+export const ResourceConfirmation: StoryObj<typeof meta> = {
+  play: async ({ canvasElement }) => {
+    const section = canvasElement.querySelector("#resources") as HTMLElement;
+    await openTourSection(canvasElement, "Resources", section);
+    const button = await within(section).findByRole("button", { name: "Open Accounting revision paper" }, { timeout: 10000 });
+    await userEvent.click(button);
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = await body.findByRole("dialog", { name: "Open Resources?" });
+    await expect(within(dialog).getByRole("link", { name: "Yes" })).toHaveAttribute("href", "/resources");
+    await userEvent.click(within(dialog).getByRole("button", { name: "No" }));
+    await waitFor(() => expect(body.queryByRole("dialog", { name: "Open Resources?" })).not.toBeInTheDocument(), { timeout: 5000 });
+    await expect(await within(section).findByRole("button", { name: "Open Accounting revision paper" })).toBeVisible();
+  },
+};
+
+export const DeferredSections: StoryObj<typeof meta> = {
+  args: { autoTour: true },
+  play: async ({ canvasElement }) => {
+    const notes = canvasElement.querySelector("#notes") as HTMLElement;
+    await expect(notes.querySelector("iframe")).toBeNull();
+    const navigation = within(canvasElement).getByRole("navigation", { name: "Explore features" });
+    await openTourSection(canvasElement, "Notes", notes);
+    await waitFor(() => expect(notes.querySelector("iframe")).toHaveAttribute("src", "/notes-2/app/tour/?publicDemo=1"), { timeout: 10000 });
+    notes.scrollIntoView({ block: "center", behavior: "instant" });
+    await waitFor(() => expect(within(navigation).getByRole("link", { name: "Notes" })).toHaveAttribute("aria-current", "location"), { timeout: 5000 });
   },
 };

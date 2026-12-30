@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { LayoutItem, LayoutMotionGroup, LayoutScrollRegion } from "@/components/ui/layout-motion";
 import { AdaptiveGrid } from "@/components/ui/layout";
 import { Menu } from "@/components/ui/popover";
+import { Modal } from "@/components/ui/overlay";
 import { SortableGroup, SortableRow } from "@/components/ui/sortable";
 import { StatusState } from "@/components/ui/status-state";
 import { Tabs } from "@/components/ui/tabs";
@@ -58,7 +59,7 @@ function DocumentThumbnail({ document, label, accessibleName, fullCardName, rout
 }) {
   if (!document) return <span className={styles.emptyCover} data-slot="resource-cover-placeholder" aria-hidden="true" />;
 
-  if (onPreview) return <Link href="/resources" className={styles.thumbnail + " " + styles.demoDocument} aria-label={fullCardName ?? accessibleName}><span className={styles.thumbnailMedia}><span className={styles.demoCover}><Icon name="file-pdf" size="large" /><small>CA Progress</small></span><span className={styles.thumbnailLabel}>{label}</span></span></Link>;
+  if (onPreview) return <button type="button" className={styles.thumbnail + " " + styles.demoDocument} aria-label={fullCardName ?? accessibleName} onClick={() => onPreview(fullCardName ?? accessibleName)}><span className={styles.thumbnailMedia}><span className={styles.demoCover}><Icon name="file-pdf" size="large" /><small>CA Progress</small></span><span className={styles.thumbnailLabel}>{label}</span></span></button>;
   return <Tooltip label={label}>
     <Link className={fullCardName ? styles.thumbnail + " " + styles.cardLink : styles.thumbnail}
       prefetch={false} aria-label={fullCardName ?? accessibleName}
@@ -132,7 +133,7 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
     return () => { cancelled = true; };
   }, [storageKey, initial, explicitQuery]);
   const feedback = useNotifications();
-  const previewDocument = (label: string) => { void label; router.push("/resources"); };
+  const [previewDocumentLabel, previewDocument] = useState<string | null>(null);
   const all = useMemo(() => (materials ?? []).map(row => ({...row, group: academicResourceGroup(row)})), [materials]);
   const { level, group, subject } = filters;
   const { groupRows, subjectOptions } = useMemo(() => {
@@ -362,6 +363,13 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
           </div>
         </div> : <EmptyState title="Your study list is empty" description="Add resources from Browse to build a temporary study list." /> },
     ]} />
+    {demo && <Modal open={previewDocumentLabel !== null} onClose={() => previewDocument(null)} title="Open Resources?"
+      description="Continue to the Resources page to open this document.">
+      <div className="ca:flex ca:flex-wrap ca:gap-3">
+        <Button variant="secondary" onClick={() => previewDocument(null)}>No</Button>
+        <Button asChild><Link href="/resources" prefetch={false}>Yes</Link></Button>
+      </div>
+    </Modal>}
     {feedback.visible.map(({ id, ...notification }) => <Toast key={id} {...notification} onDismiss={() => feedback.dismiss(id)} />)}
   </div>;
 }

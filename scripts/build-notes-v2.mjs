@@ -57,6 +57,10 @@ try {
  edit('src/routes/+page.svelte', 'const removeBridge = installBridge();', 'const removeBridge = ' + demoMode + ' ? () => {} : installBridge();');
  edit('src/routes/+layout.svelte', "if (!browser || dev || !('serviceWorker' in navigator)) return;", "if (!browser || dev || " + demoMode + " || !('serviceWorker' in navigator)) return;");
 
+ const tourRoute = join(source, 'src/routes/tour');
+ mkdirSync(tourRoute);
+ cpSync(resolve('scripts/notes/public-tour.svelte'), join(tourRoute, '+page.svelte'));
+
  const canvasView = join(source,'src/lib/engine/view.ts');
  writeFileSync(canvasView,patchNotesPointerView(patchNotesCanvas(readFileSync(canvasView,'utf8'))));
  const canvasInput = join(source,'src/lib/engine/input.ts');
