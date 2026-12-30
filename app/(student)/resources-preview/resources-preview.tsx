@@ -132,7 +132,7 @@ export function ResourcesPreview({ materials, initialLevel, initialParams = {}, 
     return () => { cancelled = true; };
   }, [storageKey, initial, explicitQuery]);
   const feedback = useNotifications();
-  const previewDocument = (_label: string) => router.push("/resources");
+  const previewDocument = (label: string) => { void label; router.push("/resources"); };
   const all = useMemo(() => (materials ?? []).map(row => ({...row, group: academicResourceGroup(row)})), [materials]);
   const { level, group, subject } = filters;
   const { groupRows, subjectOptions } = useMemo(() => {

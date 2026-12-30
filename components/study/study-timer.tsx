@@ -109,7 +109,7 @@ export function StudyTimer({ model: serverModel, initialSubjectId, initialChapte
     const now=new Date().toISOString();return {status:"running",mode,subjectId:subjectId||null,chapterId:chapterId||null,subjectTitle:selectedSubject?.title??null,chapterTitle:selectedSubject?.chapters.find(c=>c.id===chapterId)?.title??null,taskId:taskId||null,planItemId:null,intendedTaskTitle:null,pauseCount:0,pausedSeconds:0,focusTargetSeconds:mode==="pomodoro"?seconds:null,breakTargetSeconds:mode==="pomodoro"?breakMinutes*60:null,startedAt:now,runningSince:now,elapsedSeconds:0,storedElapsedSeconds:0,pausedAt:null,timezone:"Asia/Kolkata",lastInteractionAt:now,abandoned:false};
   },[mode,subjectId,chapterId,selectedSubject,taskId,breakMinutes]);
   useEffect(()=>{if(!demo?.auto||demoStarted.current)return;demoStarted.current=true;setElapsed(0);setDemoTimer({...localTimer(10),mode:"pomodoro",focusTargetSeconds:10});},[demo?.auto,localTimer]); // local demo starts once, not a student session
-  useEffect(()=>{if(!demo||!demoTimer||demoTimer.focusTargetSeconds!==10||elapsed<10)return;setDemoTimer(null);setElapsed(0);demo.onComplete(10);},[demo,demoTimer,elapsed]);
+  useEffect(()=>{if(!demo||!demoTimer||demoTimer.focusTargetSeconds!==10||elapsed<10)return;const finish=window.setTimeout(()=>{setDemoTimer(null);setElapsed(0);demo.onComplete(10);},0);return()=>window.clearTimeout(finish);},[demo,demoTimer,elapsed]);
 
   async function mutate(body: Record<string, unknown>) {
     setBusy(true);

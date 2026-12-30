@@ -12,7 +12,7 @@ import type { ProgressReadyModel } from "@/lib/progress/types";
 import type { StudyPageModel } from "@/lib/study/types";
 
 function Meter({ value }: { value: number }) {
-  return <div className="analytics-meter" aria-label={`${value}%`}><span style={{ width: `${value}%` }}/></div>;
+  return <div className="analytics-meter" role="meter" aria-label="Syllabus progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={value}><span style={{ width: `${value}%` }}/></div>;
 }
 
 function studyTime(seconds: number) {
