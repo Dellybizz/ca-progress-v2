@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { CALevel } from "@/lib/profile/validation";
 import { getAcademicCatalog } from "@/lib/academic/query";
 import { getStudentContext, selectionForAcademicQuery } from "@/lib/academic/student-context";
 import { getHotProgressRows, getHotDashboardProgress, getHotProgressUnits } from "@/lib/data/d1/hot-screens";
@@ -43,13 +44,21 @@ function groupLabel(groupChoice: string, groups: Array<{ code: string; name: str
   return groups.find((group) => group.code === groupChoice)?.name ?? groupChoice.replaceAll("_", " ");
 }
 
-export async function getProgressPageModel(subjectSlug?: string | null): Promise<ProgressPageModel> {
+export async function getProgressPageModel(subjectSlug?: string | null, browseLevel?: CALevel | null): Promise<ProgressPageModel> {
   const context = await getStudentContext();
   if (context.mode === "guest") return { mode: "guest" };
   const name = context.displayName;
   if (context.mode !== "ready" || !context.selection || !context.userId) return { mode: "setup", viewerName: name };
-  const catalog = await getAcademicCatalog(selectionForAcademicQuery(context));
-  const subjects = subjectSlug ? catalog.subjects.filter((subject) => subject.slug === subjectSlug) : catalog.subjects;
+  const level = browseLevel ?? context.selection.level;
+  const readOnly = level !== context.selection.level;
+  const catalog = await getAcademicCatalog(readOnly
+    ? { level, group: "all" }
+    : selectionForAcademicQuery(context));
+  const levelBrowser = browseLevel === undefined ? undefined : {
+    level, profileLevel: context.selection.level, readOnly,
+  };
+  const matchingLevel = catalog.selectedLevel.code === level ? catalog.subjects : [];
+  const subjects = subjectSlug ? matchingLevel.filter((subject) => subject.slug === subjectSlug) : matchingLevel;
   const chapterIds = subjects.flatMap((subject) => subject.chapters.map((chapter) => chapter.id));
   const sevenDaysAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
   const [hot,units] = await Promise.all([getHotProgressRows(context.userId, chapterIds, sevenDaysAgo),getHotProgressUnits(context.userId,chapterIds)]);
@@ -65,7 +74,7 @@ export async function getProgressPageModel(subjectSlug?: string | null): Promise
   const subUnits:ProgressChapter[]=chapters.flatMap(chapter=>(unitsByChapter.get(chapter.id)??[]).map((unit,index)=>({...chapter,id:unit.id,parentChapterId:chapter.id,number:unit.topic_kind==="accounting_standard"?(unit.unit_number??chapter.number):`${chapter.number}.${unit.unit_number??index+1}`,title:unit.title,state:stateFromRow(unit as unknown as ProgressRow),updatedAt:unit.updated_at})));
   const titleByChapter = new Map([...chapters,...subUnits].map((chapter) => [chapter.id, chapter.title]));
   const summaryChapters=trackableRows(chapters,subUnits);
-  return { mode: "ready", viewerName: name, levelName: catalog.selectedLevel.name, attemptKey: context.selection.attemptKey, groupLabel: groupLabel(context.selection.group, catalog.groups), chapters, units:subUnits, analytics: buildAnalytics(summaryChapters, hot.weeklyEvents as EventRow[]), history: (hot.events as EventRow[]).slice(0, 20).map((event) => ({ id: event.id, chapterId: event.chapter_id, chapterTitle: titleByChapter.get(event.chapter_id) ?? "Chapter", stage: event.stage as ProgressHistoryItem["stage"], action: event.action as ProgressHistoryItem["action"], createdAt: event.created_at, canUndo: event.action !== "undo" && !event.undone_at })) } satisfies ProgressReadyModel;
+  return { mode: "ready", levelBrowser, viewerName: name, levelName: catalog.selectedLevel.name, attemptKey: readOnly ? catalog.selectedAttempt ?? "" : context.selection.attemptKey, groupLabel: readOnly ? "All papers" : groupLabel(context.selection.group, catalog.groups), chapters, units:subUnits, analytics: buildAnalytics(summaryChapters, hot.weeklyEvents as EventRow[]), history: (hot.events as EventRow[]).slice(0, 20).map((event) => ({ id: event.id, chapterId: event.chapter_id, chapterTitle: titleByChapter.get(event.chapter_id) ?? "Chapter", stage: event.stage as ProgressHistoryItem["stage"], action: event.action as ProgressHistoryItem["action"], createdAt: event.created_at, canUndo: event.action !== "undo" && !event.undone_at })) } satisfies ProgressReadyModel;
 }
 
 export async function getProgressAnalyticsForDashboard(userId: string, chapterIds: string[]) {
