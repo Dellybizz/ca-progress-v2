@@ -1,5 +1,5 @@
 import { PUBLIC_SITE_ORIGIN } from "@/config/public-site";
-import { assetUrl } from "@/lib/assets/catalog";
+import { assetUrl, getAsset } from "@/lib/assets/catalog";
 import type { Metadata, Viewport } from "next";
 import {Suspense} from "react";
 import {PageTransitionRuntime} from "@/components/shell/navigation-progress";
@@ -24,7 +24,8 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, statusBarStyle: "default", title: "CA Progress" },
   formatDetection: { telephone: false },
   icons: {
-    icon: [{ url: assetUrl("icon.favicon"), sizes: "any" }, { url: assetUrl("icon.appVector"), type: "image/svg+xml" }, { url: assetUrl("icon.app192"), sizes: "192x192", type: "image/png" }],
+    // Keep the favicon URL stable so browsers and search crawlers can revisit it.
+    icon: { url: "/" + getAsset("icon.app192").source, sizes: "192x192", type: "image/png" },
     apple: [{ url: assetUrl("icon.apple"), sizes: "180x180", type: "image/png" }],
   },
   robots: { index: false, follow: false },
